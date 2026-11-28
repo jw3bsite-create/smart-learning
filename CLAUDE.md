@@ -716,6 +716,18 @@ Die Einstellung `datenFassung` sagt, welche Umstellungen aus
     gehört darum zu den Knöpfen in der Zone — Tests, die „ein Knopf in der
     Zone“ suchen, müssen das unterscheiden. Oberflächentest sucht
     `.knopf-zone-raster .antwort:not(.note)` bzw. `.knopf-zone .note`.
+96. **Bewertungen dieser Runde** (Knopf „···“ im Kopf des Abrufens,
+    28.11.2026): Jede Bewertung der laufenden Runde lässt sich bis zum
+    Rundenende ändern — zurücknehmen (`abrufZuruecknehmen`, Lernstand von
+    davor) und mit der neuen Note zum ursprünglichen Zeitpunkt neu
+    verbuchen. Gesperrt, sobald dieselbe Karte danach noch einmal bewertet
+    wurde: deren Rechnung baute auf der alten Antwort auf. Die Reihenfolge
+    der Runde (Wiedervorlagen) bleibt unverändert. Dafür trägt jedes
+    Ergebnis `verbucht`, Antwort- und Erinnerungszeit, Flag und Modus mit —
+    auch im gespeicherten Schnappschuss, also auch nach dem Neuladen.
+    Im Fenster „Karte bearbeiten“ gibt es „Löschen“; `aufGeloescht` wird
+    *vor* dem Löschen gerufen, damit die Karteikarten die fehlende Karte als
+    gelöscht erkennen und an derselben Stelle weitermachen.
 
 ## Stapel aus Lernmaterial (im Chat)
 
