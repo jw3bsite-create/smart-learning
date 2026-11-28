@@ -442,6 +442,21 @@ Die Einstellung `datenFassung` sagt, welche Umstellungen aus
     Abrufen nie: Dort steht vor jeder Bewertung das Aufdecken. Die Karte ist
     je Karte neu aufgebaut (`key`), sonst dreht sie sich beim Weiterblättern
     sichtbar zurück und zeigt kurz die Antwort der nächsten.
+    Seit dem 28.11.2026 (Nutzer: „holprig, funktioniert manchmal nicht“):
+    Karteikarten und Vorschau teilen sich `useQuerzug` (`ui/wischen.js`,
+    Rechnung in `core/wisch.js`, `test/wisch.test.js`).
+    - **Beim Ziehen nie neu zeichnen**: Die Verschiebung geht direkt ans
+      Element, nicht in den React-Zustand.
+    - Der Zug hängt an dem, was **stehen bleibt** (`.karten-buehne`), nicht an
+      der Karte, die fliegt und ausgetauscht wird.
+    - `touch-action: pan-y` reicht am iPhone nicht: Ein nicht passiver
+      `touchmove`-Horcher wehrt das Blättern ab, sobald der Zug eher
+      waagrecht ist (auch schräg).
+    - Nach dem Flug steht die Fläche **ohne Gleiten** wieder in der Mitte —
+      sonst rutschte die nächste Karte von der Seite herein.
+    - Weit **oder** schnell zählt; ein zweiter Wisch während des Flugs
+      vollendet den ersten sofort. Auch auf Knöpfen (Vorlesen sitzt mitten auf
+      der Karte) darf ein Wisch beginnen.
 65. **Quizlet-Stapel aus einer Datei** (`core/quizletdatei.js`): PDF, Safari-
     Webarchiv, MHTML, HTML — erkannt am Inhalt, nicht an der Endung. Fremde
     Stapel lassen sich ohne Plus weder exportieren noch kopieren, die Seite

@@ -179,6 +179,7 @@ export default function Karteikarten({ setId, aufSchliessen }) {
   const wisch = useWischen({
     rechts: () => urteilen(true), links: () => urteilen(false),
     aktiv: Boolean(karte) && !fertig && !bearbeitet,
+    schluessel: karte ? karte.id + ":" + stelle : null,
   });
 
   useEffect(() => {
@@ -286,14 +287,10 @@ export default function Karteikarten({ setId, aufSchliessen }) {
         <HilfeLink frage="karteikarten" titel="Wie funktionieren die Karteikarten?" />
       </ModusLeiste>
 
-      <div className="karten-buehne">
-        <div className="karte-wisch" style={wisch.stil} {...wisch.griffe}>
-        {wisch.anteil !== 0 && (
-          <div className={"wisch-marke " + (wisch.anteil > 0 ? "gut" : "ueben")}
-            style={{ opacity: Math.min(1, Math.abs(wisch.anteil) * 1.4) }}>
-            {wisch.anteil > 0 ? "Weiß ich" : "Noch üben"}
-          </div>
-        )}
+      <div className="karten-buehne" ref={wisch.ref} {...wisch.griffe}>
+        <div className="karte-wisch" ref={wisch.karte}>
+        <div className="wisch-marke gut" aria-hidden="true">Weiß ich</div>
+        <div className="wisch-marke ueben" aria-hidden="true">Noch üben</div>
         {/* Je Karte neu aufgebaut: Sonst dreht sich die Karte beim Weiterblättern
             sichtbar zurück, und für einen Augenblick steht die Antwort der
             nächsten Karte auf ihrer Rückseite. */}
