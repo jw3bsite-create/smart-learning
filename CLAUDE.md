@@ -789,12 +789,9 @@ Die Einstellung `datenFassung` sagt, welche Umstellungen aus
     zuletzt gewählten Größe, Enter ebenso (Wunsch des Nutzers, 28.11.2026).
 
 101. **Logo oben links** (`ui/Logo.jsx`, Gestaltung `logoHintergrund`):
-    mit grünem Grund (`logo-96.png` neben „Anchor“) oder nur als Schriftzug,
-    dessen „A“ der Logo-Buchstabe ist (`logo-buchstabe.png`, knapp
-    beschnitten, als Maske auf der Grundlinie, dahinter „nchor“ — nie
-    Buchstabe plus „Anchor“). Beides schreibt `werkzeug/symbole.py`; ändert
-    sich der Zuschnitt, auch `aspect-ratio` in `.logo-buchstabe`. Startbild
-    und App-Symbol bleiben grün.
+    mit grünem Grund (`logo-96.png`) oder nur der Buchstabe
+    (`logo-buchstabe.png`, als Maske in `--schrift`). Beides schreibt
+    `werkzeug/symbole.py`. Startbild und App-Symbol bleiben grün.
 
 ## Stapel aus Lernmaterial (im Chat)
 

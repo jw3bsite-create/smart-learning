@@ -630,14 +630,10 @@ select.feld { appearance: none; padding-right: 30px;
    Symbol auf dem Startbildschirm. */
 .logo-bild { width: 30px; height: 30px; border-radius: 8px; flex: none; display: block; }
 .logo-bild.klein { width: 26px; height: 26px; border-radius: 7px; }
-/* Ohne Hintergrund: der Buchstabe ist das „A“ im Schriftzug — auf der
-   Grundlinie, in der Schriftfarbe, durch das Bild ausgeschnitten. Das
-   Verhältnis ist das des Bildes (werkzeug/symbole.py). */
-.wortmarke { display: inline-block; white-space: nowrap; font-size: 1.25em; font-weight: 700;
-  line-height: 1.2; letter-spacing: -0.01em; }
-.logo-buchstabe { display: inline-block; height: 0.78em; aspect-ratio: 114 / 96; vertical-align: baseline;
-  margin-right: 0.01em; background: currentColor;
-  -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; }
+/* Nur der Buchstabe: in der Schriftfarbe, durch das Bild ausgeschnitten. */
+.logo-buchstabe { background: var(--schrift); border-radius: 0;
+  -webkit-mask-size: contain; mask-size: contain; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
+  -webkit-mask-position: center; mask-position: center; }
 .logo-knopf:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
 
 /* Nur im Schmalbild — breit blendet .nur-schmal den Streifen aus, und eine
