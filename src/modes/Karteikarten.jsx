@@ -30,7 +30,7 @@ import {
 } from "./gemeinsam.jsx";
 
 export default function Karteikarten({ setId, aufSchliessen }) {
-  const { derStapel, karten, karteAendern, antwortVerbuchen, einstellungen, sitzungMerken, reviews } = useModus(setId);
+  const { derStapel, karten, karteAendern, antwortVerbuchen, einstellungen, sitzungMerken, reviews, probe } = useModus(setId);
   /*
    * Die Stelle im Stapel bleibt (UX-Bericht, 27.11.2026): wie bei „Lernen“
    * je Stapel im Gerät gemerkt — Reihenfolge, Wiedervorlagen, Balken und
@@ -40,6 +40,7 @@ export default function Karteikarten({ setId, aufSchliessen }) {
    */
   const speicher = "kk:karteikarten:" + setId;
   const [gespeichert] = useState(() => {
+    if (probe) return null;
     try { return JSON.parse(localStorage.getItem(speicher)) || null; } catch (e) { return null; }
   });
   const [richtung, setRichtung] = useState(gespeichert?.richtung || "td");
@@ -89,6 +90,7 @@ export default function Karteikarten({ setId, aufSchliessen }) {
   }
 
   useEffect(() => {
+    if (probe) return;                      // Probelauf aus dem Papierkorb
     try {
       if (fertig) localStorage.removeItem(speicher);
       else localStorage.setItem(speicher, JSON.stringify({ auswahl, gemischt, richtung, nurMarkierte, wv, stelle, urteile }));
@@ -170,7 +172,7 @@ export default function Karteikarten({ setId, aufSchliessen }) {
     ArrowUp: () => urteilen(true),
     ArrowDown: () => urteilen(false),
     s: () => karte && karteAendern(karte.id, { starred: !karte.starred }),
-    e: () => { if (karte) bearbeitenOeffnen(); },
+    e: () => { if (karte && !probe) bearbeitenOeffnen(); },
     a: () => karte && sprich(gedreht ? seiten.antwort : seiten.frage,
       gedreht ? sprachen.antwort : sprachen.frage, einstellungen.sprechTempo),
   }, Boolean(karte) && !fertig);

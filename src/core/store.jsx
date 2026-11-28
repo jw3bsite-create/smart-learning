@@ -13,8 +13,9 @@
 
 import { mitKlausurTermin } from "./klausuren.js";
 import React, {
-  createContext, useContext, useEffect, useMemo, useRef, useSyncExternalStore,
+  createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore,
 } from "react";
+import { stummeDb } from "./papierkorb.js";
 import { erzeugeBestand, STANDARD_EINSTELLUNGEN } from "./bestand.js";
 import { heuteAnstehend } from "./warteschlange.js";
 
@@ -25,10 +26,23 @@ const Zusammenhang = createContext(null);
 export function DatenSpeicher({ children }) {
   const bestand = useRef(null);
   if (!bestand.current) bestand.current = erzeugeBestand();
-  const { lesen, abonnieren, aktionen } = bestand.current;
-  const zustand = useSyncExternalStore(abonnieren, lesen);
+  useEffect(() => { bestand.current.aktionen.laden(); }, []);
+  return <Bruecke bestand={bestand.current}>{children}</Bruecke>;
+}
 
-  useEffect(() => { aktionen.laden(); }, []);
+/**
+ * Ein zweiter Bestand nur im Arbeitsspeicher, der nichts speichert und nicht
+ * abgeglichen wird: der Probelauf mit Gelöschtem (core/papierkorb.js).
+ * `probe` ist darin wahr.
+ */
+export function ProbeSpeicher({ anfang, children }) {
+  const [bestand] = useState(() => erzeugeBestand({ db: stummeDb, anfang }));
+  return <Bruecke bestand={bestand} probe>{children}</Bruecke>;
+}
+
+function Bruecke({ bestand, probe = false, children }) {
+  const { lesen, abonnieren, aktionen } = bestand;
+  const zustand = useSyncExternalStore(abonnieren, lesen);
 
   const { karten, stapel, zustaende } = zustand;
 
@@ -82,7 +96,7 @@ export function DatenSpeicher({ children }) {
   }, [karten, zustaende, stapelNachId, fachNachId, faecher]);
 
   const wert = useMemo(() => ({
-    ...zustand, faecher, ...aktionen, ...nachschlagen, kartenNachStapel, offen,
+    ...zustand, faecher, ...aktionen, ...nachschlagen, kartenNachStapel, offen, probe,
   }), [zustand, faecher, nachschlagen, kartenNachStapel, offen]);
 
   return <Zusammenhang.Provider value={wert}>{children}</Zusammenhang.Provider>;

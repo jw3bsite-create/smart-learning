@@ -28,7 +28,6 @@ export function useZiele() {
 }
 
 const prozent = (wert, max) => Math.max(0, Math.min(100, (100 * (wert || 0)) / max)) + "%";
-const SPALT = 2;   // Punkte zwischen der Rundung des Erreichten und dem Roten
 
 /**
  * Ein Balken mit bis zu drei Dingen: was erreicht ist (voll), was
@@ -44,19 +43,15 @@ export function ZielBalken({ erreicht, hochgerechnet = null, ziel = null, versch
   /* Jede Schicht ist für sich rund und beginnt links; sehr kleine Werte
      bleiben mindestens ein Punkt, so breit wie der Balken hoch ist. */
   const gruen = erreicht > 0 ? "max(" + prozent(erreicht, max) + ", " + hoehe + "px)" : null;
-  /* Rot beginnt unter der Rundung des Erreichten und weicht ihr mit einem
-     schmalen Spalt aus (die Maske schneidet einen Kreis um die Rundung aus).
-     Ohne den Spalt füllte Rot die Ecken neben der Rundung, und rechts sah
-     sie anders aus als links (Nutzer, 28.11.2026). */
-  const radius = hoehe / 2;
-  const aussparung = "radial-gradient(circle at " + radius + "px 50%, transparent "
-    + (radius + SPALT) + "px, #000 " + (radius + SPALT + 0.5) + "px)";
+  /* Rot liegt unter dem Erreichten und beginnt an dessen Rundung — ohne
+     Spalt, mit derselben Rundung am eigenen Ende (Nutzer, 28.11.2026). Es
+     reicht mindestens ein Stück darüber hinaus, damit das Ende als Rundung
+     zu sehen ist, und beginnt erst kurz vor dem Ende des Erreichten: Läge es
+     auch unter dessen linker Rundung, schimmerte es dort am Rand durch. */
+  const rest = "max(" + prozent(verschenkt, max) + ", " + Math.round(hoehe * 0.65) + "px)";
+  const anfang = "max(1px, " + gruen + " - " + hoehe + "px)";
   const rot = gruen
-    ? {
-      left: "calc(" + gruen + " - " + hoehe + "px)",
-      width: "calc(" + hoehe + "px + max(" + prozent(verschenkt, max) + ", " + (SPALT + 4) + "px))",
-      WebkitMaskImage: aussparung, maskImage: aussparung,
-    }
+    ? { left: "calc(" + anfang + ")", width: "calc(" + gruen + " + " + rest + " - " + anfang + ")" }
     : { width: "max(" + prozent(verschenkt, max) + ", " + hoehe + "px)" };
   return (
     <div className={"ziel-balken" + (ueber ? " auf-kurs" : "")} style={{ height: hoehe }}
@@ -268,7 +263,7 @@ export function HalbjahrZiel({ halbjahr, schnitt }) {
     <div className="oben-12">
       {/* Ohne Ziel-Strich (Wunsch des Nutzers, 26.11.): das Ziel steht darunter in Worten. */}
       <ZielBalken erreicht={schnitt ?? 0} verschenkt={halbjahrVerschenkt(faecherIm(notenfaecher, halbjahr))}
-        max={PUNKTE_MAX} hoehe={8} titel={"Schnitt " + name} />
+        max={PUNKTE_MAX} titel={"Schnitt " + name} />
       <div className="reihe klein oben-8" style={{ gap: 8, flexWrap: "wrap" }}>
         <span className="dehnen matt">
           {ziel === null ? "Kein Ziel für dieses Halbjahr"
@@ -366,7 +361,7 @@ function LaufendesHalbjahr({ ziele, kopf = false }) {
           {schnitt !== null && <strong>{punkteText(schnitt)} P</strong>}
         </div>
         <ZielBalken erreicht={schnitt ?? 0} verschenkt={halbjahrVerschenkt(faecher)}
-          max={PUNKTE_MAX} hoehe={6} titel={"Schnitt " + h.name} />
+          max={PUNKTE_MAX} hoehe={8} titel={"Schnitt " + h.name} />
       </div>
     );
   }

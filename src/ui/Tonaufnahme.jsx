@@ -7,14 +7,21 @@
  * Abfragerichtung: Einmal gesprochen, ist sie in beiden Richtungen da.
  */
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useContext, useEffect, useRef, useState } from "react";
+import { NurAnsehen } from "./korbprobe.js";
 import {
   Tonband, HOECHSTDAUER, tonMoeglich, tonAblegen, tonLesen, tonAdresse,
   tonEntfernen, dauerAnzeige,
 } from "../core/ton.js";
 import { Knopf, SymbolKnopf } from "./basis.jsx";
 
-export default function Tonaufnahme({ cardId, seite, autoAbspielen = false, knapp = false }) {
+export default function Tonaufnahme(props) {
+  /* Im Probelauf aus dem Papierkorb wird nicht aufgenommen: Eine Aufnahme
+     ginge an der stummen Datenbank vorbei in die echte. */
+  return useContext(NurAnsehen) ? null : <Aufnahme {...props} />;
+}
+
+function Aufnahme({ cardId, seite, autoAbspielen = false, knapp = false }) {
   const [zustand, setZustand] = useState("lade");   // lade | leer | laeuft | vorhanden
   const [dauer, setDauer] = useState(0);
   const [sekunden, setSekunden] = useState(0);

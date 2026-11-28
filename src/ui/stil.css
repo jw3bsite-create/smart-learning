@@ -1558,6 +1558,20 @@ html.zieht { cursor: grabbing; }
 .ziel-balken { position: relative; border-radius: 999px; background: var(--grund-3); overflow: visible; }
 .ziel-balken > span { position: absolute; top: 0; bottom: 0; left: 0; max-width: 100%; border-radius: 999px;
   transition: width calc(var(--wechsel) * 4) ease-out, left calc(var(--wechsel) * 4) ease-out; }
+/* Gelöschtes ansehen (ui/Papierkorb.jsx). */
+.korb-zeile { padding: 10px 14px; cursor: pointer; }
+/* Start unter der Rundenwahl (modes/Abrufen.jsx). */
+.runden-start { display: flex; width: 100%; max-width: 420px; margin: 16px auto 0; }
+.korb-frage { text-align: center; padding: 12px 4px 16px; }
+.korb-frage .frage-text { font-size: 22px; }
+.korb-stufen { display: grid; gap: 8px; }
+.korb-stufen .antwort { justify-content: center; min-height: 50px; padding: 8px 14px; }
+@media (min-width: 701px) { .korb-stufen { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.korb-karte { gap: 12px; text-align: left; }
+.korb-karte > span { flex-basis: 0; min-width: 0; }
+.korb-seite { font-family: var(--schrift-karten); font-size: 20px; overflow-wrap: anywhere; }
+.korb-hinweis { margin: 0; padding: 7px 16px; text-align: center; font-size: 13px;
+  background: color-mix(in srgb, var(--gelb) 16%, var(--grund)); color: var(--schrift); }
 .ziel-voll { background: var(--akzent); }
 .ziel-hoch { background: var(--akzent); opacity: 0.28; }
 .ziel-balken.auf-kurs .ziel-voll, .ziel-balken.auf-kurs .ziel-hoch { background: var(--gruen); }
