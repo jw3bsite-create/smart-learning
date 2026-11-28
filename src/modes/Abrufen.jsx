@@ -303,6 +303,57 @@ export default function Abrufen({
   /* „Bewertungen dieser Runde“ (UX-Bericht, 27.11.2026): jede Bewertung bis
      zum Rundenende änderbar, nicht nur die letzte zehn Sekunden lang. */
   const [bewertungenOffen, setBewertungenOffen] = useState(false);
+  /*
+   * Die Knopfzone wird gemessen, nicht geschätzt: Der Platzhalter am
+   * Seitenende ist genau so hoch wie sie — mit oder ohne Rückgängig-Leiste.
+   * Vorher war er fest auf vier Zeilen bemessen; dann verschwand Inhalt
+   * unter der Zone, oder man konnte ins Leere scrollen (Nutzer, 28.11.2026).
+   */
+  const [zonenHoehe, setZonenHoehe] = useState(0);
+  const zonenBeobachter = useRef(null);
+  const zoneMessen = useCallback((el) => {
+    zonenBeobachter.current?.disconnect();
+    if (!el) return;
+    const messen = () => setZonenHoehe(el.offsetHeight);
+    messen();
+    if (window.ResizeObserver) {
+      zonenBeobachter.current = new ResizeObserver(messen);
+      zonenBeobachter.current.observe(el);
+    }
+  }, []);
+  /* Ist am Handy die Tastatur offen, tritt die Zone beiseite: Sie läge sonst
+     über dem Antwortfeld. Aufgedeckt wird dann mit „Fertig“ (Enter). */
+  const [tastatur, setTastatur] = useState(false);
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return undefined;
+    const pruefen = () => setTastatur(window.innerHeight - vv.height > 150);
+    vv.addEventListener("resize", pruefen);
+    pruefen();
+    return () => vv.removeEventListener("resize", pruefen);
+  }, []);
+  /* Nach dem Aufdecken die Lösung über die Zone holen: Vier Bewertungen
+     übereinander sind höher als „Aufdecken“, die Lösung läge sonst halb
+     darunter. Nur so weit, dass oben die Frage nicht unter dem Kopf
+     verschwindet. Erst wenn der Platzhalter nachgemessen ist (Zeitgeber). */
+  useEffect(() => {
+    if (phase !== "aufgedeckt") return undefined;
+    const t = setTimeout(() => {
+      const block = document.querySelector(".rueckmeldung");
+      const zone = document.querySelector(".knopf-zone:not(.versteckt)");
+      const kopf = document.querySelector(".modus-oben");
+      if (!block || !zone) return;
+      const b = block.getBoundingClientRect();
+      const fehlt = b.bottom + 12 - zone.getBoundingClientRect().top;
+      const luft = b.top - (kopf ? kopf.getBoundingClientRect().bottom : 0) - 12;
+      const weg = Math.min(fehlt, luft);
+      if (weg > 4) {
+        const ruhig = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+        window.scrollBy({ top: weg, behavior: ruhig ? "auto" : "smooth" });
+      }
+    }, 60);
+    return () => clearTimeout(t);
+  }, [phase, stelle]);
   const [aendert, setAendert] = useState(false);
   useEffect(() => {
     if (!letzte) return undefined;
@@ -1212,11 +1263,8 @@ export default function Abrufen({
             placeholder="Diesen Schritt schreiben"
             value={eingabe} onChange={(e) => setEingabe(e.target.value)} />
           <Antwortvorschau eingabe={eingabe} />
-          <div className="reihe oben-12">
-            <ZeichenSchalter an={zeichen} setzen={setZeichen} />
-            <span className="klein blass nur-breit">
-              Schreibweise ist egal: 2·x, 2*x und 2x gelten gleich.
-            </span>
+          <div className="klein blass nur-breit oben-8">
+            Schreibweise ist egal: 2·x, 2*x und 2x gelten gleich.
           </div>
           {zeichen && <Zeichenleiste feld={feld} aufSchliessen={() => setZeichen(false)} />}
         </>
@@ -1228,9 +1276,6 @@ export default function Abrufen({
             placeholder="Antwort schreiben, dann Enter zum Aufdecken"
             value={eingabe} onChange={(e) => setEingabe(e.target.value)} />
           <Antwortvorschau eingabe={eingabe} />
-          <div className="reihe oben-12">
-            <ZeichenSchalter an={zeichen} setzen={setZeichen} />
-          </div>
           {zeichen && <Zeichenleiste feld={feld} aufSchliessen={() => setZeichen(false)} />}
         </>
       )}
@@ -1319,17 +1364,18 @@ export default function Abrufen({
         * auf den Plätzen von Schwer, Gut, Leicht (nebeneinander auf 1 bis 3,
         * passend zu den Tasten). Die Rückgängig-Leiste schwebt darüber.
         */}
-      <div className={"knopf-zone-platz " + (untereinander ? "hoch" : "flach")} aria-hidden="true" />
-      <div className={"knopf-zone " + (untereinander ? "hoch" : "flach")}>
-        {rueckgaengigLeiste && <div className="knopf-zone-ueber">{rueckgaengigLeiste}</div>}
-        <div className="knopf-zone-kopf klein matt">
-          {phase === "konfidenz" ? "Ehe du antwortest: Wie sicher bist du dir?"
-            : phase === "tippen"
-              ? (istMehrschritt ? "Schritt " + (schrittNr + 1) + " von " + teile.schritte.length
-                : "Eingeschätzt als " + (konfidenz === 1 ? "sicher" : konfidenz === 2 ? "unsicher" : "keine Ahnung")
-                  + " · im Kopf geht auch")
-              : "Du entscheidest, ob es zählt."}
-        </div>
+      {/* Übereinander baut sich die Zone von unten auf und zeigt nur die
+          Zeilen, die gebraucht werden: Der unterste Platz bleibt unten, darum
+          sitzt „Aufdecken“ (vorletzte Zeile) genau dort, wo danach „Gut“
+          steht — ohne leere Zeilen darüber. */}
+      <div className="knopf-zone-platz" style={{ height: tastatur ? 0 : zonenHoehe + 12 }} aria-hidden="true" />
+      <div ref={zoneMessen} className={"knopf-zone " + (untereinander ? "hoch" : "flach") + (tastatur ? " versteckt" : "")}>
+        {rueckgaengigLeiste && <div className="knopf-zone-rueck">{rueckgaengigLeiste}</div>}
+        {phase !== "tippen" && (
+          <div className="knopf-zone-kopf klein matt">
+            {phase === "konfidenz" ? "Ehe du antwortest: Wie sicher bist du dir?" : "Du entscheidest, ob es zählt."}
+          </div>
+        )}
         <div key={phase + ":" + stelle} className="knopf-zone-raster schutz-ein"
           style={{ "--schutz-ms": schutz.ms + "ms" }}>
           {phase === "konfidenz" && [
@@ -1345,17 +1391,31 @@ export default function Abrufen({
             </button>
           ))}
 
-          {phase === "tippen" && (istMehrschritt ? (
-            <Knopf art="voll" className="platz-3" onClick={(e) => schutz.gilt(e) && schrittPruefen()}
-              disabled={!eingabe.trim()}>
-              {schrittNr + 1 >= teile.schritte.length ? "Weg abschließen" : "Nächster Schritt"}
-              <span className="tastenhilfe nur-breit">↵</span>
-            </Knopf>
-          ) : (
-            <Knopf art="voll" className="platz-3" onClick={(e) => schutz.gilt(e) && aufdecken()}>
-              Aufdecken <span className="tastenhilfe nur-breit">↵</span>
-            </Knopf>
-          ))}
+          {phase === "tippen" && (
+            <>
+              {istMehrschritt ? (
+                <Knopf art="voll" className="platz-3" onClick={(e) => schutz.gilt(e) && schrittPruefen()}
+                  disabled={!eingabe.trim()}>
+                  {schrittNr + 1 >= teile.schritte.length ? "Weg abschließen" : "Nächster Schritt"}
+                  <span className="tastenhilfe nur-breit">↵</span>
+                </Knopf>
+              ) : (
+                <Knopf art="voll" className="platz-3" onClick={(e) => schutz.gilt(e) && aufdecken()}>
+                  Aufdecken <span className="tastenhilfe nur-breit">↵</span>
+                </Knopf>
+              )}
+              {/* Unterste Zeile: Zeichen und die Einschätzung — gleich unter
+                  „Aufdecken“, nicht frei darüber schwebend. */}
+              <div className="zone-info">
+                <ZeichenSchalter an={zeichen} setzen={setZeichen} />
+                <span className="klein matt eine-zeile">
+                  {istMehrschritt ? "Schritt " + (schrittNr + 1) + " von " + teile.schritte.length
+                    : "Eingeschätzt als " + (konfidenz === 1 ? "sicher" : konfidenz === 2 ? "unsicher" : "keine Ahnung")
+                      + " · im Kopf geht auch"}
+                </span>
+              </div>
+            </>
+          )}
 
           {phase === "aufgedeckt" && [
             [NOTEN.NOCHMAL, "var(--rot)"],

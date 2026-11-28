@@ -1800,31 +1800,34 @@ html.zieht { cursor: grabbing; }
   .knopf-zone { left: 50%; right: auto; transform: translateX(-50%); width: min(760px, 100%);
     border: 1px solid var(--rand); border-bottom: 0; border-radius: var(--rund) var(--rund) 0 0; }
 }
-.knopf-zone-kopf { text-align: center; height: 20px; margin-bottom: 6px;
+.knopf-zone.versteckt { display: none; }
+.knopf-zone-kopf { text-align: center; margin-bottom: 8px;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.knopf-zone-raster { display: grid; gap: 8px; }
-.knopf-zone.hoch .knopf-zone-raster { grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(4, 50px); }
-.knopf-zone.flach .knopf-zone-raster { grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: 64px; }
-.knopf-zone.hoch .platz-1 { grid-row: 1; } .knopf-zone.hoch .platz-2 { grid-row: 2; }
-.knopf-zone.hoch .platz-3 { grid-row: 3; } .knopf-zone.hoch .platz-4 { grid-row: 4; }
+/* Übereinander: eine Spalte, von unten aufgebaut — nur benutzte Zeilen. */
+.knopf-zone.hoch .knopf-zone-raster { display: flex; flex-direction: column; gap: 8px; }
+.knopf-zone.hoch .knopf-zone-raster > * { flex: none; height: 50px; }
+/* Nebeneinander: eine Zeile mit vier festen Spalten. */
+.knopf-zone.flach .knopf-zone-raster { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: 64px; gap: 8px; }
+.knopf-zone.flach .knopf-zone-raster > * { grid-row: 1; }
 .knopf-zone.flach .platz-1 { grid-column: 1; } .knopf-zone.flach .platz-2 { grid-column: 2; }
 .knopf-zone.flach .platz-3 { grid-column: 3; } .knopf-zone.flach .platz-4 { grid-column: 4; }
+.knopf-zone.flach .zone-info { grid-column: 1 / 3; }
 /* Nur die Knöpfe im Raster füllen ihren Platz — nicht der kleine „Rückgängig“ darüber. */
-.knopf-zone-raster .antwort, .knopf-zone-raster .knopf { min-height: 0; height: 100%; margin: 0; }
-.knopf-zone-raster .knopf { justify-content: center; width: 100%; }
+.knopf-zone-raster .antwort, .knopf-zone-raster > .knopf { min-height: 0; height: 100%; margin: 0; }
+.knopf-zone-raster > .knopf { justify-content: center; width: 100%; }
 .knopf-zone.hoch .antwort { padding: 6px 14px; gap: 10px; }
 .knopf-zone.hoch .antwort:not(.note) { justify-content: center; }
 .knopf-zone.hoch .note .noten-abstand { margin-left: auto; }
 .knopf-zone.flach .antwort { flex-direction: column; justify-content: center; align-items: center;
   gap: 2px; padding: 6px 4px; text-align: center; }
 .knopf-zone.flach .note .ziffer { display: none; }
-.knopf-zone-platz.hoch { height: calc(8px + 26px + 4 * 50px + 3 * 8px + 10px + env(safe-area-inset-bottom, 0px) + 12px); }
-.knopf-zone-platz.flach { height: calc(8px + 26px + 64px + 10px + env(safe-area-inset-bottom, 0px) + 12px); }
-/* Die Rückgängig-Leiste schwebt über der Zone, statt sie zu verdecken. */
-.knopf-zone-ueber { position: absolute; left: 12px; right: 12px; bottom: calc(100% + 8px);
-  display: flex; justify-content: center; pointer-events: none; }
-.knopf-zone-ueber .rueckgaengig-leiste { position: static; transform: none; pointer-events: auto;
-  justify-content: center; max-width: 100%; }
+/* Unterste Zeile beim Tippen: Zeichen links, die Einschätzung daneben. */
+.zone-info { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.zone-info .eine-zeile { flex: 1; }
+/* Die Rückgängig-Leiste gehört zur Zone (oben in ihr), so verdeckt sie nichts. */
+.knopf-zone-rueck { display: flex; justify-content: center; margin-bottom: 8px; }
+.knopf-zone-rueck .rueckgaengig-leiste { position: static; transform: none; justify-content: center; max-width: 100%; }
 
 /* „Bewertungen dieser Runde“: je Zeile die Frage und vier runde Knöpfe. */
 .bewertungs-liste { display: grid; gap: 4px; }

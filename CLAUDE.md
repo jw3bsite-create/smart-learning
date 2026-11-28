@@ -711,11 +711,19 @@ Die Einstellung `datenFassung` sagt, welche Umstellungen aus
     festen Plätzen (`platz-1` … `platz-4`; übereinander Zeilen,
     nebeneinander Spalten). Aufdecken auf Platz 3 = dort, wo danach „Gut“
     erscheint; Einschätzung übereinander auf 2–4, nebeneinander auf 1–3.
-    Ein Platzhalter gleicher Höhe (`.knopf-zone-platz`) hält den Inhalt
-    frei; die Rückgängig-Leiste schwebt darüber (`.knopf-zone-ueber`) und
-    gehört darum zu den Knöpfen in der Zone — Tests, die „ein Knopf in der
-    Zone“ suchen, müssen das unterscheiden. Oberflächentest sucht
-    `.knopf-zone-raster .antwort:not(.note)` bzw. `.knopf-zone .note`.
+    Seit dem 28.11.2026 (Durchsicht am Bild, Nutzer: „holprig, zu viel
+    Scrollen, Dinge überdecken sich“): Übereinander baut sich die Zone von
+    unten auf und zeigt **nur benutzte Zeilen**; Platz 4 bleibt unten, also
+    bleibt „Aufdecken“ = „Gut“. Der Platzhalter (`.knopf-zone-platz`) wird
+    **gemessen** (ResizeObserver), nie geschätzt — fest bemessen verschwand
+    Inhalt darunter oder man scrollte ins Leere. Die Rückgängig-Leiste steht
+    **in** der Zone (`.knopf-zone-rueck`), nicht darüber schwebend; „Zeichen“
+    und „Eingeschätzt als …“ bilden die unterste Zeile (`.zone-info`). Ist am
+    Handy die Tastatur offen (visualViewport), tritt die Zone beiseite —
+    aufgedeckt wird dann mit Enter. Nach dem Aufdecken rollt die Seite die
+    Lösung (`.rueckmeldung`) über die Zone, höchstens bis unter den Kopf.
+    Oberflächentest sucht `.knopf-zone-raster .antwort:not(.note)` bzw.
+    `.knopf-zone .note`.
 96. **Bewertungen dieser Runde** (Knopf „···“ im Kopf des Abrufens,
     28.11.2026): Jede Bewertung der laufenden Runde lässt sich bis zum
     Rundenende ändern — zurücknehmen (`abrufZuruecknehmen`, Lernstand von
