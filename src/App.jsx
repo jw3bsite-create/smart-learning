@@ -27,6 +27,7 @@ import MenueStreifen, { VerlaufKnoepfe } from "./ui/MenueStreifen.jsx";
 import ErstellenBlatt from "./ui/Erstellen.jsx";
 import RundenLeiste from "./ui/RundenLeiste.jsx";
 import Zeitmesser from "./ui/Zeitmesser.jsx";
+import { korb, umgeleitet } from "./ui/korbprobe.js";
 import { Ladefehler, Hinweisleiste } from "./ui/Meldungen.jsx";
 import Auffanglinie from "./ui/Auffanglinie.jsx";
 import RueckfragenWurzel, { hinweisen } from "./ui/Rueckfragen.jsx";
@@ -46,6 +47,7 @@ const QuizletUebernahme = lazy(() => import("./ui/Einfuhr.jsx").then((m) => ({ d
 const Einstellungen = lazy(() => import("./ui/Einstellungen.jsx"));
 const Statistik = lazy(() => import("./ui/Statistik.jsx"));
 const Papierkorb = lazy(() => import("./ui/Papierkorb.jsx"));
+const KorbLauf = lazy(() => import("./ui/KorbLauf.jsx"));
 const Fehlerheft = lazy(() => import("./ui/Fehlerheft.jsx"));
 const Kalibrierung = lazy(() => import("./ui/Kalibrierung.jsx"));
 const Noten = lazy(() => import("./ui/Noten.jsx"));
@@ -68,7 +70,7 @@ export { MODI } from "./modes/modi.js";
 
 /* ------------------------------ Wegweiser ------------------------------ */
 
-export function gehe(weg) { window.location.hash = weg; }
+export function gehe(weg) { window.location.hash = umgeleitet(weg); }
 
 /* Ohne Weg in der Adresse (frisch geoeffnet, vom Startbildschirm) beginnt
    die App auf der Startseite. "#/" bleibt "Alle Stapel". */
@@ -371,6 +373,11 @@ function Inhalt({ weg, leisteOffen, setLeisteOffen, abgleichen }) {
   const vereint = einstellungen.erstellen === "vereint";
   const [erstellt, setErstellt] = useState(false);
   useEffect(() => { setErstellt(false); }, [weg]);
+  /* „Nein, trotzdem weiter“ gilt, solange man bei diesem Stapel bleibt. */
+  useEffect(() => {
+    const bei = teile[0] === "papierkorb" && teile[1] === "stapel" ? teile[2] : null;
+    for (const id of korb.erlaubt) if (id !== bei) korb.erlaubt.delete(id);
+  }, [weg]);
 
   /*
    * Der +-Knopf verdeckt nichts mehr (UX-Bericht, Material Design): Unter
@@ -443,6 +450,28 @@ function Inhalt({ weg, leisteOffen, setLeisteOffen, abgleichen }) {
     return gefangen(<Pretest setId={teile[1]} aufSchliessen={() => zurueckZu("/stapel/" + teile[1])} />);
   }
 
+  /* Probelauf mit einem gelöschten Stapel (ui/KorbLauf.jsx):
+     /papierkorb/stapel/<id>/<modus>, beim Abrufen mit …/start/<karte>/<k>. */
+  if (teile[0] === "papierkorb" && teile[1] === "stapel" && teile[3]) {
+    const setId = teile[2];
+    const modus = teile[3];
+    const zumStapel = () => zurueckZu("/papierkorb/stapel/" + setId);
+    const Modus = {
+      karten: Karteikarten, lernen: Lernen, schreiben: Schreiben, buchstabieren: Buchstabieren,
+      test: Test, zuordnen: Zuordnen, meteor: Meteor,
+    }[modus];
+    if (Modus || modus === "abrufen") {
+      return gefangen(
+        <KorbLauf stapelId={setId}>
+          {(s) => (Modus ? <Modus setId={setId} aufSchliessen={zumStapel} /> : (
+            <Abrufen fachId={s.subjectId} stapelAuswahl={[setId]}
+              startSchluessel={teile[5] ? decodeURIComponent(teile[5]) : null}
+              startKonfidenz={teile[6] ? Number(teile[6]) : null}
+              aufSchliessen={zumStapel} />))}
+        </KorbLauf>);
+    }
+  }
+
   /* Lernmodi bekommen die ganze Fläche. */
   if (teile[0] === "stapel" && teile[2] && teile[2] !== "bearbeiten"
     && teile[2] !== "entwuerfe") {
@@ -474,7 +503,7 @@ function Inhalt({ weg, leisteOffen, setLeisteOffen, abgleichen }) {
   else if (teile[0] === "einstellungen")
     inhalt = <Einstellungen teil={teile[1] || null} aufAbgleich={() => abgleichen(false)} />;
   else if (teile[0] === "statistik") inhalt = <Statistik />;
-  else if (teile[0] === "papierkorb") inhalt = <Papierkorb />;
+  else if (teile[0] === "papierkorb") inhalt = <Papierkorb art={teile[1] || null} kennung={teile[2] || null} />;
   else if (teile[0] === "faecher") inhalt = <Faecher />;
   else if (teile[0] === "fach")
     inhalt = <FachSeite fachId={teile[1]} ordnerId={teile[2] === "ordner" ? teile[3] : null} />;

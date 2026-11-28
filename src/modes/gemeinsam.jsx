@@ -10,6 +10,7 @@ import { istUebbar } from "../core/kartenseiten.js";
 import { istRelevant } from "../core/model.js";
 import { gehe } from "../App.jsx";
 import { modusNachName } from "./modi.js";
+import { NurAnsehen } from "../ui/korbprobe.js";
 import { Symbol, SymbolKnopf, Knopf, Bild, ZurueckKnopf } from "../ui/basis.jsx";
 import MenueStreifen from "../ui/MenueStreifen.jsx";
 import Formel from "../ui/Formel.jsx";
@@ -89,6 +90,7 @@ export function ModusRahmen({ titel, symbol, aufSchliessen, anteil = null, recht
   const erklaerung = modusNachName(titel)?.text || null;
   const [erklaert, setErklaert] = useState(false);
   const bereich = useContext(UebungsBereich);
+  const nurAnsehen = useContext(NurAnsehen);
   return (
     <div>
       {/* Am Handy bleibt oben die Logo-Leiste, darunter links der runde
@@ -108,6 +110,9 @@ export function ModusRahmen({ titel, symbol, aufSchliessen, anteil = null, recht
         <div className="dehnen" />
         {rechts}
       </div>
+      {nurAnsehen && (
+        <p className="korb-hinweis">Aus dem Papierkorb · nichts wird gespeichert</p>
+      )}
       </div>
       {bereich && <div className="modus-erklaerung nur-schmal">Nur „{bereich.titel || "Abschnitt"}“</div>}
       {erklaert && <div className="modus-erklaerung">{erklaerung}</div>}

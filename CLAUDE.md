@@ -518,8 +518,8 @@ Die Einstellung `datenFassung` sagt, welche Umstellungen aus
     (`anchor:stimmen`), pro Gerät, nicht im Abgleich. Edges natürliche
     Stimmen brauchen Netz; scheitern sie, liest die beste lokale.
 75. **„Oben im Stapel“** (`stapelOben`: abrufen | karteikarten; seit dem
-    28.11.2026 steht bei „abrufen“ dort derselbe Lernsnack wie auf der
-    Startseite, siehe 97): Die
+    28.11.2026 steht in jedem Stapel mit Fach derselbe Lernsnack wie auf der
+    Startseite — oben oder unter den Karteikarten, siehe 97): Die
     Karteikarten-Vorschau wie bei Quizlet (`ui/KartenVorschau.jsx`) verbucht
     nichts. Vom Nutzer zum Ausprobieren gewünscht; Vorgabe bleibt Abrufen.
     Mit „Abrufen“ steht oben gleich die erste Frage des Stapels mit der
@@ -762,10 +762,27 @@ Die Einstellung `datenFassung` sagt, welche Umstellungen aus
     (`uebergeben({ …, groesse })`); die gemerkte Rundengröße bleibt.
     „Heute dran“ in der Stapelübersicht führt ins Abrufen und zählt mit
     `heuteAnstehend` (vorher: ins Üben, samt Stapeln ohne Fach).
-98. **Ziel-Balken, Rot** (28.11.2026): Rot beginnt unter der Rundung des
-    Erreichten und spart per Maske einen Kreis mit 2 Punkten Spalt aus — so
-    sieht die Rundung rechts aus wie links. Bündig darunter füllte Rot die
-    Ecken.
+98. **Ziel-Balken, Rot** (28.11.2026, nach zwei Anläufen): Rot liegt unter
+    dem Erreichten, beginnt kurz vor dessen Ende und läuft ohne Spalt aus der
+    Rundung heraus, mit derselben Rundung am eigenen Ende (mindestens zwei
+    Drittel der Höhe weit, sonst sähe man das Ende nicht). Es beginnt **nicht**
+    bei 0: Unter der linken Rundung schimmerte es sonst am Rand durch. Abi- und
+    Halbjahresbalken sind gleich dick (Start 8, Punkte-Seite 12).
+99. **Gelöschtes öffnen** (`/papierkorb/<ordner|stapel>/<id>`, 28.11.2026):
+    Ordner zeigen ihre Stapel, Stapel ihre Ansicht ohne Bearbeiten, Karten
+    Vorder- und Rückseite. Lernen, Abrufen oder eine Einschätzung fragt einmal
+    „Zurückholen?“; „Nein, trotzdem weiter“ startet einen **Probelauf**
+    (`/papierkorb/stapel/<id>/<modus>`, `ui/KorbLauf.jsx`): ein zweiter Bestand
+    im Arbeitsspeicher (`ProbeSpeicher` in store.jsx, `erzeugeBestand({ db:
+    stummeDb, anfang })`, `core/papierkorb.js`) — es wird gerechnet, nichts
+    gespeichert, nicht abgeglichen. Dazu: `probe` aus `useDaten()`, keine
+    Runde/Karteikarten-Stelle im Gerät, `useMerker` mit `:<stapel>` am Ende
+    bleibt im Kopf, Stift, Stern, Haken und Tonaufnahme fehlen (`NurAnsehen`
+    in `ui/korbprobe.js`), `gehe()` leitet Wege zum Probestapel in den
+    Papierkorb um. „Nein“ gilt, solange man beim Stapel bleibt.
+    `test/papierkorb.test.js`.
+100. **Start unter der Rundengröße** (Abrufen): ein Tipp startet mit der
+    zuletzt gewählten Größe, Enter ebenso (Wunsch des Nutzers, 28.11.2026).
 
 ## Stapel aus Lernmaterial (im Chat)
 

@@ -7,7 +7,8 @@
  * verlieren ihren Zustand.
  */
 
-import React, { useEffect, useRef, useState, useCallback, useId } from "react";
+import React, { useEffect, useRef, useState, useCallback, useId, useContext } from "react";
+import { NurAnsehen, nurImKopf } from "./korbprobe.js";
 import { bildUrl } from "../core/media.js";
 import { auflegen, obenauf, anzahlOffen, fokusZiele, naechstesZiel } from "./dialogstapel.js";
 
@@ -118,6 +119,9 @@ export function Knopf({ art = "", symbol, kinder, children, type = "button", cla
 
 export function SymbolKnopf({ symbol, titel, art = "leer klein", groesse = 18, type = "button",
   className = "", ...rest }) {
+  /* Im Probelauf aus dem Papierkorb wird nichts bearbeitet. */
+  const nurAnsehen = useContext(NurAnsehen);
+  if (nurAnsehen && symbol === "stift") return null;
   return (
     <button type={type} className={"knopf " + art + (className ? " " + className : "")}
       title={titel} aria-label={titel} {...rest}>
@@ -378,6 +382,8 @@ export function Stern({ an, aufKlick, groesse = 18 }) {
   /* Ein kurzer Sprung beim Markieren — nur beim Antippen, nicht bei jedem
      Zeichnen eines schon markierten Sterns. */
   const [hupf, setHupf] = useState(false);
+  const nurAnsehen = useContext(NurAnsehen);
+  if (nurAnsehen) return null;
   return (
     <button type="button" className={"stern" + (an ? " an" : "") + (hupf ? " hupf" : "")}
       title={an ? "Markierung entfernen" : "Markieren"}
@@ -445,7 +451,7 @@ let merkerNummer = 0;
 export function useMerker(schluessel, standard) {
   const [wert, setWert] = useState(() => {
     try {
-      const roh = localStorage.getItem("kk:" + schluessel);
+      const roh = nurImKopf(schluessel) ? null : localStorage.getItem("kk:" + schluessel);
       return roh === null ? standard : JSON.parse(roh);
     } catch (e) { return standard; }
   });
@@ -472,7 +478,9 @@ export function useMerker(schluessel, standard) {
   const setzen = useCallback((neu) => {
     setWert((alt) => {
       const w = typeof neu === "function" ? neu(alt) : neu;
-      try { localStorage.setItem("kk:" + schluessel, JSON.stringify(w)); } catch (e) {}
+      try {
+        if (!nurImKopf(schluessel)) localStorage.setItem("kk:" + schluessel, JSON.stringify(w));
+      } catch (e) {}
       return w;
     });
   }, [schluessel]);

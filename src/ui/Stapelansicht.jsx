@@ -225,23 +225,21 @@ export default function Stapelansicht({ setId }) {
                 {faecher.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
               </select>
             );
-            /* „Oben im Stapel: Abrufen“ (Vorgabe): gleich die erste Frage mit
-               der Einschätzung (ui/AbrufEinstieg.jsx, seit dem 25.11.2026). */
-            if (derStapel.subjectId && einstellungen.stapelOben !== "karteikarten") {
+            /* Die Abruf-Kachel wie auf der Startseite (ui/AbrufEinstieg.jsx) —
+               oben, oder unter den Karteikarten, wenn die oben stehen sollen
+               (28.11.2026: vorher dort nur ein Verweis). */
+            if (derStapel.subjectId) {
               return <AbrufEinstieg setId={setId} derStapel={derStapel} auswahlFach={fachWahl} />;
             }
             return (
               <div {...KLICKBAR} className="kachel lernweg-kachel"
-                onClick={() => gehe(derStapel.subjectId
-                  ? "/abrufen/" + derStapel.subjectId + "/stapel/" + setId : "/faecher")}>
+                onClick={() => gehe("/faecher")}>
                 <div className="lernweg-raster">
                   <Sinnbild name="blitz" ton="blau" groesse={18} className="gross" />
                   <div>
                     <div className="titel">Abrufen</div>
-                    <div className={"klein matt" + (derStapel.subjectId ? " erklaerung" : "")}>
-                      {derStapel.subjectId
-                        ? "Tippen, einschätzen, bewerten: Hier entscheidet sich, wann diese Karten wiederkommen."
-                        : "Noch keinem Fach zugeordnet. Ohne Fach kann der Plan nicht rechnen."}
+                    <div className="klein matt">
+                      Noch keinem Fach zugeordnet. Ohne Fach kann der Plan nicht rechnen.
                     </div>
                   </div>
                   {fachWahl}

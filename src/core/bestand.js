@@ -110,7 +110,7 @@ const ereignis = (name) => {
 
 /* ===================================================================== */
 
-export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now() } = {}) {
+export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfang = null } = {}) {
   let zustand = {
     bereit: false,
     ladefehler: null,            // Text, wenn das Laden scheiterte
@@ -123,6 +123,9 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now() } = {
     faecher: [], zustaende: {}, reviews: [], entwuerfe: [], erklaerungen: [],
     pruefungen: [], notenfaecher: [],
     wolkeStand: { zustand: "aus", zeit: 0, text: "" },
+    /* Fertiger Anfangsstand ohne Laden — für den Probelauf aus dem
+       Papierkorb (core/papierkorb.js). */
+    ...(anfang ? { ...anfang, bereit: true } : {}),
   };
   const horcher = new Set();
   let aenderungsMelder = () => {};

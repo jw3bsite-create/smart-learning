@@ -76,7 +76,10 @@ const umfangVon = (id) => {
 };
 
 function RundenWahl({ anstehend, vorgabe, aufWahl }) {
-  useTastatur(Object.fromEntries(GROESSEN.map((g, i) => [String(i + 1), () => aufWahl(g.id)])));
+  useTastatur({
+    ...Object.fromEntries(GROESSEN.map((g, i) => [String(i + 1), () => aufWahl(g.id)])),
+    Enter: () => aufWahl(vorgabe),
+  });
   return (
     <div className="runden-wahl">
       <p className="matt" style={{ textAlign: "center" }}>
@@ -97,6 +100,11 @@ function RundenWahl({ anstehend, vorgabe, aufWahl }) {
         Falsche Karten kommen obendrauf.
         <HilfeLink frage="rundengroesse" titel="Wie groß ist eine Runde?" />
       </p>
+      {/* Ein Tipp genügt: mit der zuletzt gewählten Größe los (Wunsch des
+          Nutzers, 28.11.2026). Taste Enter tut dasselbe. */}
+      <Knopf art="voll gross" symbol="blitz" className="runden-start" onClick={() => aufWahl(vorgabe)}>
+        Start · {(GROESSEN.find((g) => g.id === vorgabe) || GROESSEN[1]).name}
+      </Knopf>
     </div>
   );
 }
@@ -227,6 +235,7 @@ export default function Abrufen({
   const {
     karten, zustaende, stapelVon: alleStapelVon, faecher, fachVon, einstellungen,
     abrufVerbuchen, abrufZuruecknehmen, karteAendern, sitzungMerken, stapel, ordner, reviews, erklaerungAnlegen,
+    probe,       // Probelauf aus dem Papierkorb: nichts wird gespeichert
   } = daten;
 
   /* Nur bestimmte Ordner des Fachs (core/fachordner.js): Der Sitzungsbau
@@ -246,7 +255,7 @@ export default function Abrufen({
     + (ordnerAuswahl ? "/ordner/" + ordnerAuswahl.join(",") : stapelAuswahl ? "/stapel/" + stapelAuswahl.join(",") : "")
     : "");
   const [vorher] = useState(() => {
-    const gespeichert = rundeLaden();
+    const gespeichert = probe ? null : rundeLaden();
     return !startSchluessel && rundeGilt(gespeichert, { basis: rundenBasis }) ? gespeichert : null;
   });
   const rundenId = useRef(vorher?.id || null);
@@ -582,7 +591,7 @@ export default function Abrufen({
      hinter den Uhr-Effekten, damit die gemessene Erinnerungszeit mitgeht.
      Ist die Runde fertig, verschwindet sie. */
   useEffect(() => {
-    if (!gestartet || !sitzung?.aufgaben?.length) return;
+    if (probe || !gestartet || !sitzung?.aufgaben?.length) return;
     if (fertig) {
       if (rundenId.current) rundeLoeschen(rundenId.current);
       return;
@@ -1051,7 +1060,7 @@ export default function Abrufen({
   const rueckgaengigLeiste = letzte && (
     <div className={"rueckgaengig-leiste" + (letzte.sicherFalsch ? " zwei" : "")} role="status">
       <span><strong>{NOTEN_NAMEN[letzte.note]}</strong> verbucht</span>
-      {letzte.sicherFalsch && (
+      {letzte.sicherFalsch && !probe && (
         <Knopf art="klein" symbol="schreiben" onClick={warumFalsch}>Warum lag ich falsch?</Knopf>
       )}
       <Knopf art="klein" symbol="zurueckSetzen" onClick={rueckgaengig}>Rückgängig</Knopf>
@@ -1207,7 +1216,9 @@ export default function Abrufen({
               einstellungen.sprechTempo)} />
           <Stern an={markiert(aufgabe.karte)}
             aufKlick={() => karteAendern(aufgabe.karte.id, { starred: !markiert(aufgabe.karte) })} />
-          <SymbolKnopf symbol="haken" titel="Kommt nicht dran — aus dem Abrufen nehmen" onClick={ausnehmen} />
+          {!probe && (
+            <SymbolKnopf symbol="haken" titel="Kommt nicht dran — aus dem Abrufen nehmen" onClick={ausnehmen} />
+          )}
           {/* Erst nach dem Aufdecken: vorher zeigte das Fenster die Antwort. */}
           {phase === "aufgedeckt" && (
             <SymbolKnopf symbol="stift" titel="Karte bearbeiten (E)" onClick={() => setBearbeitet(true)} />
