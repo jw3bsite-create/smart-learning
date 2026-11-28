@@ -15,9 +15,10 @@ import { useDaten } from "../core/store.jsx";
 import { kartenArt, KARTENARTEN } from "../core/model.js";
 import { schritteAlsText, textAlsSchritte } from "../core/schritte.js";
 import { Dialog, Knopf } from "./basis.jsx";
+import { karteMitRueckfrageLoeschen } from "./Rueckfragen.jsx";
 
-export default function KarteBearbeiten({ karte, aufSchliessen, aufGespeichert }) {
-  const { karteAendern } = useDaten();
+export default function KarteBearbeiten({ karte, aufSchliessen, aufGespeichert, aufGeloescht }) {
+  const { karteAendern, karteLoeschen } = useDaten();
   const art = kartenArt(karte);
   const [term, setTerm] = useState(karte.term || "");
   const [definition, setDefinition] = useState(karte.definition || "");
@@ -45,6 +46,20 @@ export default function KarteBearbeiten({ karte, aufSchliessen, aufGespeichert }
   return (
     <Dialog titel="Karte bearbeiten" aufSchliessen={aufSchliessen}
       fuss={<>
+        {/* Löschen auch von hier (Nutzer, 28.11.2026) — mit Rückfrage, in den
+            Papierkorb. Wer das Fenster geöffnet hat, nimmt die Karte dann aus
+            seiner laufenden Runde (`aufGeloescht`). */}
+        <Knopf art="leer" symbol="muell" style={{ color: "var(--rot)", marginRight: "auto" }}
+          onClick={async () => {
+            /* Erst Bescheid sagen, dann löschen: Die Karteikarten müssen beim
+               nächsten Zeichnen schon wissen, dass die Karte nur fehlt, weil
+               sie gelöscht wurde — sonst beginnen sie den Stapel von vorn. */
+            const geloescht = await karteMitRueckfrageLoeschen(karte, async (id) => {
+              aufGeloescht?.(karte);
+              await karteLoeschen(id);
+            });
+            if (geloescht) aufSchliessen();
+          }}>Löschen</Knopf>
         <Knopf onClick={aufSchliessen}>Abbrechen</Knopf>
         <Knopf art="voll" disabled={speichert} onClick={speichern}>
           {geaendert ? "Speichern" : "Schließen"}

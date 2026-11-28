@@ -697,7 +697,13 @@ export default function Abrufen({
         + "Karte sitzt, entscheidet das Abrufen. Zurückholen geht in der Stapelansicht über denselben Haken.",
     }))) return;
     await karteAendern(k.id, { nichtRelevant: true });
-    const behalten = sitzung.aufgaben.map((a, i) => i < stelle || a.karte.id !== k.id);
+    ausSitzungNehmen(k.id);
+  };
+
+  /* Eine Karte samt ihren Wiedervorlagen aus der laufenden Runde nehmen —
+     nach „kommt nicht dran“ und nach dem Löschen. Schon Beantwortetes bleibt. */
+  const ausSitzungNehmen = (kartenId) => {
+    const behalten = sitzung.aufgaben.map((a, i) => i < stelle || a.karte.id !== kartenId);
     const aufgaben = sitzung.aufgaben.filter((_, i) => behalten[i]);
     setSitzung((alt) => ({
       ...alt, aufgaben,
@@ -1092,6 +1098,7 @@ export default function Abrufen({
 
         {bearbeitet && (
           <KarteBearbeiten karte={aufgabe.karte} aufSchliessen={() => setBearbeitet(false)}
+            aufGeloescht={(k) => ausSitzungNehmen(k.id)}
             aufGespeichert={karteErneuert} />
         )}
       </div>
