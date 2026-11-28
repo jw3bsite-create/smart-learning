@@ -84,7 +84,9 @@ try {
       if (await seite.locator(".runden-gitter").waitFor({ timeout: 2500 }).then(() => true, () => false)) {
         await seite.keyboard.press("2");
       }
-      if (!await seite.locator(".konfidenz-gitter").waitFor({ timeout: 2500 }).then(() => true, () => false)) continue;
+      // Seit dem 27.11.2026 stehen Einschätzung und Bewertung in der festen Knopfzone unten.
+      if (!await seite.locator(".knopf-zone-raster .antwort:not(.note)").first().waitFor({ timeout: 2500 })
+        .then(() => true, () => false)) continue;
       await seite.keyboard.press("1");
       await warte(300);
       if (await seite.getByRole("button", { name: "Nächster Schritt" }).count()) continue;
@@ -96,12 +98,12 @@ try {
     const vorher = await zaehler.textContent();
     await warte(900);                        // keine Antwort unter einer Sekunde zählt
     await seite.keyboard.press("Enter");
-    await seite.locator(".bewertung-gitter").waitFor();
+    await seite.locator(".knopf-zone .note").first().waitFor();
     await seite.keyboard.press("3");
     await seite.locator(".rueckgaengig-leiste").waitFor();
     soll((await zaehler.textContent()) !== vorher, "die Sitzung ging nicht weiter");
     await seite.getByRole("button", { name: "Rückgängig" }).click();
-    await seite.locator(".bewertung-gitter").waitFor();
+    await seite.locator(".knopf-zone .note").first().waitFor();
     soll((await zaehler.textContent()) === vorher, "nach dem Zurücknehmen nicht wieder bei derselben Karte");
   });
 

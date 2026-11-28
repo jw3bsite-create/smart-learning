@@ -706,6 +706,16 @@ Die Einstellung `datenFassung` sagt, welche Umstellungen aus
     **Hinweise beim ersten Mal** (`erstesMal`, je Gerät): erstes „Nochmal“,
     erstes „sicher, aber falsch“, erste Stilllegung — in der
     Rückgängig-Leiste, die dann 16 statt 10 Sekunden steht.
+95. **Feste Knopfzone im Abrufen** (27.11.2026): Einschätzung, Aufdecken
+    und Bewertung stehen in `.knopf-zone` (fest am unteren Rand) auf vier
+    festen Plätzen (`platz-1` … `platz-4`; übereinander Zeilen,
+    nebeneinander Spalten). Aufdecken auf Platz 3 = dort, wo danach „Gut“
+    erscheint; Einschätzung übereinander auf 2–4, nebeneinander auf 1–3.
+    Ein Platzhalter gleicher Höhe (`.knopf-zone-platz`) hält den Inhalt
+    frei; die Rückgängig-Leiste schwebt darüber (`.knopf-zone-ueber`) und
+    gehört darum zu den Knöpfen in der Zone — Tests, die „ein Knopf in der
+    Zone“ suchen, müssen das unterscheiden. Oberflächentest sucht
+    `.knopf-zone-raster .antwort:not(.note)` bzw. `.knopf-zone .note`.
 
 ## Stapel aus Lernmaterial (im Chat)
 
