@@ -7,7 +7,7 @@ import { zurueck } from "../App.jsx";
 import React, { useMemo, useState } from "react";
 import { useDaten } from "../core/store.jsx";
 import { anteileNachStufe } from "../core/fsrs.js";
-import { stapelStand } from "../core/warteschlange.js";
+import { stapelStand, heuteAnstehend } from "../core/warteschlange.js";
 import { ordnerZweig, ruht } from "../core/model.js";
 import { allgemeineOrdner, istFachordner, fachKennungen } from "../core/fachordner.js";
 import * as beispiel from "../core/beispiel.js";
@@ -242,12 +242,18 @@ export default function Bibliothek({ ordnerId = null, suchbegriff = null }) {
     lauf = lauf.parentId ? ordner.find((o) => o.id === lauf.parentId) : null;
   }
 
+  /* „Heute dran“ führt ins Abrufen (bis zum 28.11.2026 führte es ins Üben,
+     das keine Termine bewegt). Darum auch dieselbe Rechnung wie dort
+     (`heuteAnstehend`): Stapel ohne Fach und ruhende stehen nicht hier. */
   const zuLernen = !ordnerId ? stapel.map((s) => {
     const karten = kartenNachStapel.get(s.id) || [];
-    const stand = stapelStand(karten, zustaende, s);
-    return { stapel: s, karten, stand, faellige: stand.faellig, neu: stand.neu };
-  }).filter((x) => x.karten.length && (x.faellige > 0 || x.neu > 0))
-    .sort((a, b) => b.faellige - a.faellige).slice(0, 4) : [];
+    const fach = faecher.find((f) => f.id === s.subjectId);
+    const heute = fach ? heuteAnstehend({
+      karten, zustaende, stapelVon: (id) => (id === s.id ? s : null), faecherVon: () => faecher, fach,
+    }) : null;
+    return { stapel: s, karten, heute };
+  }).filter((x) => x.heute?.gesamt > 0)
+    .sort((a, b) => b.heute.faellig - a.heute.faellig).slice(0, 4) : [];
 
   const neuerStapel = async () => {
     const s = await stapelAnlegen("Neuer Stapel", ordnerId);
@@ -329,18 +335,19 @@ export default function Bibliothek({ ordnerId = null, suchbegriff = null }) {
           <h3 className="matt unten-12">Heute dran</h3>
           <div className="gitter">
             {zuLernen.map((x) => (
-              <div {...KLICKBAR} key={x.stapel.id} className="kachel" onClick={() => gehe("/stapel/" + x.stapel.id + "/lernen")}>
+              <div {...KLICKBAR} key={x.stapel.id} className="kachel"
+                onClick={() => gehe("/abrufen/" + x.stapel.subjectId + "/stapel/" + x.stapel.id)}>
                 <div className="reihe">
                   <Symbol name="blitz" />
                   <div className="titel dehnen">{x.stapel.title}</div>
                 </div>
                 <div className="klein matt">
-                  {x.faellige > 0 ? anzahl(x.faellige, "Karte wartet", "Karten warten") : ""}
-                  {x.faellige > 0 && x.neu > 0 ? ", " : ""}
-                  {x.neu > 0 ? x.neu + " noch nie gesehen" : ""}
+                  {x.heute.faellig > 0 ? x.heute.faellig + " fällig" : ""}
+                  {x.heute.faellig > 0 && x.heute.neu > 0 ? " · " : ""}
+                  {x.heute.neu > 0 ? x.heute.neu + " neu" : ""}
                 </div>
                 <div className="dehnen" />
-                <Balken anteile={anteileNachStufe(x.stand.zustaende)} />
+                <Balken anteile={anteileNachStufe(stapelStand(x.karten, zustaende, x.stapel).zustaende)} />
               </div>
             ))}
           </div>

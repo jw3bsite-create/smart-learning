@@ -28,6 +28,7 @@ export function useZiele() {
 }
 
 const prozent = (wert, max) => Math.max(0, Math.min(100, (100 * (wert || 0)) / max)) + "%";
+const SPALT = 2;   // Punkte zwischen der Rundung des Erreichten und dem Roten
 
 /**
  * Ein Balken mit bis zu drei Dingen: was erreicht ist (voll), was
@@ -43,9 +44,20 @@ export function ZielBalken({ erreicht, hochgerechnet = null, ziel = null, versch
   /* Jede Schicht ist für sich rund und beginnt links; sehr kleine Werte
      bleiben mindestens ein Punkt, so breit wie der Balken hoch ist. */
   const gruen = erreicht > 0 ? "max(" + prozent(erreicht, max) + ", " + hoehe + "px)" : null;
+  /* Rot beginnt unter der Rundung des Erreichten und weicht ihr mit einem
+     schmalen Spalt aus (die Maske schneidet einen Kreis um die Rundung aus).
+     Ohne den Spalt füllte Rot die Ecken neben der Rundung, und rechts sah
+     sie anders aus als links (Nutzer, 28.11.2026). */
+  const radius = hoehe / 2;
+  const aussparung = "radial-gradient(circle at " + radius + "px 50%, transparent "
+    + (radius + SPALT) + "px, #000 " + (radius + SPALT + 0.5) + "px)";
   const rot = gruen
-    ? "calc(" + gruen + " + " + prozent(verschenkt, max) + ")"
-    : "max(" + prozent(verschenkt, max) + ", " + hoehe + "px)";
+    ? {
+      left: "calc(" + gruen + " - " + hoehe + "px)",
+      width: "calc(" + hoehe + "px + max(" + prozent(verschenkt, max) + ", " + (SPALT + 4) + "px))",
+      WebkitMaskImage: aussparung, maskImage: aussparung,
+    }
+    : { width: "max(" + prozent(verschenkt, max) + ", " + hoehe + "px)" };
   return (
     <div className={"ziel-balken" + (ueber ? " auf-kurs" : "")} style={{ height: hoehe }}
       role="img" aria-label={titel + (verschenkt > 0 ? ", " + punkteText(verschenkt) + " Punkte verschenkt" : "")}>
@@ -55,7 +67,7 @@ export function ZielBalken({ erreicht, hochgerechnet = null, ziel = null, versch
       {hochgerechnet !== null && hochgerechnet > erreicht && (
         <span className="ziel-hoch" style={{ width: prozent(hochgerechnet + verschenkt, max) }} />
       )}
-      {verschenkt > 0 && <span className="ziel-verloren" style={{ width: rot }} />}
+      {verschenkt > 0 && <span className="ziel-verloren" style={rot} />}
       {gruen && <span className="ziel-voll" style={{ width: gruen }} />}
       {ziel !== null && <span className="ziel-strich" style={{ left: prozent(ziel, max) }} />}
     </div>

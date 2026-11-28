@@ -517,7 +517,9 @@ Die Einstellung `datenFassung` sagt, welche Umstellungen aus
     männlich (Wunsch des Nutzers). Eigene Wahl je Sprache in `localStorage`
     (`anchor:stimmen`), pro Gerät, nicht im Abgleich. Edges natürliche
     Stimmen brauchen Netz; scheitern sie, liest die beste lokale.
-75. **„Oben im Stapel“** (`stapelOben`: abrufen | karteikarten): Die
+75. **„Oben im Stapel“** (`stapelOben`: abrufen | karteikarten; seit dem
+    28.11.2026 steht bei „abrufen“ dort derselbe Lernsnack wie auf der
+    Startseite, siehe 97): Die
     Karteikarten-Vorschau wie bei Quizlet (`ui/KartenVorschau.jsx`) verbucht
     nichts. Vom Nutzer zum Ausprobieren gewünscht; Vorgabe bleibt Abrufen.
     Mit „Abrufen“ steht oben gleich die erste Frage des Stapels mit der
@@ -751,6 +753,19 @@ Die Einstellung `datenFassung` sagt, welche Umstellungen aus
     Im Fenster „Karte bearbeiten“ gibt es „Löschen“; `aufGeloescht` wird
     *vor* dem Löschen gerufen, damit die Karteikarten die fehlende Karte als
     gelöscht erkennen und an derselben Stelle weitermachen.
+
+97. **Der Lernsnack auch im Stapel** (28.11.2026): `AbrufEinstieg` ist für
+    Startseite und Stapel dieselbe Kachel (`Lernsnack`), im Stapel nur mit
+    dessen Karten und `key={setId}`. Zähler und Karte je Bereich, Bewertetes
+    für alle gemeinsam (`core/snack.js`, `test/snack.test.js`). Der Tipp auf
+    die Kachel nimmt Stand **und Menge** ins große Abrufen mit
+    (`uebergeben({ …, groesse })`); die gemerkte Rundengröße bleibt.
+    „Heute dran“ in der Stapelübersicht führt ins Abrufen und zählt mit
+    `heuteAnstehend` (vorher: ins Üben, samt Stapeln ohne Fach).
+98. **Ziel-Balken, Rot** (28.11.2026): Rot beginnt unter der Rundung des
+    Erreichten und spart per Maske einen Kreis mit 2 Punkten Spalt aus — so
+    sieht die Rundung rechts aus wie links. Bündig darunter füllte Rot die
+    Ecken.
 
 ## Stapel aus Lernmaterial (im Chat)
 
