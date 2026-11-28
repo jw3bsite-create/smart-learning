@@ -1047,7 +1047,7 @@ export default function Abrufen({
   );
 
   const rueckgaengigLeiste = letzte && (
-    <div className={"rueckgaengig-leiste" + (letzte.hinweis ? " mit-hinweis" : "")} role="status">
+    <div className={"rueckgaengig-leiste" + (letzte.sicherFalsch ? " zwei" : "")} role="status">
       <span><strong>{NOTEN_NAMEN[letzte.note]}</strong> verbucht</span>
       {letzte.sicherFalsch && (
         <Knopf art="klein" symbol="schreiben" onClick={warumFalsch}>Warum lag ich falsch?</Knopf>

@@ -1175,9 +1175,9 @@ html.zieht { cursor: grabbing; }
 .rueckgaengig-leiste {
   position: fixed; left: 50%; transform: translateX(-50%); z-index: 45;
   bottom: calc(16px + env(safe-area-inset-bottom, 0px));
-  display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px;
-  background: var(--grund-3); border: 1px solid var(--rand); border-radius: 999px;
-  box-shadow: var(--schatten); font-size: 14px; white-space: nowrap;
+  display: flex; align-items: center; justify-content: center; gap: 14px; padding: 7px;
+  background: var(--grund-3); border: 1px solid var(--rand); border-radius: calc(var(--rund) * 0.85);
+  box-shadow: var(--schatten); font-size: 14px; line-height: 1.35; white-space: nowrap; text-align: center;
 }
 
 /*
@@ -1830,7 +1830,8 @@ html.zieht { cursor: grabbing; }
 .zone-info .eine-zeile { flex: 1; }
 /* Die Rückgängig-Leiste gehört zur Zone (oben in ihr), so verdeckt sie nichts. */
 .knopf-zone-rueck { display: flex; justify-content: center; margin-bottom: 8px; }
-.knopf-zone-rueck .rueckgaengig-leiste { position: static; transform: none; justify-content: center; max-width: 100%; }
+.knopf-zone-rueck .rueckgaengig-leiste { position: static; transform: none; width: 100%; max-width: 100%;
+  box-shadow: none; }
 
 /* „Bewertungen dieser Runde“: je Zeile die Frage und vier runde Knöpfe. */
 .bewertungs-liste { display: grid; gap: 4px; }
@@ -1844,8 +1845,10 @@ html.zieht { cursor: grabbing; }
 
 /* Rückgängig-Leiste mit einmaligem Hinweis: darf umbrechen, wird eckiger. */
 .rueckgaengig-leiste { flex-wrap: wrap; max-width: calc(100% - 24px); }
-.rueckgaengig-leiste.mit-hinweis { border-radius: calc(var(--rund) * 0.9); }
-.rueckgaengig-hinweis { flex-basis: 100%; color: var(--schrift-matt); padding: 2px 8px 4px 0; line-height: 1.35; }
+.rueckgaengig-leiste.zwei { row-gap: 7px; column-gap: 7px; }
+.rueckgaengig-leiste.zwei > span:first-child { flex-basis: 100%; padding-top: 3px; }
+.rueckgaengig-leiste.zwei > .knopf { flex: 1 1 auto; justify-content: center; white-space: nowrap; }
+.rueckgaengig-hinweis { flex-basis: 100%; color: var(--schrift-matt); padding: 0 8px 4px; line-height: 1.35; }
 /* Startseite: „Gestern sicher, aber falsch“. */
 .kachel.nachpruefung { border-color: color-mix(in srgb, var(--rot) 45%, var(--rand)); min-height: 0; }
 
