@@ -11,13 +11,15 @@
  * Nur zum Ansehen: Hier wird nichts verbucht, kein Lernstand, keine Übung.
  */
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useDaten } from "../core/store.jsx";
 import { seitenFuer } from "../core/kartenseiten.js";
 import { istFaellig } from "../core/fsrs.js";
 import { gehe } from "../App.jsx";
 import { SymbolKnopf, Symbol, Bild } from "./basis.jsx";
 import Formel from "./Formel.jsx";
+import { useQuerzug } from "./wischen.js";
+import { wischRichtung } from "../core/wisch.js";
 
 const BREITE = 0.84;   // Anteil der Kartenbreite an der Fläche; der Rest zeigt die Nachbarn
 const ABSTAND = 12;    // Pixel zwischen den Karten
@@ -36,10 +38,9 @@ export default function KartenVorschau({ setId = null, karten, reihenfolgeBehalt
 
   const [stelle, setStelle] = useState(0);
   const [gedreht, setGedreht] = useState(false);
-  const [zug, setZug] = useState(0);          // aktuelle Verschiebung beim Ziehen (px)
-  const [zieht, setZieht] = useState(false);
   const flaeche = useRef(null);
-  const druck = useRef(null);
+  const spur = useRef(null);
+  const anfang = useRef(0);           // Versatz der Spur, als der Zug begann
   const [breite, setBreite] = useState(320);
   const n = reihe.length;
 
@@ -50,49 +51,50 @@ export default function KartenVorschau({ setId = null, karten, reihenfolgeBehalt
     window.addEventListener("resize", messen);
     return () => window.removeEventListener("resize", messen);
   }, []);
-  if (!n) return null;
-
   const karteB = Math.round(breite * BREITE);
   const schritt = karteB + ABSTAND;
   const rand = Math.round((breite - karteB) / 2);
   const zu = (i) => { setGedreht(false); setStelle(Math.min(n - 1, Math.max(0, i))); };
 
-  const runter = (e) => {
-    druck.current = { x: e.clientX, y: e.clientY, zeit: Date.now(), seitlich: null };
-    setZieht(true);
+  const lage = (i) => rand - i * schritt;
+  const setze = (x) => { if (spur.current) spur.current.style.transform = "translateX(" + x + "px)"; };
+  /* Loslassen oder Abbruch: weich auf die Karte `i` einrasten. */
+  const einrasten = (i) => {
+    spur.current?.classList.remove("zieht");
+    setze(lage(i));
   };
-  const ziehen = (e) => {
-    const d = druck.current;
-    if (!d) return;
-    const dx = e.clientX - d.x, dy = e.clientY - d.y;
-    if (d.seitlich === null && Math.abs(dx) + Math.abs(dy) > 6) d.seitlich = Math.abs(dx) > Math.abs(dy);
-    if (d.seitlich) {
-      e.preventDefault();
+
+  /* Gezogen wird am Element, ohne neu zu zeichnen (siehe ui/wischen.js).
+     Gedreht wird nur bei einem echten Tippen — ein Zug nach oben oder unten
+     ist Scrollen; ein Abbruch durch den Browser tut nichts. */
+  const quer = useQuerzug({
+    erkannt: () => {
+      const el = spur.current;
+      if (!el) return;
+      /* Läuft die Spur noch, dort weitermachen, wo sie gerade ist. */
+      const jetzt = new DOMMatrixReadOnly(getComputedStyle(el).transform).m41;
+      anfang.current = jetzt - lage(stelle);
+      el.classList.add("zieht");
+      setze(jetzt);
+    },
+    ziehen: (dx) => {
+      let x = anfang.current + dx;
       /* Am Anfang und am Ende gibt die Karte nur zögernd nach. */
-      const amRand = (stelle === 0 && dx > 0) || (stelle === n - 1 && dx < 0);
-      setZug(amRand ? dx / 3 : dx);
-    }
-  };
-  /* Losgelassen. Gedreht wird nur bei einem echten Tippen — ohne nennenswerte
-     Bewegung. Ein Wischen nach oben oder unten ist Scrollen, kein Tippen;
-     früher drehte es die Karte mit. */
-  const hoch = () => {
-    const d = druck.current;
-    druck.current = null;
-    setZieht(false);
-    if (!d) return;
-    const tempo = zug / Math.max(1, Date.now() - d.zeit);       // px je ms
-    if (d.seitlich && (Math.abs(zug) > schritt * 0.25 || Math.abs(tempo) > 0.45)) zu(stelle + (zug < 0 ? 1 : -1));
-    else if (d.seitlich === null) setGedreht((g) => !g);           // Tippen dreht
-    setZug(0);
-  };
-  /* Der Browser hat die Berührung übernommen (meist: die Seite scrollt). Dann
-     passiert nichts — weder Drehen noch Blättern. */
-  const abgebrochen = () => {
-    druck.current = null;
-    setZieht(false);
-    setZug(0);
-  };
+      if ((stelle === 0 && x > 0) || (stelle === n - 1 && x < 0)) x /= 3;
+      setze(lage(stelle) + x);
+    },
+    losgelassen: (weg, tempo) => {
+      /* Es zählt, was der Finger tat — nicht, wo die Spur gerade stand. */
+      const richtung = wischRichtung(weg, tempo, Math.min(70, schritt * 0.2));
+      const ziel = Math.min(n - 1, Math.max(0, stelle - richtung));
+      einrasten(ziel);
+      if (ziel !== stelle) zu(ziel);
+    },
+    abbruch: () => einrasten(stelle),
+    tippen: () => setGedreht((g) => !g),
+  });
+  const setzeFlaeche = useCallback((el) => { flaeche.current = el; quer.ref(el); }, [quer.ref]);
+  if (!n) return null;
 
   /* Nur die Karten in der Nähe zeichnen — mehr sieht man nicht. */
   const sichtbar = [];
@@ -100,16 +102,14 @@ export default function KartenVorschau({ setId = null, karten, reihenfolgeBehalt
 
   return (
     <div className="vorschau unten-20">
-      <div ref={flaeche} className="vorschau-flaeche"
-        onPointerDown={runter} onPointerMove={ziehen} onPointerUp={hoch} onPointerCancel={abgebrochen}
+      <div ref={setzeFlaeche} className="vorschau-flaeche" {...quer.griffe}
         onKeyDown={(e) => {
           if (e.key === " " || e.key === "Enter") { e.preventDefault(); setGedreht((g) => !g); }
           else if (e.key === "ArrowRight") zu(stelle + 1);
           else if (e.key === "ArrowLeft") zu(stelle - 1);
         }}
         tabIndex={0} role="group" aria-label={"Karteikarte " + (stelle + 1) + " von " + n}>
-        <div className={"vorschau-spur" + (zieht ? " zieht" : "")}
-          style={{ transform: "translateX(" + (rand - stelle * schritt + zug) + "px)" }}>
+        <div ref={spur} className="vorschau-spur" style={{ transform: "translateX(" + lage(stelle) + "px)" }}>
           {sichtbar.map((i) => {
             const k = reihe[i];
             const vorn = i === stelle;
@@ -126,7 +126,6 @@ export default function KartenVorschau({ setId = null, karten, reihenfolgeBehalt
                 </div>
                 {vorn && (
                   <button type="button" className="vorschau-vollbild" title="Karteikarten öffnen" aria-label="Karteikarten öffnen"
-                    onPointerDown={(e) => e.stopPropagation()}
                     onClick={(e) => { e.stopPropagation(); gehe("/stapel/" + (setId || k.setId) + "/karten"); }}>
                     <Symbol name="vollbild" groesse={18} />
                   </button>
