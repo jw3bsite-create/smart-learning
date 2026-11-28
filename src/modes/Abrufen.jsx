@@ -47,7 +47,7 @@ import { ganzesFach, stapelDerKlausur, gewichtNachKlausur } from "../core/klausu
 import { abrufStapel, OBEN } from "../core/fachordner.js";
 import { gehe } from "../App.jsx";
 import {
-  Knopf, SymbolKnopf, Symbol, Bild, Stern, Leer, useTastatur, useMerker, HilfeLink,
+  Knopf, SymbolKnopf, Symbol, Bild, Stern, Leer, useTastatur, useMerker, HilfeLink, Dialog,
 } from "../ui/basis.jsx";
 import { ModusRahmen } from "./gemeinsam.jsx";
 import KarteBearbeiten from "../ui/KarteBearbeiten.jsx";
@@ -300,6 +300,10 @@ export default function Abrufen({
      sonst hielte die App die zweite Bewertung für Durchklicken. */
   const [letzte, setLetzte] = useState(null);
   const alteAntwortzeit = useRef(null);
+  /* „Bewertungen dieser Runde“ (UX-Bericht, 27.11.2026): jede Bewertung bis
+     zum Rundenende änderbar, nicht nur die letzte zehn Sekunden lang. */
+  const [bewertungenOffen, setBewertungenOffen] = useState(false);
+  const [aendert, setAendert] = useState(false);
   useEffect(() => {
     if (!letzte) return undefined;
     const t = setTimeout(() => setLetzte(null), letzte.hinweis ? 16000 : 10000);
@@ -615,6 +619,9 @@ export default function Abrufen({
       wiederholung: aufgabe.wiederholung || 0,
       frage: teile.frage || teile.stuecke?.map((s) => s.text).join(" ") || "",
       loesung: teile.loesung,
+      /* Für „Bewertungen dieser Runde“: was verbucht wurde und wie. */
+      verbucht, antwortzeit, erinnerungszeit: zeitMs, eingabeLeer: !eingabe.trim(),
+      flag, modus: cram ? "endspurt" : "abrufen",
     }]);
 
     /* Wiedervorlage (core/wiedervorlage.js): falsch nach A Karten wieder,
@@ -659,6 +666,35 @@ export default function Abrufen({
     setPhase(naechste?.wiederholung ? "tippen" : "konfidenz");
     if (stelle + 1 >= liste.length) setFertig(true);
     else setStelle((s) => s + 1);
+  };
+
+  /*
+   * Eine frühere Bewertung dieser Runde ändern: zurücknehmen (der Lernstand
+   * von davor kommt zurück) und mit der neuen Note zum selben Zeitpunkt
+   * neu verbuchen. Nur, solange die Karte danach nicht noch einmal
+   * bewertet wurde — sonst bauten die späteren Antworten auf der alten auf.
+   * Die Reihenfolge der Runde bleibt, wie sie ist.
+   */
+  const spaeterErneut = (i) => ergebnisse.slice(i + 1).some((x) => x.schluessel === ergebnisse[i].schluessel);
+  const bewertungAendern = async (i, neueNote) => {
+    const e = ergebnisse[i];
+    if (aendert || !e?.verbucht || e.note === neueNote || spaeterErneut(i)) return;
+    const a = sitzung?.aufgaben.find((x) => x.schluessel === e.schluessel);
+    if (!a) return;
+    setAendert(true);
+    try {
+      await abrufZuruecknehmen(e.verbucht);
+      const neu = await abrufVerbuchen({
+        karte: a.karte, stapel: a.stapel, richtung: a.richtung, bewertung: neueNote,
+        konfidenz: e.konfidenz, antwortzeit: e.antwortzeit, erinnerungszeit: e.erinnerungszeit,
+        eingabeLeer: e.eingabeLeer, fach: fachVon(a.fachId), flag: e.flag || "normal",
+        modus: e.modus || "abrufen", zeit: e.verbucht.review?.zeit,
+      });
+      setErgebnisse((alt) => alt.map((x, j) => (j === i ? { ...x, note: neueNote, verbucht: neu } : x)));
+      setLetzte(null);           // die Zehn-Sekunden-Leiste kennt den alten Stand
+    } finally {
+      setAendert(false);
+    }
   };
 
   /*
@@ -919,6 +955,46 @@ export default function Abrufen({
     if (x?.id) gehe("/erklaeren/" + x.id);
   };
 
+  const NOTEN_TOENE = { 1: "var(--rot)", 2: "var(--gelb)", 3: "var(--akzent)", 4: "var(--gruen)" };
+  const bewertungsFenster = bewertungenOffen && (
+    <Dialog titel="Bewertungen dieser Runde" aufSchliessen={() => setBewertungenOffen(false)}
+      fuss={<Knopf art="voll" onClick={() => setBewertungenOffen(false)}>Fertig</Knopf>}>
+      <p className="klein matt erklaerung" style={{ marginTop: 0 }}>
+        Bis zum Ende der Runde lässt sich jede Bewertung ändern — außer die Karte kam danach noch
+        einmal dran. Die Reihenfolge der Runde bleibt, verbucht wird neu.
+      </p>
+      <div className="bewertungs-liste">
+        {ergebnisse.map((e, i) => {
+          const gesperrt = !e.verbucht || spaeterErneut(i);
+          return (
+            <div key={i} className="bewertungs-zeile">
+              <div className="dehnen eine-zeile" title={e.frage}>
+                <span className="klein blass mono">{i + 1}</span>{" "}<Formel text={e.frage || "…"} />
+              </div>
+              {gesperrt ? (
+                <span className="klein matt" title={e.verbucht ? "Kam danach noch einmal dran" : ""}>
+                  <span style={{ color: NOTEN_TOENE[e.note], fontWeight: 600 }}>{NOTEN_NAMEN[e.note]}</span>
+                  {e.verbucht ? " · später erneut" : ""}
+                </span>
+              ) : (
+                <div className="bewertungs-wahl" role="radiogroup" aria-label={"Bewertung von Karte " + (i + 1)}>
+                  {[1, 2, 3, 4].map((n) => (
+                    <button key={n} type="button" role="radio" aria-checked={e.note === n} disabled={aendert}
+                      className={"bewertungs-punkt" + (e.note === n ? " an" : "")}
+                      style={{ "--ton": NOTEN_TOENE[n] }} title={NOTEN_NAMEN[n]}
+                      onClick={() => bewertungAendern(i, n)}>
+                      {NOTEN_NAMEN[n].slice(0, 1)}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </Dialog>
+  );
+
   const rueckgaengigLeiste = letzte && (
     <div className={"rueckgaengig-leiste" + (letzte.hinweis ? " mit-hinweis" : "")} role="status">
       <span><strong>{NOTEN_NAMEN[letzte.note]}</strong> verbucht</span>
@@ -1048,7 +1124,11 @@ export default function Abrufen({
         {frisch && !cram && !aufgabe.wiederholung && <span className="marke">neu</span>}
         {aufgabe.wiederholung > 0 && <span className="marke gelb">{aufgabe.grund === "langsam" ? "zur Festigung" : "noch einmal"}</span>}
         <span className="klein matt mono">{stelle + 1} / {sitzung.aufgaben.length}</span>
+        {ergebnisse.length > 0 && (
+          <SymbolKnopf symbol="mehr" titel="Bewertungen dieser Runde" onClick={() => setBewertungenOffen(true)} />
+        )}
       </>}>
+      {bewertungsFenster}
 
       {/* ------------------------------ Frage ------------------------------ */}
       <div className="frage-block abruf-frage" style={{ position: "relative" }}>

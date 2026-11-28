@@ -1826,6 +1826,16 @@ html.zieht { cursor: grabbing; }
 .knopf-zone-ueber .rueckgaengig-leiste { position: static; transform: none; pointer-events: auto;
   justify-content: center; max-width: 100%; }
 
+/* „Bewertungen dieser Runde“: je Zeile die Frage und vier runde Knöpfe. */
+.bewertungs-liste { display: grid; gap: 4px; }
+.bewertungs-zeile { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--rand); }
+.bewertungs-zeile:last-child { border-bottom: 0; }
+.bewertungs-wahl { display: flex; gap: 6px; flex: none; }
+.bewertungs-punkt { width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid var(--rand);
+  background: none; color: var(--schrift-matt); font: inherit; font-weight: 600; cursor: pointer; }
+.bewertungs-punkt.an { border-color: var(--ton); background: color-mix(in srgb, var(--ton) 20%, transparent); color: var(--ton); }
+.bewertungs-punkt:disabled { opacity: 0.5; cursor: default; }
+
 /* Rückgängig-Leiste mit einmaligem Hinweis: darf umbrechen, wird eckiger. */
 .rueckgaengig-leiste { flex-wrap: wrap; max-width: calc(100% - 24px); }
 .rueckgaengig-leiste.mit-hinweis { border-radius: calc(var(--rund) * 0.9); }
