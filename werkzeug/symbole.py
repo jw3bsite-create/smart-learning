@@ -16,9 +16,8 @@ Was entsteht, und wofür:
   symbol-32.png                    Reiter im Browser
   symbol.ico                       Verknüpfung auf dem Schreibtisch (Windows)
   logo-96.png                      das Logo oben links in der App
-  logo-buchstabe.png               nur der Buchstabe, durchsichtig und knapp
-                                   beschnitten — ohne Hintergrund ist er das
-                                   „A“ im Schriftzug „Anchor“
+  logo-buchstabe.png               nur der Buchstabe, durchsichtig — für die
+                                   Einstellung „Logo ohne Hintergrund“
 """
 
 import io
@@ -85,21 +84,21 @@ def schriftReichweite(bild):
     return weit
 
 
-def buchstabe(gross, hoehe=96):
+def buchstabe(gross, kante=96):
     """Nur die weiße Schrift, auf durchsichtigem Grund, knapp beschnitten.
 
     Die Deckung kommt aus der Helligkeit: Grund = durchsichtig, Weiß = deckend,
-    die weichen Ränder bleiben weich. Gefärbt wird in der App (Maske). Knapp,
-    damit der Buchstabe im Schriftzug auf der Grundlinie steht; das
-    Seitenverhältnis steht in stil.css (`.logo-buchstabe`).
+    die weichen Ränder bleiben weich. Gefärbt wird in der App (Maske).
     """
     hell = gross.convert("L")
     grund = hell.getpixel((4, 4))
     deckung = hell.point(lambda v: max(0, min(255, round((v - grund) * 255 / (250 - grund)))))
     deckung = deckung.crop(deckung.point(lambda v: 255 if v > 40 else 0).getbbox())
-    breite = round(hoehe * deckung.width / deckung.height)
-    bild = Image.new("RGBA", (breite, hoehe), (255, 255, 255, 0))
-    bild.putalpha(deckung.resize((breite, hoehe), Image.LANCZOS))
+    seite = round(max(deckung.size) * 1.04)
+    flaeche = Image.new("L", (seite, seite), 0)
+    flaeche.paste(deckung, ((seite - deckung.width) // 2, (seite - deckung.height) // 2))
+    bild = Image.new("RGBA", (kante, kante), (255, 255, 255, 0))
+    bild.putalpha(flaeche.resize((kante, kante), Image.LANCZOS))
     return bild
 
 

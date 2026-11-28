@@ -62,6 +62,7 @@ export default function MenueStreifen({ imModus = false }) {
       <div className="logo-spalte">
         <button type="button" className="logo-knopf" title="Zur Startseite" onClick={() => gehe(START)}>
           <Logo klein />
+          <span>Anchor</span>
         </button>
         {pfeile === "logo" && <VerlaufKnoepfe art="unter-logo" skala={einstellungen.verlaufPfeileGroesse} />}
       </div>
