@@ -16,6 +16,8 @@ Was entsteht, und wofür:
   symbol-32.png                    Reiter im Browser
   symbol.ico                       Verknüpfung auf dem Schreibtisch (Windows)
   logo-96.png                      das Logo oben links in der App
+  logo-buchstabe.png               nur der Buchstabe, durchsichtig — für die
+                                   Einstellung „Logo ohne Hintergrund“
 """
 
 import io
@@ -82,6 +84,24 @@ def schriftReichweite(bild):
     return weit
 
 
+def buchstabe(gross, kante=96):
+    """Nur die weiße Schrift, auf durchsichtigem Grund, knapp beschnitten.
+
+    Die Deckung kommt aus der Helligkeit: Grund = durchsichtig, Weiß = deckend,
+    die weichen Ränder bleiben weich. Gefärbt wird in der App (Maske).
+    """
+    hell = gross.convert("L")
+    grund = hell.getpixel((4, 4))
+    deckung = hell.point(lambda v: max(0, min(255, round((v - grund) * 255 / (250 - grund)))))
+    deckung = deckung.crop(deckung.point(lambda v: 255 if v > 40 else 0).getbbox())
+    seite = round(max(deckung.size) * 1.04)
+    flaeche = Image.new("L", (seite, seite), 0)
+    flaeche.paste(deckung, ((seite - deckung.width) // 2, (seite - deckung.height) // 2))
+    bild = Image.new("RGBA", (kante, kante), (255, 255, 255, 0))
+    bild.putalpha(flaeche.resize((kante, kante), Image.LANCZOS))
+    return bild
+
+
 def main():
     if not os.path.exists(VORLAGE):
         sys.exit("Vorlage fehlt: " + VORLAGE)
@@ -100,6 +120,7 @@ def main():
     schreibe("apple-touch-icon.png", klein(180))
     schreibe("symbol-32.png", klein(32))
     schreibe("logo-96.png", klein(96))
+    schreibe("logo-buchstabe.png", buchstabe(gross))
 
     # Maskierbar: Android schneidet das Symbol zu (Kreis, Tropfen, Quadrat)
     # und lässt sicher nur einen Kreis mit 40 % des Durchmessers vom
