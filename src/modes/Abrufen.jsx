@@ -1096,29 +1096,8 @@ export default function Abrufen({
         )}
       </div>
 
-      {/* --------------------------- Konfidenz ---------------------------- */}
-      {phase === "konfidenz" && (
-        <>
-          <p className="matt klein" style={{ textAlign: "center", marginBottom: 10 }}>
-            Ehe du antwortest: Wie sicher bist du dir?
-          </p>
-          <div className={"gitter konfidenz-gitter schutz-ein " + (untereinander ? "untereinander" : "nebeneinander")}
-            style={{ "--schutz-ms": schutz.ms + "ms" }}>
-            {[
-              [KONFIDENZ.SICHER, "Sicher", "haken", "var(--gruen)"],
-              [KONFIDENZ.UNSICHER, "Unsicher", "auge", "var(--gelb)"],
-              [KONFIDENZ.KEINE_AHNUNG, "Keine Ahnung", "kreuz", "var(--rot)"],
-            ].map(([wert, name, symbol, farbe]) => (
-              <button key={wert} className="antwort" style={{ justifyContent: "center" }}
-                onClick={(e) => schutz.gilt(e) && konfidenzWaehlen(wert)}>
-                <span className="ziffer">{wert}</span>
-                <Symbol name={symbol} groesse={17} style={{ color: farbe }} />
-                <span>{name}</span>
-              </button>
-            ))}
-          </div>
-        </>
-      )}
+      {/* Einschätzung, Aufdecken und Bewertung stehen in der festen
+          Knopfzone unten (siehe Ende dieser Seite). */}
 
       {/* ----------------------------- Tippen ----------------------------- */}
       {phase === "tippen" && istMehrschritt && (
@@ -1151,11 +1130,6 @@ export default function Abrufen({
             <span className="klein blass nur-breit">
               Schreibweise ist egal: 2·x, 2*x und 2x gelten gleich.
             </span>
-            <div className="dehnen" />
-            <Knopf art="voll" onClick={schrittPruefen} disabled={!eingabe.trim()}>
-              {schrittNr + 1 >= teile.schritte.length ? "Weg abschließen" : "Nächster Schritt"}
-              <span className="tastenhilfe nur-breit">↵</span>
-            </Knopf>
           </div>
           {zeichen && <Zeichenleiste feld={feld} aufSchliessen={() => setZeichen(false)} />}
         </>
@@ -1169,15 +1143,6 @@ export default function Abrufen({
           <Antwortvorschau eingabe={eingabe} />
           <div className="reihe oben-12">
             <ZeichenSchalter an={zeichen} setzen={setZeichen} />
-            <span className="klein blass nur-breit">
-              Eingeschätzt als <strong>{konfidenz === 1 ? "sicher"
-                : konfidenz === 2 ? "unsicher" : "keine Ahnung"}</strong>
-            </span>
-            <div className="dehnen" />
-            <Knopf art="voll" className="schutz-ein" style={{ "--schutz-ms": schutz.ms + "ms" }}
-              onClick={(e) => schutz.gilt(e) && aufdecken()}>
-              Aufdecken <span className="tastenhilfe nur-breit">↵</span>
-            </Knopf>
           </div>
           {zeichen && <Zeichenleiste feld={feld} aufSchliessen={() => setZeichen(false)} />}
         </>
@@ -1255,36 +1220,75 @@ export default function Abrufen({
             seite={seitenFuerRichtung(aufgabe.richtung).loesung}
             autoAbspielen={einstellungen.eigeneStimmeAutomatisch} />
 
-          <p className="matt klein" style={{ textAlign: "center", margin: "18px 0 10px" }}>
-            Du entscheidest, ob es zählt.
-          </p>
-          {/* Übereinander (Vorgabe) oder nebeneinander, Einstellungen → Lernen. */}
-          <div className={"gitter bewertung-gitter schutz-ein " + (untereinander ? "untereinander" : "nebeneinander")}
-            style={{ "--schutz-ms": schutz.ms + "ms" }}>
-            {[
-              [NOTEN.NOCHMAL, "var(--rot)"],
-              [NOTEN.SCHWER, "var(--gelb)"],
-              [NOTEN.GUT, "var(--akzent)"],
-              [NOTEN.LEICHT, "var(--gruen)"],
-            ].map(([note, farbe]) => (
-              <button key={note} className="antwort"
-                style={{ ...(untereinander
-                  ? { flexDirection: "row", gap: 12, alignItems: "center" }
-                  : { flexDirection: "column", gap: 4, alignItems: "center" }),
-                  borderColor: stimmtGenau && note === NOTEN.GUT ? farbe : undefined }}
-                onClick={(e) => schutz.gilt(e) && bewertenMitHinweis(note)}>
-                <span className="ziffer">{note}</span>
-                <span style={{ color: farbe, fontWeight: 600 }}>{NOTEN_NAMEN[note]}</span>
-                <span className="noten-sinn klein matt">{NOTEN_SINN[note]}</span>
-                <span className="klein blass">
-                  {zeitfenster ? abstandLang(zeitfenster[note]) : ""}
-                </span>
-              </button>
-            ))}
-          </div>
         </>
       )}
-      {rueckgaengigLeiste}
+
+      {/*
+        * Die feste Knopfzone (UX-Bericht, 27.11.2026): Einschätzung,
+        * Aufdecken und Bewertung stehen immer in derselben Zone am unteren
+        * Rand — nichts springt, und die Bewertung ist ohne Scrollen zu sehen,
+        * auch unter einer langen Lösung. Vier feste Plätze: „Aufdecken“ sitzt
+        * auf Platz 3, wo danach „Gut“ erscheint; die Einschätzung übereinander
+        * auf den Plätzen von Schwer, Gut, Leicht (nebeneinander auf 1 bis 3,
+        * passend zu den Tasten). Die Rückgängig-Leiste schwebt darüber.
+        */}
+      <div className={"knopf-zone-platz " + (untereinander ? "hoch" : "flach")} aria-hidden="true" />
+      <div className={"knopf-zone " + (untereinander ? "hoch" : "flach")}>
+        {rueckgaengigLeiste && <div className="knopf-zone-ueber">{rueckgaengigLeiste}</div>}
+        <div className="knopf-zone-kopf klein matt">
+          {phase === "konfidenz" ? "Ehe du antwortest: Wie sicher bist du dir?"
+            : phase === "tippen"
+              ? (istMehrschritt ? "Schritt " + (schrittNr + 1) + " von " + teile.schritte.length
+                : "Eingeschätzt als " + (konfidenz === 1 ? "sicher" : konfidenz === 2 ? "unsicher" : "keine Ahnung")
+                  + " · im Kopf geht auch")
+              : "Du entscheidest, ob es zählt."}
+        </div>
+        <div key={phase + ":" + stelle} className="knopf-zone-raster schutz-ein"
+          style={{ "--schutz-ms": schutz.ms + "ms" }}>
+          {phase === "konfidenz" && [
+            [KONFIDENZ.SICHER, "Sicher", "haken", "var(--gruen)"],
+            [KONFIDENZ.UNSICHER, "Unsicher", "auge", "var(--gelb)"],
+            [KONFIDENZ.KEINE_AHNUNG, "Keine Ahnung", "kreuz", "var(--rot)"],
+          ].map(([wert, name, symbol, farbe], i) => (
+            <button key={wert} type="button" className={"antwort platz-" + (untereinander ? i + 2 : i + 1)}
+              onClick={(e) => schutz.gilt(e) && konfidenzWaehlen(wert)}>
+              <span className="ziffer">{wert}</span>
+              <Symbol name={symbol} groesse={17} style={{ color: farbe }} />
+              <span>{name}</span>
+            </button>
+          ))}
+
+          {phase === "tippen" && (istMehrschritt ? (
+            <Knopf art="voll" className="platz-3" onClick={(e) => schutz.gilt(e) && schrittPruefen()}
+              disabled={!eingabe.trim()}>
+              {schrittNr + 1 >= teile.schritte.length ? "Weg abschließen" : "Nächster Schritt"}
+              <span className="tastenhilfe nur-breit">↵</span>
+            </Knopf>
+          ) : (
+            <Knopf art="voll" className="platz-3" onClick={(e) => schutz.gilt(e) && aufdecken()}>
+              Aufdecken <span className="tastenhilfe nur-breit">↵</span>
+            </Knopf>
+          ))}
+
+          {phase === "aufgedeckt" && [
+            [NOTEN.NOCHMAL, "var(--rot)"],
+            [NOTEN.SCHWER, "var(--gelb)"],
+            [NOTEN.GUT, "var(--akzent)"],
+            [NOTEN.LEICHT, "var(--gruen)"],
+          ].map(([note, farbe]) => (
+            <button key={note} type="button" className={"antwort note platz-" + note}
+              style={{ borderColor: stimmtGenau && note === NOTEN.GUT ? farbe : undefined }}
+              onClick={(e) => schutz.gilt(e) && bewertenMitHinweis(note)}>
+              <span className="ziffer">{note}</span>
+              <span style={{ color: farbe, fontWeight: 600 }}>{NOTEN_NAMEN[note]}</span>
+              <span className="noten-sinn klein matt">{NOTEN_SINN[note]}</span>
+              <span className="klein blass noten-abstand">
+                {zeitfenster ? abstandLang(zeitfenster[note]) : ""}
+              </span>
+            </button>
+          ))}
+        </div>
+      </div>
     </ModusRahmen>
   );
 }
