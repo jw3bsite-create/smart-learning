@@ -250,9 +250,19 @@ export function gestaltungAus(einstellungen = {}) {
     .map((k) => [k, einstellungen[k] ?? STANDARD_GESTALTUNG[k]]));
 }
 
+/**
+ * Was beim Wählen wirklich eingestellt wird. Wer ein Design wählt (hell,
+ * dunkel, tiefschwarz, ein Erscheinungsbild), meint dessen Hintergrund: Eine
+ * eigene Grundfarbe von vorher fällt weg, sonst überdeckte sie die Wahl, und
+ * der Wechsel schien nicht zu gehen (Nutzer, 28.11.2026).
+ */
+export function werteZumAnlegen(werte = {}) {
+  return "design" in werte && !("grundton" in werte) ? { ...werte, grundton: null } : werte;
+}
+
 /** Passt die jetzige Gestaltung zu einem Erscheinungsbild? */
 export function istAktiv(werte = {}, einstellungen = {}) {
-  const eintraege = Object.entries(werte);
+  const eintraege = Object.entries(werteZumAnlegen(werte));
   return eintraege.length > 0 && eintraege.every(([k, v]) =>
     (einstellungen[k] ?? STANDARD_GESTALTUNG[k]) === v);
 }

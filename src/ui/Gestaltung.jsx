@@ -14,7 +14,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useDaten } from "../core/store.jsx";
 import {
-  SCHRIFTEN, SCHRIFT_GRUPPEN, DICHTEN, BREITEN, STANDARD_GESTALTUNG,
+  werteZumAnlegen, SCHRIFTEN, SCHRIFT_GRUPPEN, DICHTEN, BREITEN, STANDARD_GESTALTUNG,
   anwenden, schriftenZurWahl, stapelVorhanden, sichtbareBilder, istAktiv, neuesBild,
 } from "../core/gestaltung.js";
 import { Symbol, SymbolKnopf, Knopf, Rueckfrage, useMerker, EigeneFarbe } from "./basis.jsx";
@@ -369,9 +369,9 @@ export default function Gestaltung() {
 
   const setzen = (schluessel, wert) => setzeEinstellung(schluessel, wert);
 
-  /** Eine ganze Palette auf einmal. */
+  /** Eine ganze Palette (oder ein Design) auf einmal. */
   const paletteAnlegen = (werte) => {
-    for (const [schluessel, wert] of Object.entries(werte)) setzeEinstellung(schluessel, wert);
+    for (const [schluessel, wert] of Object.entries(werteZumAnlegen(werte))) setzeEinstellung(schluessel, wert);
   };
 
   const alleZurueck = () => {
@@ -461,11 +461,14 @@ export default function Gestaltung() {
         <div>
           {/* ----------------------------- Farben ----------------------- */}
           <Klappe titel="Farben" {...klappe("farben")}
-            stand={(DESIGNS.find(([k]) => k === einstellungen.design) || DESIGNS[0])[1]
+            stand={(einstellungen.grundton ? "Eigene Grundfarbe"
+              : (DESIGNS.find(([k]) => k === einstellungen.design) || DESIGNS[0])[1])
               + " · " + (AKZENTE.find(([f]) => f === einstellungen.akzent)?.[1]
                 || "eigene Farbe")}>
-            <Wahlreihe beschriftung="Grundton" wert={einstellungen.design}
-              setzen={(w) => setzen("design", w)}
+            {/* Mit eigener Grundfarbe ist keine Wahl hervorgehoben; jede
+                Wahl nimmt die Grundfarbe wieder weg. */}
+            <Wahlreihe beschriftung="Hell oder dunkel" wert={einstellungen.grundton ? null : einstellungen.design}
+              setzen={(w) => paletteAnlegen({ design: w })}
               moeglichkeiten={DESIGNS.map(([k, n]) => [k, n])} />
 
             <label className="beschriftung">Akzentfarbe</label>
@@ -510,7 +513,7 @@ export default function Gestaltung() {
               </EigeneFarbe>
             </div>
             <p className="klein blass erklaerung" style={{ margin: 0 }}>
-              Färbt den Hintergrund. „Wie das Design“ nimmt wieder den Grundton von oben.
+              Färbt den Hintergrund. Eine Wahl unter „Hell oder dunkel“ nimmt sie wieder weg.
             </p>
 
             {/* Wem die Töne je Funktion zu bunt sind: alles wieder einheitlich. */}

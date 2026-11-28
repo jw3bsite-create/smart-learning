@@ -11,7 +11,7 @@ import assert from "node:assert/strict";
 import {
   SCHRIFTEN, SCHRIFT_GRUPPEN, PALETTEN, STANDARD_GESTALTUNG, DICHTEN, BREITEN,
   schriftenZurWahl, familienVon, stapelVorhanden, ersteFamilie, GATTUNGEN,
-  istHell,
+  istHell, werteZumAnlegen, istAktiv,
 } from "../src/core/gestaltung.js";
 
 test("die alten Schlüssel wirken weiter, stehen aber nicht zur Wahl", () => {
@@ -74,4 +74,13 @@ test("ohne Browser gilt jede Schrift als vorhanden", () => {
 test("die Schrift auf gefüllten Knöpfen richtet sich nach der Helligkeit", () => {
   assert.equal(istHell("#e8b84b"), true);      // Gelb braucht dunkle Schrift
   assert.equal(istHell("#5b8bff"), false);
+});
+
+test("ein Design wählen nimmt die eigene Grundfarbe weg", () => {
+  assert.deepEqual(werteZumAnlegen({ design: "tief" }), { design: "tief", grundton: null });
+  assert.deepEqual(werteZumAnlegen({ design: "dunkel", grundton: "#1c1626" }),
+    { design: "dunkel", grundton: "#1c1626" });          // gespeichertes Bild mit eigener Farbe
+  assert.deepEqual(werteZumAnlegen({ akzent: "#fff000" }), { akzent: "#fff000" });
+  assert.equal(istAktiv({ design: "tief" }, { design: "tief", grundton: "#1c1626" }), false);
+  assert.equal(istAktiv({ design: "tief" }, { design: "tief", grundton: null }), true);
 });
