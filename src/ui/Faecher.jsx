@@ -325,12 +325,14 @@ export default function Faecher() {
       )}
 
       {/* --------------------------- Tageslage --------------------------- */}
-      <div className="zahl-kachel unten-24" style={{ position: "relative", paddingRight: 44 }}>
+      {/* Vier Zahlen in einem festen Raster, die Vorschau darunter über die
+          ganze Breite (Nutzer, 28.11.2026: vorher ungleich versetzt, viel Leere). */}
+      <div className="zahl-kachel lage unten-24" style={{ position: "relative" }}>
         {/* Was die Zahlen bedeuten, erst auf ein „?“ — und gleich hier, nicht
             auf der Hilfeseite (Wunsch des Nutzers, 26.11.2026). */}
         <button type="button" className={"hilfe-link lage-hilfe" + (lageErklaert ? " aktiv" : "")}
           aria-expanded={lageErklaert} title="Was heißen die Zahlen?" onClick={() => setLageErklaert((x) => !x)}>?</button>
-        <div className="reihe umbruch" style={{ gap: 20 }}>
+        <div className="lage-zahlen">
           <div>
             <div className="klein matt">Heute fällig</div>
             <div className="zahl">{gesamt.faellig}</div>
@@ -355,8 +357,8 @@ export default function Faecher() {
               <div className="zahl" style={{ color: "var(--rot)" }}>{gesamt.gesperrtKarten}</div>
             </div>
           )}
-          <div className="dehnen" />
-          <div style={{ minWidth: 180 }}>
+        </div>
+        <div className="lage-vorschau">
             <div className="klein matt">Nächste 30 Tage</div>
             {kalender.eimer.some((n) => n > 0) ? (
               <>
@@ -376,7 +378,6 @@ export default function Faecher() {
             ) : (
               <div className="klein blass oben-8">Noch keine Termine: Sie entstehen, sobald du Karten abrufst.</div>
             )}
-          </div>
         </div>
         {lageErklaert && (
           <div className="klein matt oben-12 lage-text">

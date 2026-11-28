@@ -68,7 +68,22 @@ export default function Karteikarten({ setId, aufSchliessen }) {
      gleich unten der Neubeginn. */
   const [wv, setWv] = useState(() => (gespeichert?.wv?.folge?.length ? gespeichert.wv : neueSitzung()));
   const [wvAuswahl, setWvAuswahl] = useState(gespeichert?.wv ? gespeichert.auswahl : auswahl);
-  if (wvAuswahl !== auswahl) {
+  /* Eine Karte wurde gelöscht (Fenster „Karte bearbeiten“): dann nur sie
+     aus der Folge nehmen und an derselben Stelle weitermachen, statt den
+     Stapel von vorn zu beginnen. */
+  const geloescht = useRef(null);
+  const ohne = (a, id) => a.replace(/:gemischt$/, "").split(",").filter((x) => x && x !== id).join(",")
+    + (a.endsWith(":gemischt") ? ":gemischt" : "");
+  if (wvAuswahl !== auswahl && geloescht.current && ohne(wvAuswahl, geloescht.current) === auswahl) {
+    /* Die Notiz bleibt stehen: React zeichnet beim Entwickeln zweimal, und
+       der zweite Durchlauf muss zum selben Ergebnis kommen (Fallstrick 75). */
+    const id = geloescht.current;
+    const vorher = wv.folge.slice(0, stelle).filter((e) => e.id === id).length;
+    const folge = wv.folge.filter((e) => e.id !== id);
+    setWvAuswahl(auswahl); setWv({ ...wv, folge }); setGedreht(false);
+    if (stelle - vorher >= folge.length) setFertig(true);
+    else setStelle(stelle - vorher);
+  } else if (wvAuswahl !== auswahl) {
     setWvAuswahl(auswahl); setWv(neueSitzung()); setStelle(0); setGedreht(false); setFertig(false);
     setUrteile([]);
   }
@@ -234,6 +249,10 @@ export default function Karteikarten({ setId, aufSchliessen }) {
   /* Der Balken zeigt, was sitzt: „Weiß ich“ ganz, „Noch üben“ halb, je
      Karte nur ihr bester Stand (core/fortschritt.js). */
   const anteil = fortschrittAnteil(urteile, new Set(wv.folge.map((e) => e.id)).size);
+  /* Für einen Zug kann die Karte fehlen: Wurde sie gelöscht oder hat sich die
+     Auswahl geändert, rechnet dieser Durchlauf noch mit der alten Folge,
+     bevor der Neubeginn oben greift. Dann nichts zeigen statt abstürzen. */
+  if (!karte) return null;
   const offeneWieder = wv.folge.slice(stelle + 1).filter((e) => e.grund !== "erst").length;
 
   return (
@@ -250,7 +269,8 @@ export default function Karteikarten({ setId, aufSchliessen }) {
         </span>
       </>}>
       {bearbeitet && karte && (
-        <KarteBearbeiten karte={karte} aufSchliessen={() => setBearbeitet(false)} />
+        <KarteBearbeiten karte={karte} aufSchliessen={() => setBearbeitet(false)}
+          aufGeloescht={(k) => { geloescht.current = k.id; }} />
       )}
 
       <ModusLeiste>

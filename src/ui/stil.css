@@ -1809,8 +1809,9 @@ html.zieht { cursor: grabbing; }
 .knopf-zone.hoch .platz-3 { grid-row: 3; } .knopf-zone.hoch .platz-4 { grid-row: 4; }
 .knopf-zone.flach .platz-1 { grid-column: 1; } .knopf-zone.flach .platz-2 { grid-column: 2; }
 .knopf-zone.flach .platz-3 { grid-column: 3; } .knopf-zone.flach .platz-4 { grid-column: 4; }
-.knopf-zone .antwort, .knopf-zone .knopf { min-height: 0; height: 100%; margin: 0; }
-.knopf-zone .knopf { justify-content: center; width: 100%; }
+/* Nur die Knöpfe im Raster füllen ihren Platz — nicht der kleine „Rückgängig“ darüber. */
+.knopf-zone-raster .antwort, .knopf-zone-raster .knopf { min-height: 0; height: 100%; margin: 0; }
+.knopf-zone-raster .knopf { justify-content: center; width: 100%; }
 .knopf-zone.hoch .antwort { padding: 6px 14px; gap: 10px; }
 .knopf-zone.hoch .antwort:not(.note) { justify-content: center; }
 .knopf-zone.hoch .note .noten-abstand { margin-left: auto; }
@@ -1822,7 +1823,8 @@ html.zieht { cursor: grabbing; }
 /* Die Rückgängig-Leiste schwebt über der Zone, statt sie zu verdecken. */
 .knopf-zone-ueber { position: absolute; left: 12px; right: 12px; bottom: calc(100% + 8px);
   display: flex; justify-content: center; pointer-events: none; }
-.knopf-zone-ueber .rueckgaengig-leiste { position: static; transform: none; pointer-events: auto; }
+.knopf-zone-ueber .rueckgaengig-leiste { position: static; transform: none; pointer-events: auto;
+  justify-content: center; max-width: 100%; }
 
 /* Rückgängig-Leiste mit einmaligem Hinweis: darf umbrechen, wird eckiger. */
 .rueckgaengig-leiste { flex-wrap: wrap; max-width: calc(100% - 24px); }
@@ -1830,6 +1832,15 @@ html.zieht { cursor: grabbing; }
 .rueckgaengig-hinweis { flex-basis: 100%; color: var(--schrift-matt); padding: 2px 8px 4px 0; line-height: 1.35; }
 /* Startseite: „Gestern sicher, aber falsch“. */
 .kachel.nachpruefung { border-color: color-mix(in srgb, var(--rot) 45%, var(--rand)); min-height: 0; }
+
+/* Fächerseite, Tageslage: vier Zahlen im festen Raster (Handy 2×2, PC 4),
+   oben bündig; die Vorschau darunter über die ganze Breite. */
+.zahl-kachel.lage { padding-right: 16px; }
+.lage-zahlen { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px;
+  align-items: start; padding-right: 36px; }
+@media (min-width: 861px) { .lage-zahlen { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.lage-zahlen .zahl { line-height: 1.15; }
+.lage-vorschau { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--rand); }
 
 /* Fächerseite: die nächsten 30 Tage als Balken (Höhe = fällige Karten). */
 .vorschau-balken { display: flex; align-items: flex-end; gap: 2px; height: 40px; }
