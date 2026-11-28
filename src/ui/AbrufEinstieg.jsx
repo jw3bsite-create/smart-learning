@@ -1,17 +1,16 @@
 /*
- * Abrufen oben im Stapel und auf der Startseite.
+ * Abrufen oben im Stapel und auf der Startseite — der „Lernsnack“ (Wort des
+ * Nutzers): ein vollwertiger kleiner Abruf in der Kachel. Einschätzung,
+ * Antwort tippen, aufdecken, bewerten, und zwar **hier**, ohne Sprung.
+ * Bewertet wird ganz normal verbucht (FSRS, Strähne, Kalibrierung); eine
+ * Karte nur anzusehen, ohne dass es zählt, wäre genau das Erleichtern, das
+ * der Leitsatz verbietet. Wie viele Karten, wählt der Nutzer (5/10/20/ohne
+ * Ende) — Umfang, keine Auswahl (Regel 7). Ein Tipp auf die Kachel führt ins
+ * große Abrufen, mit derselben Karte, ihrem Stand und derselben Menge.
  *
- * Im Stapel (Einstellung „Oben im Stapel: Abrufen“, 25.11.2026): die erste
- * Frage des Stapels mit „Wie sicher bist du dir?“; ein Tipp darauf führt ins
- * Abrufen des Stapels, mit dieser Karte zuerst und der Einschätzung gesetzt.
- *
- * Auf der Startseite ist es seit dem 27.11.2026 ein vollwertiger kleiner
- * Abruf — der „Lernsnack“ (Wort des Nutzers): Einschätzung, Antwort tippen,
- * aufdecken, bewerten, und zwar **hier**, ohne Sprung. Bewertet wird ganz
- * normal verbucht (FSRS, Strähne, Kalibrierung); eine Karte nur anzusehen,
- * ohne dass es zählt, wäre genau das Erleichtern, das der Leitsatz verbietet.
- * Wie viele Karten ein Snack hat, wählt der Nutzer (5/10/20/ohne Ende) —
- * Umfang, keine Auswahl (Regel 7).
+ * Auf der Startseite seit dem 27.11.2026, oben im Stapel seit dem
+ * 28.11.2026 (vorher stand dort nur die erste Frage, die weiterleitete) —
+ * dort mit den Karten dieses Stapels.
  *
  * Alle drei Zustände stehen in denselben zwei Kästen: Das „Blatt“ ist so
  * hoch wie das Längere von Frage und Lösung, die Handlungszeile immer gleich
@@ -24,6 +23,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useDaten } from "../core/store.jsx";
 import { baueSitzung } from "../core/warteschlange.js";
+import { snackStand, snackEintrag, BEREICH_START } from "../core/snack.js";
 import { gewichtNachKlausur } from "../core/klausuren.js";
 import { seitenFuer } from "../core/kartenseiten.js";
 import { KONFIDENZ, NOTEN, NOTEN_NAMEN } from "../core/fsrs.js";
@@ -44,7 +44,11 @@ import { bestaetigen } from "./Rueckfragen.jsx";
  * Wechsel der Seite übersteht; ein Neuladen setzt sie zurück.
  */
 const WAHL_GILT = 30000;
-const wahl = { schluessel: null, zeit: 0, stand: null };
+const wahlen = new Map();                 // je Kachel (Startseite, Stapel)
+function wahlFuer(bereich) {
+  if (!wahlen.has(bereich)) wahlen.set(bereich, { schluessel: null, zeit: 0, stand: null });
+  return wahlen.get(bereich);
+}
 
 /*
  * Der Stand einer Karte im Snack — als ein Ganzes, damit nichts davon
@@ -55,31 +59,22 @@ const wahl = { schluessel: null, zeit: 0, stand: null };
 const LEER = { schluessel: null, phase: "konfidenz", konfidenz: null, eingabe: "", beginn: 0, erinnert: null };
 
 /*
- * Der Snack als Ganzes: wie viele Karten geschafft sind und welche schon
- * bewertet wurden. Lebte früher nur im Bildschirm — nach einem Blick in
- * „Stapel“ stand der Zähler wieder auf 0, und eine eben mit „Nochmal“
- * bewertete Karte konnte sofort wieder auftauchen. Nach einer halben Stunde
- * ohne Bewertung beginnt ein neuer Snack.
+ * Zähler und Bewertetes stehen im Gerät, damit sie Seitenwechsel und
+ * Neuladen überstehen (core/snack.js).
  */
-const SNACK_GILT = 30 * 60000;
 const SNACK_SPEICHER = "kk:snack";
-/* Im Gerät gemerkt, damit es auch ein Neuladen übersteht (UX-Bericht):
-   Bewertetes je Lerntag, der Zähler eine halbe Stunde nach der letzten
-   Bewertung. */
-function snackLaden() {
-  try {
-    const s = JSON.parse(localStorage.getItem(SNACK_SPEICHER));
-    if (s && s.lerntag === tagesSchluessel()) {
-      return { geschafft: Date.now() - (s.zeit || 0) < SNACK_GILT ? s.geschafft || 0 : 0,
-        erledigt: new Set(s.erledigt || []) };
-    }
-  } catch (e) { /* nichts gemerkt */ }
-  return { geschafft: 0, erledigt: new Set() };
+const heuteJetzt = () => ({ jetzt: Date.now(), lerntag: tagesSchluessel() });
+function gemerktesLesen() {
+  try { return JSON.parse(localStorage.getItem(SNACK_SPEICHER)); } catch (e) { return null; }
 }
-function snackSpeichern(geschafft, erledigt) {
+function snackLaden(bereich) {
+  const s = snackStand(gemerktesLesen(), bereich, heuteJetzt());
+  return { geschafft: s.geschafft, erledigt: new Set(s.erledigt) };
+}
+function snackSpeichern(bereich, geschafft, erledigt) {
   try {
-    localStorage.setItem(SNACK_SPEICHER, JSON.stringify({
-      lerntag: tagesSchluessel(), zeit: Date.now(), geschafft, erledigt: [...erledigt] }));
+    localStorage.setItem(SNACK_SPEICHER, JSON.stringify(
+      snackEintrag(gemerktesLesen(), bereich, { geschafft, erledigt: [...erledigt] }, heuteJetzt())));
   } catch (e) { /* voll oder gesperrt */ }
 }
 
@@ -100,90 +95,36 @@ const NOTEN_FARBEN = {
   [NOTEN.LEICHT]: "var(--gruen)",
 };
 
-/* Wie viele Karten ein Snack hat. 0 heißt: ohne Ende. */
-const SNACK_GROESSEN = [[5, "Klein · 5"], [10, "Mittel · 10"], [20, "Groß · 20"], [0, "Ohne Ende"]];
+/* Wie viele Karten ein Snack hat. 0 heißt: ohne Ende. Der dritte Wert ist
+   die gleich große Runde im großen Abrufen (`GROESSEN` in Abrufen.jsx). */
+const SNACK_GROESSEN = [[5, "Klein · 5", "klein"], [10, "Mittel · 10", "mittel"],
+  [20, "Groß · 20", "gross"], [0, "Ohne Ende", "frei"]];
 
 export default function AbrufEinstieg({ setId = null, derStapel = null, auswahlFach = null, startseite = false }) {
   if (startseite) return <Lernsnack />;
-  return <StapelEinstieg setId={setId} derStapel={derStapel} auswahlFach={auswahlFach} />;
-}
-
-/* ------------------------------ Im Stapel ------------------------------ */
-
-/** Oben im Stapel: die erste Frage, ein Tipp führt ins Abrufen des Stapels. */
-function StapelEinstieg({ setId, derStapel, auswahlFach }) {
-  const { karten, zustaende, faecher, fachVon } = useDaten();
-  const fach = derStapel ? fachVon(derStapel.subjectId) : null;
-  const gemerkt = useRef(null);
-
-  const sitzung = useMemo(() => (fach ? baueSitzung({
-    karten, zustaende, fach,
-    stapelVon: (id) => (id === setId ? derStapel : null),
-    faecherVon: () => faecher, umfang: 100000,
-  }) : null), [karten, zustaende, setId, derStapel, fach]);
-
-  const aufgaben = sitzung?.aufgaben || [];
-  const aufgabe = aufgaben.find((a) => a.schluessel === gemerkt.current) || aufgaben[0] || null;
-  gemerkt.current = aufgabe?.schluessel || null;
-
-  const weg = "/abrufen/" + derStapel.subjectId + "/stapel/" + setId;
-  const seiten = aufgabe ? seitenFuer(aufgabe.karte, aufgabe.richtung) : null;
-  const insAbrufen = (konfidenz) =>
-    gehe(weg + "/start/" + encodeURIComponent(aufgabe.schluessel) + (konfidenz ? "/" + konfidenz : ""));
-
-  return (
-    <div className="kachel abruf-einstieg">
-      <div className="reihe unten-8" style={{ gap: 8 }}>
-        <Sinnbild name="blitz" ton="blau" />
-        <span className="dehnen klein matt">
-          Abrufen{aufgabe ? " · " + anzahl(aufgaben.length, "Karte steht an", "Karten stehen an") : ""}
-        </span>
-        {auswahlFach}
-      </div>
-
-      {aufgabe ? (
-        <>
-          <div className="abruf-einstieg-frage">
-            {seiten.frageBild && <Bild kennung={seiten.frageBild} />}
-            {seiten.frage && <div className={"frage-text" + (seiten.frage.length > 90 ? " lang" : "")}>
-              <Formel text={seiten.frage} /></div>}
-          </div>
-          <p className="matt klein" style={{ textAlign: "center", margin: "4px 0 10px" }}>
-            Wie sicher bist du dir?
-          </p>
-          <div className="gitter konfidenz-gitter">
-            {STUFEN.map(([wert, name, symbol, farbe]) => (
-              <button key={wert} type="button" className="antwort" style={{ justifyContent: "center" }}
-                onClick={() => insAbrufen(wert)}>
-                <Symbol name={symbol} groesse={17} style={{ color: farbe }} />
-                <span>{name}</span>
-              </button>
-            ))}
-          </div>
-        </>
-      ) : (
-        <div className="reihe" style={{ gap: 10, flexWrap: "wrap" }}>
-          <span className="dehnen matt">Nichts fällig in diesem Stapel.</span>
-          <Knopf art="klein" symbol="blitz" onClick={() => gehe(weg)}>Trotzdem abrufen</Knopf>
-        </div>
-      )}
-    </div>
-  );
+  /* `key`: Ein anderer Stapel ist eine andere Kachel mit eigenem Zähler. */
+  return <Lernsnack key={setId} setId={setId} derStapel={derStapel} auswahlFach={auswahlFach} />;
 }
 
 /* ----------------------------- Der Lernsnack ---------------------------- */
 
-function Lernsnack() {
+function Lernsnack({ setId = null, derStapel = null, auswahlFach = null }) {
   const {
     karten, zustaende, faecher, fachVon, stapelVon, stapel, ordner, abrufVerbuchen,
   } = useDaten();
+  const bereich = setId ? "stapel:" + setId : BEREICH_START;
+  const wahl = wahlFuer(bereich);
+  /* Im Stapel: nur seine Karten, nach dem Tageslimit seines Fachs. */
+  const fach = derStapel ? fachVon(derStapel.subjectId) : null;
+  const weg = setId ? "/abrufen/" + derStapel.subjectId + "/stapel/" + setId : "/abrufen/alle";
   const gewicht = useMemo(() => gewichtNachKlausur(faecher, stapel, ordner), [faecher, stapel, ordner]);
   const gemerkt = useRef(null);
   /* Wie im großen Abrufen (Einstellungen → Lernen, Vorgabe automatisch). */
   const untereinander = useUntereinander();
 
-  const [groesse, setGroesse] = useMerker("snackGroesse", 5);
-  const [anfang] = useState(snackLaden);
+  /* Die Menge merkt sich die Startseite für sich, alle Stapel gemeinsam. */
+  const [groesse, setGroesse] = useMerker(setId ? "snackGroesseStapel" : "snackGroesse", 5);
+  const [anfang] = useState(() => snackLaden(bereich));
   const [erledigt, setErledigt] = useState(anfang.erledigt);
   const [geschafft, setGeschafft] = useState(anfang.geschafft);
   const [stand, setStand] = useState(() => (Date.now() - wahl.zeit < WAHL_GILT && wahl.stand) || LEER);
@@ -192,9 +133,17 @@ function Lernsnack() {
   const unterwegs = useRef(false);
   const feld = useRef(null);
 
-  const sitzung = useMemo(() => baueSitzung({
-    karten, zustaende, stapelVon, faecherVon: () => faecher, umfang: 100000, gewicht,
-  }), [karten, zustaende, stapelVon, faecher, gewicht]);
+  const sitzung = useMemo(() => {
+    if (!setId) {
+      return baueSitzung({
+        karten, zustaende, stapelVon, faecherVon: () => faecher, umfang: 100000, gewicht,
+      });
+    }
+    return fach ? baueSitzung({
+      karten, zustaende, fach, stapelVon: (id) => (id === setId ? derStapel : null),
+      faecherVon: () => faecher, umfang: 100000,
+    }) : null;
+  }, [karten, zustaende, stapelVon, faecher, gewicht, setId, derStapel, fach]);
 
   const aufgaben = (sitzung?.aufgaben || []).filter((a) => !erledigt.has(a.schluessel));
   const bei = (k) => (k ? aufgaben.find((a) => a.schluessel === k) : null);
@@ -244,7 +193,7 @@ function Lernsnack() {
   const ersterLauf = useRef(true);
   useEffect(() => {
     if (ersterLauf.current) { ersterLauf.current = false; return; }
-    snackSpeichern(geschafft, erledigt);
+    snackSpeichern(bereich, geschafft, erledigt);
   }, [geschafft, erledigt]);
 
   /* Beim Tippen steht der Zeiger im Feld — tippen, ohne zu zielen. */
@@ -265,13 +214,24 @@ function Lernsnack() {
         schluessel: aufgabe.schluessel, konfidenz, eingabe,
         aufgedeckt: phase === "aufgedeckt", beginn: beginn.current,
         erinnert: meins ? stand.erinnert : null,
+        groesse: SNACK_GROESSEN.find(([wert]) => wert === groesse)?.[2],
       });
     }
     const k = konfidenz;
-    wachsend(() => gehe("/abrufen/alle"
+    wachsend(() => gehe(weg
       + (aufgabe ? "/start/" + encodeURIComponent(aufgabe.schluessel) + (k ? "/" + k : "") : "")));
   };
-  const tippen = (e) => { if (!e.target.closest("button, input, a, textarea")) insAbrufen(); };
+  const tippen = (e) => { if (!e.target.closest("button, input, a, textarea, select")) insAbrufen(); };
+
+  /* Im Stapel steht darüber, wie viel dort wartet, und die Wahl des Fachs. */
+  const stapelZeile = setId && (
+    <div className="reihe unten-8" style={{ gap: 8 }}>
+      <span className="dehnen klein matt">
+        Abrufen{aufgaben.length ? " · " + anzahl(aufgaben.length, "Karte steht an", "Karten stehen an") : ""}
+      </span>
+      {auswahlFach}
+    </div>
+  );
 
   const aufdecken = () => {
     if (phase !== "tippen") return;
@@ -317,18 +277,22 @@ function Lernsnack() {
 
   /* Der Snack ist voll, oder es steht nichts mehr an. */
   if (!aufgabe) {
-    if (!geschafft && !aufgaben.length) return null;    // dann der übliche Knopf der Startseite
+    if (!setId && !geschafft && !aufgaben.length) return null;   // dann der übliche Knopf der Startseite
     return (
       <div className="kachel abruf-einstieg auf-start">
+        {stapelZeile}
         <div className="reihe" style={{ gap: 10, flexWrap: "wrap" }}>
           <span className="dehnen">
-            <strong>{geschafft > 0 ? anzahl(geschafft, "Karte", "Karten") + " geschafft" : "Alles durch"}</strong>
+            {geschafft > 0 ? <strong>{anzahl(geschafft, "Karte", "Karten") + " geschafft"}</strong>
+              : <span className="matt">{setId ? "Nichts fällig in diesem Stapel." : "Alles durch"}</span>}
             {aufgaben.length > 0 && <span className="klein matt"> · {aufgaben.length} warten noch</span>}
           </span>
           {aufgaben.length > 0 && (
             <Knopf art="klein" onClick={() => setGeschafft(0)}>Weiter</Knopf>
           )}
-          <Knopf art="klein voll" symbol="blitz" onClick={() => gehe("/abrufen/alle")}>Groß abrufen</Knopf>
+          <Knopf art="klein voll" symbol="blitz" onClick={() => gehe(weg)}>
+            {setId && !geschafft && !aufgaben.length ? "Trotzdem abrufen" : "Groß abrufen"}
+          </Knopf>
         </div>
       </div>
     );
@@ -351,6 +315,7 @@ function Lernsnack() {
   return (
     <div className={"kachel abruf-einstieg auf-start tippbar" + (untereinander ? " snack-hoch" : "")}
       onClick={tippen}>
+      {stapelZeile}
       <div className="reihe unten-8" style={{ gap: 8 }}>
         <Sinnbild name="blitz" ton="blau" />
         <span className={"dehnen klein eine-zeile " + (stimmtGenau && phase === "aufgedeckt" ? "gruen-text" : "matt")}>

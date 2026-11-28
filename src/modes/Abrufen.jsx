@@ -369,8 +369,10 @@ export default function Abrufen({
   const [vorgabeGroesse, setVorgabeGroesse] = useMerker("abrufGroesse", "mittel");
   /* Aus dem Stapel mit schon gewählter Einschätzung: keine Größenwahl
      dazwischen, die zuletzt gewählte gilt. */
+  /* Aus der kleinen Kachel kommt ihre Menge mit — sie gilt für diese Runde,
+     die gemerkte Vorgabe bleibt. */
   const [groesse, setGroesse] = useState(() => (vorher ? vorher.groesse || (vorher.cram ? null : vorgabeGroesse)
-    : startSchluessel ? vorgabeGroesse : null));
+    : startSchluessel ? uebernehmen(startSchluessel)?.groesse || vorgabeGroesse : null));
   const restTage = tageBisPruefung(fach);
   const cramMoeglich = restTage !== null && restTage >= 0 && restTage <= CRAM_AB_TAGEN;
   /* Der Endspurt vor einer Klausur nimmt nur deren Stapel (core/klausuren.js),
@@ -558,7 +560,7 @@ export default function Abrufen({
      überschreibt; wiederholbar je Sitzung (Fallstrick 75). */
   const uebernommen = useRef(null);
   useEffect(() => {
-    if (!alleFaecher || !startSchluessel || stelle !== 0 || !sitzung) return;
+    if (!(alleFaecher || stapelAuswahl) || !startSchluessel || stelle !== 0 || !sitzung) return;
     const a = sitzung.aufgaben?.[0];
     const u = uebernehmen(startSchluessel);
     if (!a || !u || a.schluessel !== u.schluessel || uebernommen.current === sitzung) return;

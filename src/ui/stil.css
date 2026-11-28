@@ -827,10 +827,8 @@ html { -webkit-text-size-adjust: 100%; }
  * Bewerten und Einschaetzen: nicht vier schmale Spalten auf 375 Punkten.
  * Zwei mal zwei liegt ausserdem naeher am Daumen als eine Reihe am Rand.
  */
-.konfidenz-gitter { grid-template-columns: repeat(3, 1fr); }
 .bewertung-gitter { grid-template-columns: repeat(4, 1fr); gap: 10px; }
 @media (max-width: 700px) {
-  .konfidenz-gitter { grid-template-columns: 1fr; }
   .bewertung-gitter { grid-template-columns: 1fr 1fr; }
 }
 
@@ -1559,7 +1557,7 @@ html.zieht { cursor: grabbing; }
 /* Ziele (ui/Ziele.jsx): erreicht voll, hochgerechnet blass, Ziel als Strich. */
 .ziel-balken { position: relative; border-radius: 999px; background: var(--grund-3); overflow: visible; }
 .ziel-balken > span { position: absolute; top: 0; bottom: 0; left: 0; max-width: 100%; border-radius: 999px;
-  transition: width calc(var(--wechsel) * 4) ease-out; }
+  transition: width calc(var(--wechsel) * 4) ease-out, left calc(var(--wechsel) * 4) ease-out; }
 .ziel-voll { background: var(--akzent); }
 .ziel-hoch { background: var(--akzent); opacity: 0.28; }
 .ziel-balken.auf-kurs .ziel-voll, .ziel-balken.auf-kurs .ziel-hoch { background: var(--gruen); }
@@ -1574,9 +1572,6 @@ html.zieht { cursor: grabbing; }
 
 /* Abrufen oben im Stapel (ui/AbrufEinstieg.jsx). */
 .abruf-einstieg { margin-bottom: 20px; border-color: var(--akzent); min-height: 0; cursor: default; }
-.abruf-einstieg-frage { text-align: center; padding: 10px 4px 6px; }
-.abruf-einstieg-frage .frage-text { font-size: 24px; }
-.abruf-einstieg-frage .frage-text.lang { font-size: 18px; }
 
 /* Alle vier Halbjahresziele auf einen Blick (ui/Ziele.jsx). */
 .halbjahr-reihe { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
@@ -1739,11 +1734,6 @@ html.zieht { cursor: grabbing; }
   font: inherit; font-size: 17px; line-height: 1.4; }
 .snack-hoch .abruf-einstieg-antwort .knopf { flex: none; height: 52px; width: 100%; justify-content: center; }
 
-/* Einschätzung im großen Abrufen folgt derselben Anordnung wie die Bewertung
-   (UX-Bericht: dieselbe Handlung überall gleich angeordnet). */
-.konfidenz-gitter.untereinander { grid-template-columns: 1fr; gap: 8px; }
-.konfidenz-gitter.nebeneinander { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.konfidenz-gitter.nebeneinander .antwort { padding: 10px 6px; flex-wrap: wrap; }
 /* Was die Bewertung bedeutet, unter dem Namen. */
 .noten-sinn { font-size: 12px; }
 .bewertung-gitter.untereinander .noten-sinn { margin-left: 4px; }
