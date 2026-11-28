@@ -630,6 +630,10 @@ Die Einstellung `datenFassung` sagt, welche Umstellungen aus
     Anfang. Sehr kleine Werte bleiben mindestens so breit wie hoch.
 85. **Grundfarbe** (`grundton` in der Gestaltung): setzt `--grund*`/`--rand`
     und hell/dunkel nach Helligkeit; null = wie das Design.
+    Sie überdeckt `design` — darum nimmt jede Design- oder
+    Erscheinungsbild-Wahl sie weg (`werteZumAnlegen`, 28.11.2026; vorher
+    ließ sich hell/dunkel/tief nicht mehr wählen). Die Wahl heißt in der
+    Oberfläche „Hell oder dunkel“, nicht mehr „Grundton“.
 86. **Am Handy ist jede Seite ≥ 100dvh + 1px** (`.buehne`): Auf kurzen Seiten
     stand die Navigierleiste in der iPhone-App sonst zu hoch.
 
