@@ -114,7 +114,6 @@ export default function Seitenleiste({ offen, aufSchliessen, aufAbgleich }) {
         <button type="button" className="logo-knopf dehnen" title="Zur Startseite"
           onClick={() => gehe(START)}>
           <Logo />
-          <span>Anchor</span>
         </button>
         {/* Am Telefon steht die Glocke im Kopfstreifen, hier nur am Rechner. */}
         <span className="nur-breit"><Glocke seite="links" /></span>
