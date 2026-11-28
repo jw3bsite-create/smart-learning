@@ -13,6 +13,7 @@ import { Symbol, Sinnbild, SymbolKnopf, Knopf, useMerker, KLICKBAR, FachPunkt } 
 import { erfragen } from "./Rueckfragen.jsx";
 import Flamme from "./Flamme.jsx";
 import Glocke from "./Glocke.jsx";
+import Logo from "./Logo.jsx";
 
 function Zweig({ ordner, tiefe, aktiv, offen, umschalten, aufAblegen }) {
   const [ziel, setZiel] = useState(false);
@@ -112,7 +113,7 @@ export default function Seitenleiste({ offen, aufSchliessen, aufAbgleich }) {
         {/* Logo und Name fuehren zur Startseite — wie auf den meisten Seiten. */}
         <button type="button" className="logo-knopf dehnen" title="Zur Startseite"
           onClick={() => gehe(START)}>
-          <img src="./logo-96.png" className="logo-bild" alt="" />
+          <Logo />
           <span>Anchor</span>
         </button>
         {/* Am Telefon steht die Glocke im Kopfstreifen, hier nur am Rechner. */}

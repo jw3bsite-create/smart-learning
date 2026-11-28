@@ -788,6 +788,11 @@ Die Einstellung `datenFassung` sagt, welche Umstellungen aus
 100. **Start unter der Rundengröße** (Abrufen): ein Tipp startet mit der
     zuletzt gewählten Größe, Enter ebenso (Wunsch des Nutzers, 28.11.2026).
 
+101. **Logo oben links** (`ui/Logo.jsx`, Gestaltung `logoHintergrund`):
+    mit grünem Grund (`logo-96.png`) oder nur der Buchstabe
+    (`logo-buchstabe.png`, als Maske in `--schrift`). Beides schreibt
+    `werkzeug/symbole.py`. Startbild und App-Symbol bleiben grün.
+
 ## Stapel aus Lernmaterial (im Chat)
 
 Der Nutzer schickt ein Arbeitsblatt (PDF, Foto) und nennt die Aufgaben, die

@@ -13,6 +13,7 @@ import { useDaten } from "../core/store.jsx";
 import { gehe, START, naechsterWeg } from "../App.jsx";
 import { SymbolKnopf } from "./basis.jsx";
 import Glocke from "./Glocke.jsx";
+import Logo from "./Logo.jsx";
 
 /*
  * Zurück und vor wie im Browser — die App vom Startbildschirm hat keine
@@ -60,7 +61,7 @@ export default function MenueStreifen({ imModus = false }) {
     <div className={"menue-streifen nur-schmal" + (imModus ? " im-modus" : "")}>
       <div className="logo-spalte">
         <button type="button" className="logo-knopf" title="Zur Startseite" onClick={() => gehe(START)}>
-          <img src="./logo-96.png" className="logo-bild klein" alt="" />
+          <Logo klein />
           <span>Anchor</span>
         </button>
         {pfeile === "logo" && <VerlaufKnoepfe art="unter-logo" skala={einstellungen.verlaufPfeileGroesse} />}

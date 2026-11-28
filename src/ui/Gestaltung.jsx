@@ -516,6 +516,12 @@ export default function Gestaltung() {
               Färbt den Hintergrund. Eine Wahl unter „Hell oder dunkel“ nimmt sie wieder weg.
             </p>
 
+            <div className="oben-16">
+              <Wahlreihe beschriftung="Logo oben links" wert={einstellungen.logoHintergrund !== false}
+                setzen={(w) => setzen("logoHintergrund", w)}
+                moeglichkeiten={[[true, "Mit grünem Hintergrund"], [false, "Nur der Buchstabe"]]} />
+            </div>
+
             {/* Wem die Töne je Funktion zu bunt sind: alles wieder einheitlich. */}
             <label className="schalter oben-16">
               <input type="checkbox" checked={einstellungen.sinnbilderFarbig !== false}

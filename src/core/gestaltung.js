@@ -233,6 +233,7 @@ export const STANDARD_GESTALTUNG = {
   sinnbilderFarbig: true,        // Sinnbilder je Funktion in eigenem Ton (aus: schlicht, einheitlich)
   erklaerungen: true,            // Erklärtexte zeigen (aus: „Minimal“, seit 25.11.2026)
   grundton: null,                // eigene Hintergrundfarbe (#rrggbb) oder null (26.11.2026)
+  logoHintergrund: true,         // Logo oben links auf Grün; false: nur der Buchstabe (28.11.2026)
 };
 
 /* ------------------------- Eigene Erscheinungsbilder --------------------- */
