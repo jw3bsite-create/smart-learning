@@ -16,6 +16,7 @@ import { kartenArt, KARTENARTEN } from "../core/model.js";
 import { schritteAlsText, textAlsSchritte } from "../core/schritte.js";
 import { Dialog, Knopf } from "./basis.jsx";
 import { karteMitRueckfrageLoeschen } from "./Rueckfragen.jsx";
+import WachsFeld from "./WachsFeld.jsx";
 
 export default function KarteBearbeiten({ karte, aufSchliessen, aufGespeichert, aufGeloescht }) {
   const { karteAendern, karteLoeschen } = useDaten();
@@ -71,25 +72,25 @@ export default function KarteBearbeiten({ karte, aufSchliessen, aufGespeichert, 
         {art === "cloze" ? "Text — Lücken in {{doppelten Klammern}}"
           : art === "mehrschritt" ? "Aufgabe" : "Vorderseite"}
       </label>
-      <textarea className="feld" value={term} autoFocus rows={art === "cloze" ? 4 : 2}
+      <WachsFeld value={term} autoFocus rows={art === "cloze" ? 4 : 2}
         onChange={(e) => setTerm(e.target.value)} />
 
       {art === "mehrschritt" ? (
         <>
           <label className="beschriftung oben-12">Schritte — eine Zeile je Schritt, etwa „ableiten: 2x“</label>
-          <textarea className="feld mono" value={schritte} rows={5}
+          <WachsFeld className="feld mono" value={schritte} rows={5}
             onChange={(e) => setSchritte(e.target.value)} />
         </>
       ) : art !== "cloze" && (
         <>
           <label className="beschriftung oben-12">Rückseite</label>
-          <textarea className="feld" value={definition} rows={3}
+          <WachsFeld value={definition} rows={3}
             onChange={(e) => setDefinition(e.target.value)} />
         </>
       )}
 
       <label className="beschriftung oben-12">Hinweis — erscheint beim Lernen erst auf Wunsch</label>
-      <textarea className="feld" value={hinweis} rows={2}
+      <WachsFeld value={hinweis} rows={2}
         placeholder="Eine Eselsbrücke, ein Zusammenhang, der die Teile verbindet …"
         onChange={(e) => setHinweis(e.target.value)} />
 

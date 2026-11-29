@@ -233,6 +233,8 @@ h3 { font-size: 17px; }
 }
 .feld:focus { border-color: var(--akzent); box-shadow: 0 0 0 3px rgba(91, 139, 255, 0.18); }
 textarea.feld { resize: vertical; min-height: 90px; line-height: 1.55; }
+/* Mitwachsende Felder (ui/WachsFeld.jsx): so hoch wie ihr Text. */
+textarea.feld.wachsfeld { field-sizing: content; resize: none; overflow: hidden; }
 select.feld { appearance: none; padding-right: 30px;
   background-image: linear-gradient(45deg, transparent 50%, var(--schrift-matt) 50%),
     linear-gradient(135deg, var(--schrift-matt) 50%, transparent 50%);

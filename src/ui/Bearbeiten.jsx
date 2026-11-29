@@ -27,6 +27,7 @@ import { useZiehen } from "./ziehen.js";
 import { gliederung, folgeVon } from "../core/abschnitte.js";
 import { schritteAlsText, textAlsSchritte } from "../core/schritte.js";
 import { karteMitRueckfrageLoeschen } from "./Rueckfragen.jsx";
+import WachsFeld from "./WachsFeld.jsx";
 
 /* ----------------------------- Eine Kartenzeile ------------------------ */
 
@@ -151,11 +152,11 @@ function Zeile({
 
   const seite = (welche, wert, setWert, feldName, platzhalter) => (
     <div className="seite">
-      <textarea
+      <WachsFeld
         ref={welche === "vorn" ? vorderesFeld : null}
         data-karte={karte.id} data-seite={welche}
-        className="feld" rows={2} placeholder={platzhalter} value={wert}
-        style={{ minHeight: 54, resize: "vertical" }}
+        rows={1} placeholder={platzhalter} value={wert}
+        style={{ minHeight: 54 }}
         onChange={(e) => { setWert(e.target.value); merken({ [feldName]: e.target.value }); }}
         onBlur={(e) => sofort({ [feldName]: e.target.value })}
         onPaste={(e) => {
@@ -293,7 +294,7 @@ function Zeile({
       {istMehrschritt ? (
         <div className="seite">
           <label className="beschriftung">Rechenweg, ein Schritt je Zeile</label>
-          <textarea className="feld" rows={4} value={schritteText}
+          <WachsFeld rows={4} value={schritteText}
             data-karte={karte.id} data-seite="hinten"
             placeholder={"f'(x) = 2x\nf'(x) = 0\nx = 0"}
             style={{ minHeight: 96, fontFamily: "ui-monospace, monospace" }}
@@ -319,7 +320,7 @@ function Zeile({
       )}
       <div style={{ gridColumn: "1 / -1" }}>
         {hinweisOffen ? (
-          <input className="feld" placeholder="Hinweis (wird auf Wunsch im Lernmodus gezeigt)"
+          <WachsFeld rows={1} style={{ minHeight: 0 }} placeholder="Hinweis, erscheint auf Wunsch"
             value={hinweis}
             onChange={(e) => { setHinweis(e.target.value); merken({ hint: e.target.value }); }}
             onBlur={(e) => sofort({ hint: e.target.value })} />
@@ -463,7 +464,7 @@ export default function Bearbeiten({ setId }) {
         placeholder="Titel des Stapels, etwa „Englisch Vokabeln Unit 5“"
         style={{ fontSize: 20, fontFamily: "var(--serifen)", marginBottom: 10 }}
         onChange={(e) => stapelAendern(setId, { title: e.target.value })} />
-      <textarea className="feld" value={derStapel.description || ""}
+      <WachsFeld value={derStapel.description || ""}
         placeholder="Beschreibung (freiwillig)"
         style={{ minHeight: 54, marginBottom: 20 }}
         onChange={(e) => stapelAendern(setId, { description: e.target.value })} />

@@ -793,6 +793,11 @@ Die Einstellung `datenFassung` sagt, welche Umstellungen aus
     (`logo-buchstabe.png`, als Maske in `--schrift`). Beides schreibt
     `werkzeug/symbole.py`. Startbild und App-Symbol bleiben grün.
 
+102. **Mitwachsende Felder** (`ui/WachsFeld.jsx`, 29.11.2026): Karten-Editor,
+    „Karte bearbeiten“, Entwürfe und Einfuhr-Durchsicht. Edge nutzt
+    `field-sizing: content`, ältere iPhones messen gesammelt (erst alle
+    lesen, dann schreiben). Neue Kartenfelder darüber, nicht als `textarea`.
+
 ## Stapel aus Lernmaterial (im Chat)
 
 Der Nutzer schickt ein Arbeitsblatt (PDF, Foto) und nennt die Aufgaben, die
