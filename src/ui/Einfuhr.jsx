@@ -16,6 +16,7 @@ import { dateiLesen } from "../core/quizletdatei.js";
 import { erkenne, zuKarten, ausText, OCR_SPRACHEN } from "../core/ocr.js";
 import { anzahl } from "../core/util.js";
 import { Dialog, Knopf, Symbol, SymbolKnopf, useMerker, Leer } from "./basis.jsx";
+import WachsFeld from "./WachsFeld.jsx";
 
 /* --------------------------- Durchsicht der Paare ---------------------- */
 
@@ -25,10 +26,10 @@ export function Durchsicht({ paare, setPaare }) {
     <div style={{ display: "grid", gap: 6, maxHeight: 320, overflow: "auto" }}>
       {paare.map((p, i) => (
         <div key={i} className="karten-zeile" style={{ padding: "8px 10px", gap: 8 }}>
-          <input className="feld" value={p.term} placeholder="Vorderseite"
+          <WachsFeld rows={1} style={{ minHeight: 0 }} value={p.term} placeholder="Vorderseite"
             onChange={(e) => setPaare(paare.map((q, j) =>
               j === i ? { ...q, term: e.target.value } : q))} />
-          <input className="feld" value={p.definition} placeholder="Rückseite"
+          <WachsFeld rows={1} style={{ minHeight: 0 }} value={p.definition} placeholder="Rückseite"
             onChange={(e) => setPaare(paare.map((q, j) =>
               j === i ? { ...q, definition: e.target.value } : q))} />
           <SymbolKnopf symbol="kreuz" titel="Zeile verwerfen"

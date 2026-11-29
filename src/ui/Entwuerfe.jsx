@@ -20,6 +20,7 @@ import { anzahl } from "../core/util.js";
 import { gehe, zurueckZu } from "../App.jsx";
 import { Symbol, Knopf, Bild, Leer, Dialog, useMerker } from "./basis.jsx";
 import Zeichenleiste from "./Zeichenleiste.jsx";
+import WachsFeld from "./WachsFeld.jsx";
 
 /* ---------------------------- Ein einzelner Entwurf --------------------- */
 
@@ -54,7 +55,7 @@ function EntwurfKarte({ entwurf, aufFertig }) {
       <div className="antwort-gitter" style={{ gap: 16, marginBottom: 14 }}>
         <div>
           <label className="beschriftung">Vorderseite</label>
-          <textarea className="feld" rows={2} value={term}
+          <WachsFeld rows={2} value={term}
             style={{ minHeight: 54, fontSize: 16 }}
             onChange={(e) => setTerm(e.target.value)}
             onBlur={(e) => entwurfAendern(entwurf.id, { term: e.target.value })} />
@@ -76,7 +77,7 @@ function EntwurfKarte({ entwurf, aufFertig }) {
       <label className="beschriftung">
         Rückseite, schreib sie in deinen eigenen Worten
       </label>
-      <textarea className="feld" rows={2} value={eigene} placeholder="Was gehört auf die Rückseite?"
+      <WachsFeld rows={2} value={eigene} placeholder="Was gehört auf die Rückseite?"
         style={{ minHeight: 54, fontSize: 16 }}
         onChange={(e) => setEigene(e.target.value)}
         onBlur={(e) => entwurfAendern(entwurf.id, { eigene: e.target.value })} />
