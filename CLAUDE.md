@@ -798,6 +798,13 @@ Die Einstellung `datenFassung` sagt, welche Umstellungen aus
     `field-sizing: content`, ältere iPhones messen gesammelt (erst alle
     lesen, dann schreiben). Neue Kartenfelder darüber, nicht als `textarea`.
 
+103. **Karte mitten hinein** (Editor, 29.11.2026): „+“ auf der Kante über
+    jeder Zeile, Strg+↵ legt darunter an. `karteEinfuegen` gibt nur der neuen
+    Karte eine Zahl zwischen den Nachbarn (`einfuegeStelle`); neu gezählt
+    wird erst, wenn kein Platz mehr ist — sonst überschrieben die neuen
+    Zeitstempel beim Abgleich Änderungen eines anderen Geräts. `order` ist
+    darum nicht immer ganzzahlig.
+
 ## Stapel aus Lernmaterial (im Chat)
 
 Der Nutzer schickt ein Arbeitsblatt (PDF, Foto) und nennt die Aufgaben, die
