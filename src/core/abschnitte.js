@@ -44,6 +44,31 @@ export function gliederung(karten, abschnitte = []) {
   return liste;
 }
 
+/**
+ * Wohin eine neue Karte an der Stelle `index` der Liste kommt (vor den
+ * Eintrag, der dort steht): in den Abschnitt davor, mit einer Reihenfolge
+ * zwischen den Nachbarkarten. So bekommt nur die neue Karte einen
+ * Zeitstempel — würde alles darunter neu gezählt, überschriebe das beim
+ * Abgleich Änderungen, die ein anderes Gerät an diesen Karten gemacht hat.
+ * `order: null`, wenn zwischen den Nachbarn kein Platz mehr ist; dann muss
+ * neu gezählt werden.
+ */
+export function einfuegeStelle(liste, index) {
+  const davor = liste.slice(0, index).reverse();
+  const abschnitt = davor.find((e) => e.art === "abschnitt")?.abschnitt.id || null;
+  const vor = davor.find((e) => e.art === "karte")?.karte;
+  const nach = liste.slice(index).find((e) => e.art === "karte")?.karte;
+  let order;
+  if (!vor && !nach) order = 0;
+  else if (!vor) order = nach.order - 1;
+  else if (!nach) order = vor.order + 1;
+  else {
+    order = (vor.order + nach.order) / 2;
+    if (!(vor.order < order && order < nach.order)) order = null;
+  }
+  return { abschnitt, order: Number.isFinite(order) ? order : null };
+}
+
 /** Die Kennungen der Liste — Abschnitte mit Vorsilbe, damit nichts verwechselt wird. */
 export function folgeVon(liste) {
   return liste.map((e) => (e.art === "karte" ? e.karte.id : abschnittKennung(e.abschnitt.id)));

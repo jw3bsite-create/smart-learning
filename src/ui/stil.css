@@ -1564,6 +1564,19 @@ html.zieht { cursor: grabbing; }
 .ziel-balken { position: relative; border-radius: 999px; background: var(--grund-3); overflow: visible; }
 .ziel-balken > span { position: absolute; top: 0; bottom: 0; left: 0; max-width: 100%; border-radius: 999px;
   transition: width calc(var(--wechsel) * 4) ease-out, left calc(var(--wechsel) * 4) ease-out; }
+/* „+“ zwischen den Karten im Editor (ui/Bearbeiten.jsx): auf der Kante
+   über der Zeile, mittig in der Lücke von 18 Punkten. */
+.karten-zeile, .abschnitt-kopf { position: relative; }
+.hier-einfuegen { position: absolute; z-index: 2; left: 50%; top: -25px; transform: translateX(-50%);
+  width: 48px; height: 30px; display: grid; place-items: center; padding: 0; cursor: pointer;
+  border: 0; background: none; color: var(--schrift-matt); -webkit-tap-highlight-color: transparent; }
+.hier-einfuegen::before { content: ""; position: absolute; inset: 4px 11px; border-radius: 999px;
+  background: var(--grund-2); border: 1px solid var(--rand); }
+.hier-einfuegen svg { position: relative; }
+.hier-einfuegen:hover, .hier-einfuegen:focus-visible { color: var(--akzent); }
+.hier-einfuegen:hover::before, .hier-einfuegen:focus-visible::before { border-color: var(--akzent); }
+.hier-einfuegen:active::before { background: var(--grund-3); }
+
 /* Gelöschtes ansehen (ui/Papierkorb.jsx). */
 .korb-zeile { padding: 10px 14px; cursor: pointer; }
 /* Start unter der Rundenwahl (modes/Abrufen.jsx). */

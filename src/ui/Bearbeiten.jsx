@@ -7,6 +7,7 @@
  */
 
 import { ZurueckKnopf } from "./basis.jsx";
+import { flushSync } from "react-dom";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useDaten } from "../core/store.jsx";
 import { bildAufnehmen, bildLoeschen, dateiAusEreignis } from "../core/media.js";
@@ -41,6 +42,18 @@ import WachsFeld from "./WachsFeld.jsx";
  */
 
 /** Setzt den Fokus in ein Feld und die Schreibmarke an Anfang oder Ende. */
+/* Der „+“ auf der Kante über einer Zeile: eine Karte genau hier. Er liegt
+   frei über der Zeile, damit er beim Ziehen mitwandert und keinen eigenen
+   Platz in der Liste braucht. */
+function HierEinfuegen({ aufKlick }) {
+  return (
+    <button type="button" className="hier-einfuegen" onClick={aufKlick}
+      title="Karte hier einfügen" aria-label="Karte hier einfügen">
+      <Symbol name="plus" groesse={15} />
+    </button>
+  );
+}
+
 export function feldFokussieren(karteId, seite, stelle = "anfang") {
   const feld = document.querySelector(
     "textarea[data-karte=\"" + karteId + "\"][data-seite=\"" + seite + "\"]");
@@ -60,7 +73,7 @@ const inLetzterZeile = (feld) => !feld.value.slice(feld.selectionEnd).includes("
 
 
 function Zeile({
-  karte, nummer, aendern, loeschen, aufHoch, aufRunter, aufNeueZeile, aufWandern,
+  karte, nummer, aendern, loeschen, aufHoch, aufRunter, aufNeueZeile, aufDarunter, aufDavor, aufWandern,
   ziehZeile = {}, anfassen = {},
 }) {
   const [term, setTerm] = useState(karte.term);
@@ -164,7 +177,7 @@ function Zeile({
           if (datei) { e.preventDefault(); bildWaehlen(welche === "vorn" ? "termImage" : "defImage", datei); }
         }}
         onKeyDown={(e) => {
-          if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); aufNeueZeile(); }
+          if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); aufDarunter(); }
           if (e.key === "Tab" && welche === "hinten" && !e.shiftKey) aufNeueZeile(true);
           tasten(e, welche);
         }}
@@ -266,6 +279,7 @@ function Zeile({
     <div data-zieh={ziehZeile["data-zieh"]} {...anfassen}
       className={"karten-zeile" + (ziehZeile.className ? " " + ziehZeile.className : "")}
       style={{ alignItems: "stretch", ...(ziehZeile.style || {}) }}>
+      <HierEinfuegen aufKlick={aufDavor} />
       {formelStelle && (
         <FormelEditor titel="Formel ändern" anfang={formelStelle.inhalt}
           aufAbbrechen={() => setFormel(null)}
@@ -342,11 +356,12 @@ function Zeile({
  * wird nur die Überschrift — die Karten gehen in den Abschnitt davor.
  */
 function AbschnittZeile({ abschnitt, anzahlKarten, zug, frisch, umbenennen, hoch, runter,
-  karteHier, entfernen }) {
+  karteHier, entfernen, aufDavor }) {
   const [titel, setTitel] = useState(abschnitt.titel || "");
   useEffect(() => { setTitel(abschnitt.titel || ""); }, [abschnitt.titel]);
   return (
     <div data-zieh={zug["data-zieh"]} className="abschnitt-kopf" style={zug.style}>
+      {aufDavor && <HierEinfuegen aufKlick={aufDavor} />}
       <input className="abschnitt-titel" value={titel} autoFocus={frisch}
         placeholder="Überschrift, etwa „Merkmale der Romantik“" aria-label="Überschrift des Abschnitts"
         onChange={(e) => { setTitel(e.target.value); umbenennen(e.target.value); }} />
@@ -363,7 +378,7 @@ function AbschnittZeile({ abschnitt, anzahlKarten, zug, frisch, umbenennen, hoch
 
 export default function Bearbeiten({ setId }) {
   const {
-    stapel, kartenVon, stapelAendern, karteAnlegen, karteAendern, karteLoeschen,
+    stapel, kartenVon, stapelAendern, karteAnlegen, karteEinfuegen, karteAendern, karteLoeschen,
     kartenGliedern, abschnittAnlegen, abschnittUmbenennen, abschnittRuecken, abschnittEntfernen,
     entwuerfe,
   } = useDaten();
@@ -388,7 +403,7 @@ export default function Bearbeiten({ setId }) {
   const reihe = liste.filter((e) => e.art === "karte").map((e) => e.karte);
   const abschnitte = derStapel?.abschnitte || [];
   const { zeile, anfassen } = useZiehen({
-    kennungen: folge, aufOrdnen: (f) => kartenGliedern(setId, f), abstand: 10,
+    kennungen: folge, aufOrdnen: (f) => kartenGliedern(setId, f), abstand: 18,
   });
 
   if (!derStapel) {
@@ -401,6 +416,14 @@ export default function Bearbeiten({ setId }) {
     abschnitt = abschnitte.length ? abschnitte[abschnitte.length - 1].id : null) => {
     await karteAnlegen(setId, "", "", abschnitt);
     if (ansEnde) setTimeout(() => unten.current?.scrollIntoView({ behavior: "smooth" }), 60);
+  };
+
+  /* Eine Karte mitten hinein, vor den Eintrag `index`; der Zeiger steht
+     danach in ihrer Vorderseite. */
+  const einfuegen = (index) => {
+    let neu = null;
+    flushSync(() => { karteEinfuegen(setId, index, (k) => { neu = k; }); });
+    if (neu) feldFokussieren(neu.id, "vorn");
   };
 
   /*
@@ -493,13 +516,13 @@ export default function Bearbeiten({ setId }) {
           )}
         </h3>
         <span className="klein blass nur-breit">
-          <span className="tastenhilfe">Strg</span> + <span className="tastenhilfe">↵</span> legt eine neue Karte an
+          <span className="tastenhilfe">Strg</span> + <span className="tastenhilfe">↵</span> legt darunter eine Karte an
         </span>
       </div>
 
       {/* minmax(0, 1fr): Ohne feste Spalte wuchs die Liste mit ihrem breitesten
           Inhalt und ragte auf dem Telefon über den Rand. */}
-      <div style={{ display: "grid", gap: 10, gridTemplateColumns: "minmax(0, 1fr)" }}>
+      <div style={{ display: "grid", gap: 18, gridTemplateColumns: "minmax(0, 1fr)" }}>
         {liste.map((eintrag, i) => {
           if (eintrag.art === "abschnitt") {
             const a = eintrag.abschnitt;
@@ -511,6 +534,7 @@ export default function Bearbeiten({ setId }) {
                 hoch={() => abschnittRuecken(setId, a.id, -1)}
                 runter={() => abschnittRuecken(setId, a.id, 1)}
                 karteHier={() => neueKarte(false, a.id)}
+                aufDavor={i > 0 ? () => einfuegen(i) : null}
                 entfernen={() => abschnittEntfernen(setId, a.id)} />
             );
           }
@@ -522,6 +546,8 @@ export default function Bearbeiten({ setId }) {
               anfassen={anfassen(k.id)}
               aufHoch={() => verschieben(k.id, -1)} aufRunter={() => verschieben(k.id, 1)}
               aufWandern={wandern}
+              aufDavor={() => einfuegen(i)}
+              aufDarunter={() => einfuegen(i + 1)}
               aufNeueZeile={() => {
                 if (nr === reihe.length - 1) neueKarte(true, k.abschnitt || null);
               }} />
@@ -576,7 +602,7 @@ export default function Bearbeiten({ setId }) {
               <span className="matt">Die Karte selbst nach oben oder unten schieben</span></div>
             <div className="reihe"><span className="tastenhilfe">Strg</span>
               <span className="tastenhilfe">↵</span>
-              <span className="matt">Neue Karte anlegen</span></div>
+              <span className="matt">Neue Karte darunter anlegen</span></div>
             <div className="reihe"><span className="tastenhilfe">Tab</span>
               <span className="matt">Ins nächste Feld; am Ende entsteht eine neue Karte</span></div>
             <div className="reihe"><span className="tastenhilfe">Strg</span>

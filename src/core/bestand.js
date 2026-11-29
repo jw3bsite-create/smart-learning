@@ -384,6 +384,32 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
     return k;
   }
 
+  /**
+   * Eine leere Karte mitten im Stapel, vor dem Eintrag `index` der Liste im
+   * Editor (core/abschnitte.js). `angelegt(karte)` läuft sofort, noch vor dem
+   * Schreiben — so kann das Feld im selben Tipp den Zeiger bekommen (am
+   * iPhone geht sonst die Tastatur nicht auf).
+   */
+  async function karteEinfuegen(setId, index, angelegt = null) {
+    const s = zustand.stapel.find((x) => x.id === setId);
+    if (!s) return null;
+    const liste = gliedern.gliederung(
+      zustand.karten.filter((k) => k.setId === setId && !k.deleted), s.abschnitte || []);
+    const { abschnitt, order } = gliedern.einfuegeStelle(liste, index);
+    const k = { ...model.neueKarte(setId, "", "", order ?? naechste(setId)),
+      ...(abschnitt ? { abschnitt } : {}) };
+    setze({ karten: [...zustand.karten, k] });
+    /* Kein Platz mehr zwischen den Nachbarn: dann doch alles neu zählen. */
+    const folge = order === null ? gliedern.folgeVon(liste) : null;
+    folge?.splice(index, 0, k.id);
+    const geschrieben = schreibe({ cards: [k] });
+    angelegt?.(k);
+    await geschrieben;
+    if (folge) await kartenGliedern(setId, folge);
+    melde();
+    return k;
+  }
+
   async function kartenAnlegenViele(setId, paare) {
     const start = naechste(setId);
     const neue = paare.map((p, i) => ({
@@ -1052,7 +1078,7 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
     ordnerAnlegen, ordnerAendern, ordnerLoeschen, ordnerAufloesen,
     kartenGliedern, abschnittAnlegen, abschnittUmbenennen, abschnittRuecken, abschnittEntfernen,
     stapelAnlegen, stapelAendern, stapelLoeschen, stapelVervielfaeltigen,
-    karteAnlegen, kartenAnlegenViele, karteAendern, karteLoeschen, kartenOrdnen,
+    karteAnlegen, karteEinfuegen, kartenAnlegenViele, karteAendern, karteLoeschen, kartenOrdnen,
     kartenKopieren, kartenVerschieben, kartenLoeschenViele, seitenTauschen,
     antwortVerbuchen, standZuruecksetzen, sitzungMerken,
     papierkorbLesen, wiederherstellen,

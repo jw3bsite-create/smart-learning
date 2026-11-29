@@ -10,7 +10,7 @@ import * as db from "../src/core/db.js";
 import { erzeugeBestand } from "../src/core/bestand.js";
 import {
   gliederung, folgeVon, ausFolge, abschnittEntfernen, abschnittRuecken, abschnitteAusNamen,
-  abschnittKennung, kartenInFolge,
+  abschnittKennung, kartenInFolge, einfuegeStelle,
 } from "../src/core/abschnitte.js";
 import { stapeldateiLesen, alsStapeldatei } from "../src/core/stapeldatei.js";
 
@@ -151,4 +151,45 @@ test("Ziehen unter eine andere Überschrift ordnet die Karte dort ein", async ()
   const folge = [abschnittKennung(m.id), k1.id];
   await b.aktionen.kartenGliedern(s.id, folge);
   assert.equal(b.lesen().karten.find((k) => k.id === k1.id).abschnitt, m.id);
+});
+
+test("eine Karte mitten hinein: zwischen die Nachbarn, in den Abschnitt davor", () => {
+  const liste = gliederung(karten, abschnitte);    // k1 k4 #m k3 #w k2
+  assert.deepEqual(einfuegeStelle(liste, 0), { abschnitt: null, order: -1 });
+  assert.deepEqual(einfuegeStelle([{ art: "karte", karte: { order: 1 } },
+    { art: "karte", karte: { order: 2 } }], 1), { abschnitt: null, order: 1.5 });
+  assert.equal(einfuegeStelle(liste, 3).abschnitt, "m");      // gleich unter der Überschrift
+  assert.equal(einfuegeStelle(liste, 2).abschnitt, null);     // direkt davor: noch oben
+  assert.deepEqual(einfuegeStelle([], 0), { abschnitt: null, order: 0 });
+  // Kein Platz zwischen gleichen Zahlen: neu zählen.
+  assert.equal(einfuegeStelle([{ art: "karte", karte: { order: 3 } },
+    { art: "karte", karte: { order: 3 } }], 1).order, null);
+});
+
+test("Einfügen speichert nur die neue Karte, auch oft an derselben Stelle", async () => {
+  const b = await oeffnen();
+  const s = await b.aktionen.stapelAnlegen("Mitte");
+  await b.aktionen.karteAnlegen(s.id, "a", "A");
+  await b.aktionen.karteAnlegen(s.id, "z", "Z");
+  const stand = () => b.lesen().karten.filter((k) => k.setId === s.id)
+    .sort((x, y) => x.order - y.order);
+  const vorher = new Map(stand().map((k) => [k.id, k.updatedAt]));
+  uhr += 1000;
+  let sofort = null;
+  const neu = await b.aktionen.karteEinfuegen(s.id, 1, (k) => { sofort = k; });
+  assert.equal(sofort.id, neu.id);
+  assert.deepEqual(stand().map((k) => k.term), ["a", "", "z"]);
+  for (const k of stand()) if (k.id !== neu.id) assert.equal(k.updatedAt, vorher.get(k.id));
+  // Sehr oft an dieselbe Stelle: Die Reihenfolge bleibt eindeutig.
+  for (let i = 0; i < 70; i++) await b.aktionen.karteEinfuegen(s.id, 1);
+  const reihe = stand();
+  assert.equal(reihe.length, 73);
+  assert.equal(reihe[0].term, "a");
+  assert.equal(reihe[72].term, "z");
+  assert.equal(new Set(reihe.map((k) => k.order)).size, 73);
+  assert.equal(reihe[71].id, neu.id);                  // die erste Einfügung ist nach hinten gerückt
+  // Nach dem Neustart genauso.
+  const b2 = await oeffnen();
+  assert.deepEqual(b2.lesen().karten.filter((k) => k.setId === s.id)
+    .sort((x, y) => x.order - y.order).map((k) => k.id), reihe.map((k) => k.id));
 });
