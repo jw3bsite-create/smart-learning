@@ -109,6 +109,26 @@ try {
     soll((await zaehler.textContent()) === vorher, "nach dem Zurücknehmen nicht wieder bei derselben Karte");
   });
 
+  /* Seit dem 1.12.2026: Ein Name aus einer Umstellung überdeckte in den
+     Karteikarten eine Variable, und jedes Wischen stürzte ab (schwarze Seite). */
+  await schritt("Karteikarten: wischen bewertet und blättert weiter", async () => {
+    const stapel = (await ausDb("sets"))[0];
+    await gehe("/stapel/" + stapel.id + "/karten");
+    const buehne = seite.locator(".karten-buehne");
+    await buehne.waitFor();
+    const zahl = () => seite.locator("span.mono").filter({ hasText: /^\d+ \/ \d+$/ }).first().textContent();
+    const vorher = await zahl();
+    const b = await buehne.boundingBox();
+    const x = b.x + b.width / 2, y = b.y + b.height / 2;
+    await seite.mouse.move(x, y);
+    await seite.mouse.down();
+    for (let i = 1; i <= 10; i++) { await seite.mouse.move(x + i * 22, y); await warte(16); }
+    await seite.mouse.up();
+    await warte(900);
+    soll(await buehne.count() === 1, "nach dem Wischen ist die Karte weg");
+    soll((await zahl()) !== vorher, "das Wischen blätterte nicht weiter");
+  });
+
   await schritt("Bearbeiten: eine neue Karte übersteht das Neuladen", async () => {
     const stapel = (await ausDb("sets"))[0];
     await gehe("/stapel/" + stapel.id + "/bearbeiten");
