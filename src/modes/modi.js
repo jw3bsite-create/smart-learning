@@ -22,6 +22,10 @@ export const MODI = [
     text: "Paare finden, auf Zeit. Die Bestzeit wird festgehalten." },
   { id: "meteor", name: "Meteor", symbol: "rakete", ton: "rot",
     text: "Begriffe fallen, du tippst die Antwort. Wird schneller." },
+  /* M6 (1.12.2026): ein Thema zusammenhängend aus dem Gedächtnis, dann die
+     Kernpunkte des Stapels abhaken. Ohne Wirkung auf den Plan. */
+  { id: "thema", name: "Thema abrufen", symbol: "buch", ton: "lila",
+    text: "Nur der Titel steht da: alles aufschreiben oder sagen, was dazugehört, dann die Kernpunkte abhaken." },
 ];
 
 /** Der Eintrag zu einem Namen, wie er im Kopf eines Modus steht. */
