@@ -75,6 +75,11 @@ export function StapelKachel({ stapel, karten, zustaende, aufMenue, klausur = nu
           {faellige > 0 && <span className="marke gelb">{faellige} fällig</span>}
           {neu > 0 && <span className="marke" title="Noch nie abgefragt">{neu} ungesehen</span>}
         </>}
+        {/* Gelernt (Wunsch des Nutzers, 1.12.2026): jede Karte schon einmal abgerufen. */}
+        {stand.gesamt > 0 && neu === 0 && (
+          <span className="marke gruen" title="Jede Karte dieses Stapels wurde schon abgerufen">
+            <Symbol name="haken" groesse={12} /> gelernt</span>
+        )}
         {/* Wann der Stapel angelegt wurde — ältere Stapel wissen es nicht. */}
         {stapel.createdAt && (
           <span className="blass" style={{ marginLeft: "auto" }} title="Angelegt am">

@@ -233,7 +233,22 @@ export default function Stapelansicht({ setId }) {
                oben, oder unter den Karteikarten, wenn die oben stehen sollen
                (28.11.2026: vorher dort nur ein Verweis). */
             if (derStapel.subjectId) {
-              return <AbrufEinstieg setId={setId} derStapel={derStapel} auswahlFach={fachWahl} />;
+              /* Den ganzen Stapel abrufen, nicht nur das Fällige (1.12.2026, nach
+                 Rückfrage): Noch nicht Fälliges zählt als Übung, die Termine bleiben. */
+              const alle = stand.gesamt - stand.gesperrt;
+              return (
+                <>
+                  <AbrufEinstieg setId={setId} derStapel={derStapel} auswahlFach={fachWahl} />
+                  {alle > 0 && (
+                    <div className="reihe oben-8 unten-16" style={{ gap: 8, flexWrap: "wrap" }}>
+                      <Knopf symbol="blitz" onClick={() => gehe("/abrufen/" + derStapel.subjectId + "/stapel/" + setId + "/ganz")}>
+                        Ganzen Stapel abrufen · {alle}
+                      </Knopf>
+                      <span className="klein blass erklaerung">Was noch nicht fällig ist, zählt als Übung; die Termine bleiben.</span>
+                    </div>
+                  )}
+                </>
+              );
             }
             return (
               <div {...KLICKBAR} className="kachel lernweg-kachel"
