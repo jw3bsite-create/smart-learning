@@ -51,11 +51,13 @@ export default function StapeldateiEinfuhr({ fachId = null, ordnerId = null, auf
   const { faecher, fachAnlegen, stapelAnlegen, stapelAendern, kartenAnlegenViele } = useDaten();
   const datei = useRef(null);
   const [inhalt, setInhalt] = useState("");
+  const [dateiname, setDateiname] = useState("");
   const [titel, setTitel] = useState(null);        // null: den aus der Datei nehmen
   const [fachWahl, setFachWahl] = useState(null);  // null: aus Datei bzw. Aufruf ableiten
   const [legtAn, setLegtAn] = useState(false);
 
-  const gelesen = useMemo(() => (inhalt.trim() ? stapeldateiLesen(inhalt) : null), [inhalt]);
+  const gelesen = useMemo(() => (inhalt.trim() ? stapeldateiLesen(inhalt, { dateiname }) : null),
+    [inhalt, dateiname]);
   const stapel = gelesen?.stapel || null;
   const lebende = faecher.filter((f) => !f.deleted)
     .sort((a, b) => (a.name || "").localeCompare(b.name || "", "de"));
@@ -73,6 +75,7 @@ export default function StapeldateiEinfuhr({ fachId = null, ordnerId = null, auf
   const dateiGewaehlt = async (f) => {
     if (!f) return;
     setInhalt(await f.text());
+    setDateiname(f.name || "");
     setTitel(null); setFachWahl(null);
   };
 
@@ -111,12 +114,14 @@ export default function StapeldateiEinfuhr({ fachId = null, ordnerId = null, auf
       </>}>
       <p className="klein blass oben-0">
         Eine Stapeldatei (.json) trägt einen ganzen Stapel: Karten, Lückentexte,
-        Rechenwege mit Schritten, Hinweise und Formeln. Wähle die Datei aus oder
-        füge ihren Text ein.
+        Rechenwege mit Schritten, Hinweise und Formeln. Auch eine Tabelle (.csv,
+        mit Komma, Semikolon oder Tabulator) geht: Eine Spalte „Thema“ oder
+        „Abschnitt“ — oder bei drei Spalten die erste — ergibt Abschnitte.
+        Wähle die Datei aus oder füge ihren Text ein.
       </p>
 
       <div className="reihe umbruch" style={{ gap: 8, marginBottom: 8 }}>
-        <input ref={datei} type="file" accept=".json,application/json,text/plain"
+        <input ref={datei} type="file" accept=".json,application/json,.csv,text/csv,.tsv,.txt,text/plain"
           style={{ display: "none" }}
           onChange={(e) => { dateiGewaehlt(e.target.files[0]); e.target.value = ""; }} />
         <Knopf art="voll" symbol="hinauf" onClick={() => datei.current?.click()}>
@@ -131,10 +136,10 @@ export default function StapeldateiEinfuhr({ fachId = null, ordnerId = null, auf
 
       {!stapel && (
         <textarea className="feld"
-          style={{ minHeight: 120, fontFamily: "ui-monospace, monospace", fontSize: 13 }}
+          style={{ minHeight: 120, fontFamily: "ui-monospace, monospace", fontSize: 16 }}
           placeholder="… oder den Text der Stapeldatei hier einfügen"
           value={inhalt}
-          onChange={(e) => { setInhalt(e.target.value); setTitel(null); setFachWahl(null); }} />
+          onChange={(e) => { setInhalt(e.target.value); setDateiname(""); setTitel(null); setFachWahl(null); }} />
       )}
 
       {gelesen && !stapel && (
