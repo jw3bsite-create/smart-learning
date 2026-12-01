@@ -22,6 +22,8 @@ import { FlammeZeichen } from "./Flamme.jsx";
 import { useLernzeiten } from "./Lernzeit.jsx";
 import { summe, tagesBeginn, dauerText, dauerKurz } from "../core/lernzeit.js";
 import { wochenbild, lernvorschlaege } from "../core/vorschlaege.js";
+import { chemieFach } from "../core/reaktionen.js";
+import ReaktionDesTages from "./Reaktion.jsx";
 import { UmzugNeu, UmzugHinweis } from "./Umzug.jsx";
 import AbrufEinstieg from "./AbrufEinstieg.jsx";
 import { sicherAberFalschGestern } from "../core/fehler.js";
@@ -328,6 +330,14 @@ export default function Startseite() {
                   </div>
                 ))}
               </div>
+            </Abschnitt>
+          )}
+
+          {/* ---------------------- Reaktionsgleichung ----------------------- */}
+          {/* Nur mit einem Fach Chemie (Wunsch des Nutzers, 01.12.2026). */}
+          {chemieFach(faecher) && (
+            <Abschnitt titel="Chemie">
+              <ReaktionDesTages />
             </Abschnitt>
           )}
 

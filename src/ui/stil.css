@@ -1716,6 +1716,18 @@ html.zieht { cursor: grabbing; }
 .vorschlag .sinnbild { margin-top: 2px; }
 .vorschlag-text { display: block; margin-top: 2px; }
 .listenzeile.vorschlag .dehnen { white-space: normal; overflow: visible; }
+/* Reaktionsgleichung des Tages (ui/Reaktion.jsx). */
+.reaktion-gleichung { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px;
+  font-family: var(--schrift-karten); font-size: 1.25rem; }
+.reaktion-teil { display: inline-flex; align-items: center; gap: 4px; }
+.reaktion-zahl { width: 2.6em; min-width: 0; padding: 6px 4px; text-align: center; font-size: 16px; }
+.reaktion-formel { width: 6em; min-width: 0; padding: 6px 8px; font-size: 16px; }
+.reaktion-plus, .reaktion-pfeil { color: var(--schrift-matt); }
+.reaktion-pfeil { font-size: 1.4rem; padding: 0 2px; }
+.chemie-formel sub, .chemie-formel sup { font-size: 0.65em; }
+.reaktion-urteil.gut { color: var(--gruen); }
+.reaktion-urteil.halb { color: var(--gelb); }
+.reaktion-urteil.schlecht { color: var(--rot); }
 .zuletzt-raster { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .zuletzt-kachel { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0;
   padding: 10px 12px; border: 1px solid var(--rand); border-radius: calc(var(--rund) * 0.85);
