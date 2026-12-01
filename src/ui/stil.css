@@ -1166,6 +1166,7 @@ html.zieht { cursor: grabbing; }
   padding: 6px 2px 8px; border-bottom: 1px solid var(--rand);
 }
 .abschnitt-kopf:first-child { margin-top: 0; }
+.abschnitt-griff { display: inline-flex; padding: 6px 2px; cursor: grab; color: var(--schrift-blass); touch-action: none; }
 .abschnitt-kopf .abschnitt-titel {
   font-family: var(--schrift-karten); font-size: 18px; font-weight: 600; flex: 1; min-width: 0;
 }
