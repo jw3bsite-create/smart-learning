@@ -27,7 +27,7 @@ import {
   NOTEN, NOTEN_NAMEN, KONFIDENZ, vorschau, abstandLang, neuerZustand, istNeu,
 } from "../core/fsrs.js";
 import {
-  baueSitzung, baueCramSitzung, baueWeitere, weitereZaehlung, heuteAnstehend,
+  baueSitzung, baueCramSitzung, baueStapelGanz, baueWeitere, weitereZaehlung, heuteAnstehend,
   wirksameRetention, tageBisPruefung, CRAM_AB_TAGEN, aufgabeAusSchluessel,
 } from "../core/warteschlange.js";
 import { kalibrierung, kalibrierungInWorten } from "../core/kalibrierung.js";
@@ -248,7 +248,7 @@ function Antwortvorschau({ eingabe }) {
 
 export default function Abrufen({
   fachId = null, ordnerAuswahl = null, stapelAuswahl = null, startSchluessel = null, startKonfidenz = null,
-  brueckeSchluessel = null,
+  brueckeSchluessel = null, ganzerStapel = false,
   alleFaecher = false, aufSchliessen,
 }) {
   const daten = useDaten();
@@ -266,7 +266,8 @@ export default function Abrufen({
      sieht dann nur deren Stapel. Die übrigen fälligen Karten bleiben fällig. */
   /* Oder nur bestimmte Stapel (vom Nutzer entschieden am 19. November 2026). */
   const auswahlSchluessel = (ordnerAuswahl || []).join(",") + "|" + (stapelAuswahl || []).join(",")
-    + (brueckeSchluessel ? "|bruecke:" + brueckeSchluessel.join(",") : "");
+    + (brueckeSchluessel ? "|bruecke:" + brueckeSchluessel.join(",") : "")
+    + (ganzerStapel ? "|ganz" : "");
 
   /*
    * Die laufende Runde lebt nicht nur auf dem Bildschirm (core/runde.js,
@@ -280,7 +281,8 @@ export default function Abrufen({
     + (ordnerAuswahl ? "/ordner/" + ordnerAuswahl.join(",") : stapelAuswahl ? "/stapel/" + stapelAuswahl.join(",") : "")
     : "")
     // Die Brücke (M4) setzt dort fort, wo sie begann — mit denselben Karten.
-    + (brueckeSchluessel ? "/bruecke/" + brueckeSchluessel.map(encodeURIComponent).join(",") : "");
+    + (brueckeSchluessel ? "/bruecke/" + brueckeSchluessel.map(encodeURIComponent).join(",") : "")
+    + (ganzerStapel ? "/ganz" : "");
   const [vorher] = useState(() => {
     const gespeichert = probe ? null : rundeLaden();
     return !startSchluessel && !brueckeSchluessel && rundeGilt(gespeichert, { basis: rundenBasis }) ? gespeichert : null;
@@ -417,7 +419,7 @@ export default function Abrufen({
      die gemerkte Vorgabe bleibt. */
   const [groesse, setGroesse] = useState(() => (vorher ? vorher.groesse || (vorher.cram ? null : vorgabeGroesse)
     : startSchluessel ? uebernehmen(startSchluessel)?.groesse || vorgabeGroesse
-      : brueckeSchluessel ? "frei" : null));
+      : brueckeSchluessel || ganzerStapel ? "frei" : null));
   const restTage = tageBisPruefung(fach);
   const cramMoeglich = restTage !== null && restTage >= 0 && restTage <= CRAM_AB_TAGEN;
   /* Der Endspurt vor einer Klausur nimmt nur deren Stapel (core/klausuren.js),
@@ -434,7 +436,11 @@ export default function Abrufen({
   const gewicht = useMemo(() => gewichtNachKlausur(faecher, stapel, ordner, Date.now(), hoechst),
     [faecher, stapel, ordner, hoechst]);
 
-  const sitzungBauen = useCallback(() => (brueckeSchluessel
+  const sitzungBauen = useCallback(() => (ganzerStapel && stapelAuswahl?.length === 1
+    /* Der ganze Stapel (Wunsch des Nutzers, 1.12.2026): alle Karten, noch
+       nicht Fälliges als Übung (core/warteschlange.js, baueStapelGanz). */
+    ? baueStapelGanz({ karten, zustaende, stapel: alleStapelVon(stapelAuswahl[0]) })
+    : brueckeSchluessel
     /* Die Brücke (M4): genau diese Karten; noch nicht Fälliges als Übung. */
     ? { aufgaben: brueckeSchluessel
       .map((s) => aufgabeAusSchluessel(s, { karten, zustaende, stapelVon }))
@@ -445,7 +451,8 @@ export default function Abrufen({
       karten, zustaende, stapelVon, faecherVon, fach,
       faecherIds: faecherAuswahl,
       umfang: umfangVon(groesse), gewicht,
-    })), [karten, zustaende, stapelVon, faecherVon, fach, faecherAuswahl, groesse, cram, gewicht, brueckeSchluessel]);
+    })), [karten, zustaende, stapelVon, faecherVon, fach, faecherAuswahl, groesse, cram, gewicht, brueckeSchluessel,
+    ganzerStapel]);
 
   /* Was ansteht, bevor die Größe gewählt ist — für die Zahl über der Wahl.
      Steht nichts an, gibt es nichts zu wählen. */

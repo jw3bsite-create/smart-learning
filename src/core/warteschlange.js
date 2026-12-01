@@ -502,6 +502,41 @@ export function baueCramSitzung({ karten, zustaende, stapelVon, fach, umfang = 4
 }
 
 /**
+ * Einen ganzen Stapel abrufen (Wunsch des Nutzers, 1.12.2026, nach Rückfrage):
+ * alle Karten in allen Richtungen, auch die noch nicht fälligen. Fälliges
+ * und Neues zählt normal, noch nicht Fälliges als Übung (`vorgezogen`) —
+ * sonst schrumpften die Abstände künstlich. Stillgelegte bleiben draußen,
+ * abgehakte („kommt nicht dran“) auch. Ein ruhender Stapel kommt hier dran,
+ * weil man ihn ausdrücklich gewählt hat.
+ *
+ * Reihenfolge: erst Fälliges (das am längsten Wartende zuerst), dann Neues,
+ * dann der Rest gemischt.
+ */
+export function baueStapelGanz({ karten, zustaende, stapel, zeit = Date.now(), zufall = Math.random }) {
+  const faellig = [], neu = [], rest = [];
+  for (const karte of karten) {
+    if (!istRelevant(karte) || karte.setId !== stapel?.id) continue;
+    for (const richtung of richtungenFuer(karte, stapel)) {
+      const schluessel = karte.id + ":" + richtung;
+      const zustand = zustaende[schluessel];
+      if (zustand?.gesperrt) continue;
+      const a = { karte, stapel, richtung, zustand, fachId: stapel.subjectId || null, schluessel };
+      if (istNeu(zustand)) neu.push(a);
+      else if (istFaellig(zustand, zeit)) faellig.push(a);
+      else rest.push({ ...a, vorgezogen: true });
+    }
+  }
+  faellig.sort((a, b) => (a.zustand?.due || 0) - (b.zustand?.due || 0));
+  const gemischt = (liste) => {
+    const l = [...liste];
+    for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(zufall() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; }
+    return l;
+  };
+  return { aufgaben: [...faellig, ...gemischt(neu), ...gemischt(rest)], faellig: faellig.length, neu: neu.length,
+    vorgezogen: rest.length };
+}
+
+/**
  * Der Stand eines einzelnen Stapels — für die Stapelansicht.
  *
  * Wichtig: Gerechnet wird mit den FSRS-Zuständen, nicht mit dem alten

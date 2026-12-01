@@ -425,6 +425,8 @@ function Inhalt({ weg, leisteOffen, setLeisteOffen, abgleichen }) {
       stapelAuswahl={teile[2] === "stapel" && teile[3] ? teile[3].split(",") : null}
       // …/bruecke/<schlüssel,…>: genau diese Karten (M4, core/bruecke.js)
       brueckeSchluessel={teile[2] === "bruecke" && teile[3] ? teile[3].split(",").map(decodeURIComponent) : null}
+      // …/stapel/<id>/ganz: alle Karten des Stapels (nicht Fälliges als Übung)
+      ganzerStapel={teile[2] === "stapel" && teile[4] === "ganz"}
       // …/start/<karte:richtung>/<konfidenz>: aus dem Stapel, Einschätzung schon gesetzt
       startSchluessel={start > 0 && teile[start + 1] ? decodeURIComponent(teile[start + 1]) : null}
       startKonfidenz={start > 0 && teile[start + 2] ? Number(teile[start + 2]) : null}

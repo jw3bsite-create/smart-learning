@@ -1003,6 +1003,15 @@ Mitteilung daran. Beim Zurückholen steht da, wie viel dann fällig ist
 (`rueckkehrStand`). Einzelne Karten bleiben ausgeschlossen: dafür gibt es nur
 „kommt nicht dran“. Keine weitere Auswahl ohne erneute Rückfrage.
 
+**Dritte Ausnahme, vom Nutzer entschieden (1. Dezember 2026)**, nach
+Rückfrage mit der Folge im Wortlaut: Ein **ganzer Stapel** lässt sich
+abrufen, auch was noch nicht fällig ist (Stapelansicht, „Ganzen Stapel
+abrufen“, Weg `/abrufen/<fach>/stapel/<id>/ganz`, `baueStapelGanz` in
+`core/warteschlange.js`). Fälliges und Neues zählt normal, noch nicht
+Fälliges **als Übung** (`vorgezogen`, flag `practice`) — so bleiben die
+Termine und FSRS plant weiter richtig. Dazu an jeder Stapelkachel „gelernt“,
+sobald keine Abfrage mehr ungesehen ist (`stapelStand().neu === 0`).
+
 Erscheint eines davon unterwegs sinnvoll, ist das das Zeichen, dass die
 Spezifikation gerade erodiert — dann Rückfrage, kein Alleingang.
 
