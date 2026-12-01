@@ -13,7 +13,7 @@ import { gehe } from "../App.jsx";
 import { Knopf, Symbol, Bild, Leer } from "../ui/basis.jsx";
 import {
   useModus, useBrauchbar, ModusRahmen, Seite, Wahl, RICHTUNGEN, seitenFuer, sprachenFuer, LeerKnoepfe,
-  SelbstUrteil, pflichtFuer,
+  SelbstUrteil, pflichtFuer, Bruecke,
 } from "./gemeinsam.jsx";
 import Formel from "../ui/Formel.jsx";
 
@@ -213,7 +213,9 @@ export default function Test({ setId, aufSchliessen }) {
               {offen === 1 ? "Eine lange Antwort bewertest" : offen + " lange Antworten bewertest"} du unten selbst.
             </p>
           )}
-          <div className="reihe" style={{ justifyContent: "center", flexWrap: "wrap" }}>
+          <Bruecke modus="test" richtig={auswertung.richtig} gesamt={auswertung.gesamt}
+            richtigIds={fragen.filter((f) => auswertung.einzeln[f.id] === true && f.karte).map((f) => f.karte.id)} />
+          <div className="reihe oben-16" style={{ justifyContent: "center", flexWrap: "wrap" }}>
             <Knopf art="voll" symbol="zurueckSetzen" onClick={beginnen}>Neuer Test</Knopf>
             <Knopf symbol="blitz" onClick={() => gehe("/stapel/" + setId + "/lernen")}>
               Schwaches üben</Knopf>

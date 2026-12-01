@@ -163,7 +163,8 @@ export default function Startseite() {
   /* „offen“ ist die Zahl am Reiter und im Abrufen: Fälliges plus neue
      Karten bis zum Tageslimit — nicht alle nie gesehenen (vorher 101 statt 47). */
   const offen = heute.gesamt;
-  const stand = useMemo(() => straehne(reviews), [reviews]);
+  const mindest = Number(einstellungen.mindesttagAbrufe) || 5;
+  const stand = useMemo(() => straehne(reviews, { mindest }), [reviews, mindest]);
   const bloecke = useLernzeiten();
   const heuteZeit = bloecke ? summe(bloecke, tagesBeginn(jetzt.getTime())) : null;
 
@@ -249,8 +250,9 @@ export default function Startseite() {
               {heute.neu > 0 && <><strong>+{heute.neu}</strong><span className="klein matt">neu</span></>}
             </span>
             <span className="heute-wert" title={stand.heuteGeschafft ? "heute geschafft"
-              : anzahl(stand.fehlendHeute, "Abruf fehlt", "Abrufe fehlen") + " heute"}>
-              <FlammeZeichen an={stand.heuteGeschafft} groesse={16} />
+              : stand.heuteGehalten ? "heute gehalten, " + anzahl(stand.fehlendHeute, "Abruf fehlt", "Abrufe fehlen") + " zum vollen Tag"
+                : anzahl(stand.fehlendGehalten, "Abruf hält", "Abrufe halten") + " die Strähne heute"}>
+              <FlammeZeichen an={stand.heuteGeschafft} gehalten={stand.heuteGehalten} groesse={16} />
               <strong>{stand.laenge}</strong><span className="klein matt">Strähne</span>
             </span>
             {heuteZeit && (

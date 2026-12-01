@@ -1855,6 +1855,14 @@ export default function Einstellungen({ aufAbgleich, teil = null }) {
                   Math.min(500, Number(e.target.value.replace(/\D/g, "")) || 0))} />
               <span className="klein matt">Leer heißt aus. Gilt zusätzlich zum Limit jedes Fachs.</span>
             </div>
+            <label className="beschriftung oben-16">Strähne gehalten ab so vielen echten Abrufen</label>
+            <div className="reihe" style={{ gap: 8 }}>
+              <input className="feld" inputMode="numeric" style={{ width: 90 }}
+                value={einstellungen.mindesttagAbrufe ?? 5}
+                onChange={(e) => setzeEinstellung("mindesttagAbrufe",
+                  Math.max(1, Math.min(15, Number(e.target.value.replace(/\D/g, "")) || 1)))} />
+              <span className="klein matt">Ein voller Tag bleibt bei 15. Ein gehaltener Tag ist in der Strähne anders markiert.</span>
+            </div>
           </Abschnitt>
         )}
 

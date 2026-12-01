@@ -21,7 +21,7 @@ import { gehe } from "../App.jsx";
 import { Knopf, SymbolKnopf, Symbol, Bild, Leer, Stern, useTastatur, useMerker } from "../ui/basis.jsx";
 import {
   useModus, useBrauchbar, ModusRahmen, Seite, Wahl, RICHTUNGEN, seitenFuer, sprachenFuer, Hinweis, LeerKnoepfe,
-  SelbstUrteil, PflichtZeile, pflichtFuer,
+  SelbstUrteil, PflichtZeile, pflichtFuer, Bruecke,
 } from "./gemeinsam.jsx";
 import Formel from "../ui/Formel.jsx";
 import { ANTWORTFELD } from "../ui/bedienung.js";
@@ -314,6 +314,10 @@ export default function Lernen({ setId, aufSchliessen }) {
           </p>
         </div>
         <Stand stand={stand} />
+
+        <Bruecke modus="lernen" gesamt={inDieserRunde.length}
+          richtig={inDieserRunde.filter((a) => ergebnis[a.karte.id]).length}
+          richtigIds={inDieserRunde.filter((a) => ergebnis[a.karte.id]).map((a) => a.karte.id)} />
 
         {inDieserRunde.length > 0 && (
           <div className="liste oben-24">

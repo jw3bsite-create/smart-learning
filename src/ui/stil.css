@@ -447,6 +447,9 @@ select.feld { appearance: none; padding-right: 30px;
 .streifen i[data-stufe="1"] { background: rgba(91, 139, 255, 0.35); }
 .streifen i[data-stufe="2"] { background: rgba(91, 139, 255, 0.6); }
 .streifen i[data-stufe="3"] { background: var(--akzent); }
+/* Gehaltener Tag (M4): Strähne gehalten, Pensum nicht voll — gestrichelt umrandet. */
+.streifen i[data-art="gehalten"] { outline: 1.5px dashed var(--gelb); outline-offset: -1.5px; }
+.flamme-zeichen.gehalten { color: var(--gelb); }
 
 .zahl-kachel { background: var(--grund-2); border: 1px solid var(--rand); border-radius: calc(var(--rund) * 0.85);
   padding: 14px 16px; }

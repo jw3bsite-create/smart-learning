@@ -421,6 +421,8 @@ function Inhalt({ weg, leisteOffen, setLeisteOffen, abgleichen }) {
     return gefangen(<Abrufen fachId={alle ? null : teile[1] || null} alleFaecher={alle}
       ordnerAuswahl={teile[2] === "ordner" && teile[3] ? teile[3].split(",") : null}
       stapelAuswahl={teile[2] === "stapel" && teile[3] ? teile[3].split(",") : null}
+      // …/bruecke/<schlüssel,…>: genau diese Karten (M4, core/bruecke.js)
+      brueckeSchluessel={teile[2] === "bruecke" && teile[3] ? teile[3].split(",").map(decodeURIComponent) : null}
       // …/start/<karte:richtung>/<konfidenz>: aus dem Stapel, Einschätzung schon gesetzt
       startSchluessel={start > 0 && teile[start + 1] ? decodeURIComponent(teile[start + 1]) : null}
       startKonfidenz={start > 0 && teile[start + 2] ? Number(teile[start + 2]) : null}

@@ -9,7 +9,7 @@
 
 import React, { useId, useMemo } from "react";
 import { useDaten } from "../core/store.jsx";
-import { straehne, laengsteStraehne, TAGESPENSUM, RUHETAGE_JE_MONAT } from "../core/straehne.js";
+import { straehne, laengsteStraehne, TAGESPENSUM, RUHETAGE_JE_MONAT, MINDESTTAG } from "../core/straehne.js";
 import { kalibrierung } from "../core/kalibrierung.js";
 import { istFaellig } from "../core/fsrs.js";
 import { anzahl } from "../core/util.js";
@@ -22,8 +22,18 @@ import { Symbol, Knopf, KLICKBAR } from "./basis.jsx";
  * nicht nach Taktgeber aussieht. Sonst steht da nur ihr Umriss, still.
  * „Ruhige Oberfläche“ und „Bewegung reduzieren“ halten sie an (stil.css).
  */
-export function FlammeZeichen({ an, groesse = 16 }) {
+export function FlammeZeichen({ an, gehalten = false, groesse = 16 }) {
   const kennung = useId().replace(/:/g, "");
+  /* Gehaltener Tag (M4): die Flamme halb, nur der innere Teil leuchtet. */
+  if (!an && gehalten) {
+    return (
+      <svg className="flamme-zeichen gehalten" width={groesse} height={groesse} viewBox="0 0 24 24" aria-hidden="true"
+        style={{ flex: "none", overflow: "visible" }}>
+        <path d={AUSSEN} fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" />
+        <path d={INNEN} fill="#ffc24f" />
+      </svg>
+    );
+  }
   if (!an) {
     return (
       <svg className="flamme-zeichen" width={groesse} height={groesse} viewBox="0 0 24 24" aria-hidden="true"
@@ -55,10 +65,11 @@ const AUSSEN = "M12 2.5c.7 3.1 2.6 4.8 4.3 6.8 1.4 1.7 2.2 3.5 2.2 5.7 0 3.9-2.9
 const INNEN = "M12 21.3c-2 0-3.4-1.4-3.4-3.3 0-1.8 1.3-2.9 2.3-4.2.3 1 .9 1.6 1.6 1.8-.1-1.4.4-2.6 1.2-3.6.9 1.6 2.2 2.9 2.2 5.4 0 2.3-1.7 3.9-3.9 3.9z";
 
 export default function Flamme({ knapp = false }) {
-  const { reviews, zustaende } = useDaten();
+  const { reviews, zustaende, einstellungen } = useDaten();
+  const mindest = Number(einstellungen.mindesttagAbrufe) || MINDESTTAG;
 
-  const stand = useMemo(() => straehne(reviews), [reviews]);
-  const beste = useMemo(() => laengsteStraehne(reviews), [reviews]);
+  const stand = useMemo(() => straehne(reviews, { mindest }), [reviews, mindest]);
+  const beste = useMemo(() => laengsteStraehne(reviews, TAGESPENSUM, mindest), [reviews, mindest]);
   const kal = useMemo(() => kalibrierung(reviews), [reviews]);
   const faellig = useMemo(
     () => Object.values(zustaende).filter((z) => istFaellig(z)).length, [zustaende]);
@@ -70,10 +81,11 @@ export default function Flamme({ knapp = false }) {
   if (knapp) {
     return (
       <div {...KLICKBAR} className="baum-zeile" onClick={() => gehe("/statistik")}
-        title={stand.heuteGeschafft
-          ? "Heute erledigt" : stand.fehlendHeute + " Abrufe fehlen heute"}>
+        title={stand.heuteGeschafft ? "Heute erledigt"
+          : stand.heuteGehalten ? "Heute gehalten, " + stand.fehlendHeute + " Abrufe bis zum vollen Tag"
+            : stand.fehlendGehalten + " Abrufe halten die Strähne heute"}>
         <span className="pfeil" />
-        <span className="sinnbild ton-orange"><FlammeZeichen an={stand.heuteGeschafft} groesse={16} /></span>
+        <span className="sinnbild ton-orange"><FlammeZeichen an={stand.heuteGeschafft} gehalten={stand.heuteGehalten} groesse={16} /></span>
         <span className="name dehnen">{stand.laenge}</span>
         {treffer !== null && (
           <span className="klein blass mono">{Math.round(treffer * 100)} %</span>
@@ -88,11 +100,12 @@ export default function Flamme({ knapp = false }) {
         {/* Beharrlichkeit */}
         <div style={{ minWidth: 150 }}>
           <div className="reihe klein matt">
-            <FlammeZeichen an={stand.heuteGeschafft} groesse={17} /> Strähne
+            <FlammeZeichen an={stand.heuteGeschafft} gehalten={stand.heuteGehalten} groesse={17} /> Strähne
           </div>
           <div className="zahl" style={{ color: farbe }}>{stand.laenge}</div>
           <div className="klein blass">
             {stand.laenge === 1 ? "Tag" : "Tage"} in Folge
+            {stand.gehalten > 0 ? ", davon " + stand.gehalten + " gehalten" : ""}
             {beste > stand.laenge ? " · längste " + beste : ""}
           </div>
         </div>
@@ -123,7 +136,8 @@ export default function Flamme({ knapp = false }) {
           <div className="klein blass oben-8">
             {stand.heuteGeschafft
               ? "Pensum geschafft: " + anzahl(stand.heuteAbrufe, "Abruf", "Abrufe")
-              : stand.heuteAbrufe + " von " + TAGESPENSUM + " Abrufen"}
+              : stand.heuteAbrufe + " von " + TAGESPENSUM + " Abrufen"
+                + (stand.heuteGehalten ? ", Tag gehalten" : ", ab " + mindest + " gehalten")}
             {faellig > 0 && !stand.heuteGeschafft
               && " · " + faellig + " fällig"}
           </div>
