@@ -603,7 +603,9 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
     const zeit = jetzt();
     const neu = zustand.karten.filter((k) => k.setId === setId).map((k) => ({
       ...k, term: k.definition, definition: k.term,
-      termImage: k.defImage, defImage: k.termImage, updatedAt: zeit,
+      termImage: k.defImage, defImage: k.termImage,
+      termImageOriginal: k.defImageOriginal || null, defImageOriginal: k.termImageOriginal || null,
+      updatedAt: zeit,
     }));
     setze({ karten: ersetzeIn(zustand.karten, neu) });
     await schreibe({ cards: neu });

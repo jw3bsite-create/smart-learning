@@ -29,6 +29,8 @@ import { gliederung, folgeVon } from "../core/abschnitte.js";
 import { schritteAlsText, textAlsSchritte } from "../core/schritte.js";
 import { karteMitRueckfrageLoeschen } from "./Rueckfragen.jsx";
 import WachsFeld from "./WachsFeld.jsx";
+import Verpixeln from "./Verpixeln.jsx";
+import { verpixeltSetzen, originalZurueck, bildErsetzen } from "../core/verpixeln.js";
 
 /* ----------------------------- Eine Kartenzeile ------------------------ */
 
@@ -84,6 +86,8 @@ function Zeile({
      sie in den Übungsmodi als richtig zählt (core/text.js, `urteilen`). */
   const [pflicht, setPflicht] = useState(karte.pflicht || "");
   const [pflichtOffen, setPflichtOffen] = useState(Boolean(karte.pflicht));
+  /* Verpixeln (core/verpixeln.js): welche Seite gerade im Pinsel-Dialog ist. */
+  const [verpixelnSeite, setVerpixelnSeite] = useState(null);
   const istMehrschritt = kartenArt(karte) === "mehrschritt";
   const [schritteText, setSchritteText] = useState(schritteAlsText(karte.schritte));
   const uhr = useRef(null);
@@ -165,7 +169,8 @@ function Zeile({
     const kennung = await bildAufnehmen(datei);
     if (!kennung) return;
     if (alt) bildLoeschen(alt);
-    sofort({ [seite]: kennung });
+    // Ein neues Bild: Das Original eines verpixelten gilt nicht mehr.
+    sofort(bildErsetzen(seite === "termImage" ? "vorn" : "hinten", kennung));
   };
 
   const seite = (welche, wert, setWert, feldName, platzhalter) => (
@@ -205,15 +210,27 @@ function Zeile({
           Karte doppelt so hoch, und man scrollt sich durch die Liste. */}
       <div className="reihe umbruch zeile-werkzeuge">
       {(welche === "vorn" ? karte.termImage : karte.defImage) ? (
-        <div style={{ position: "relative", display: "inline-block" }}>
-          <Bild kennung={welche === "vorn" ? karte.termImage : karte.defImage}
-            klasse="" stil={{ maxHeight: 110, borderRadius: 8, display: "block" }} />
-          <button className="knopf klein" style={{ position: "absolute", top: 4, right: 4 }}
-            onClick={() => {
-              const alt = welche === "vorn" ? karte.termImage : karte.defImage;
-              bildLoeschen(alt);
-              sofort({ [welche === "vorn" ? "termImage" : "defImage"]: null });
-            }}><Symbol name="kreuz" groesse={14} /></button>
+        <div className="bild-mit-werkzeug">
+          <div style={{ position: "relative", display: "inline-block" }}>
+            <Bild kennung={welche === "vorn" ? karte.termImage : karte.defImage}
+              klasse="" stil={{ maxHeight: 110, borderRadius: 8, display: "block" }} />
+            <button className="knopf klein" style={{ position: "absolute", top: 4, right: 4 }}
+              title="Bild entfernen"
+              onClick={() => {
+                const alt = welche === "vorn" ? karte.termImage : karte.defImage;
+                bildLoeschen(alt);
+                sofort(bildErsetzen(welche, null));
+              }}><Symbol name="kreuz" groesse={14} /></button>
+          </div>
+          <div className="reihe" style={{ gap: 4, flexWrap: "wrap" }}>
+            <button type="button" className="knopf klein leer" onClick={() => setVerpixelnSeite(welche)}>
+              <Symbol name="raster" groesse={14} /> Verpixeln</button>
+            {(welche === "vorn" ? karte.termImageOriginal : karte.defImageOriginal) && (
+              <button type="button" className="knopf klein leer" title="Das Bild vor dem Verpixeln"
+                onClick={() => sofort(originalZurueck(karte, welche))}>
+                <Symbol name="zurueck" groesse={14} /> Original</button>
+            )}
+          </div>
         </div>
       ) : (
         <label className="knopf klein leer" style={{ cursor: "pointer" }}>
@@ -285,6 +302,15 @@ function Zeile({
       className={"karten-zeile" + (ziehZeile.className ? " " + ziehZeile.className : "")}
       style={{ alignItems: "stretch", ...(ziehZeile.style || {}) }}>
       <HierEinfuegen aufKlick={aufDavor} />
+      {verpixelnSeite && (
+        /* Die Zeile lässt sich ziehen; Pinselstriche dürfen dort nicht ankommen. */
+        <span onPointerDown={(e) => e.stopPropagation()} onMouseDown={(e) => e.stopPropagation()}
+          onTouchStart={(e) => e.stopPropagation()}>
+          <Verpixeln kennung={verpixelnSeite === "vorn" ? karte.termImage : karte.defImage}
+            aufSchliessen={() => setVerpixelnSeite(null)}
+            aufFertig={(neu) => { sofort(verpixeltSetzen(karte, verpixelnSeite, neu)); setVerpixelnSeite(null); }} />
+        </span>
+      )}
       {formelStelle && (
         <FormelEditor titel="Formel ändern" anfang={formelStelle.inhalt}
           aufAbbrechen={() => setFormel(null)}

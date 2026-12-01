@@ -18,6 +18,7 @@
 import * as db from "./db.js";
 import { STANDARD_GESTALTUNG } from "./gestaltung.js";
 import { tonSchluessel, tonTeile } from "./ton.js";
+import { bilderDerKarte } from "./verpixeln.js";
 import { UEBERLAPPUNG, zuUebernehmen, neueMarke, medienPlan } from "./abgleich.js";
 
 const TABELLE = "karteikasten";
@@ -737,8 +738,7 @@ async function medienAbgleichen(k, benutzer, melde) {
   const { cards, drafts } = await db.lesenMehrere(["cards", "drafts"], { mitGeloeschten: true });
   const gebraucht = new Set();
   for (const karte of cards) {
-    if (karte.termImage) gebraucht.add(karte.termImage);
-    if (karte.defImage) gebraucht.add(karte.defImage);
+    for (const b of bilderDerKarte(karte)) gebraucht.add(b);   // samt Originalen (verpixeln.js)
     if (!karte.deleted) for (const seite of ["t", "d"]) gebraucht.add(tonSchluessel(karte.id, seite));
   }
   for (const e of drafts) if (e.termImage) gebraucht.add(e.termImage);
