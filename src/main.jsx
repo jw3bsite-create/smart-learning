@@ -7,6 +7,8 @@ import * as wolke from "./core/cloud.js";
 import { dienstArbeiterEinrichten } from "./core/aktualisierung.js";
 import { umzugAusLink, umzugMerken } from "./core/umzug.js";
 import "./ui/stil.css";
+// Früh zuhören: Der Browser meldet „installierbar“ oft vor dem ersten Zeichnen.
+import "./ui/installieren.js";
 
 /* Die Auffanglinie liegt außen: Stürzt der Datenspeicher selbst ab, greift sie
    immer noch — und kann die Daten unmittelbar aus der Datenbank sichern. */
