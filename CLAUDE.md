@@ -945,6 +945,16 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
     Namen. Zusätzlich `npx eslint src --rule '{"no-undef":"error"}'` laufen
     lassen, und den Ausgang der Prüfungen wirklich auswerten (am 1.12. ging
     ein Commit mit zwei roten Prüfungen durch, weil eine Pipeline grün war).
+129. **Importierte Namen nicht mit Ortsnamen kreuzen.** In den Karteikarten
+    heißt die abgefragte Richtung `aktiv`; das importierte `aktiv` aus
+    `massnahmen.js` wurde davon überdeckt, und jedes Wischen stürzte ab
+    (schwarze Seite). Weder Lint noch `no-undef` sehen das. Dort heißt der
+    Import `massnahmeAktiv`; der Oberflächentest wischt seitdem einmal.
+130. **Überschriften ziehen** (Editor): Griff links (`griff` aus
+    `ui/ziehen.js`, zieht sofort, auch am Telefon). `kartenGliedern` ordnet
+    dabei auch `stapel.abschnitte` neu (`ausFolge().abschnitte`,
+    `abschnitteOrdnen`). Gezogen wird die Überschrift allein; die Karten
+    darunter gehören danach zu ihr. Ganze Blöcke rücken weiter die Pfeile.
 
 ## Stapel aus Lernmaterial (im Chat)
 
