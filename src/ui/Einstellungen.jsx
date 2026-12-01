@@ -35,7 +35,8 @@ import * as beispiel from "../core/beispiel.js";
 import { datumKurz, tagesSchluessel } from "../core/util.js";
 import { Symbol, Knopf, SymbolKnopf, Dialog, Sinnbild } from "./basis.jsx";
 import { gehe, zurueck } from "../App.jsx";
-import { bestaetigen } from "./Rueckfragen.jsx";
+import { bestaetigen, hinweisen } from "./Rueckfragen.jsx";
+import { useInstallLage, installieren } from "./installieren.js";
 import Gestaltung from "./Gestaltung.jsx";
 import Kalenderausfuhr from "./Kalenderausfuhr.jsx";
 
@@ -1656,6 +1657,39 @@ const LAENDER_KURZ = { DE: "Deutschland", AT: "Österreich", CH: "Schweiz", ES: 
 
 /* ------------------------------ Die Seiten ----------------------------- */
 
+/*
+ * „Als App installieren“ (ui/installieren.js): eigenes Fenster, im
+ * Startmenü und auf dem Startbildschirm, ohne Netz nutzbar. Läuft Anchor
+ * schon als App, fehlt die Zeile.
+ */
+function AppInstallieren() {
+  const lage = useInstallLage();
+  if (lage === "app") return null;
+  const los = async () => {
+    if (lage === "frage") { await installieren(); return; }
+    await hinweisen(lage === "apple" ? {
+      titel: "Auf den Home-Bildschirm",
+      text: "In Safari unten (oder oben) auf Teilen tippen, das Quadrat mit dem Pfeil. Dann nach unten zu Zum Home-Bildschirm und Hinzufügen. Anchor startet danach vom Home-Bildschirm wie eine App, ohne Adresszeile.",
+    } : {
+      titel: "Als App installieren",
+      text: "In Edge oben rechts auf die drei Punkte, dann Apps und Diese Seite als App installieren. In Chrome: drei Punkte, Streamen, speichern und teilen, Seite als App installieren. Danach steht Anchor im Startmenü und öffnet in einem eigenen Fenster, auch ohne Netz.",
+    });
+  };
+  return (
+    <div className="einstellungs-liste oben-16">
+      <button type="button" className="einstellungs-zeile" onClick={los}>
+        <Sinnbild name="herunter" ton="blau" />
+        <span className="dehnen">Als App installieren
+          <span className="klein blass" style={{ display: "block" }}>
+            {lage === "apple" ? "auf den Home-Bildschirm" : "eigenes Fenster, im Startmenü, ohne Netz"}
+          </span>
+        </span>
+        <Symbol name="weiter" groesse={16} className="blass" />
+      </button>
+    </div>
+  );
+}
+
 const TEILE = [
   { id: "lernen", name: "Lernen", symbol: "ziel", ton: "blau" },
   { id: "stimme", name: "Stimme", symbol: "laut", ton: "lila" },
@@ -1698,6 +1732,8 @@ export default function Einstellungen({ aufAbgleich, teil = null }) {
             </button>
           ))}
         </div>
+
+        <AppInstallieren />
 
         <div className="einstellungs-liste oben-16">
           <button type="button" className="einstellungs-zeile" onClick={() => gehe("/hilfe")}>
