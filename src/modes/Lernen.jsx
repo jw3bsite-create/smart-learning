@@ -102,6 +102,7 @@ export default function Lernen({ setId, aufSchliessen }) {
   const rundeStarten = (stufenJetzt = stufen) => {
     const neu = rundeBauen(brauchbare, stufenJetzt, {
       groesse: Number(einstellungen.rundenGroesse) || 7, arten,
+      zuletzt: [...new Set(runde.map((a) => a.karte.id))],
     });
     if (!neu.length) { setPhase("rundenende"); setRunde([]); return; }
     setRunde(neu.map((a, i) => ({

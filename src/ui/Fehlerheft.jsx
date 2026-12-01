@@ -141,7 +141,7 @@ export default function Fehlerheft({ fachId = null }) {
                 </span>
                 {stapel && (
                   <Knopf art="klein" symbol="stift"
-                    onClick={() => gehe("/stapel/" + stapel.id + "/bearbeiten")}>
+                    onClick={() => gehe("/stapel/" + stapel.id + "/bearbeiten/" + karte.id)}>
                     Bearbeiten
                   </Knopf>
                 )}

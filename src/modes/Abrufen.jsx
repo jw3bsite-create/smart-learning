@@ -46,6 +46,7 @@ import { ANTWORTFELD, NOTEN_SINN, useUntereinander, useTippSchutz, erstesMal } f
 import { ganzesFach, stapelDerKlausur, gewichtNachKlausur } from "../core/klausuren.js";
 import { abrufStapel, OBEN } from "../core/fachordner.js";
 import { gehe } from "../App.jsx";
+import { stapelGeoeffnet } from "../ui/zuletzt.js";
 import {
   Knopf, SymbolKnopf, Symbol, Bild, Stern, Leer, useTastatur, useMerker, HilfeLink, Dialog,
 } from "../ui/basis.jsx";
@@ -232,6 +233,10 @@ export default function Abrufen({
   alleFaecher = false, aufSchliessen,
 }) {
   const daten = useDaten();
+  /* Das Abrufen eines einzelnen Stapels zählt als geöffnet (ui/zuletzt.js). */
+  useEffect(() => {
+    if (stapelAuswahl?.length === 1 && !daten.probe) stapelGeoeffnet(stapelAuswahl[0]);
+  }, [stapelAuswahl?.[0]]);
   const {
     karten, zustaende, stapelVon: alleStapelVon, faecher, fachVon, einstellungen,
     abrufVerbuchen, abrufZuruecknehmen, karteAendern, sitzungMerken, stapel, ordner, reviews, erklaerungAnlegen,

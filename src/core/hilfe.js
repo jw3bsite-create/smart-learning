@@ -158,7 +158,7 @@ export const FRAGEN = [
     id: "erstellen", gruppe: "karten",
     frage: "Wie lege ich etwas Neues an?",
     antwort: [
-      "Über den runden +-Knopf unten rechts (auf Start, Fächer und Stapel) oder, wenn du unter Einstellungen → Aussehen „Fächer und Stapel vereint“ gewählt hast, über „Erstellen“ in der Leiste unten.",
+      "Über den runden +-Knopf unten rechts (auf Start, Fächer und Stapel).",
       "Dort: neuer Stapel, Karten zu einem Stapel, aus Text, Bild oder Quizlet, ein Fach oder eine Klausur. Stehst du gerade in einem Fach, gehört der neue Stapel gleich dazu.",
     ],
   },

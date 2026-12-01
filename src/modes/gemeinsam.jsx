@@ -11,6 +11,7 @@ import { istRelevant } from "../core/model.js";
 import { gehe } from "../App.jsx";
 import { modusNachName } from "./modi.js";
 import { NurAnsehen } from "../ui/korbprobe.js";
+import { stapelGeoeffnet } from "../ui/zuletzt.js";
 import { Symbol, SymbolKnopf, Knopf, Bild, ZurueckKnopf } from "../ui/basis.jsx";
 import MenueStreifen from "../ui/MenueStreifen.jsx";
 import Formel from "../ui/Formel.jsx";
@@ -46,6 +47,9 @@ export function useModus(setId) {
   const karten = useMemo(() => (bereich ? alle.filter((k) => k.abschnitt === bereich.id) : alle),
     [alle, bereich]);
   useEffect(() => () => schweig(), []);
+  /* Ein Übungsmodus ist ein bewusst geöffneter Stapel (ui/zuletzt.js) —
+     nicht im Probelauf aus dem Papierkorb. */
+  useEffect(() => { if (gefunden && !daten.probe) stapelGeoeffnet(setId); }, [setId]);
   return { ...daten, derStapel: gefunden || LEERER_STAPEL,
     stapelFehlt: !gefunden, karten };
 }
