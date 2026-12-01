@@ -342,7 +342,7 @@ export default function Startseite() {
 
           {/* ---------------------- Reaktionsgleichung ----------------------- */}
           {/* Nur mit einem Fach Chemie (Wunsch des Nutzers, 01.12.2026). */}
-          {chemieFach(faecher) && (
+          {chemieFach(faecher) && einstellungen.reaktionAufStart !== false && (
             <Abschnitt titel="Chemie">
               <ReaktionDesTages />
             </Abschnitt>

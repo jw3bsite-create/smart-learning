@@ -1816,6 +1816,14 @@ export default function Einstellungen({ aufAbgleich, teil = null }) {
                   );
                 })}
               </div>
+              {/* Reaktionsgleichung des Tages: erscheint nur mit einem Fach Chemie;
+                  hier lässt sie sich auf der Startseite aus- oder anstellen. */}
+              <label className="schalter oben-12">
+                <input type="checkbox" checked={einstellungen.reaktionAufStart !== false}
+                  onChange={(e) => setzeEinstellung("reaktionAufStart", e.target.checked)} />
+                <span>Reaktionsgleichung des Tages
+                  <span className="klein blass"> · nur, wenn es ein Fach Chemie gibt; im Fach selbst steht sie immer</span></span>
+              </label>
             </Abschnitt>
 
             <Abschnitt titel="Übungsrunden"

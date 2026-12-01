@@ -81,3 +81,20 @@ test("nur mit einem Fach Chemie", () => {
   assert.equal(chemieFach([{ name: "Chemie (2-stündig)", id: "c" }]).id, "c");
   assert.equal(chemieFach([{ name: "Chemie", deleted: true }]), null);
 });
+
+test("Hinweise: gestuft, aus der Aufgabe gerechnet, der letzte verrät eine Zahl", async () => {
+  const { hinweise, loesungsweg } = await import("../src/core/reaktionen.js");
+  const rost = AUFGABEN.find((a) => a.id === "rost");
+  const h = hinweise(rost);
+  assert.match(h[0], /Atomsorte/);
+  assert.match(h[1], /Fang mit Fe an/);
+  assert.match(h.at(-1), /Vor Fe gehört eine 4\./);
+  const methan = AUFGABEN.find((a) => a.id === "methan");    // fehlt: H2O
+  assert.match(hinweise(methan)[0], /besteht aus H und O/);
+  assert.ok(!hinweise(methan).some((x) => /Vor H2O/.test(x)), "das fehlende Teilchen wird nicht genannt");
+  assert.ok(hinweise(AUFGABEN.find((a) => a.id === "silber")).some((x) => /Ladung/.test(x)));
+  for (const a of AUFGABEN) {
+    for (const z of loesungsweg(a)) assert.ok(z.summe > 0, a.id + " " + z.element);
+  }
+  assert.deepEqual(loesungsweg(rost).find((z) => z.element === "Fe"), { element: "Fe", links: "4 · 1", rechts: "2 · 2", summe: 4 });
+});

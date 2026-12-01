@@ -12,7 +12,7 @@
 
 import React, { useMemo, useState } from "react";
 import {
-  aufgabeDesTages, anzeigeTeile, koeffizientenLesen, pruefeGleichung, gleicheFormel,
+  aufgabeDesTages, anzeigeTeile, koeffizientenLesen, pruefeGleichung, gleicheFormel, hinweise, loesungsweg,
 } from "../core/reaktionen.js";
 import { tagesSchluessel } from "../core/util.js";
 import { Knopf, Sinnbild, Symbol } from "./basis.jsx";
@@ -55,8 +55,9 @@ export default function ReaktionDesTages() {
   const [zahlen, setZahlen] = useState(() => Array(anzahl).fill(""));
   const [formel, setFormel] = useState("");
   const [ergebnis, setErgebnis] = useState(null);
-  const [versuche, setVersuche] = useState(0);
   const [loesungZeigen, setLoesungZeigen] = useState(false);
+  const [stufe, setStufe] = useState(0);              // wie viele Hinweise offen sind
+  const tipps = useMemo(() => hinweise(aufgabe), [aufgabe]);
   const [geloest, setGeloest] = useState(() => geloestHeute());
 
   const fertig = geloest.includes(aufgabe.id);
@@ -65,7 +66,7 @@ export default function ReaktionDesTages() {
     const naechste = aufgabeDesTages(Date.now(), versatz + schritt);
     setVersatz((v) => v + schritt);
     setZahlen(Array(naechste.links.length + naechste.rechts.length).fill(""));
-    setFormel(""); setErgebnis(null); setVersuche(0); setLoesungZeigen(false);
+    setFormel(""); setErgebnis(null); setLoesungZeigen(false); setStufe(0);
   };
 
   const pruefen = () => {
@@ -76,7 +77,6 @@ export default function ReaktionDesTages() {
     }
     if (fehltStelle >= 0 && !gleicheFormel(formel, aufgabe.rechts[aufgabe.fehlt])) {
       setErgebnis({ status: "formel" });
-      setVersuche((n) => n + 1);
       return;
     }
     const e = pruefeGleichung(aufgabe.links, aufgabe.rechts, koeff);
@@ -84,7 +84,7 @@ export default function ReaktionDesTages() {
     if (e.status === "ausgeglichen") {
       alsGeloestMerken(aufgabe.id);
       setGeloest(geloestHeute());
-    } else setVersuche((n) => n + 1);
+    }
   };
 
   const zahlSetzen = (i, wert) => {
@@ -150,18 +150,58 @@ export default function ReaktionDesTages() {
         </div>
       )}
 
+      {/* Hinweise, einer nach dem anderen (Wunsch des Nutzers, 1.12.2026). */}
+      {stufe > 0 && (
+        <ol className="reaktion-hinweise klein oben-8">
+          {tipps.slice(0, stufe).map((t, i) => <li key={i}>{t}</li>)}
+        </ol>
+      )}
+
       <div className="reihe oben-12" style={{ gap: 8, flexWrap: "wrap" }}>
         {!loesungZeigen && !(ergebnis?.status === "ausgeglichen") && (
           <Knopf art="voll klein" onClick={pruefen}>Prüfen</Knopf>
         )}
-        {/* Die Lösung erst nach zwei Versuchen: Erst grübeln, dann nachsehen. */}
-        {!loesungZeigen && versuche >= 2 && ergebnis?.status !== "ausgeglichen" && (
-          <Knopf art="klein" onClick={() => setLoesungZeigen(true)}>Lösung zeigen</Knopf>
+        {!loesungZeigen && ergebnis?.status !== "ausgeglichen" && stufe < tipps.length && (
+          <Knopf art="klein" onClick={() => setStufe((n) => n + 1)}>
+            Hinweis{stufe > 0 ? " " + (stufe + 1) + " von " + tipps.length : ""}</Knopf>
+        )}
+        {!loesungZeigen && ergebnis?.status !== "ausgeglichen" && (
+          <Knopf art="klein leer" onClick={() => setLoesungZeigen(true)}>Ich komme nicht drauf</Knopf>
         )}
         {(fertig || loesungZeigen) && (
           <Knopf art="klein" symbol="weiter" onClick={() => neu(1)}>Noch eine</Knopf>
         )}
       </div>
+
+      {/* Zum Ausklappen: wie man ausgleicht, und, sobald gelöst oder
+          aufgegeben, der Lösungsweg dieser Gleichung je Element. */}
+      <details className="reaktion-erklaerung oben-12" open={loesungZeigen || undefined}>
+        <summary className="klein">Erklärung</summary>
+        <ol className="klein oben-8">
+          <li>Schreib auf, wie viele Atome jeder Sorte links und rechts stehen.</li>
+          <li>Ändere nur die großen Zahlen vor den Teilchen. Die kleinen Zahlen gehören zur Formel; änderst du sie, wird ein anderer Stoff daraus.</li>
+          <li>Fang mit dem Element an, das in den wenigsten Stoffen steckt, und gleiche Sauerstoff und Wasserstoff zuletzt aus.</li>
+          <li>Geht es mit halben Zahlen auf, verdopple alles. Am Ende die kleinsten ganzen Zahlen nehmen.</li>
+          <li>Bei Ionen muss auch die Summe der Ladungen links und rechts gleich sein.</li>
+        </ol>
+        {(fertig || loesungZeigen) && (
+          <div className="oben-8">
+            <div className="klein matt unten-4">So geht diese Gleichung auf:</div>
+            <table className="reaktion-weg klein">
+              <tbody>
+                {loesungsweg(aufgabe).map((z) => (
+                  <tr key={z.element}>
+                    <th>{z.element}</th>
+                    <td>links {z.links}</td>
+                    <td>rechts {z.rechts}</td>
+                    <td className="mono">= {z.summe}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </details>
     </div>
   );
 }
