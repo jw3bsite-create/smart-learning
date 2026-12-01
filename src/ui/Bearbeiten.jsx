@@ -421,13 +421,20 @@ function Zeile({
  * Überschreiben, rücken, eine Karte darunter anlegen, entfernen. Entfernt
  * wird nur die Überschrift — die Karten gehen in den Abschnitt davor.
  */
-function AbschnittZeile({ abschnitt, anzahlKarten, zug, frisch, umbenennen, hoch, runter,
+function AbschnittZeile({ abschnitt, anzahlKarten, zug, anfassen = {}, griff = {}, frisch, umbenennen, hoch, runter,
   karteHier, entfernen, aufDavor }) {
   const [titel, setTitel] = useState(abschnitt.titel || "");
   useEffect(() => { setTitel(abschnitt.titel || ""); }, [abschnitt.titel]);
   return (
-    <div data-zieh={zug["data-zieh"]} className="abschnitt-kopf" style={zug.style}>
+    <div data-zieh={zug["data-zieh"]} {...anfassen}
+      className={"abschnitt-kopf" + (zug.className ? " " + zug.className : "")} style={zug.style}>
       {aufDavor && <HierEinfuegen aufKlick={aufDavor} />}
+      {/* Zum Ziehen wie bei den Karten (1.12.2026): Das Feld nimmt fast die
+          ganze Zeile ein, darum ein eigener Griff. Die Karten darunter gehören
+          danach zur Überschrift, die über ihnen steht. */}
+      <span {...griff} className="abschnitt-griff" title="Ziehen, um die Überschrift zu verschieben">
+        <Symbol name="griff" groesse={16} />
+      </span>
       <input className="abschnitt-titel" value={titel} autoFocus={frisch}
         placeholder="Überschrift, etwa „Merkmale der Romantik“" aria-label="Überschrift des Abschnitts"
         onChange={(e) => { setTitel(e.target.value); umbenennen(e.target.value); }} />
@@ -468,7 +475,7 @@ export default function Bearbeiten({ setId, zielKarte = null }) {
   const folge = folgeVon(liste);
   const reihe = liste.filter((e) => e.art === "karte").map((e) => e.karte);
   const abschnitte = derStapel?.abschnitte || [];
-  const { zeile, anfassen } = useZiehen({
+  const { zeile, anfassen, griff } = useZiehen({
     kennungen: folge, aufOrdnen: (f) => kartenGliedern(setId, f), abstand: 18,
   });
 
@@ -613,6 +620,7 @@ export default function Bearbeiten({ setId, zielKarte = null }) {
             const a = eintrag.abschnitt;
             return (
               <AbschnittZeile key={"a" + a.id} abschnitt={a} zug={zeile(folge[i], i)}
+                anfassen={anfassen(folge[i])} griff={griff(folge[i])}
                 frisch={frischerAbschnitt === a.id}
                 anzahlKarten={karten.filter((k) => k.abschnitt === a.id).length}
                 umbenennen={(titel) => abschnittUmbenennen(setId, a.id, titel)}

@@ -10,7 +10,7 @@ import * as db from "../src/core/db.js";
 import { erzeugeBestand } from "../src/core/bestand.js";
 import {
   gliederung, folgeVon, ausFolge, abschnittEntfernen, abschnittRuecken, abschnitteAusNamen,
-  abschnittKennung, kartenInFolge, einfuegeStelle,
+  abschnittKennung, kartenInFolge, einfuegeStelle, abschnitteOrdnen,
 } from "../src/core/abschnitte.js";
 import { stapeldateiLesen, alsStapeldatei } from "../src/core/stapeldatei.js";
 
@@ -151,6 +151,23 @@ test("Ziehen unter eine andere Überschrift ordnet die Karte dort ein", async ()
   const folge = [abschnittKennung(m.id), k1.id];
   await b.aktionen.kartenGliedern(s.id, folge);
   assert.equal(b.lesen().karten.find((k) => k.id === k1.id).abschnitt, m.id);
+});
+
+test("eine Überschrift ziehen: Karten gehören der davor, Abschnitte ordnen sich neu", async () => {
+  const b = await oeffnen();
+  const s = await b.aktionen.stapelAnlegen("Romantik");
+  const k1 = await b.aktionen.karteAnlegen(s.id, "Sehnsucht", "x");
+  const m = await b.aktionen.abschnittAnlegen(s.id, "Merkmale");
+  const w = await b.aktionen.abschnittAnlegen(s.id, "Werke");
+  const k2 = await b.aktionen.karteAnlegen(s.id, "Novalis", "x", w.id);
+  // „Werke“ über „Merkmale“ und über Sehnsucht gezogen
+  await b.aktionen.kartenGliedern(s.id, [abschnittKennung(w.id), k1.id, abschnittKennung(m.id), k2.id]);
+  const st = b.lesen().stapel.find((x) => x.id === s.id);
+  assert.deepEqual(st.abschnitte.map((a) => a.titel), ["Werke", "Merkmale"]);
+  assert.equal(b.lesen().karten.find((k) => k.id === k1.id).abschnitt, w.id);
+  assert.equal(b.lesen().karten.find((k) => k.id === k2.id).abschnitt, m.id);
+  assert.deepEqual(ausFolge([abschnittKennung("a"), "x", abschnittKennung("b")]).abschnitte, ["a", "b"]);
+  assert.deepEqual(abschnitteOrdnen([{ id: "a" }, { id: "b" }, { id: "c" }], ["c", "a"]).map((x) => x.id), ["c", "a", "b"]);
 });
 
 test("eine Karte mitten hinein: zwischen die Nachbarn, in den Abschnitt davor", () => {

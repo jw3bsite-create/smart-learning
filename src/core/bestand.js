@@ -547,9 +547,20 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
    * sonst nach einem Neuladen anders da als zuvor.
    */
   async function kartenGliedern(setId, folge) {
-    const { reihenfolge, abschnittVon } = gliedern.ausFolge(folge);
+    const { reihenfolge, abschnittVon, abschnitte: abschnittFolge } = gliedern.ausFolge(folge);
     const rang = new Map(reihenfolge.map((k, i) => [k, i]));
     const zeit = jetzt();
+    /* Wurde eine Überschrift über eine andere gezogen, ändert sich auch die
+       Reihenfolge der Abschnitte am Stapel. */
+    const s = zustand.stapel.find((x) => x.id === setId);
+    if (s?.abschnitte?.length) {
+      const neu = gliedern.abschnitteOrdnen(s.abschnitte, abschnittFolge);
+      if (neu.some((a, i) => a.id !== s.abschnitte[i].id)) {
+        const stapelNeu = { ...s, abschnitte: neu, updatedAt: zeit };
+        setze({ stapel: ersetzeIn(zustand.stapel, [stapelNeu]) });
+        await schreibe({ sets: [stapelNeu] });
+      }
+    }
     const geaendert = zustand.karten
       .filter((k) => k.setId === setId && rang.has(k.id)
         && (k.order !== rang.get(k.id) || (k.abschnitt || null) !== abschnittVon.get(k.id)))

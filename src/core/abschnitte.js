@@ -80,22 +80,32 @@ export function kartenInFolge(karten, abschnitte) {
 }
 
 /**
- * Aus einer Folge von Kennungen (nach dem Ziehen): Reihenfolge der Karten
- * und zu welchem Abschnitt jede gehört — dem letzten, der vor ihr steht.
+ * Aus einer Folge von Kennungen (nach dem Ziehen): Reihenfolge der Karten,
+ * zu welchem Abschnitt jede gehört — dem letzten, der vor ihr steht — und
+ * die Reihenfolge der Abschnitte selbst (seit dem 1.12.2026 lassen sich
+ * auch Überschriften ziehen).
  */
 export function ausFolge(folge) {
   const reihenfolge = [];
   const abschnittVon = new Map();
+  const abschnitte = [];
   let aktuell = null;
   for (const kennung of folge) {
     if (istAbschnittKennung(kennung)) {
       aktuell = kennung.slice(PRAEFIX.length);
+      abschnitte.push(aktuell);
       continue;
     }
     reihenfolge.push(kennung);
     abschnittVon.set(kennung, aktuell);
   }
-  return { reihenfolge, abschnittVon };
+  return { reihenfolge, abschnittVon, abschnitte };
+}
+
+/** Die Abschnitte eines Stapels in neuer Reihenfolge; unbekannte bleiben hinten. */
+export function abschnitteOrdnen(abschnitte, ids) {
+  const rang = new Map(ids.map((id, i) => [id, i]));
+  return [...(abschnitte || [])].sort((a, b) => (rang.get(a.id) ?? 1e9) - (rang.get(b.id) ?? 1e9));
 }
 
 /**
