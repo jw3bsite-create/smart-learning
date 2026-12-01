@@ -2,11 +2,13 @@
  * Zuordnen: Paare finden, auf Zeit.
  *
  * Sechs Paare liegen gemischt auf dem Tisch. Ein Fehlgriff kostet eine
- * Sekunde. Die beste Zeit je Stapel bleibt im Browser stehen.
+ * Sekunde. Die beste Zeit je Stapel bleibt im Browser stehen; seit dem
+ * 01.12.2026 läuft die Uhr oben rechts mit Millisekunden, die Bestzeit
+ * daneben.
  */
 
 import React, { useEffect, useRef, useState } from "react";
-import { mische, ziehe, zeitLang } from "../core/util.js";
+import { mische, ziehe, zeitGenau } from "../core/util.js";
 import { gehe } from "../App.jsx";
 import { Knopf, Symbol, Bild, Leer, useMerker } from "../ui/basis.jsx";
 import { useModus, useBrauchbar, ModusRahmen, LeerKnoepfe } from "./gemeinsam.jsx";
@@ -32,8 +34,10 @@ export default function Zuordnen({ setId, aufSchliessen }) {
 
   useEffect(() => {
     if (!start || zeit !== null) return;
-    uhr.current = setInterval(() => setJetzt(Date.now()), 100);
-    return () => clearInterval(uhr.current);
+    /* Jedes Bild neu: Die Millisekunden sollen laufen, nicht springen. */
+    const schritt = () => { setJetzt(Date.now()); uhr.current = requestAnimationFrame(schritt); };
+    uhr.current = requestAnimationFrame(schritt);
+    return () => cancelAnimationFrame(uhr.current);
   }, [start, zeit]);
 
   const beginnen = () => {
@@ -61,7 +65,7 @@ export default function Zuordnen({ setId, aufSchliessen }) {
       if (neueErledigt.length * 2 >= plaettchen.length) {
         const gebraucht = Date.now() - start + strafe;
         setZeit(gebraucht);
-        clearInterval(uhr.current);
+        cancelAnimationFrame(uhr.current);
         if (bestzeit === null || gebraucht < bestzeit) setBestzeit(gebraucht);
         sitzungMerken({ setId, modus: "zuordnen", gesamt: PAARE, richtig: PAARE, dauer: gebraucht });
       }
@@ -92,7 +96,7 @@ export default function Zuordnen({ setId, aufSchliessen }) {
         </p>
         {bestzeit !== null && (
           <p className="marke gruen oben-4">
-            <Symbol name="uhr" groesse={14} /> Bestzeit {zeitLang(bestzeit)}
+            <Symbol name="uhr" groesse={14} /> Bestzeit {zeitGenau(bestzeit)}
           </p>
         )}
         <label className="schalter oben-16">
@@ -113,15 +117,18 @@ export default function Zuordnen({ setId, aufSchliessen }) {
     <ModusRahmen titel="Zuordnen" symbol="raster" aufSchliessen={aufSchliessen}
       rechts={<>
         {strafe > 0 && <span className="marke rot">+{Math.round(strafe / 1000)} s</span>}
-        <span className="mono" style={{ fontSize: 17 }}>{zeitLang(laufend)}</span>
+        {bestzeit !== null && (
+          <span className="klein matt mono" title="Bestzeit in diesem Stapel">Best {zeitGenau(bestzeit)}</span>
+        )}
+        <span className="mono zuordnen-uhr">{zeitGenau(laufend)}</span>
       </>}>
 
       {zeit !== null ? (
         <div style={{ textAlign: "center", paddingTop: 24 }}>
           <Symbol name="uhr" groesse={38} />
-          <h1 className="oben-12">{zeitLang(zeit)}</h1>
+          <h1 className="oben-12 mono">{zeitGenau(zeit)}</h1>
           <p className="matt">
-            {bestzeit !== null && zeit <= bestzeit ? "Neue Bestzeit!" : `Bestzeit: ${zeitLang(bestzeit)}`}
+            {bestzeit !== null && zeit <= bestzeit ? "Neue Bestzeit!" : `Bestzeit: ${zeitGenau(bestzeit)}`}
             {strafe > 0 && ` · ${Math.round(strafe / 1000)} Sekunden Strafe`}
           </p>
           <div className="reihe" style={{ justifyContent: "center", marginTop: 20, flexWrap: "wrap" }}>
