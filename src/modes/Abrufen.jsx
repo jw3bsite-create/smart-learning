@@ -46,6 +46,7 @@ import { ANTWORTFELD, NOTEN_SINN, useUntereinander, useTippSchutz, erstesMal } f
 import { ganzesFach, stapelDerKlausur, gewichtNachKlausur, klausurHoechst } from "../core/klausuren.js";
 import { aktiv } from "../core/massnahmen.js";
 import { startPhase, nachTippen, nachKonfidenz, erinnerungVorbei } from "../core/ablauf.js";
+import { kernpunkte as kernpunkteVon, ohneKernpunkte, vorbelegung, leichtErlaubt, kernpunktDaten } from "../core/kernpunkte.js";
 import { abrufStapel, OBEN } from "../core/fachordner.js";
 import { gehe } from "../App.jsx";
 import { stapelGeoeffnet } from "../ui/zuletzt.js";
@@ -666,6 +667,16 @@ export default function Abrufen({
     setSchrittErgebnisse([]);
   };
 
+  /* Kernpunkte (M1, core/kernpunkte.js): Zeilen mit „•“ werden zur Abhakliste. */
+  const kp = useMemo(() => (aktiv(einstellungen, "m1") && teile && teile.art !== "mehrschritt"
+    ? kernpunkteVon(teile.loesung) : []), [teile, einstellungen]);
+  const [haken, setHaken] = useState([]);
+  const hakenWieder = useRef(null);
+  useEffect(() => { setHaken(hakenWieder.current || []); hakenWieder.current = null; }, [stelle, sitzung?.aufgaben]);
+  const vorbelegt = vorbelegung(kp.length, haken.length);
+  const leichtDa = leichtErlaubt(kp.length, !eingabe.trim());
+  const hakenUm = (i) => setHaken((alt) => (alt.includes(i) ? alt.filter((x) => x !== i) : [...alt, i]));
+
   const stimmtGenau = useMemo(() => {
     if (!teile) return false;
     if (teile.art === "mehrschritt") {
@@ -701,6 +712,7 @@ export default function Abrufen({
       bewertung: note, konfidenz, antwortzeit, erinnerungszeit: zeitMs,
       eingabeLeer: !eingabe.trim(), fach: fachVon(aufgabe.fachId),
       flag, modus: cram ? "endspurt" : "abrufen",
+      kernpunkte: kernpunktDaten(kp.length, haken.length, note),
     });
     setErgebnisse((alt) => [...alt, {
       schluessel: aufgabe.schluessel, note, konfidenz, stimmtGenau,
@@ -709,7 +721,7 @@ export default function Abrufen({
       loesung: teile.loesung,
       /* Für „Bewertungen dieser Runde“: was verbucht wurde und wie. */
       verbucht, antwortzeit, erinnerungszeit: zeitMs, eingabeLeer: !eingabe.trim(),
-      flag, modus: cram ? "endspurt" : "abrufen",
+      flag, modus: cram ? "endspurt" : "abrufen", kernpunkte: kernpunktDaten(kp.length, haken.length, note),
     }]);
 
     /* Wiedervorlage (core/wiedervorlage.js): falsch nach A Karten wieder,
@@ -745,7 +757,7 @@ export default function Abrufen({
     setLetzte({
       verbucht, aufgabe, stelle, note, konfidenz, eingabe, antwortzeit,
       schrittErgebnisse, schrittNr, sitzungVorher, erinnert: erinnert.current,
-      hinweis, sicherFalsch,
+      hinweis, sicherFalsch, haken,
     });
 
     const naechste = liste[stelle + 1];
@@ -777,6 +789,7 @@ export default function Abrufen({
         konfidenz: e.konfidenz, antwortzeit: e.antwortzeit, erinnerungszeit: e.erinnerungszeit,
         eingabeLeer: e.eingabeLeer, fach: fachVon(a.fachId), flag: e.flag || "normal",
         modus: e.modus || "abrufen", zeit: e.verbucht.review?.zeit,
+        kernpunkte: e.kernpunkte ? { ...e.kernpunkte, gewaehlt: neueNote } : null,
       });
       setErgebnisse((alt) => alt.map((x, j) => (j === i ? { ...x, note: neueNote, verbucht: neu } : x)));
       setLetzte(null);           // die Zehn-Sekunden-Leiste kennt den alten Stand
@@ -855,6 +868,7 @@ export default function Abrufen({
     setSchrittErgebnisse(l.schrittErgebnisse); setSchrittNr(l.schrittNr);
     setPhase("aufgedeckt");
     alteAntwortzeit.current = l.antwortzeit;
+    hakenWieder.current = l.haken || null;
     bewertet.current = false;
     wiederherstellen.current = l.erinnert;
   };
@@ -863,7 +877,7 @@ export default function Abrufen({
     1: () => (phase === "konfidenz" ? konfidenzWaehlen(KONFIDENZ.SICHER) : bewertenMitHinweis(NOTEN.NOCHMAL)),
     2: () => (phase === "konfidenz" ? konfidenzWaehlen(KONFIDENZ.UNSICHER) : bewertenMitHinweis(NOTEN.SCHWER)),
     3: () => (phase === "konfidenz" ? konfidenzWaehlen(KONFIDENZ.KEINE_AHNUNG) : bewertenMitHinweis(NOTEN.GUT)),
-    4: () => phase === "aufgedeckt" && bewertenMitHinweis(NOTEN.LEICHT),
+    4: () => phase === "aufgedeckt" && leichtDa && bewertenMitHinweis(NOTEN.LEICHT),
     /* Leertaste deckt nur auf, solange noch nichts geschrieben ist — wer
        „die Zelle" tippt, braucht das Leerzeichen. Beim Rechenweg nie. */
     " ": { auchBeimTippen: true,
@@ -873,7 +887,7 @@ export default function Abrufen({
     s: () => aufgabe && karteAendern(aufgabe.karte.id, { starred: !markiert(aufgabe.karte) }),
     Enter: { auchBeimTippen: true, fn: () => {
       if (phase === "tippen") { if (istMehrschritt) schrittPruefen(); else aufdecken(); }
-      else if (phase === "aufgedeckt") bewerten(stimmtGenau ? NOTEN.GUT : NOTEN.NOCHMAL);
+      else if (phase === "aufgedeckt") bewerten(vorbelegt ?? (stimmtGenau ? NOTEN.GUT : NOTEN.NOCHMAL));
     } },
   }, Boolean(aufgabe) && !fertig);
 
@@ -1379,7 +1393,10 @@ export default function Abrufen({
                 </div>
                 <div>
                   <div className="klein matt">Lösung</div>
-                  <div style={{ fontSize: 17 }}><Formel text={teile.loesung} /></div>
+                  {/* Mit Kernpunkten stehen die Punkte unten zum Abhaken, hier nur der Rest. */}
+                  <div style={{ fontSize: 17 }}>{kp.length
+                    ? (ohneKernpunkte(teile.loesung) ? <Formel text={ohneKernpunkte(teile.loesung)} /> : <span className="matt">die Kernpunkte unten</span>)
+                    : <Formel text={teile.loesung} />}</div>
                   {teile.loesungBild && <Bild kennung={teile.loesungBild}
                     klasse="" stil={{ maxHeight: 120, borderRadius: 8, marginTop: 6 }} />}
                 </div>
@@ -1392,6 +1409,20 @@ export default function Abrufen({
               <div className="klein blass oben-8">Hinweis: {aufgabe.karte.hint}</div>
             )}
           </div>
+          )}
+
+          {/* Kernpunkte (M1): abhaken, was du hattest. Die Bewertung wird
+              danach vorbelegt, du kannst sie überschreiben. */}
+          {kp.length > 0 && (
+            <div className="kernpunkte oben-12">
+              <div className="klein matt unten-8">Was davon hattest du? Abhaken, dann bewerten.</div>
+              {kp.map((t, i) => (
+                <label key={i} className={"kernpunkt" + (haken.includes(i) ? " an" : "")}>
+                  <input type="checkbox" checked={haken.includes(i)} onChange={() => hakenUm(i)} />
+                  <span><Formel text={t} /></span>
+                </label>
+              ))}
+            </div>
           )}
 
           {/* Erst hier, nie vorher: Die Loesung liegt offen, das Abrufen ist
@@ -1421,7 +1452,8 @@ export default function Abrufen({
         {rueckgaengigLeiste && <div className="knopf-zone-rueck">{rueckgaengigLeiste}</div>}
         {phase !== "tippen" && (
           <div className="knopf-zone-kopf klein matt">
-            {phase !== "konfidenz" ? "Du entscheidest, ob es zählt."
+            {phase === "aufgedeckt" && !leichtDa ? "Ohne Stichworte kein Leicht."
+              : phase !== "konfidenz" ? "Du entscheidest, ob es zählt."
               : danach ? "Wie sicher bist du, dass deine Antwort stimmt?" : "Ehe du antwortest: Wie sicher bist du dir?"}
           </div>
         )}
@@ -1473,9 +1505,10 @@ export default function Abrufen({
             [NOTEN.SCHWER, "var(--gelb)"],
             [NOTEN.GUT, "var(--akzent)"],
             [NOTEN.LEICHT, "var(--gruen)"],
-          ].map(([note, farbe]) => (
-            <button key={note} type="button" className={"antwort note platz-" + note}
-              style={{ borderColor: stimmtGenau && note === NOTEN.GUT ? farbe : undefined }}
+          ].filter(([note]) => note !== NOTEN.LEICHT || leichtDa).map(([note, farbe]) => (
+            <button key={note} type="button"
+              className={"antwort note platz-" + note + (vorbelegt === note ? " vorbelegt" : "")}
+              style={{ borderColor: (vorbelegt ? vorbelegt === note : stimmtGenau && note === NOTEN.GUT) ? farbe : undefined }}
               onClick={(e) => schutz.gilt(e) && bewertenMitHinweis(note)}>
               <span className="ziffer">{note}</span>
               <span style={{ color: farbe, fontWeight: 600 }}>{NOTEN_NAMEN[note]}</span>
