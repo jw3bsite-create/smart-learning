@@ -5,7 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { urteilen, pflichtListe, istLangeAntwort } from "../src/core/text.js";
-import { stapeldateiLesen, alsStapeldatei } from "../src/core/stapeldatei.js";
+import { stapeldateiLesen, alsStapeldatei, tabelleLesen, trennerRaten } from "../src/core/stapeldatei.js";
 
 const lang = "erzeugt bildhafte Ausdrücke, indem es die Bedeutung überträgt. Beispiel: Flut der Eindrücke";
 
@@ -42,4 +42,43 @@ test("Stapeldatei trägt Pflichtbegriffe hin und zurück", () => {
   assert.equal(s.karten[0].pflicht, "Übertragung, ohne Vergleichswort");
   const zurueck = JSON.parse(alsStapeldatei({ title: "T" }, [{ term: "Metapher", definition: lang, pflicht: s.karten[0].pflicht }]));
   assert.equal(zurueck.karten[0].pflichtbegriffe, "Übertragung, ohne Vergleichswort");
+});
+
+/* ------------------------------------------------------------------ */
+/* Tabellen in „Stapeldatei einlesen“ (01.12.2026)                   */
+
+
+test("Tabelle mit Kopfzeile Thema: Abschnitte, leeres Thema übernimmt das obere", () => {
+  const csv = "Thema;Begriff;Erklärung\nStilmittel;Metapher;\"bildhaft; übertragen\"\n;Anapher;Wiederholung am Anfang\nEpochen;Romantik;um 1800\n";
+  const r = stapeldateiLesen(csv, { dateiname: "Deutsch_Stilmittel.csv" });
+  assert.deepEqual(r.fehler, []);
+  assert.equal(r.stapel.titel, "Deutsch Stilmittel");
+  assert.deepEqual(r.stapel.karten.map((k) => [k.abschnitt, k.term, k.definition]), [
+    ["Stilmittel", "Metapher", "bildhaft; übertragen"],
+    ["Stilmittel", "Anapher", "Wiederholung am Anfang"],
+    ["Epochen", "Romantik", "um 1800"],
+  ]);
+});
+
+test("Tabelle ohne Kopfzeile: drei Spalten = Thema zuerst, zwei = nur Karten", () => {
+  const drei = tabelleLesen("Afrika\tKenia\tNairobi\nAfrika\tGhana\tAccra");
+  assert.equal(drei.stapel.karten[1].abschnitt, "Afrika");
+  assert.equal(drei.stapel.karten[1].term, "Ghana");
+  assert.ok(drei.hinweise.some((h) => /Thema/.test(h)));
+  const zwei = tabelleLesen("Haus,house\n\"Baum, groß\",tree");
+  assert.deepEqual(zwei.stapel.karten.map((k) => k.term), ["Haus", "Baum, groß"]);
+  assert.equal(zwei.stapel.karten[0].abschnitt, undefined);
+});
+
+test("Tabelle: Pflichtbegriffe, Lückentext, unvollständige Zeilen", () => {
+  const r = tabelleLesen("Frage;Antwort;Pflichtbegriffe\nWas ist FSRS?;ein Planer;Planer\nDie {{Kettenregel}} gilt.;\nnur vorn;\n");
+  assert.equal(r.stapel.karten.length, 2);
+  assert.equal(r.stapel.karten[0].pflicht, "Planer");
+  assert.equal(r.stapel.karten[1].art, "cloze");
+  assert.ok(r.hinweise.some((h) => /Eine Zeile/.test(h)));
+  assert.equal(trennerRaten("a\tb;c"), "\t");
+  assert.equal(trennerRaten("\"a,b\";c"), ";");
+  assert.ok(tabelleLesen("nur Text ohne alles").fehler.length);
+  // JSON geht weiter den alten Weg
+  assert.ok(stapeldateiLesen("{ kaputt").fehler[0].includes("JSON"));
 });

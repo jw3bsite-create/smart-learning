@@ -31,6 +31,10 @@
  *
  * Eine Datei, die nicht stimmt, wird nicht halb eingelesen: Der Leser sagt,
  * was fehlt, und legt nichts an.
+ *
+ * Auch eine Tabelle (CSV, mit Semikolon oder Tabulator, 01.12.2026) geht
+ * hier hinein — siehe `tabelleLesen`: Eine Spalte „Thema“ oder „Abschnitt“
+ * (oder bei drei Spalten ohne Kopfzeile die erste) ergibt Abschnitte.
  */
 
 import { KARTENARTEN, clozeAnzahl } from "./model.js";
@@ -105,12 +109,129 @@ function karteLesen(roh, nr, meldungen) {
   return mit({ art, term: vorderseite, definition: rueckseite, hint: hinweis });
 }
 
+/* ------------------------------------------------------------ Tabellen */
+
+/* Welche Kopfzeile welche Spalte meint (klein, ohne Umlaute verglichen). */
+const KOPF = {
+  abschnitt: ["thema", "themen", "abschnitt", "kapitel", "ueberschrift", "gruppe", "topic", "section"],
+  vorderseite: ["vorderseite", "vorne", "begriff", "frage", "term", "front", "wort", "aufgabe"],
+  rueckseite: ["rueckseite", "hinten", "antwort", "definition", "erklaerung", "bedeutung", "back", "loesung"],
+  hinweis: ["hinweis", "tipp", "hint", "eselsbruecke"],
+  pflichtbegriffe: ["pflichtbegriffe", "pflicht", "schluesselwoerter"],
+};
+const flach = (t) => text(t).toLocaleLowerCase("de").replace(/ä/g, "ae").replace(/ö/g, "oe")
+  .replace(/ü/g, "ue").replace(/ß/g, "ss").replace(/[^a-z]/g, "");
+
+/** Das Trennzeichen der ersten Zeile, außerhalb von Anführungszeichen: Tab vor ; vor ,. */
+export function trennerRaten(inhalt) {
+  const zaehl = { "\t": 0, ";": 0, ",": 0 };
+  let inA = false;
+  for (const z of String(inhalt || "")) {
+    if (z === '"') inA = !inA;
+    else if (!inA && z === "\n") break;
+    else if (!inA && z in zaehl) zaehl[z] += 1;
+  }
+  if (zaehl["\t"]) return "\t";
+  if (zaehl[";"]) return ";";
+  return zaehl[","] ? "," : null;
+}
+
+/* CSV mit genau einem Trennzeichen, samt Anführungszeichen und Umbrüchen darin. */
+function zeilenLesen(inhalt, trenner) {
+  const zeilen = [];
+  let feld = "", zeile = [], inA = false;
+  const s = String(inhalt || "").replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n");
+  for (let i = 0; i < s.length; i++) {
+    const z = s[i];
+    if (inA) {
+      if (z === '"') { if (s[i + 1] === '"') { feld += '"'; i++; } else inA = false; } else feld += z;
+    } else if (z === '"' && !feld.trim()) inA = true;
+    else if (z === trenner) { zeile.push(feld); feld = ""; }
+    else if (z === "\n") { zeile.push(feld); zeilen.push(zeile); zeile = []; feld = ""; }
+    else feld += z;
+  }
+  if (feld || zeile.length) { zeile.push(feld); zeilen.push(zeile); }
+  return zeilen.map((z) => z.map((f) => f.trim())).filter((z) => z.some(Boolean));
+}
+
 /**
- * Liest eine Stapeldatei.
+ * Liest eine Tabelle als Stapel. Mit Kopfzeile nach deren Namen; ohne:
+ * zwei Spalten = Vorder- und Rückseite, drei = Thema, Vorder-, Rückseite.
+ * Ein leeres Thema übernimmt das darüber — so sieht eine Tabelle aus, in
+ * der das Thema nur einmal oben steht.
+ */
+export function tabelleLesen(inhalt, { dateiname = "" } = {}) {
+  const meldungen = { fehler: [], hinweise: [] };
+  const trenner = trennerRaten(inhalt);
+  if (!trenner) {
+    meldungen.fehler.push("Das ist weder eine Stapeldatei (kein gültiges JSON) noch eine Tabelle (kein Tabulator, Semikolon oder Komma).");
+    return { stapel: null, ...meldungen };
+  }
+  let zeilen = zeilenLesen(inhalt, trenner);
+  const kopf = zeilen[0].map(flach);
+  const spalteVon = {};
+  for (const [feld, namen] of Object.entries(KOPF)) {
+    const i = kopf.findIndex((k) => namen.includes(k));
+    if (i >= 0) spalteVon[feld] = i;
+  }
+  if (spalteVon.vorderseite !== undefined || spalteVon.rueckseite !== undefined) {
+    zeilen = zeilen.slice(1);
+    // Kopfzeile mit nur einem erkannten Namen: die übrigen Spalten der Reihe nach
+    const frei = kopf.map((_, i) => i).filter((i) => !Object.values(spalteVon).includes(i));
+    if (spalteVon.vorderseite === undefined) spalteVon.vorderseite = frei.shift();
+    if (spalteVon.rueckseite === undefined) spalteVon.rueckseite = frei.shift();
+  } else if (spalteVon.abschnitt !== undefined) {
+    zeilen = zeilen.slice(1);
+    const frei = kopf.map((_, i) => i).filter((i) => i !== spalteVon.abschnitt);
+    spalteVon.vorderseite = frei[0]; spalteVon.rueckseite = frei[1];
+  } else {
+    const breite = Math.max(...zeilen.map((z) => z.length));
+    if (breite >= 3) { spalteVon.abschnitt = 0; spalteVon.vorderseite = 1; spalteVon.rueckseite = 2; }
+    else { spalteVon.vorderseite = 0; spalteVon.rueckseite = 1; }
+    if (breite >= 3) meldungen.hinweise.push("Drei Spalten ohne Kopfzeile: Die erste gilt als Thema (Abschnitt).");
+  }
+
+  const karten = [];
+  let thema = "";
+  const ohne = [];
+  zeilen.forEach((z, i) => {
+    const wert = (feld) => (spalteVon[feld] === undefined ? "" : z[spalteVon[feld]] || "");
+    if (spalteVon.abschnitt !== undefined && wert("abschnitt")) thema = wert("abschnitt");
+    const vorn = wert("vorderseite"), hinten = wert("rueckseite");
+    if (!vorn && !hinten) return;               // nur ein Thema in der Zeile
+    const luecke = /\{\{.+?\}\}/.test(vorn);     // Lückentext braucht keine Rückseite
+    if (!vorn || (!hinten && !luecke)) { ohne.push(i + 1); return; }
+    const roh = { vorderseite: vorn, rueckseite: hinten, hinweis: wert("hinweis"),
+      pflichtbegriffe: wert("pflichtbegriffe"), abschnitt: thema };
+    if (luecke && !hinten) roh.art = "cloze";
+    const k = karteLesen(roh, karten.length + 1, meldungen);
+    if (k) karten.push(k);
+  });
+  if (ohne.length) meldungen.hinweise.push(anzahlZeilen(ohne.length) + " ohne Vorder- oder Rückseite übersprungen.");
+  if (!karten.length) {
+    meldungen.fehler.push("In der Tabelle steht keine Karte.");
+    return { stapel: null, ...meldungen };
+  }
+  if (meldungen.fehler.length) return { stapel: null, ...meldungen };
+  return {
+    stapel: { titel: titelAusDatei(dateiname) || "Eingelesener Stapel", fach: "", beschreibung: "", karten },
+    ...meldungen,
+  };
+}
+
+const anzahlZeilen = (n) => (n === 1 ? "Eine Zeile" : n + " Zeilen");
+const titelAusDatei = (name) => text(name).replace(/\.[a-z0-9]{1,5}$/i, "").replace(/[_]+/g, " ").trim();
+
+/** Sieht der Text nach JSON aus (oder nach JSON im Codeblock)? */
+const wieJson = (inhalt) => /^\s*(```[a-z]*\s*)?[{[]/i.test(String(inhalt || ""));
+
+/**
+ * Liest eine Stapeldatei — oder, wenn es kein JSON ist, eine Tabelle.
  * Ergebnis: `{ stapel: { titel, fach, beschreibung, karten }, fehler, hinweise }`.
  * `stapel` ist null, sobald es einen Fehler gibt.
  */
-export function stapeldateiLesen(inhalt) {
+export function stapeldateiLesen(inhalt, { dateiname = "" } = {}) {
+  if (!wieJson(inhalt)) return tabelleLesen(inhalt, { dateiname });
   const meldungen = { fehler: [], hinweise: [] };
   const aus = () => ({ stapel: null, ...meldungen });
 
@@ -156,7 +277,7 @@ export function stapeldateiLesen(inhalt) {
 
   return {
     stapel: {
-      titel: text(daten.titel) || "Eingelesener Stapel",
+      titel: text(daten.titel) || titelAusDatei(dateiname) || "Eingelesener Stapel",
       fach: text(daten.fach),
       beschreibung: text(daten.beschreibung),
       karten,
