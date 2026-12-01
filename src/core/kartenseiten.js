@@ -54,6 +54,7 @@ export function seitenFuer(karte, richtung) {
 
 /** Lässt sich mit dieser Karte üben? Geprüft wird auf der übersetzten Fassung. */
 export function istUebbar(karte) {
+  if (karte?.art === "aufgabe") return false;     // nur im Modus „Aufgaben“ (M9)
   const s = seitenFuer(karte, "td");
   return Boolean(((s.frage || "").trim() || s.frageBild)
     && ((s.antwort || "").trim() || s.antwortBild));

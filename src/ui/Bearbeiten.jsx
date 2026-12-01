@@ -335,7 +335,8 @@ function Zeile({
         <SymbolKnopf symbol="muell" titel="Karte löschen"
           onClick={() => karteMitRueckfrageLoeschen(karte, loeschen)} />
       </div>
-      {seite("vorn", term, setTerm, "term", "Vorderseite: Begriff, Frage, Vokabel")}
+      {seite("vorn", term, setTerm, "term", kartenArt(karte) === "aufgabe"
+        ? "Material und Aufgabenstellung" : "Vorderseite: Begriff, Frage, Vokabel")}
       {istMehrschritt ? (
         <div className="seite">
           <label className="beschriftung">Rechenweg, ein Schritt je Zeile</label>
@@ -361,9 +362,21 @@ function Zeile({
           </p>
         </div>
       ) : (
-        seite("hinten", definition, setDefinition, "definition", "Rückseite: Erklärung, Antwort, Übersetzung")
+        seite("hinten", definition, setDefinition, "definition", kartenArt(karte) === "aufgabe"
+          ? "Erwartungshorizont: je Punkt eine Zeile mit •, Punkte in Klammern, etwa • (3) nennt zwei Gründe"
+          : "Rückseite: Erklärung, Antwort, Übersetzung")
       )}
       <div style={{ gridColumn: "1 / -1" }} className="zeile-zusatz">
+        {/* Aufgabe (M9): Operator und Zeitvorgabe. */}
+        {kartenArt(karte) === "aufgabe" && (
+          <>
+            <input className="feld" placeholder="Operator, etwa Erörtern Sie" defaultValue={karte.operator || ""}
+              style={{ flex: "1 1 200px" }} onBlur={(e) => sofort({ operator: e.target.value.trim() })} />
+            <input className="feld" inputMode="numeric" placeholder="Minuten" defaultValue={karte.minuten || ""}
+              style={{ width: 110 }}
+              onBlur={(e) => sofort({ minuten: Number(e.target.value.replace(/\D/g, "")) || null })} />
+          </>
+        )}
         {hinweisOffen ? (
           <WachsFeld rows={1} style={{ minHeight: 0 }} placeholder="Hinweis, erscheint auf Wunsch"
             value={hinweis}

@@ -66,6 +66,7 @@ const Test = lazy(() => import("./modes/Test.jsx"));
 const Zuordnen = lazy(() => import("./modes/Zuordnen.jsx"));
 const Meteor = lazy(() => import("./modes/Meteor.jsx"));
 const Thema = lazy(() => import("./modes/Thema.jsx"));
+const Aufgaben = lazy(() => import("./modes/Aufgaben.jsx"));
 
 export { MODI } from "./modes/modi.js";
 
@@ -491,6 +492,7 @@ function Inhalt({ weg, leisteOffen, setLeisteOffen, abgleichen }) {
     if (modus === "zuordnen") return mitBereich(<Zuordnen {...gemeinsam} />);
     if (modus === "meteor") return mitBereich(<Meteor {...gemeinsam} />);
     if (modus === "thema") return mitBereich(<Thema {...gemeinsam} />);
+    if (modus === "aufgaben") return mitBereich(<Aufgaben {...gemeinsam} />);
   }
 
   let inhalt = <Bibliothek ordnerId={null} />;

@@ -2043,3 +2043,9 @@ html.zieht { cursor: grabbing; }
 /* Umbau einer Problemkarte (M5): eine Zeile in der Knopfzone, kein Dialog. */
 .umbau-frage { display: grid; gap: 6px; padding: 8px 10px; margin-bottom: 8px;
   border: 1px solid var(--gelb); border-radius: calc(var(--rund) * 0.7); background: var(--grund-2); }
+
+/* Aufgaben (M9): Operator groß, Uhr im Kopf, rot wenn überzogen. */
+.aufgabe-operator { font-family: var(--serifen); font-size: 1.3rem; margin-bottom: 8px; text-align: left; }
+.aufgabe-blatt { text-align: left; }
+.aufgabe-uhr { font-size: 15px; }
+.aufgabe-uhr.ueber { color: var(--rot); }
