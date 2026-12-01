@@ -132,7 +132,7 @@ test("Übung verändert keine Termine — sie ist als solche gekennzeichnet", ()
 /* ------------------------- Was die Seiten zeigen ------------------------ */
 
 test("die Strähne kommt zustande und hat Ruhetage verbraucht", () => {
-  const s = straehne(bestand.reviews, { jetzt: JETZT, pensum: TAGESPENSUM });
+  const s = straehne(bestand.reviews, { jetzt: JETZT, pensum: TAGESPENSUM, mindest: TAGESPENSUM });
   assert.ok(s.laenge >= 20, "eine Strähne von " + s.laenge + " Tagen ist zu kurz zum Ansehen");
   assert.ok(s.verbrauchteRuhetage > 0, "kein Ruhetag — die Regel bliebe unsichtbar");
 });
