@@ -27,7 +27,7 @@ export const FRAGEN = [
     antwort: [
       "Welche Karten fällig sind, entscheidet der Plan. Aus den fälligen wird für jede Runde zufällig gezogen, aber gewichtet: Je näher die Klausur eines Fachs (in den letzten 30 Tagen bis aufs Fünffache am Klausurtag), desto öfter kommen seine Karten, bei zugeordneten Stapeln nur diese. Lange Überfälliges bekommt einen kleinen Zuschlag.",
       "Was in einer Runde nicht gezogen wird, bleibt fällig und kommt beim nächsten Mal.",
-      "Auf der Startseite steht die erste so gezogene Frage gleich mit „Wie sicher bist du dir?“. Nach der Einschätzung erscheint ein kleines Antwortfeld; ein Tipp hinein (oder auf die Frage) lässt die Karte groß werden, und es geht ganz normal im Abrufen weiter. Unter Einstellungen → Lernen kannst du stattdessen die anstehenden Karten zum Durchblättern zeigen lassen.",
+      "Auf der Startseite steht die erste so gezogene Frage gleich mit einem kleinen Antwortfeld. Nach dem Antworten sagst du, wie sicher du bist, und die Lösung erscheint. Ein Tipp auf die Frage lässt die Karte groß werden, und es geht ganz normal im Abrufen weiter. Unter Einstellungen → Lernen kannst du stattdessen die anstehenden Karten zum Durchblättern zeigen lassen.",
     ],
   },
   {
@@ -35,7 +35,7 @@ export const FRAGEN = [
     frage: "Was macht das Abrufen besonders?",
     antwort: [
       "Abrufen ist der einzige Modus, der den Lernplan bewegt: Nur hier entscheidet sich, wann eine Karte wiederkommt.",
-      "Der Ablauf ist immer gleich: Frage sehen, sagen wie sicher du bist, die Antwort tippen, aufdecken und selbst bewerten. Das Tippen zwingt dich, die Antwort wirklich hervorzuholen, statt sie nur wiederzuerkennen.",
+      "Der Ablauf ist immer gleich: Frage sehen, die Antwort tippen, sagen wie sicher du bist (das deckt auf) und selbst bewerten. Unter Einstellungen → Lernen lässt sich die alte Reihenfolge wählen, mit der Einschätzung vor dem Antworten. Das Tippen zwingt dich, die Antwort wirklich hervorzuholen, statt sie nur wiederzuerkennen.",
       "Die Sicherheit vorher zeigt dir mit der Zeit, ob dein Gefühl stimmt: Wie oft war „sicher“ wirklich richtig? Das steht unter Kalibrierung.",
       "Die Note gibst du selbst, auch wenn die getippte Antwort Zeichen für Zeichen stimmt. Ehrlich bewerten ist Teil des Lernens.",
     ],

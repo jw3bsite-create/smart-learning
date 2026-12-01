@@ -18,6 +18,7 @@ import { useDaten } from "../core/store.jsx";
 import {
   fehlerListe, von as fehlerVon, schluessel as fehlerSchluessel, sicherAberFalschGestern,
 } from "../core/fehler.js";
+import { aktiv } from "../core/massnahmen.js";
 import { baueFragen, UMFAENGE, fachGewicht } from "../core/mischen.js";
 import { ordnerZweig } from "../core/model.js";
 import {
@@ -54,7 +55,7 @@ export default function Fragen({ bereichArt = "alles", bereichId = null, aufSchl
   /* „Gestern sicher, aber falsch“ (von der Startseite): genau diese Karten,
      alle, sofort — eine kleine Übungsrunde ohne Terminwirkung. */
   const nachpruefung = useMemo(() => (bereichArt === "nachpruefung"
-    ? fehlerSchluessel(sicherAberFalschGestern(reviews, { karten })) : null), [bereichArt]);
+    ? fehlerSchluessel(sicherAberFalschGestern(reviews, { karten, woche: aktiv(einstellungen, "m2") })) : null), [bereichArt]);
   const [umfang, setUmfang] = useState(nachpruefung?.size || 20);
   const [eigeneZahl, setEigeneZahl] = useState("");
   const [gewichten, setGewichten] = useState(true);

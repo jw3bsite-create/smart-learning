@@ -25,6 +25,8 @@ import { useDaten } from "../core/store.jsx";
 import { baueSitzung } from "../core/warteschlange.js";
 import { snackStand, snackEintrag, BEREICH_START } from "../core/snack.js";
 import { gewichtNachKlausur, klausurHoechst } from "../core/klausuren.js";
+import { aktiv } from "../core/massnahmen.js";
+import { startPhase, nachTippen, nachKonfidenz } from "../core/ablauf.js";
 import { seitenFuer } from "../core/kartenseiten.js";
 import { KONFIDENZ, NOTEN, NOTEN_NAMEN } from "../core/fsrs.js";
 import { gleichwertig } from "../core/text.js";
@@ -164,7 +166,9 @@ function Lernsnack({ setId = null, derStapel = null, auswahlFach = null }) {
   /* Der Stand gilt nur für die Karte, zu der er gehört. Für jede andere
      beginnt es bei der Einschätzung — abgeleitet, nicht nachgestellt. */
   const meins = Boolean(aufgabe && stand.schluessel === aufgabe.schluessel);
-  const phase = meins ? stand.phase : "konfidenz";
+  /* Einschätzung nach dem Antworten (M2, core/ablauf.js). */
+  const danach = aktiv(einstellungen, "m2");
+  const phase = meins ? stand.phase : startPhase({ danach });
   const konfidenz = meins ? stand.konfidenz : null;
   const eingabe = meins ? stand.eingabe : "";
   /* Nach jedem Zustandswechsel kurz keine Tipps auf die neuen Knöpfe. */
@@ -179,7 +183,8 @@ function Lernsnack({ setId = null, derStapel = null, auswahlFach = null }) {
   if (!aufgabe) gemerkt.current = null;
 
   const setze = (teil) => setStand((s) => ({
-    ...(s.schluessel === aufgabe.schluessel ? s : { ...LEER, beginn: beginn.current }),
+    // Ein neuer Stand beginnt mit der Phase, die gerade zu sehen ist (M2).
+    ...(s.schluessel === aufgabe.schluessel ? s : { ...LEER, phase, beginn: beginn.current }),
     schluessel: aufgabe.schluessel, ...teil,
   }));
 
@@ -237,7 +242,7 @@ function Lernsnack({ setId = null, derStapel = null, auswahlFach = null }) {
 
   const aufdecken = () => {
     if (phase !== "tippen") return;
-    setze({ phase: "aufgedeckt", erinnert: Date.now() - beginn.current });
+    setze({ phase: nachTippen({ danach }), erinnert: Date.now() - beginn.current });
   };
 
   const bewerten = async (note) => {
@@ -302,7 +307,8 @@ function Lernsnack({ setId = null, derStapel = null, auswahlFach = null }) {
 
   /* Die eigene Antwort steht in der Kopfzeile — im Blatt ließe sie es beim
      Tippen wachsen, und genau das soll nicht sein. */
-  const kopf = phase === "konfidenz" ? "Wie sicher bist du dir?"
+  const kopf = phase === "konfidenz"
+    ? (danach ? (eingabe.trim() ? "Du: " + eingabe + " · wie sicher?" : "Im Kopf · wie sicher?") : "Wie sicher bist du dir?")
     : phase === "tippen" ? "Antwort eintippen"
       : eingabe.trim() ? "Du: " + eingabe + (stimmtGenau ? " · stimmt genau" : "")
         : "Du entscheidest, ob es zählt";
@@ -356,7 +362,7 @@ function Lernsnack({ setId = null, derStapel = null, auswahlFach = null }) {
           <div className="snack-wahl schutz-ein" style={{ "--schutz-ms": schutz.ms + "ms" }}>
             {STUFEN.map(([wert, name, symbol, farbe]) => (
               <button key={wert} type="button" className="antwort"
-                onClick={(e) => schutz.gilt(e) && setze({ konfidenz: wert, phase: "tippen" })}>
+                onClick={(e) => schutz.gilt(e) && setze({ konfidenz: wert, phase: nachKonfidenz({ danach }) })}>
                 <Symbol name={symbol} groesse={17} style={{ color: farbe }} />
                 <span>{name}</span>
               </button>
@@ -367,7 +373,7 @@ function Lernsnack({ setId = null, derStapel = null, auswahlFach = null }) {
           <div className="abruf-einstieg-antwort">
             {untereinander ? <textarea {...feldEigenschaften} rows={2} /> : <input {...feldEigenschaften} />}
             <Knopf art="voll" className="schutz-ein" style={{ "--schutz-ms": schutz.ms + "ms" }}
-              onClick={(e) => schutz.gilt(e) && aufdecken()}>Aufdecken</Knopf>
+              onClick={(e) => schutz.gilt(e) && aufdecken()}>{danach ? "Fertig" : "Aufdecken"}</Knopf>
           </div>
         )}
         {phase === "aufgedeckt" && (

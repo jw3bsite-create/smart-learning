@@ -69,6 +69,18 @@ export function kalibrierung(reviews) {
   };
 }
 
+/**
+ * Die Antworten nach Reihenfolge getrennt (M2, 1.12.2026): Eine Einschätzung
+ * nach dem Antworten ist etwas anderes als eine Vorhersage davor — beide in
+ * einer Zahl zu mischen, verwischte genau das, was die Umstellung zeigen soll.
+ * Erkannt an `reviews.massnahmen` (core/massnahmen.js).
+ */
+export function nachReihenfolge(reviews) {
+  const danach = [], davor = [];
+  for (const r of reviews || []) (r?.massnahmen?.includes("m2") ? danach : davor).push(r);
+  return { danach, davor };
+}
+
 /** Dieselbe Rechnung, aufgeteilt nach Fach. */
 export function kalibrierungJeFach(reviews) {
   const nach = new Map();

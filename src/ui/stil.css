@@ -2019,3 +2019,9 @@ html.zieht { cursor: grabbing; }
   border-radius: calc(var(--rund) * 0.6); padding: 8px; }
 .verpixeln-leinwand { max-width: 100%; max-height: 60vh; touch-action: none; cursor: crosshair;
   border-radius: 6px; display: block; }
+
+/* Abrufen mit Einschätzung nach dem Antworten (M2): die eigene Antwort,
+   ehe die Lösung kommt. */
+.eigene-antwort { margin-top: 12px; padding: 12px 14px; border: 1px dashed var(--rand);
+  border-radius: calc(var(--rund) * 0.7); font-size: 18px; overflow-wrap: anywhere; }
+.eigene-antwort > .klein { display: block; margin-bottom: 4px; }

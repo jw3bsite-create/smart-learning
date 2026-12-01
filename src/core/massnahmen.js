@@ -16,6 +16,8 @@
 export const MASSNAHMEN = [
   { id: "m3", schalter: "klausurTakt", titel: "Klausur-Takt",
     text: "Karten einer nahen Klausur kommen höchstens doppelt so oft dran, und die Zielbehaltung wird vor Prüfungen nicht mehr angehoben." },
+  { id: "m2", schalter: "einschaetzungDanach", titel: "Einschätzung nach dem Antworten",
+    text: "Erst antworten, dann einschätzen, dann aufdecken. Urteile über eine schon gegebene Antwort sind genauer als Vorhersagen. Sicher, aber falsch Beantwortetes kommt nach einer Woche noch einmal zur Nachprüfung." },
   /* Weitere Maßnahmen kommen mit ihrem Commit dazu — erst dann beginnt ihr
      Stichtag. Ein Eintrag vor dem Bau gäbe der Auswertung ein falsches Datum. */
 ];
