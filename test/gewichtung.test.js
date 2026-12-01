@@ -7,16 +7,23 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { klausurGewicht } from "../src/core/klausuren.js";
+import { klausurGewicht, klausurHoechst } from "../src/core/klausuren.js";
 import { gewichtetZiehen } from "../src/core/warteschlange.js";
 
-test("das Gewicht wächst in den letzten 30 Tagen bis aufs Fünffache", () => {
+test("Klausur-Takt (M3): das Gewicht wächst in den letzten 30 Tagen bis aufs Doppelte", () => {
   assert.equal(klausurGewicht(null), 1);
   assert.equal(klausurGewicht(40), 1);
-  assert.equal(klausurGewicht(30), 1);
-  assert.equal(klausurGewicht(15), 3);
-  assert.equal(klausurGewicht(0), 5);
+  assert.equal(klausurGewicht(30), 1, "erst im 30-Tage-Fenster");
+  assert.equal(klausurGewicht(15), 1.5);
+  assert.equal(klausurGewicht(0), 2);
   assert.equal(klausurGewicht(-1), 1, "nach der Klausur kein Vorrang mehr");
+});
+
+test("abgeschaltet gilt das alte Fünffache", () => {
+  assert.equal(klausurHoechst({ klausurTakt: false }), 5);
+  assert.equal(klausurHoechst({}), 2);
+  assert.equal(klausurGewicht(15, klausurHoechst({ klausurTakt: false })), 3);
+  assert.equal(klausurGewicht(0, 5), 5);
 });
 
 test("gewichtetes Ziehen: schwere Einträge kommen häufiger, alle sind möglich", () => {

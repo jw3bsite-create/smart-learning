@@ -7,6 +7,7 @@
  * was hängt.
  */
 
+import { retentionVorschlaege, RETENTION_MIN, RETENTION_MAX } from "../core/massnahmen.js";
 import KlausurenTeil from "./Klausuren.jsx";
 import React, { useMemo, useState } from "react";
 import { useDaten } from "../core/store.jsx";
@@ -129,13 +130,14 @@ export function FachEinstellungen({ fach, aufSchliessen }) {
       <label className="beschriftung oben-16">
         Ziel-Behaltenswahrscheinlichkeit: {Math.round(fach.zielRetention * 100)} %
       </label>
-      <input type="range" min="0.80" max="0.97" step="0.01" style={{ width: "100%" }}
+      <input type="range" min={RETENTION_MIN} max={RETENTION_MAX} step="0.01" style={{ width: "100%" }}
         value={fach.zielRetention}
         onChange={(e) => fachAendern(fach.id, { zielRetention: Number(e.target.value) })} />
       <p className="klein matt oben-4">
         Wie wahrscheinlich du eine Karte im Moment der Wiederholung noch können
         willst. Höher heißt sicherer und deutlich mehr Wiederholungen.
-        Nomenklatur verträgt 95 %, Überblickswissen kommt mit 85 % aus.
+        Empfehlung der Recherche: 90 % für GMT, Deutsch, Mathe und Ethik,
+        85 % für Chemie, GGK, Informatik und Spanisch.
       </p>
 
       <label className="beschriftung oben-16">
@@ -215,6 +217,46 @@ export function FachEinstellungen({ fach, aufSchliessen }) {
         Wirkt auf Stapel, die keine eigene Einstellung haben.
       </p>
     </Dialog>
+  );
+}
+
+/*
+ * Einmaliger Vorschlag (M3, 1.12.2026): die empfohlene Zielbehaltung je
+ * Fach, erkannt am Namen. Nichts ändert sich ohne „Übernehmen“; danach
+ * gilt wieder allein der Regler des Fachs.
+ */
+function RetentionVorschlag() {
+  const { faecher, fachAendern, einstellungen, setzeEinstellung } = useDaten();
+  const liste = useMemo(() => retentionVorschlaege(faecher), [faecher]);
+  if (einstellungen.retentionEmpfehlungGezeigt || !liste.length) return null;
+  const uebernehmen = async () => {
+    for (const { fach, neu } of liste) await fachAendern(fach.id, { zielRetention: neu });
+    await setzeEinstellung("retentionEmpfehlungGezeigt", true);
+  };
+  return (
+    <div className="kachel oben-12 unten-16">
+      <strong>Zielbehaltung nach der Recherche</strong>
+      <p className="klein matt oben-4 unten-8">
+        Fächer mit viel Prüfungsgewicht 90 %, die übrigen 85 %. Weniger Wiederholungen bei
+        Stoff, der ohnehin sitzt. Das würde sich ändern:
+      </p>
+      <div className="liste unten-12">
+        {liste.map(({ fach, bisher, neu }) => (
+          <div key={fach.id} className="reihe klein" style={{ gap: 8 }}>
+            <FachPunkt farbe={fach.farbe} />
+            <span className="dehnen">{fach.name}</span>
+            <span className="matt">{Math.round(bisher * 100)} %</span>
+            <span aria-hidden="true">→</span>
+            <strong>{Math.round(neu * 100)} %</strong>
+          </div>
+        ))}
+      </div>
+      <div className="reihe" style={{ gap: 8, flexWrap: "wrap" }}>
+        <Knopf art="voll klein" onClick={uebernehmen}>Übernehmen</Knopf>
+        <Knopf art="klein" onClick={() => setzeEinstellung("retentionEmpfehlungGezeigt", true)}>
+          Nicht übernehmen</Knopf>
+      </div>
+    </div>
   );
 }
 
@@ -313,6 +355,8 @@ export default function Faecher() {
           )}
         </div>
       </div>
+
+      <RetentionVorschlag />
 
       {/* --------------------------- Tageslage --------------------------- */}
       {/* Vier Zahlen in einem festen Raster, die Vorschau darunter über die

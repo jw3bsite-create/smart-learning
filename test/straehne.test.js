@@ -161,12 +161,20 @@ test("ohne Termin bleibt die Ziel-Retention, wie sie eingestellt ist", () => {
   assert.equal(wirksameRetention(null), 0.9);
 });
 
-test("je näher die Prüfung, desto strenger das Ziel", () => {
+test("Klausur-Takt (M3): vor der Prüfung keine Anhebung der Zielbehaltung", () => {
+  const jetzt = Date.now();
+  const fach = { zielRetention: 0.85, pruefungsdatum: jetzt + 3 * TAG };
+  assert.equal(wirksameRetention(fach, jetzt), 0.85);
+  assert.equal(wirksameRetention({ zielRetention: 0.5 }), 0.7, "nicht unter 70 %");
+  assert.equal(wirksameRetention({ zielRetention: 1 }), 0.99, "nicht über 99 %");
+});
+
+test("abgeschaltet: je näher die Prüfung, desto strenger das Ziel (altes Verhalten)", () => {
   const jetzt = Date.now();
   const fach = (tage) => ({ zielRetention: 0.9, pruefungsdatum: jetzt + tage * TAG });
-  const weit = wirksameRetention(fach(VERDICHTUNG_AB_TAGEN + 10), jetzt);
-  const mittel = wirksameRetention(fach(30), jetzt);
-  const nah = wirksameRetention(fach(3), jetzt);
+  const weit = wirksameRetention(fach(VERDICHTUNG_AB_TAGEN + 10), jetzt, { anheben: true });
+  const mittel = wirksameRetention(fach(30), jetzt, { anheben: true });
+  const nah = wirksameRetention(fach(3), jetzt, { anheben: true });
   assert.equal(weit, 0.9, "außerhalb der Frist ändert sich nichts");
   assert.ok(mittel > weit, "in dreißig Tagen wird es strenger");
   assert.ok(nah > mittel, "kurz davor noch strenger");

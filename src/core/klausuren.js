@@ -18,6 +18,7 @@
  * normal im Plan, nur Sortierung und Marke vergessen sie.
  */
 
+import { aktiv } from "./massnahmen.js";
 import { id, jetzt } from "./model.js";
 import { abrufStapel } from "./fachordner.js";
 
@@ -156,12 +157,20 @@ export function stapelSortieren(liste, art, info) {
  * entscheidet weiter FSRS; das Gewicht ändert nur, welche davon zuerst kommen.
  */
 export const KLAUSUR_VORLAUF_TAGE = 30;
-export const KLAUSUR_HOECHSTGEWICHT = 5;
+/* Klausur-Takt (M3, Recherche 1.12.2026): höchstens doppelt statt fünffach.
+   Wiederholungen bei sehr hoher Abrufwahrscheinlichkeit bringen dem
+   Langzeitgedächtnis wenig. Abgeschaltet gilt der alte Wert. */
+export const KLAUSUR_HOECHSTGEWICHT = 2;
+export const KLAUSUR_HOECHSTGEWICHT_ALT = 5;
 
-export function klausurGewicht(tage) {
+/** Das Höchstgewicht nach den Einstellungen (Schalter `klausurTakt`). */
+export const klausurHoechst = (einstellungen) =>
+  (aktiv(einstellungen, "m3") ? KLAUSUR_HOECHSTGEWICHT : KLAUSUR_HOECHSTGEWICHT_ALT);
+
+export function klausurGewicht(tage, hoechst = KLAUSUR_HOECHSTGEWICHT) {
   if (tage === null || tage === undefined || !Number.isFinite(tage) || tage < 0) return 1;
   const naehe = Math.max(0, (KLAUSUR_VORLAUF_TAGE - tage) / KLAUSUR_VORLAUF_TAGE);
-  return 1 + (KLAUSUR_HOECHSTGEWICHT - 1) * naehe;
+  return 1 + (hoechst - 1) * naehe;
 }
 
 /**
@@ -170,11 +179,11 @@ export function klausurGewicht(tage) {
  * Überfälliges — bis zu doppelt nach zwei Wochen, damit lange Liegengebliebenes
  * nicht hinter einer nahen Klausur verschwindet.
  */
-export function gewichtNachKlausur(faecher, stapel, ordner, zeit = Date.now()) {
+export function gewichtNachKlausur(faecher, stapel, ordner, zeit = Date.now(), hoechst = KLAUSUR_HOECHSTGEWICHT) {
   const je = klausurJeStapel(faecher, stapel, ordner, zeit);
   return (e) => {
     const k = je.get(e?.stapel?.id);
-    const g = klausurGewicht(k ? tageBis(k.klausur, zeit) : null);
+    const g = klausurGewicht(k ? tageBis(k.klausur, zeit) : null, hoechst);
     const ueber = e?.zustand?.due ? Math.max(0, (zeit - e.zustand.due) / TAG) : 0;
     return g * (1 + Math.min(14, ueber) / 14);
   };

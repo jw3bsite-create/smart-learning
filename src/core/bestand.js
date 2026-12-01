@@ -36,6 +36,7 @@ import { LERNZEIT_EREIGNIS } from "./lernzeit.js";
 import { kopienVon, naechsteStelle } from "./auswahl.js";
 import { tonSchluessel } from "./ton.js";
 import { migrieren } from "./migrationen.js";
+import { aktiv, aktiveMassnahmen, fehlendeStichtage } from "./massnahmen.js";
 import {
   FASSUNG, planDazulegen, planErsetzen, bilderZusammen, istEintrag,
 } from "./sicherung.js";
@@ -65,6 +66,18 @@ export const STANDARD_EINSTELLUNGEN = {
   erstellen: "plus",             // Erstellen: "plus" (runder Knopf) | "vereint" (Fächer+Stapel, Reiter Erstellen)
   navGroesse: 1.1,               // Größe der Navigierleiste, 0,8 bis 1,5        // Zurück/Vor am Handy: "unten" | "logo" | "aus" (25.11.2026)         // was oben im Stapel steht: "abrufen" | "karteikarten" (wie Quizlet)
   faecherAngelegt: false,        // ob der Vorschlag der sechs Fächer schon kam
+  /* Maßnahmen der Recherche vom 1.12.2026 (core/massnahmen.js): je ein
+     Schalter, Vorgabe an, mit Stichtag in `massnahmenSeit`. */
+  klausurTakt: true,
+  einschaetzungDanach: true,
+  kernpunkte: true,
+  bruecke: true,
+  spaeteWiedervorlage: true,
+  umbauFrage: true,
+  massnahmenSeit: {},
+  neuGesamtProTag: 0,            // gemeinsames Tageslimit neuer Karten, 0 = aus (M3)
+  mindesttagAbrufe: 5,           // so viele echte Abrufe halten die Strähne (M4)
+  retentionEmpfehlungGezeigt: false,   // einmaliger Vorschlag der Zielbehaltung je Fach (M3)
   letzteSicherung: 0,            // wann zuletzt eine Sicherungsdatei geschrieben wurde
   eigeneErscheinungsbilder: [],  // selbst gespeicherte Gestaltungen
   ausgeblendeteErscheinungsbilder: [],  // Namen vorgegebener, die weg sollen
@@ -195,6 +208,9 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
           ...teil, einstellungen: { ...STANDARD_EINSTELLUNGEN, ...(e || {}) },
           bereit: true, ladefehler: null, umgestellt,
         });
+        /* Stichtage der Maßnahmen, die zum ersten Mal laufen (massnahmen.js). */
+        const stichtage = fehlendeStichtage(zustand.einstellungen, jetzt());
+        if (stichtage) setzeEinstellung("massnahmenSeit", stichtage).catch(() => {});
         db.pruneTombstones().catch(() => {});
         dauerhaftAnfordern().catch(() => {});
       } catch (fehler) {
@@ -214,7 +230,12 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
   /* --------------------------- Einstellungen -------------------------- */
 
   function setzeEinstellung(schluessel, wert) {
-    const neu = { ...zustand.einstellungen, [schluessel]: wert };
+    return setzeEinstellungen({ [schluessel]: wert });
+  }
+
+  /** Mehrere Einstellungen in einem Zug (etwa Schalter und Stichtag). */
+  function setzeEinstellungen(teil) {
+    const neu = { ...zustand.einstellungen, ...teil };
     setze({ einstellungen: neu });
     return schreibe({ settings: [{ key: "einstellungen", value: neu }] });
   }
@@ -675,6 +696,9 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
       bewertung, antwortzeit, konfidenz, flag: wirklichesFlag, modus, zeit,
       ohneEingabe: eingabeLeer, erinnerungszeit,
     });
+    // Welche Maßnahmen galten (für die Auswertung, core/massnahmen.js).
+    if (wirklichesFlag === "normal" || wirklichesFlag === "implausible")
+      review.massnahmen = aktiveMassnahmen(zustand.einstellungen);
 
     const vorher = zustand.zustaende[schluessel];
     let neuerStand = null;
@@ -684,7 +708,7 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
       const aufschlag = aufschlagFuer([...zustand.reviews, review]
         .filter((r) => r.cardId === karte.id && r.richtung === richtung));
       neuerStand = bewerteKarte(basis, bewertung, {
-        zielRetention: wirksameRetention(fach),
+        zielRetention: wirksameRetention(fach, zeit, { anheben: !aktiv(zustand.einstellungen, "m3") }),
         maximalTage: fach?.maximalTage ?? 3650,
         zeit, wirksam: true, aufschlag,
       });
@@ -1077,7 +1101,7 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
   const speicherfehlerVergessen = () => setze({ speicherfehler: null });
 
   const aktionen = {
-    laden, neuLaden, setzeEinstellung,
+    laden, neuLaden, setzeEinstellung, setzeEinstellungen,
     ordnerAnlegen, ordnerAendern, ordnerLoeschen, ordnerAufloesen,
     kartenGliedern, abschnittAnlegen, abschnittUmbenennen, abschnittRuecken, abschnittEntfernen,
     stapelAnlegen, stapelAendern, stapelLoeschen, stapelVervielfaeltigen,

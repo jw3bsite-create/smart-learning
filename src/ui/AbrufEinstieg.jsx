@@ -24,7 +24,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useDaten } from "../core/store.jsx";
 import { baueSitzung } from "../core/warteschlange.js";
 import { snackStand, snackEintrag, BEREICH_START } from "../core/snack.js";
-import { gewichtNachKlausur } from "../core/klausuren.js";
+import { gewichtNachKlausur, klausurHoechst } from "../core/klausuren.js";
 import { seitenFuer } from "../core/kartenseiten.js";
 import { KONFIDENZ, NOTEN, NOTEN_NAMEN } from "../core/fsrs.js";
 import { gleichwertig } from "../core/text.js";
@@ -110,14 +110,16 @@ export default function AbrufEinstieg({ setId = null, derStapel = null, auswahlF
 
 function Lernsnack({ setId = null, derStapel = null, auswahlFach = null }) {
   const {
-    karten, zustaende, faecher, fachVon, stapelVon, stapel, ordner, abrufVerbuchen,
+    karten, zustaende, faecher, fachVon, stapelVon, stapel, ordner, abrufVerbuchen, einstellungen,
   } = useDaten();
   const bereich = setId ? "stapel:" + setId : BEREICH_START;
   const wahl = wahlFuer(bereich);
   /* Im Stapel: nur seine Karten, nach dem Tageslimit seines Fachs. */
   const fach = derStapel ? fachVon(derStapel.subjectId) : null;
   const weg = setId ? "/abrufen/" + derStapel.subjectId + "/stapel/" + setId : "/abrufen/alle";
-  const gewicht = useMemo(() => gewichtNachKlausur(faecher, stapel, ordner), [faecher, stapel, ordner]);
+  const hoechst = klausurHoechst(einstellungen);
+  const gewicht = useMemo(() => gewichtNachKlausur(faecher, stapel, ordner, Date.now(), hoechst),
+    [faecher, stapel, ordner, hoechst]);
   const gemerkt = useRef(null);
   /* Wie im großen Abrufen (Einstellungen → Lernen, Vorgabe automatisch). */
   const untereinander = useUntereinander();

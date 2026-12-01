@@ -33,6 +33,7 @@ import { herunterladen } from "../core/datei.js";
 import { sicherungen as kopienLesen, kopieAlsSicherung } from "../core/db.js";
 import * as beispiel from "../core/beispiel.js";
 import { datumKurz, tagesSchluessel } from "../core/util.js";
+import { MASSNAHMEN, aktiv, umschalten } from "../core/massnahmen.js";
 import { Symbol, Knopf, SymbolKnopf, Dialog, Sinnbild } from "./basis.jsx";
 import { gehe, zurueck } from "../App.jsx";
 import { bestaetigen, hinweisen } from "./Rueckfragen.jsx";
@@ -1701,7 +1702,7 @@ const TEILE = [
 ];
 
 export default function Einstellungen({ aufAbgleich, teil = null }) {
-  const { einstellungen, setzeEinstellung } = useDaten();
+  const { einstellungen, setzeEinstellung, setzeEinstellungen } = useDaten();
 
   const schalter = (schluessel, name, hinweis) => (
     <label className="schalter" title={hinweis}>
@@ -1825,6 +1826,36 @@ export default function Einstellungen({ aufAbgleich, teil = null }) {
                 onChange={(e) => setzeEinstellung("rundenGroesse", Number(e.target.value))} />
             </Abschnitt>
           </>
+        )}
+
+        {/* Die Maßnahmen der Recherche (core/massnahmen.js): je ein Schalter,
+            mit dem Tag, seit dem sie gilt. */}
+        {teil === "lernen" && (
+          <Abschnitt titel="Nach der Recherche"
+            hinweis="Änderungen aus der Literaturrecherche vom 1. Dezember 2026. Jede lässt sich abschalten; das Datum sagt, seit wann sie gilt.">
+            {MASSNAHMEN.map((m) => {
+              const an = aktiv(einstellungen, m.id);
+              const seit = einstellungen.massnahmenSeit?.[m.id];
+              return (
+                <label key={m.id} className="schalter">
+                  <input type="checkbox" checked={an}
+                    onChange={(e) => setzeEinstellungen(umschalten(einstellungen, m.id, e.target.checked))} />
+                  <span>{m.titel}
+                    {an && seit && <span className="klein blass"> · seit {datumKurz(seit)}</span>}
+                    <span className="klein blass erklaerung" style={{ display: "block" }}>{m.text}</span>
+                  </span>
+                </label>
+              );
+            })}
+            <label className="beschriftung oben-16">Neue Karten je Tag über alle Fächer</label>
+            <div className="reihe" style={{ gap: 8 }}>
+              <input className="feld" inputMode="numeric" style={{ width: 90 }}
+                value={einstellungen.neuGesamtProTag || ""} placeholder="aus"
+                onChange={(e) => setzeEinstellung("neuGesamtProTag",
+                  Math.min(500, Number(e.target.value.replace(/\D/g, "")) || 0))} />
+              <span className="klein matt">Leer heißt aus. Gilt zusätzlich zum Limit jedes Fachs.</span>
+            </div>
+          </Abschnitt>
         )}
 
         {teil === "stimme" && (
