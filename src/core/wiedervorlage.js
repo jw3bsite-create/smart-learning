@@ -39,6 +39,35 @@ export const WERTE = {
   KAPPUNG_MAX_MS: 120000,      // … und nie über zwei Minuten
 };
 
+/*
+ * Spätere Wiedervorlage (M5, Recherche 1.12.2026): Falsch Beantwortetes
+ * frühestens nach 8 Karten, in kürzeren Runden am Ende — längere Abstände
+ * nach Fehlern verbessern das Behalten nach einem Tag und einer Woche. Es
+ * kommt in der Runde aber in jedem Fall noch einmal (`einschieben`).
+ */
+export const WERTE_SPAET = { ...WERTE, ABSTAND_MIN: 8, ABSTAND_MAX: Math.max(WERTE.ABSTAND_MAX, 8) };
+
+/** Die Werte nach den Einstellungen (Schalter `spaeteWiedervorlage`). */
+export const werteFuer = (spaet) => (spaet ? WERTE_SPAET : WERTE);
+
+/**
+ * Ist die Karte (in dieser Richtung) schon eine Problemkarte? So viele
+ * „Nochmal“ im Abrufen wie `FEHLER_PROBLEM`, über alle Sitzungen. Beim
+ * nächsten Fehler fragt Anchor, ob sie umgebaut werden soll (M5): Eine
+ * schwache Verbindung zwischen Frage und Antwort heilt Wiederholung allein
+ * nicht.
+ */
+export function istProblemkarte(reviews, schluessel, w = WERTE) {
+  const i = String(schluessel).lastIndexOf(":");
+  const cardId = schluessel.slice(0, i), richtung = schluessel.slice(i + 1);
+  let n = 0;
+  for (const r of reviews || []) {
+    if (r && !r.deleted && r.cardId === cardId && (r.richtung || "td") === richtung
+      && r.flag === "normal" && r.bewertung === 1) n += 1;
+  }
+  return n >= w.FEHLER_PROBLEM;
+}
+
 /* ------------------------------- Zeiten ---------------------------------- */
 
 export function median(werte) {

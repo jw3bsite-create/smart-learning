@@ -22,6 +22,10 @@ export const MASSNAHMEN = [
     text: "Zeilen der Rückseite, die mit • beginnen, werden beim Aufdecken zur Abhakliste und belegen die Bewertung vor. Ohne getippte Stichworte gibt es bei solchen Karten kein Leicht." },
   { id: "m4", schalter: "bruecke", titel: "Brücke aus den Übungsmodi",
     text: "Nach einer guten Runde Karteikarten, Lernen oder Test: die richtigen Karten, die bald fällig sind, gleich echt abrufen. Der Mindesttag für die Strähne gilt immer." },
+  { id: "m5", schalter: "spaeteWiedervorlage", titel: "Spätere Wiedervorlage",
+    text: "Falsch Beantwortetes kommt frühestens nach 8 Karten wieder, in kurzen Runden am Ende, aber immer noch in derselben Runde." },
+  { id: "m5b", schalter: "umbauFrage", titel: "Problemkarten umbauen",
+    text: "Fällt eine Karte nach vier Fehlern wieder durch, bietet Anchor an, sie zu zerlegen, eine Merkhilfe zu ergänzen oder die Frage zu schärfen." },
   /* Weitere Maßnahmen kommen mit ihrem Commit dazu — erst dann beginnt ihr
      Stichtag. Ein Eintrag vor dem Bau gäbe der Auswertung ein falsches Datum. */
 ];
