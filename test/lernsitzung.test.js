@@ -27,11 +27,24 @@ test("richtig: eine Stufe hinauf, falsch: eine hinunter, nie darüber hinaus", (
   s = nachAntwort(s, "k1", false); assert.equal(s.k1, NEU);
 });
 
-test("die Runde: Begonnenes zuerst, Gemeistertes nie, höchstens die Rundengröße", () => {
+test("die Runde: ein Drittel Begonnenes, dann Neues, Gemeistertes nie", () => {
   const stufen = { k3: BEKANNT, k5: GEMEISTERT, k7: BEKANNT };
-  const r = rundeBauen(karten, stufen, { groesse: 4, arten: alle });
-  assert.deepEqual(r.map((a) => a.karte.id), ["k3", "k7", "k0", "k1"]);
-  assert.deepEqual(r.map((a) => a.art), ["schreiben", "schreiben", "auswahl", "auswahl"]);
+  const r = rundeBauen(karten, stufen, { groesse: 6, arten: alle });
+  assert.deepEqual(r.map((a) => a.karte.id), ["k3", "k7", "k0", "k1", "k2", "k4"]);
+  assert.deepEqual(r.map((a) => a.art), ["schreiben", "schreiben", "auswahl", "auswahl", "auswahl", "auswahl"]);
+});
+
+test("„Nächste Runde“ bringt die nächsten Karten, nicht dieselben", () => {
+  let stufen = {};
+  const erste = rundeBauen(karten, stufen, { groesse: 4, arten: alle }).map((a) => a.karte.id);
+  for (const id of erste) stufen = nachAntwort(stufen, id, true);
+  const zweite = rundeBauen(karten, stufen, { groesse: 4, arten: alle, zuletzt: erste }).map((a) => a.karte.id);
+  assert.deepEqual(zweite, ["k4", "k5", "k6", "k7"]);
+  // Ist nichts anderes mehr übrig, kommen auch die von eben wieder.
+  const klein = karten.slice(0, 3);
+  let s2 = {};
+  for (const k of klein) s2 = nachAntwort(s2, k.id, true);
+  assert.equal(rundeBauen(klein, s2, { groesse: 4, arten: alle, zuletzt: ["k0", "k1", "k2"] }).length, 3);
 });
 
 test("fertig, wenn alles gemeistert ist", () => {

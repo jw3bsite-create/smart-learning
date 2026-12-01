@@ -1830,56 +1830,6 @@ export default function Einstellungen({ aufAbgleich, teil = null }) {
                 </span>
               </label>
             </section>
-            {/* Zum Ausprobieren (Wunsch des Nutzers, 25.11.2026). */}
-            <section className="unten-24">
-              <label className="beschriftung">Zurück- und Vor-Pfeile am Handy</label>
-              <div className="reihe umbruch" style={{ gap: 8 }} role="radiogroup" aria-label="Zurück- und Vor-Pfeile">
-                {[["unten", "Unten in der Mitte"], ["logo", "Unter dem Logo"], ["aus", "Aus"]].map(([wert, name]) => {
-                  const an = (einstellungen.verlaufPfeile || "unten") === wert;
-                  return (
-                    <Knopf key={wert} art={"klein" + (an ? " voll" : "")} role="radio" aria-checked={an}
-                      onClick={() => setzeEinstellung("verlaufPfeile", wert)}>{name}</Knopf>
-                  );
-                })}
-              </div>
-              {(einstellungen.verlaufPfeile || "unten") !== "aus" && (
-                <>
-                  <label className="beschriftung oben-12">
-                    Größe der Pfeile: {Math.round((Number(einstellungen.verlaufPfeileGroesse) || 1) * 100)} %
-                  </label>
-                  <input type="range" min="0.7" max="1.8" step="0.05"
-                    value={Number(einstellungen.verlaufPfeileGroesse) || 1}
-                    style={{ width: "100%", maxWidth: 320 }}
-                    onChange={(e) => setzeEinstellung("verlaufPfeileGroesse", Number(e.target.value))} />
-                </>
-              )}
-            
-              {/* Die Navigierleiste unten (Start, Fächer, Abrufen, …): Größe nach Geschmack. */}
-              <label className="beschriftung oben-16">
-                Größe der Navigierleiste: {Math.round((Number(einstellungen.navGroesse) || 1) * 100)} %
-              </label>
-              <input type="range" min="0.8" max="1.5" step="0.05"
-                value={Number(einstellungen.navGroesse) || 1}
-                style={{ width: "100%", maxWidth: 320 }}
-                onChange={(e) => setzeEinstellung("navGroesse", Number(e.target.value))} />
-
-              {/* Zwei Wege zum Erstellen, zum Ausprobieren (26.11.2026). */}
-              <label className="beschriftung oben-16">Erstellen</label>
-              <div className="reihe umbruch" style={{ gap: 8 }} role="radiogroup" aria-label="Erstellen">
-                {[["plus", "Plus-Knopf"], ["vereint", "Fächer und Stapel vereint"]].map(([wert, name]) => {
-                  const an = (einstellungen.erstellen || "plus") === wert;
-                  return (
-                    <Knopf key={wert} art={"klein" + (an ? " voll" : "")} role="radio" aria-checked={an}
-                      onClick={() => setzeEinstellung("erstellen", wert)}>{name}</Knopf>
-                  );
-                })}
-              </div>
-              <p className="klein blass oben-4 erklaerung">
-                {(einstellungen.erstellen || "plus") === "vereint"
-                  ? "Fächer und Stapel teilen sich einen Reiter, in der Leiste unten steht „Erstellen“."
-                  : "Ein runder +-Knopf unten rechts über der Leiste, auf Start, Fächer und Stapel."}
-              </p>
-            </section>
           <Abschnitt titel="Aussehen"
             hinweis="Jede Änderung greift sofort.">
             <Gestaltung />

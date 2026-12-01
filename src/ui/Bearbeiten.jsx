@@ -376,7 +376,7 @@ function AbschnittZeile({ abschnitt, anzahlKarten, zug, frisch, umbenennen, hoch
 
 /* ------------------------------ Die Ansicht ---------------------------- */
 
-export default function Bearbeiten({ setId }) {
+export default function Bearbeiten({ setId, zielKarte = null }) {
   const {
     stapel, kartenVon, stapelAendern, karteAnlegen, karteEinfuegen, karteAendern, karteLoeschen,
     kartenGliedern, abschnittAnlegen, abschnittUmbenennen, abschnittRuecken, abschnittEntfernen,
@@ -405,6 +405,25 @@ export default function Bearbeiten({ setId }) {
   const { zeile, anfassen } = useZiehen({
     kennungen: folge, aufOrdnen: (f) => kartenGliedern(setId, f), abstand: 18,
   });
+
+  /* „Bearbeiten“ an einer Karte (/stapel/<id>/bearbeiten/<karte>): gleich zu
+     ihr, Zeiger ans Ende der Vorderseite, kurz hervorgehoben (01.12.2026;
+     vorher landete man am Anfang des Stapels). */
+  const angesprungen = useRef(null);
+  useEffect(() => {
+    if (!zielKarte || angesprungen.current === zielKarte || !karten.some((k) => k.id === zielKarte)) return;
+    angesprungen.current = zielKarte;
+    requestAnimationFrame(() => {
+      const feld = document.querySelector('textarea[data-karte="' + zielKarte + '"][data-seite="vorn"]');
+      if (!feld) return;
+      const zeile = feld.closest(".karten-zeile");
+      zeile?.scrollIntoView({ block: "center" });
+      feld.focus({ preventScroll: true });
+      try { feld.setSelectionRange(feld.value.length, feld.value.length); } catch (e) { /* egal */ }
+      zeile?.classList.add("angesprungen");
+      setTimeout(() => zeile?.classList.remove("angesprungen"), 1600);
+    });
+  }, [zielKarte, karten.length]);
 
   if (!derStapel) {
     return <div className="mitte"><Leer titel="Stapel nicht gefunden" /></div>;

@@ -228,8 +228,6 @@ export default function Faecher() {
   const [loescht, setLoescht] = useState(null);
   const [zuordnen, setZuordnen] = useState(false);
   const [lageErklaert, setLageErklaert] = useState(false);
-  const { einstellungen: einst, stapel: alleStapel } = useDaten();
-  const vereint = einst.erstellen === "vereint";
   const [neuesFach, setNeuesFach] = useState(false);
   const [kalenderAus, setKalenderAus] = useState(false);
 
@@ -315,14 +313,6 @@ export default function Faecher() {
           )}
         </div>
       </div>
-
-      {/* „Vereint“ (Einstellungen → Aussehen): Fächer und Stapel in einem Reiter —
-          die Stapel als breite Leiste wie „Alles abrufen“. */}
-      {vereint && (
-        <Knopf art="gross" symbol="stapel" className="breite-leiste unten-16" onClick={() => gehe("/")}>
-          Alle Stapel ({alleStapel.filter((x) => !x.deleted).length})
-        </Knopf>
-      )}
 
       {/* --------------------------- Tageslage --------------------------- */}
       {/* Vier Zahlen in einem festen Raster, die Vorschau darunter über die

@@ -38,12 +38,29 @@ export function frageArtFuer(stufe, arten = {}, zufall = Math.random) {
   return erkennen[Math.floor(zufall() * erkennen.length) % erkennen.length];
 }
 
-/** Die nächste Runde: Begonnenes zuerst, dann Neues, je bis zur Rundengröße. */
-export function rundeBauen(karten, stufen, { groesse = 7, arten = { auswahl: true, schreiben: true }, zufall } = {}) {
+/**
+ * Die nächste Runde, bis zur Rundengröße.
+ *
+ * Bis zum 01.12.2026 kam Begonnenes zuerst. Nach einer Runde mit lauter
+ * richtigen Antworten waren das genau ihre Karten — „Nächste Runde“ brachte
+ * dieselben noch einmal (vom Nutzer als Fehler gemeldet). Jetzt kommt zuerst
+ * Neues; aus früheren Runden Begonnenes füllt bis zu ein Drittel der Runde,
+ * damit das Schreiben nicht bis zum Schluss wartet. Was eben dran war
+ * (`zuletzt`), kommt erst, wenn sonst nichts übrig ist.
+ */
+export function rundeBauen(karten, stufen, {
+  groesse = 7, arten = { auswahl: true, schreiben: true }, zufall, zuletzt = [],
+} = {}) {
+  const platz = Math.max(1, groesse);
+  const eben = new Set(zuletzt);
   const offen = karten.filter((k) => stufeVon(stufen, k.id) < GEMEISTERT);
   const begonnen = offen.filter((k) => stufeVon(stufen, k.id) === BEKANNT);
   const neu = offen.filter((k) => stufeVon(stufen, k.id) === NEU);
-  return [...begonnen, ...neu].slice(0, Math.max(1, groesse))
+  const frueher = (liste) => liste.filter((k) => !eben.has(k.id));
+  const gerade = (liste) => liste.filter((k) => eben.has(k.id));
+  const anteil = frueher(begonnen).slice(0, Math.floor(platz / 3));
+  const reihe = [...anteil, ...frueher(neu), ...frueher(begonnen), ...gerade(begonnen), ...gerade(neu)];
+  return [...new Set(reihe)].slice(0, platz)
     .map((karte) => ({ karte, art: frageArtFuer(stufeVon(stufen, karte.id), arten, zufall) }));
 }
 

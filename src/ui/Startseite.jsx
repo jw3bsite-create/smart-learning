@@ -27,6 +27,7 @@ import KartenVorschau from "./KartenVorschau.jsx";
 import { baueSitzung } from "../core/warteschlange.js";
 import { gewichtNachKlausur } from "../core/klausuren.js";
 import { ZielStreifen } from "./Ziele.jsx";
+import { zuletztLesen, NICHT_GEOEFFNET } from "./zuletzt.js";
 
 function gruss(stunde) {
   if (stunde < 5) return "Gute Nacht";
@@ -111,13 +112,16 @@ export default function Startseite() {
     .slice(0, 3),
   [faecher]);
 
-  /* Zuletzt gelernt: der jüngste Abruf je Stapel, in einem Durchgang. */
+  /* Zuletzt gelernt: nur bewusst geöffnete Stapel (ui/zuletzt.js) und
+     Übungsantworten — nicht, was im Abrufen eines Fachs zufällig dran war. */
   const zuletzt = useMemo(() => {
     const juengster = new Map();
+    const merken = (id, zeit) => { if ((juengster.get(id) || 0) < zeit) juengster.set(id, zeit); };
     for (const r of reviews) {
-      if (!r || r.deleted || !r.setId) continue;
-      if ((juengster.get(r.setId) || 0) < r.zeit) juengster.set(r.setId, r.zeit);
+      if (!r || r.deleted || !r.setId || NICHT_GEOEFFNET.has(r.modus)) continue;
+      merken(r.setId, r.zeit);
     }
+    for (const x of zuletztLesen()) merken(x.setId, x.zeit);
     return [...juengster.entries()]
       .map(([id, zeit]) => ({ s: stapelVon(id), zeit }))
       .filter((x) => x.s && !x.s.deleted)

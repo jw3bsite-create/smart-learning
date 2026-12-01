@@ -23,7 +23,7 @@ import Faecher from "./ui/Faecher.jsx";
 import FachSeite from "./ui/FachSeite.jsx";
 import Startseite from "./ui/Startseite.jsx";
 import { wegGesetzt } from "./ui/uebergang.js";
-import MenueStreifen, { VerlaufKnoepfe } from "./ui/MenueStreifen.jsx";
+import MenueStreifen from "./ui/MenueStreifen.jsx";
 import ErstellenBlatt from "./ui/Erstellen.jsx";
 import RundenLeiste from "./ui/RundenLeiste.jsx";
 import Zeitmesser from "./ui/Zeitmesser.jsx";
@@ -174,26 +174,25 @@ function useWeg() {
  * Stapel, Mehr. Seit dem 26.11.2026:
  *   - Der Hintergrund des aktiven Reiters ist ein eigenes Stück, das beim
  *     Wechsel hinübergleitet, in der Farbe des Reiters.
- *   - Größe einstellbar (Einstellungen → Aussehen, `navGroesse`).
- *   - „Vereint“ (Einstellung `erstellen`): Fächer und Stapel sind ein Reiter,
- *     auf dem frei gewordenen Platz steht „Erstellen“.
+ *   - Größe fest 115 % (01.12.2026, vom Nutzer entschieden; vorher ein
+ *     Regler, `NAV_SKALA`). Die Variante „Fächer und Stapel vereint“ und die
+ *     Zurück-/Vor-Pfeile darüber sind seitdem weg.
  */
-function Fussleiste({ weg, faellig, aufMehr, aufErstellen, vereint = false, welle = false, skala = 1, groesse = 1 }) {
+export const NAV_SKALA = 1.15;
+
+function Fussleiste({ weg, faellig, aufMehr }) {
   const erster = weg[0] || "";
   const stapelWeg = erster === "" || erster === "ordner" || erster === "stapel" || erster === "suche";
   const punkte = [
     ["start", "Start", "haus", START, erster === "start", "blau"],
-    ["faecher", "Fächer", "buch", "/faecher", erster === "faecher" || erster === "fach" || (vereint && stapelWeg), "gruen"],
+    ["faecher", "Fächer", "buch", "/faecher", erster === "faecher" || erster === "fach", "gruen"],
     ["abrufen", "Abrufen", "blitz", "/abrufen", false, "blau"],
-    vereint
-      ? ["erstellen", "Erstellen", "plus", null, false, "lila"]
-      : ["stapel", "Stapel", "stapel", "/", stapelWeg, "lila"],
+    ["stapel", "Stapel", "stapel", "/", stapelWeg, "lila"],
   ];
   const aktiv = punkte.findIndex((p) => p[4]);
-  const g = Math.min(1.5, Math.max(0.8, Number(groesse) || 1));
+  const g = NAV_SKALA;
   return (
     <nav className="fussleiste nur-schmal" aria-label="Hauptwege" style={{ "--nav-skala": g }}>
-      {welle && <VerlaufKnoepfe art="unten" skala={skala} />}
       <div className="fuss-raster">
         <span className="fuss-zeiger" aria-hidden="true"
           style={{ transform: "translateX(" + Math.max(0, aktiv) * 100 + "%)", opacity: aktiv < 0 ? 0 : 1,
@@ -204,7 +203,7 @@ function Fussleiste({ weg, faellig, aufMehr, aufErstellen, vereint = false, well
           <button key={schluessel} type="button"
             className={"fuss-knopf ton-" + ton + (an ? " aktiv" : "") + (schluessel === "abrufen" ? " haupt" : "")}
             aria-current={an ? "page" : undefined}
-            onClick={() => (ziel ? gehe(ziel) : aufErstellen())}>
+            onClick={() => gehe(ziel)}>
             <span className="fuss-symbol"><Symbol name={symbol} groesse={Math.round(20 * g)} /></span>
             <span>{name}</span>
             {schluessel === "abrufen" && faellig > 0 && (
@@ -368,9 +367,7 @@ export default function App() {
 /* Die Wege. Eigenes Bauteil, damit der Zeitmesser oben bei jedem Weg dabei ist. */
 function Inhalt({ weg, leisteOffen, setLeisteOffen, abgleichen }) {
   const teile = weg.split("/").filter(Boolean);
-  const { stapel, offen, einstellungen } = useDaten();
-  const pfeile = einstellungen.verlaufPfeile || "unten";
-  const vereint = einstellungen.erstellen === "vereint";
+  const { stapel, offen } = useDaten();
   const [erstellt, setErstellt] = useState(false);
   useEffect(() => { setErstellt(false); }, [weg]);
   /* „Nein, trotzdem weiter“ gilt, solange man bei diesem Stapel bleibt. */
@@ -384,7 +381,7 @@ function Inhalt({ weg, leisteOffen, setLeisteOffen, abgleichen }) {
    * jeder Seite mit Knopf ist Platz für ihn (`.mit-plus`), und beim Lesen
    * nach unten tritt er beiseite, beim Zurückscrollen kommt er wieder.
    */
-  const mitPlus = !vereint && PLUS_WEGE.has(teile[0] || "");
+  const mitPlus = PLUS_WEGE.has(teile[0] || "");
   const [plusWeg, setPlusWeg] = useState(false);
   useEffect(() => {
     document.documentElement.classList.toggle("mit-plus", mitPlus);
@@ -402,9 +399,8 @@ function Inhalt({ weg, leisteOffen, setLeisteOffen, abgleichen }) {
   }, [mitPlus, weg]);
   /* Die Größe der Navigierleiste wirkt auch auf den Platz unter den Seiten. */
   useEffect(() => {
-    document.documentElement.style.setProperty("--nav-skala",
-      String(Math.min(1.5, Math.max(0.8, Number(einstellungen.navGroesse) || 1))));
-  }, [einstellungen.navGroesse]);
+    document.documentElement.style.setProperty("--nav-skala", String(NAV_SKALA));
+  }, []);
 
   /* Jede Seite in ihrer eigenen Auffanglinie. Der Schlüssel ist der Weg:
      Wer nach einem Absturz woandershin geht, bekommt eine frische Hülle. */
@@ -497,7 +493,7 @@ function Inhalt({ weg, leisteOffen, setLeisteOffen, abgleichen }) {
   if (teile[0] === "start") inhalt = <Startseite />;
   else if (teile[0] === "ordner") inhalt = <Bibliothek ordnerId={teile[1]} />;
   else if (teile[0] === "suche") inhalt = <Bibliothek suchbegriff={decodeURIComponent(teile[1] || "")} />;
-  else if (teile[0] === "stapel" && teile[2] === "bearbeiten") inhalt = <Bearbeiten setId={teile[1]} />;
+  else if (teile[0] === "stapel" && teile[2] === "bearbeiten") inhalt = <Bearbeiten setId={teile[1]} zielKarte={teile[3] || null} />;
   else if (teile[0] === "stapel" && teile[2] === "entwuerfe") inhalt = <EntwuerfeAnsicht setId={teile[1]} />;
   else if (teile[0] === "stapel") inhalt = <Stapelansicht setId={teile[1]} />;
   else if (teile[0] === "einstellungen")
@@ -535,9 +531,8 @@ function Inhalt({ weg, leisteOffen, setLeisteOffen, abgleichen }) {
         <MenueStreifen />
         {gefangen(inhalt)}
       </main>
-      {/* Erstellen: runder +-Knopf über der Navigierleiste (Vorgabe) oder,
-          bei „vereint“, als Reiter in der Leiste (Einstellungen → Aussehen). */}
-      {!vereint && PLUS_WEGE.has(teile[0] || "") && (
+      {/* Erstellen: der runde +-Knopf über der Navigierleiste. */}
+      {PLUS_WEGE.has(teile[0] || "") && (
         <button type="button" className={"plus-knopf nur-schmal" + (plusWeg ? " weg" : "")}
           title="Erstellen" aria-label="Erstellen"
           onClick={() => setErstellt(true)}>
@@ -548,10 +543,7 @@ function Inhalt({ weg, leisteOffen, setLeisteOffen, abgleichen }) {
         aufSchliessen={() => setErstellt(false)} />}
       {/* Eine offene Abrufen-Runde: „Fortsetzen“ über der Navigierleiste. */}
       <RundenLeiste weg={teile} />
-      <Fussleiste weg={teile} faellig={offen?.gesamt || 0} welle={pfeile === "unten"}
-        skala={einstellungen.verlaufPfeileGroesse} groesse={einstellungen.navGroesse}
-        vereint={vereint} aufErstellen={() => setErstellt(true)}
-        aufMehr={() => setLeisteOffen(true)} />
+      <Fussleiste weg={teile} faellig={offen?.gesamt || 0} aufMehr={() => setLeisteOffen(true)} />
     </div>
   );
 }

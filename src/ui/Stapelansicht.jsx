@@ -3,7 +3,8 @@
  */
 
 import { ZurueckKnopf } from "./basis.jsx";
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import { stapelGeoeffnet } from "./zuletzt.js";
 import { useDaten } from "../core/store.jsx";
 import { anteileNachStufe, stufe, STUFEN } from "../core/fsrs.js";
 import { stapelStand, rueckkehrStand } from "../core/warteschlange.js";
@@ -44,6 +45,8 @@ export default function Stapelansicht({ setId }) {
     zustandZuruecksetzen,
     faecher, zustaende, stapelVon, fachVon, karteLoeschen, einstellungen,
   } = useDaten();
+  /* Für „Zuletzt gelernt“ auf der Startseite (ui/zuletzt.js). */
+  useEffect(() => { if (stapel.some((s) => s.id === setId)) stapelGeoeffnet(setId); }, [setId]);
   const [sortierung, setSortierung] = useState("eigen");
   const [nurMarkierte, setNurMarkierte] = useState(false);
   const [loescht, setLoescht] = useState(false);
@@ -411,7 +414,7 @@ export default function Stapelansicht({ setId }) {
                       style={k.nichtRelevant ? undefined : { opacity: 0.55 }}
                       onClick={() => karteAendern(k.id, { nichtRelevant: !k.nichtRelevant })} />
                     <SymbolKnopf symbol="stift" titel="Bearbeiten"
-                      onClick={() => gehe("/stapel/" + setId + "/bearbeiten")} />
+                      onClick={() => gehe("/stapel/" + setId + "/bearbeiten/" + k.id)} />
                     <SymbolKnopf symbol="muell" titel="Karte löschen"
                       onClick={() => karteMitRueckfrageLoeschen(k, karteLoeschen)} />
                   </div>}

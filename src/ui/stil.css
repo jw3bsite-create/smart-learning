@@ -1567,6 +1567,9 @@ html.zieht { cursor: grabbing; }
 /* „+“ zwischen den Karten im Editor (ui/Bearbeiten.jsx): auf der Kante
    über der Zeile, mittig in der Lücke von 18 Punkten. */
 .karten-zeile, .abschnitt-kopf { position: relative; }
+/* Angesprungene Karte (ui/Bearbeiten.jsx): kurz umrandet. */
+.karten-zeile.angesprungen { border-color: var(--akzent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--akzent) 25%, transparent);
+  transition: box-shadow calc(var(--wechsel) * 4), border-color calc(var(--wechsel) * 4); }
 .hier-einfuegen { position: absolute; z-index: 2; left: 50%; top: -25px; transform: translateX(-50%);
   width: 48px; height: 30px; display: grid; place-items: center; padding: 0; cursor: pointer;
   border: 0; background: none; color: var(--schrift-matt); -webkit-tap-highlight-color: transparent; }
