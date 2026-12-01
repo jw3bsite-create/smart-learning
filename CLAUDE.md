@@ -27,7 +27,7 @@ Sprache, soweit sie die Sache benennen (`karten`, `zustaende`, `abrufVerbuchen`)
 ```
 npm install
 npm run dev      # http://localhost:5180
-npm test         # 500 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
+npm test         # 650 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
 npm run test:oberflaeche   # die gebaute App in Edge, am Handymaß (playwright-core)
 npm run lint
 node test-oberflaeche/fotos.mjs <ordner> /start "/einstellungen@Erinnerung"
@@ -804,6 +804,76 @@ Die Einstellung `datenFassung` sagt, welche Umstellungen aus
     wird erst, wenn kein Platz mehr ist — sonst überschrieben die neuen
     Zeitstempel beim Abgleich Änderungen eines anderen Geräts. `order` ist
     darum nicht immer ganzzahlig.
+
+104. **Lernen: nächste Runde** (`rundeBauen` in `core/lernsitzung.js`,
+    1.12.2026): Bis zu einem Drittel aus früher begonnenen Karten, dann neue,
+    dann übrige begonnene; die Karten der letzten Runde (`zuletzt`) kommen
+    zuletzt. Vorher wiederholte „Nächste Runde“ dieselbe Runde.
+105. **„Zuletzt gelernt“ zählt Geöffnetes** (`ui/zuletzt.js`,
+    `kk:zuletztStapel`): Stapelansicht, Übungsmodi, Abrufen nur bei genau
+    einem gewählten Stapel. Antworten aus `NICHT_GEOEFFNET` (abrufen,
+    endspurt, fragen, pretest) zählen nicht — sonst stand dort, was im
+    Abrufen eines Fachs zufällig dran war.
+106. **Bearbeiten springt zur Karte** (`/stapel/<id>/bearbeiten/<karte>`):
+    Stift in Stapelansicht und Fehlerheft. Die Zeile wird gerollt, fokussiert
+    und kurz umrandet (`.angesprungen`).
+107. **Navigierleiste fest auf 115 %** (`NAV_SKALA` in `App.jsx`). Pfeile,
+    Leistengröße und die Erstellen-Wahl gibt es nicht mehr; der +-Knopf ist
+    der einzige Erstellen-Weg.
+108. **Rundengröße mit Doppeltipp** (`RundenWahl` in `modes/Abrufen.jsx`):
+    ein Tipp wählt (wird Vorgabe), zwei Tipps binnen `DOPPELTIPP` (350 ms)
+    starten, Start-Knopf und Enter starten mit der Vorgabe, 1–4 direkt.
+109. **Antwortvergleich in den Übungsmodi** (`urteilen` in `core/text.js`):
+    kurze Antworten automatisch wie bisher; lange (über drei Wörter, keine
+    Rechnung) bewertet der Mensch (`SelbstUrteil` in `modes/gemeinsam.jsx`),
+    außer sie stimmen wortgleich. **Pflichtbegriffe** (`karte.pflicht`, Text
+    mit Kommas; in der Stapeldatei `pflichtbegriffe`): alle genannt =
+    richtig, sonst falsch mit Liste. Nur Übungsmodi — im Abrufen bleibt
+    Regel 1. In Lernen, Schreiben, Fragen und Test wird erst nach dem
+    Urteil verbucht.
+110. **Lernbalken in Stücken** (`StueckBalken` in `modes/Lernen.jsx`): sechs
+    Teile, links gemeistert, rechts gesamt.
+111. **Startseite, Reihenfolge** (1.12.2026): Ziel, Lernsnack, Heute,
+    Nachprüfung (auch ohne Offenes), Zuletzt, anstehende Karten zum
+    Blättern (verbucht nichts), Prüfungen, Fächer, Chemie, Wochenbild,
+    Vorschläge, Schnell. `core/vorschlaege.js`: `wochenbild` (Abrufe nur
+    `flag: "normal"`, Lernzeit aus den Blöcken) und `lernvorschlaege`
+    (höchstens drei; nennen nur Wege, nie Karten — Regel 7).
+112. **Reaktionsgleichung des Tages** (`core/reaktionen.js`,
+    `ui/Reaktion.jsx`): nur mit einem Fach, dessen Name „Chemie“ enthält
+    (Startseite und Fachseite). Geprüft an der Atom- und Ladungsbilanz, nicht
+    an einer gespeicherten Lösung; kürzbar zählt nicht als gelöst. Ladung
+    ohne `^` ist einstellig („SO42-“ = Sulfat). Verbucht nichts, gelöst wird
+    je Lerntag im Gerät gemerkt (`kk:reaktion`). Lösung erst nach zwei
+    Versuchen. Ein Gerüst: Aufgaben in `AUFGABEN`, jede muss mit ihrer
+    Lösung ausgeglichen sein (Prüfung).
+113. **Tabellen über „Stapeldatei einlesen“** (`tabelleLesen` in
+    `core/stapeldatei.js`): Was nicht wie JSON aussieht, wird als CSV
+    gelesen, Trennzeichen nur eines (Tab vor ; vor ,). Spalte „Thema“ /
+    „Abschnitt“ (oder bei drei Spalten ohne Kopf die erste) ergibt
+    Abschnitte; ein leeres Thema übernimmt das obere.
+114. **Quizlet** (1.12.2026): Am iPhone ist **Webarchiv** der empfohlene Weg
+    (die Seite selbst, gelesen wie vom Quizlet-Knopf), PDF nur als Ersatz.
+    Telefon-PDF: Ein Seitenwechsel beginnt einen Block; zusammengelegt wird
+    nur, wenn ein Teil allein eine Zeile ist. Die Durchsicht hat je Zeile
+    Seiten tauschen, an die vorige hängen, ab hier eine Zeile weiter
+    (`core/durchsicht.js`). `Menue` klappt nach oben, wenn unten kein Platz
+    ist.
+115. **Verpixeln** (`core/verpixeln.js`, `ui/Verpixeln.jsx`): speichert ein
+    **neues** Bild, das erste Original steht in `termImageOriginal` /
+    `defImageOriginal`. Wer Bilder zählt, nimmt `bilderDerKarte` — sonst
+    räumt der Aufräumer das Original weg und der Abgleich lässt es liegen.
+    Gelöscht wird nichts sofort (Kopien teilen Bilder). SVG lädt über
+    `<img>`, mindestens 800 Punkte. Pinselstriche halten den Zug der Zeile
+    auf (`stopPropagation`).
+116. **Als App installieren** (`ui/installieren.js`, aus `main.jsx` früh
+    geladen): `beforeinstallprompt` wird aufgehoben; ohne das zeigt die
+    Zeile in den Einstellungen die Schritte (Safari: Zum Home-Bildschirm,
+    Edge: Apps). Läuft Anchor als App, fehlt die Zeile.
+117. **Zuordnen mit Hundertsteln** (`zeitGenau` in `util.js`, Uhr über
+    requestAnimationFrame) und Bestzeit im Kopf. **iPad**: Über 860 px Breite
+    deckt `body::before` den Bereich unter der Statusleiste ab (nicht am
+    Gerät geprüft).
 
 ## Stapel aus Lernmaterial (im Chat)
 
