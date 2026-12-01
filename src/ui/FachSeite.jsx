@@ -41,6 +41,8 @@ import { StapelKachel } from "./Bibliothek.jsx";
 import { FachEinstellungen } from "./Faecher.jsx";
 import { punkteZuLernfach } from "./Noten.jsx";
 import StapeldateiEinfuhr from "./Stapeldatei.jsx";
+import ReaktionDesTages from "./Reaktion.jsx";
+import { chemieFach } from "../core/reaktionen.js";
 import { erfragen, bestaetigen } from "./Rueckfragen.jsx";
 import {
   Symbol, SymbolKnopf, Knopf, Menue, MenuePunkt, Leer, Dialog, FachPunkt, KLICKBAR, useMerker,
@@ -263,6 +265,9 @@ export default function FachSeite({ fachId, ordnerId = null }) {
 
       {/* ----------------------------- Klausuren --------------------------- */}
       {!derOrdner && <KlausurenTeil fach={fach} />}
+
+      {/* Im Fach Chemie: die Reaktionsgleichung des Tages (01.12.2026). */}
+      {!derOrdner && chemieFach([fach]) && <div className="oben-16"><ReaktionDesTages /></div>}
 
       {/* ------------------------------ Material --------------------------- */}
       {/* Solange hier nichts liegt, stehen dieselben Knoepfe gross in der Mitte. */}
