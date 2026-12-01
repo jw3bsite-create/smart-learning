@@ -46,6 +46,7 @@ import { ANTWORTFELD, NOTEN_SINN, useUntereinander, useTippSchutz, erstesMal } f
 import { ganzesFach, stapelDerKlausur, gewichtNachKlausur, klausurHoechst } from "../core/klausuren.js";
 import { aktiv } from "../core/massnahmen.js";
 import { vorgezogen } from "../core/bruecke.js";
+import { werteFuer, istProblemkarte } from "../core/wiedervorlage.js";
 import { startPhase, nachTippen, nachKonfidenz, erinnerungVorbei } from "../core/ablauf.js";
 import { kernpunkte as kernpunkteVon, ohneKernpunkte, vorbelegung, leichtErlaubt, kernpunktDaten } from "../core/kernpunkte.js";
 import { abrufStapel, OBEN } from "../core/fachordner.js";
@@ -621,6 +622,8 @@ export default function Abrufen({
     }
   }, [sitzung, stelle]);
   const [problemKarte, setProblemKarte] = useState(null);
+  /* Umbau einer Problemkarte (M5): eine Leiste, die nicht blockiert. */
+  const [umbau, setUmbau] = useState(null);
 
   /* Nach jeder Handlung festhalten — für „Fortsetzen“ über der
      Navigierleiste und fürs Weitermachen nach Zurück oder Neuladen. Steht
@@ -699,6 +702,11 @@ export default function Abrufen({
   const bewerten = async (note) => {
     if (phase !== "aufgedeckt" || !aufgabe || bewertet.current) return;
     bewertet.current = true;
+    /* Schon Problemkarte und wieder falsch? Dann Umbau anbieten (vor dem
+       Verbuchen gezählt, damit nur frühere Fehler zählen). */
+    const umbauen = note === NOTEN.NOCHMAL && aktiv(einstellungen, "m5b")
+      && istProblemkarte(reviews, aufgabe.schluessel);
+    setUmbau(umbauen ? { karte: aufgabe.karte } : null);
     uebergabeErledigt(aufgabe.schluessel);
     const antwortzeit = alteAntwortzeit.current ?? (Date.now() - beginn.current);
     alteAntwortzeit.current = null;
@@ -739,7 +747,7 @@ export default function Abrufen({
     const wv = sitzung.wv || sitzungBeginnen(sitzung.aufgaben.map((a) => a.schluessel));
     const { sitzung: wvNeu } = antworten(wv, stelle, {
       richtig, zeitMs, stapelMs, referenzMs: referenz(zeiten.jeKarte.get(aufgabe.karte.id) || [], stapelMs),
-    });
+    }, werteFuer(aktiv(einstellungen, "m5")));
     const vorlage = new Map();
     for (const a of sitzung.aufgaben) if (!vorlage.has(a.schluessel)) vorlage.set(a.schluessel, a);
     const liste = wvNeu.folge.map((e, i) => (i < sitzung.aufgaben.length && sitzung.aufgaben[i].schluessel === e.id
@@ -864,6 +872,7 @@ export default function Abrufen({
   /* Die letzte Bewertung zurücknehmen: Karte wieder aufgedeckt vor sich,
      mit derselben Eingabe — man bewertet einfach neu. */
   const rueckgaengig = async () => {
+    setUmbau(null);
     const l = letzte;
     if (!l) return;
     setLetzte(null);
@@ -1456,9 +1465,25 @@ export default function Abrufen({
           Zeilen, die gebraucht werden: Der unterste Platz bleibt unten, darum
           sitzt „Aufdecken“ (vorletzte Zeile) genau dort, wo danach „Gut“
           steht — ohne leere Zeilen darüber. */}
+      {/* Umbau aus der Leiste (M5): die durchgefallene Karte bearbeiten. */}
+      {problemKarte && <KarteBearbeiten karte={problemKarte} aufSchliessen={() => setProblemKarte(null)} />}
       <div className="knopf-zone-platz" style={{ height: tastatur ? 0 : zonenHoehe + 12 }} aria-hidden="true" />
       <div ref={zoneMessen} className={"knopf-zone " + (untereinander ? "hoch" : "flach") + (tastatur ? " versteckt" : "")}>
         {rueckgaengigLeiste && <div className="knopf-zone-rueck">{rueckgaengigLeiste}</div>}
+        {/* Umbau einer Problemkarte (M5): ein Angebot, kein Zwang — die nächste
+            Karte steht schon da, „Später“ oder einfach weitermachen. */}
+        {umbau && (
+          <div className="umbau-frage">
+            <span className="klein"><strong>Diese Karte fällt immer wieder durch.</strong> Umbauen?</span>
+            <div className="reihe" style={{ gap: 6, flexWrap: "wrap" }}>
+              <Knopf art="klein" onClick={() => { setUmbau(null); gehe("/stapel/" + umbau.karte.setId + "/bearbeiten/" + umbau.karte.id); }}>
+                Karte zerlegen</Knopf>
+              <Knopf art="klein" onClick={() => { setProblemKarte(umbau.karte); setUmbau(null); }}>Merkhilfe ergänzen</Knopf>
+              <Knopf art="klein" onClick={() => { setProblemKarte(umbau.karte); setUmbau(null); }}>Frage schärfen</Knopf>
+              <Knopf art="klein leer" onClick={() => setUmbau(null)}>Später</Knopf>
+            </div>
+          </div>
+        )}
         {phase !== "tippen" && (
           <div className="knopf-zone-kopf klein matt">
             {phase === "aufgedeckt" && !leichtDa ? "Ohne Stichworte kein Leicht."

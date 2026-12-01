@@ -2039,3 +2039,7 @@ html.zieht { cursor: grabbing; }
 .eigene-antwort { margin-top: 12px; padding: 12px 14px; border: 1px dashed var(--rand);
   border-radius: calc(var(--rund) * 0.7); font-size: 18px; overflow-wrap: anywhere; }
 .eigene-antwort > .klein { display: block; margin-bottom: 4px; }
+
+/* Umbau einer Problemkarte (M5): eine Zeile in der Knopfzone, kein Dialog. */
+.umbau-frage { display: grid; gap: 6px; padding: 8px 10px; margin-bottom: 8px;
+  border: 1px solid var(--gelb); border-radius: calc(var(--rund) * 0.7); background: var(--grund-2); }

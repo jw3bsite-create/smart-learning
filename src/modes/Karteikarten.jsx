@@ -25,6 +25,8 @@ import { useStoppuhr } from "../ui/stoppuhr.js";
 import {
   sitzungBeginnen, antworten, zusammenfassung, zeitenAusVerlauf, stapelMedian, referenz, kappen,
 } from "../core/wiedervorlage.js";
+import { werteFuer } from "../core/wiedervorlage.js";
+import { aktiv } from "../core/massnahmen.js";
 import {
   useModus, useBrauchbar, ModusRahmen, Seite, Ergebnis, ModusLeiste, Wahl, Hinweis, RICHTUNGEN, seitenFuer, sprachenFuer, LeerKnoepfe, Bruecke,
 } from "./gemeinsam.jsx";
@@ -168,7 +170,7 @@ export default function Karteikarten({ setId, aufSchliessen }) {
     antwortVerbuchen(karte, aktiv, kann ? 2 : 0, { erinnerungszeit: zeitMs, modus: "karten" });
     const { sitzung } = antworten(wv, stelle, {
       richtig: kann, zeitMs, stapelMs, referenzMs: referenz(zeiten.jeKarte.get(karte.id) || [], stapelMs),
-    });
+    }, werteFuer(aktiv(einstellungen, "m5")));
     setWv(sitzung);
     weiter(sitzung.folge.length);
   };
