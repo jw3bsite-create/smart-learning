@@ -45,6 +45,7 @@ import { rundeLaden, rundeSpeichern, rundeLoeschen } from "../ui/runde.js";
 import { ANTWORTFELD, NOTEN_SINN, useUntereinander, useTippSchutz, erstesMal } from "../ui/bedienung.js";
 import { ganzesFach, stapelDerKlausur, gewichtNachKlausur, klausurHoechst } from "../core/klausuren.js";
 import { aktiv } from "../core/massnahmen.js";
+import { startPhase, nachTippen, nachKonfidenz, erinnerungVorbei } from "../core/ablauf.js";
 import { abrufStapel, OBEN } from "../core/fachordner.js";
 import { gehe } from "../App.jsx";
 import { stapelGeoeffnet } from "../ui/zuletzt.js";
@@ -302,7 +303,10 @@ export default function Abrufen({
   const markiert = (k) => Boolean((karten.find((x) => x.id === k.id) || k).starred);
   const [sitzung, setSitzung] = useState(null);
   const [stelle, setStelle] = useState(0);
-  const [phase, setPhase] = useState("konfidenz");   // konfidenz | tippen | aufgedeckt
+  /* Einschätzung nach dem Antworten (M2, core/ablauf.js). */
+  const danach = aktiv(einstellungen, "m2");
+  const anfang = (a) => startPhase({ danach, wiederholung: a?.wiederholung });
+  const [phase, setPhase] = useState(() => startPhase({ danach }));   // konfidenz | tippen | aufgedeckt
   const [konfidenz, setKonfidenz] = useState(null);
   const [eingabe, setEingabe] = useState("");
   const [ergebnisse, setErgebnisse] = useState([]);
@@ -450,7 +454,7 @@ export default function Abrufen({
   const weitereEingaben = { karten, zustaende, stapelVon, fach, faecherIds: faecherAuswahl };
   const neuBeginnen = (s) => {
     rundenId.current = null;
-    setSitzung(s); setStelle(0); setPhase("konfidenz"); setKonfidenz(null); setEingabe("");
+    setSitzung(s); setStelle(0); setPhase(anfang(s?.aufgaben?.[0])); setKonfidenz(null); setEingabe("");
     setErgebnisse([]); setFertig(false); schritteZuruecksetzen();
     beginn.current = Date.now();
   };
@@ -463,7 +467,7 @@ export default function Abrufen({
     rundenId.current = null;
     setCram(true);
     setSitzung(baueCramSitzung({ karten, zustaende, stapelVon: cramStapelVon, fach, umfang: 40 }));
-    setStelle(0); setPhase("konfidenz"); setKonfidenz(null); setEingabe("");
+    setStelle(0); setPhase(anfang()); setKonfidenz(null); setEingabe("");
     setErgebnisse([]); setFertig(false); schritteZuruecksetzen();
     beginn.current = Date.now();
   };
@@ -479,7 +483,7 @@ export default function Abrufen({
       if (zurueck) {
         wiederherstellen.current = vorher.erinnert ?? null;
         setSitzung(zurueck);
-        setStelle(vorher.stelle); setPhase(vorher.phase || "konfidenz");
+        setStelle(vorher.stelle); setPhase(vorher.phase || anfang());
         setKonfidenz(vorher.konfidenz ?? null); setEingabe(vorher.eingabe || "");
         setSchrittNr(vorher.schrittNr || 0); setSchrittErgebnisse(vorher.schrittErgebnisse || []);
         setErgebnisse(vorher.ergebnisse || []); setFertig(false);
@@ -515,8 +519,9 @@ export default function Abrufen({
     }
     setSitzung(neu);
     setStelle(0); setEingabe("");
-    if (vorgewaehlt && startKonfidenz) { setKonfidenz(startKonfidenz); setPhase("tippen"); }
-    else { setPhase("konfidenz"); setKonfidenz(null); }
+    // Eine mitgegebene Einschätzung gilt nur in der alten Reihenfolge.
+    if (vorgewaehlt && startKonfidenz && !danach) { setKonfidenz(startKonfidenz); setPhase("tippen"); }
+    else { setPhase(anfang(neu?.aufgaben?.[0])); setKonfidenz(null); }
     setErgebnisse([]); setFertig(false);
     beginn.current = Date.now();
   }, [fachId, gestartet, auswahlSchluessel, groesse]);
@@ -581,7 +586,7 @@ export default function Abrufen({
     if (erinnert.current === null) stoppuhr.starten();
   }, [stelle, sitzung?.aufgaben]);
   useEffect(() => {
-    if (phase === "aufgedeckt" && erinnert.current === null) erinnert.current = stoppuhr.anhalten();
+    if (erinnerungVorbei(phase, { danach }) && erinnert.current === null) erinnert.current = stoppuhr.anhalten();
   }, [phase]);
 
   /* Vom Lernsnack der Startseite (ui/uebergang.js): dieselbe Karte im selben
@@ -602,7 +607,7 @@ export default function Abrufen({
       erinnert.current = u.erinnert ?? (Date.now() - (u.beginn || Date.now()));
       setPhase("aufgedeckt");
     } else {
-      setPhase(u.konfidenz ? "tippen" : "konfidenz");
+      setPhase(u.konfidenz && !danach ? "tippen" : anfang(a));
     }
   }, [sitzung, stelle]);
   const [problemKarte, setProblemKarte] = useState(null);
@@ -632,12 +637,12 @@ export default function Abrufen({
   const konfidenzWaehlen = (wert) => {
     if (phase !== "konfidenz") return;
     setKonfidenz(wert);
-    setPhase("tippen");
+    setPhase(nachKonfidenz({ danach }));
   };
 
   const aufdecken = () => {
     if (phase !== "tippen") return;
-    setPhase("aufgedeckt");
+    setPhase(nachTippen({ danach, wiederholung: aufgabe?.wiederholung }));
   };
 
   /* --------------------------- Mehrschritt-Karten ------------------------ */
@@ -652,7 +657,7 @@ export default function Abrufen({
     const neueErgebnisse = [...schrittErgebnisse, stimmt];
     setSchrittErgebnisse(neueErgebnisse);
     setEingabe("");
-    if (schrittNr + 1 >= teile.schritte.length) setPhase("aufgedeckt");
+    if (schrittNr + 1 >= teile.schritte.length) setPhase(nachTippen({ danach, wiederholung: aufgabe?.wiederholung }));
     else setSchrittNr((n) => n + 1);
   };
 
@@ -746,7 +751,7 @@ export default function Abrufen({
     const naechste = liste[stelle + 1];
     setEingabe(""); setKonfidenz(null); schritteZuruecksetzen();
     // Eine nachgereihte Karte kommt ohne Selbsteinschätzung.
-    setPhase(naechste?.wiederholung ? "tippen" : "konfidenz");
+    setPhase(anfang(naechste));
     if (stelle + 1 >= liste.length) setFertig(true);
     else setStelle((s) => s + 1);
   };
@@ -831,7 +836,7 @@ export default function Abrufen({
     setLetzte(null);
     setEingabe(""); setKonfidenz(null); schritteZuruecksetzen();
     if (stelle >= aufgaben.length) setFertig(true);
-    else setPhase(aufgaben[stelle]?.wiederholung ? "tippen" : "konfidenz");
+    else setPhase(anfang(aufgaben[stelle]));
   };
 
   /* Die letzte Bewertung zurücknehmen: Karte wieder aufgedeckt vor sich,
@@ -1307,11 +1312,20 @@ export default function Abrufen({
       {phase === "tippen" && !istMehrschritt && (
         <>
           <input ref={feld} className="feld" {...ANTWORTFELD} style={{ fontSize: 19, padding: "14px 16px" }}
-            placeholder="Antwort schreiben, dann Enter zum Aufdecken"
+            placeholder={danach && !aufgabe?.wiederholung ? "Antwort schreiben, dann Enter" : "Antwort schreiben, dann Enter zum Aufdecken"}
             value={eingabe} onChange={(e) => setEingabe(e.target.value)} />
           <Antwortvorschau eingabe={eingabe} />
           {zeichen && <Zeichenleiste feld={feld} aufSchliessen={() => setZeichen(false)} />}
         </>
+      )}
+
+      {/* Nach dem Antworten, vor dem Aufdecken (M2): die eigene Antwort steht da,
+          die Lösung noch nicht. */}
+      {danach && phase === "konfidenz" && (
+        <div className="eigene-antwort">
+          <span className="klein matt">Deine Antwort</span>
+          <div>{istMehrschritt ? "Rechenweg abgeschlossen" : eingabe.trim() || <span className="matt">im Kopf</span>}</div>
+        </div>
       )}
 
       {/* ---------------------------- Aufgedeckt --------------------------- */}
@@ -1407,7 +1421,8 @@ export default function Abrufen({
         {rueckgaengigLeiste && <div className="knopf-zone-rueck">{rueckgaengigLeiste}</div>}
         {phase !== "tippen" && (
           <div className="knopf-zone-kopf klein matt">
-            {phase === "konfidenz" ? "Ehe du antwortest: Wie sicher bist du dir?" : "Du entscheidest, ob es zählt."}
+            {phase !== "konfidenz" ? "Du entscheidest, ob es zählt."
+              : danach ? "Wie sicher bist du, dass deine Antwort stimmt?" : "Ehe du antwortest: Wie sicher bist du dir?"}
           </div>
         )}
         <div key={phase + ":" + stelle} className={"knopf-zone-raster schutz-ein" + (phase === "konfidenz" ? " drei" : "")}
@@ -1435,7 +1450,8 @@ export default function Abrufen({
                 </Knopf>
               ) : (
                 <Knopf art="voll" className="platz-3" onClick={(e) => schutz.gilt(e) && aufdecken()}>
-                  Aufdecken <span className="tastenhilfe nur-breit">↵</span>
+                  {danach && !aufgabe?.wiederholung ? "Antwort fertig" : "Aufdecken"}
+                  <span className="tastenhilfe nur-breit">↵</span>
                 </Knopf>
               )}
               {/* Unterste Zeile: Zeichen und die Einschätzung — gleich unter
@@ -1444,8 +1460,9 @@ export default function Abrufen({
                 <ZeichenSchalter an={zeichen} setzen={setZeichen} />
                 <span className="klein matt eine-zeile">
                   {istMehrschritt ? "Schritt " + (schrittNr + 1) + " von " + teile.schritte.length
-                    : "Eingeschätzt als " + (konfidenz === 1 ? "sicher" : konfidenz === 2 ? "unsicher" : "keine Ahnung")
-                      + " · im Kopf geht auch"}
+                    : !konfidenz ? "Im Kopf antworten geht auch"
+                      : "Eingeschätzt als " + (konfidenz === 1 ? "sicher" : konfidenz === 2 ? "unsicher" : "keine Ahnung")
+                        + " · im Kopf geht auch"}
                 </span>
               </div>
             </>

@@ -174,10 +174,22 @@ export function fehlerZahlKurz(reviews, { zeitraum = "monat", jetzt = Date.now()
  * die Fragenrunde wertet nach genauer Übereinstimmung, und eine lange
  * Antwort träfe sie fast nie.
  */
-export function sicherAberFalschGestern(reviews, { zeit = Date.now(), karten = null } = {}) {
+export function sicherAberFalschGestern(reviews, { zeit = Date.now(), karten = null, woche = false } = {}) {
   const heute = lerntagBeginn(zeit);
   const gestern = lerntagBeginn(heute - 1);
   let liste = fehlerListe(reviews, { seit: gestern, bis: heute - 1 }).filter((e) => e.ueberschaetzt > 0);
+  /* Nach etwa einer Woche noch einmal (M2, 1.12.2026): Sichere Fehler kehren
+     nach rund einer Woche oft zurück. Gemeint ist der Lerntag vor sieben
+     Tagen; was gestern schon drin ist, steht nicht doppelt da. */
+  if (woche) {
+    const vorWoche = lerntagBeginn(heute - 7 * 86400000 + 12 * 3600000);
+    const ende = lerntagBeginn(vorWoche + 36 * 3600000) - 1;
+    const schon = new Set(liste.map((e) => e.schluessel));
+    const alt = fehlerListe(reviews, { seit: vorWoche, bis: ende })
+      .filter((e) => e.ueberschaetzt > 0 && !schon.has(e.schluessel))
+      .map((e) => ({ ...e, vorWoche: true }));
+    liste = [...liste, ...alt];
+  }
   if (karten) liste = nurVorhandene(liste, karten);
   const heuteGeuebt = new Set((reviews || [])
     .filter((r) => r && !r.deleted && r.cardId && r.zeit >= heute)

@@ -23,6 +23,7 @@ import { useLernzeiten } from "./Lernzeit.jsx";
 import { summe, tagesBeginn, dauerText, dauerKurz } from "../core/lernzeit.js";
 import { wochenbild, lernvorschlaege } from "../core/vorschlaege.js";
 import { chemieFach } from "../core/reaktionen.js";
+import { aktiv } from "../core/massnahmen.js";
 import ReaktionDesTages from "./Reaktion.jsx";
 import { UmzugNeu, UmzugHinweis } from "./Umzug.jsx";
 import AbrufEinstieg from "./AbrufEinstieg.jsx";
@@ -135,15 +136,18 @@ function Lernvorschlaege({ offen }) {
  * Die Nachprüfung ist Übung: Die Termine bleiben beim Plan.
  */
 function Nachpruefung() {
-  const { reviews, karten } = useDaten();
-  const liste = useMemo(() => sicherAberFalschGestern(reviews, { karten }), [reviews, karten]);
+  const { reviews, karten, einstellungen } = useDaten();
+  const woche = aktiv(einstellungen, "m2");
+  const liste = useMemo(() => sicherAberFalschGestern(reviews, { karten, woche }), [reviews, karten, woche]);
+  const ausWoche = liste.filter((e) => e.vorWoche).length;
   if (!liste.length) return null;
   return (
     <div className="kachel nachpruefung oben-12">
       <div className="reihe" style={{ gap: 10 }}>
         <Sinnbild name="kreuz" ton="rot" />
         <span className="dehnen">
-          <strong>Gestern sicher, aber falsch</strong>
+          <strong>{ausWoche === liste.length ? "Vor einer Woche sicher, aber falsch"
+            : ausWoche ? "Sicher, aber falsch: gestern und vor einer Woche" : "Gestern sicher, aber falsch"}</strong>
           <span className="klein matt"> · {anzahl(liste.length, "Karte", "Karten")}</span>
         </span>
         <Knopf art="klein" onClick={() => gehe("/fragen/nachpruefung")}>Nachprüfen</Knopf>

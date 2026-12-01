@@ -84,12 +84,11 @@ try {
       if (await seite.locator(".runden-gitter").waitFor({ timeout: 2500 }).then(() => true, () => false)) {
         await seite.keyboard.press("2");
       }
-      // Seit dem 27.11.2026 stehen Einschätzung und Bewertung in der festen Knopfzone unten.
-      if (!await seite.locator(".knopf-zone-raster .antwort:not(.note)").first().waitFor({ timeout: 2500 })
-        .then(() => true, () => false)) continue;
-      await seite.keyboard.press("1");
-      await warte(300);
-      if (await seite.getByRole("button", { name: "Nächster Schritt" }).count()) continue;
+      // Seit dem 1.12.2026 (M2) zuerst antworten, dann einschätzen: Die Karte
+      // beginnt mit dem Knopf „Antwort fertig“ in der Knopfzone.
+      if (!await seite.getByRole("button", { name: /Antwort fertig|Nächster Schritt|Weg abschließen/ }).first()
+        .waitFor({ timeout: 2500 }).then(() => true, () => false)) continue;
+      if (!await seite.getByRole("button", { name: /Antwort fertig/ }).count()) continue;
       gefunden = true;
       break;
     }
@@ -97,7 +96,10 @@ try {
     const zaehler = seite.locator(".modus-kopf .mono");
     const vorher = await zaehler.textContent();
     await warte(900);                        // keine Antwort unter einer Sekunde zählt
-    await seite.keyboard.press("Enter");
+    await seite.keyboard.press("Enter");     // Antwort fertig
+    await seite.locator(".knopf-zone-raster .antwort:not(.note)").first().waitFor();
+    await warte(600);                        // Tipp-Schutz
+    await seite.keyboard.press("1");         // Einschätzung „sicher“ deckt auf
     await seite.locator(".knopf-zone .note").first().waitFor();
     await seite.keyboard.press("3");
     await seite.locator(".rueckgaengig-leiste").waitFor();
