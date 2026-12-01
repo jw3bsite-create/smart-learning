@@ -55,7 +55,7 @@ export const FRAGEN = [
     id: "rundengroesse", gruppe: "lernen",
     frage: "Wie groß ist eine Runde beim Abrufen?",
     antwort: [
-      "Vor jeder Runde wählst du: Klein (5 Karten), Mittel (10), Groß (20) oder Frei. Was du zuletzt genommen hast, ist hervorgehoben.",
+      "Vor jeder Runde wählst du: Klein (5 Karten), Mittel (10), Groß (20) oder Frei. Ein Tipp wählt die Größe, „Start“ legt los; ein Doppeltipp auf eine Größe startet gleich. Am PC starten die Tasten 1 bis 4 sofort, Enter mit der gewählten Größe.",
       "Karten, die du falsch hattest, kommen obendrauf: Eine kleine Runde hat fünf verschiedene Karten plus ihre Wiedervorlagen.",
       "Frei nimmt alles, was ansteht. Ist alles durch, fragt Anchor, ob du mit neuen Karten weitermachen oder Karten vorziehen willst. Vorgezogene zählen als Übung und verschieben keinen Termin.",
       "Am Ende jeder Runde geht es mit „Noch eine Runde“ in derselben Größe weiter.",

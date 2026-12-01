@@ -18,6 +18,14 @@ export function ziehe(liste, n) {
 export const klemme = (x, min, max) => Math.max(min, Math.min(max, x));
 
 /** Sekunden als m:ss. */
+/** Mit Millisekunden, für die Stoppuhr im Zuordnen: „12,345 s“, „1:02,345“. */
+export function zeitGenau(ms) {
+  const t = Math.max(0, Math.round(ms));
+  const s = Math.floor(t / 1000), rest = String(t % 1000).padStart(3, "0");
+  if (s < 60) return s + "," + rest + " s";
+  return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") + "," + rest;
+}
+
 export function zeitLang(ms) {
   const s = Math.max(0, Math.round(ms / 100) / 10);
   if (s < 60) return s.toFixed(1) + " s";

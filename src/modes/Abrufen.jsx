@@ -76,7 +76,21 @@ const umfangVon = (id) => {
   return Number.isFinite(z) ? z : 100000;
 };
 
-function RundenWahl({ anstehend, vorgabe, aufWahl }) {
+/*
+ * Die Wahl der Rundengröße (seit dem 01.12.2026, Wunsch des Nutzers): Ein Tipp
+ * auf eine Größe wählt sie aus, „Start“ legt los. Ein Doppeltipp auf eine
+ * Größe wählt und startet in einem Zug. Die Tasten 1 bis 4 starten sofort.
+ */
+const DOPPELTIPP = 350;   // ms zwischen zwei Tipps auf dieselbe Größe
+
+function RundenWahl({ anstehend, vorgabe, aufVorgabe, aufWahl }) {
+  const letzter = useRef({ id: null, zeit: 0 });
+  const tippen = (id) => {
+    const jetzt = Date.now();
+    const doppelt = letzter.current.id === id && jetzt - letzter.current.zeit < DOPPELTIPP;
+    letzter.current = { id, zeit: jetzt };
+    if (doppelt) aufWahl(id); else aufVorgabe(id);
+  };
   useTastatur({
     ...Object.fromEntries(GROESSEN.map((g, i) => [String(i + 1), () => aufWahl(g.id)])),
     Enter: () => aufWahl(vorgabe),
@@ -90,7 +104,7 @@ function RundenWahl({ anstehend, vorgabe, aufWahl }) {
         {GROESSEN.map((g, i) => (
           <button key={g.id} type="button" autoFocus={g.id === vorgabe}
             className={"antwort runden-knopf" + (g.id === vorgabe ? " vorgabe" : "")}
-            onClick={() => aufWahl(g.id)}>
+            aria-pressed={g.id === vorgabe} onClick={() => tippen(g.id)}>
             <span className="runden-zahl">{Number.isFinite(g.zahl) ? g.zahl : "∞"}</span>
             <span className="runden-name">{g.name}</span>
             <span className="tasten-hinweis">{i + 1}</span>
@@ -98,11 +112,10 @@ function RundenWahl({ anstehend, vorgabe, aufWahl }) {
         ))}
       </div>
       <p className="klein blass" style={{ textAlign: "center" }}>
-        Falsche Karten kommen obendrauf.
+        Falsche Karten kommen obendrauf. Doppeltipp auf eine Größe startet gleich.
         <HilfeLink frage="rundengroesse" titel="Wie groß ist eine Runde?" />
       </p>
-      {/* Ein Tipp genügt: mit der zuletzt gewählten Größe los (Wunsch des
-          Nutzers, 28.11.2026). Taste Enter tut dasselbe. */}
+      {/* Mit der gewählten Größe los (28.11.2026). Taste Enter tut dasselbe. */}
       <Knopf art="voll gross" symbol="blitz" className="runden-start" onClick={() => aufWahl(vorgabe)}>
         Start · {(GROESSEN.find((g) => g.id === vorgabe) || GROESSEN[1]).name}
       </Knopf>
@@ -963,7 +976,7 @@ export default function Abrufen({
     return (
       <ModusRahmen titel={titel} symbol="blitz" aufSchliessen={aufSchliessen}>
         {anstehend > 0 ? (
-          <RundenWahl anstehend={anstehend} vorgabe={vorgabeGroesse}
+          <RundenWahl anstehend={anstehend} vorgabe={vorgabeGroesse} aufVorgabe={setVorgabeGroesse}
             aufWahl={(g) => { setVorgabeGroesse(g); setGroesse(g); }} />
         ) : <div className="leerer-zustand">Stelle die Sitzung zusammen …</div>}
       </ModusRahmen>
@@ -1394,7 +1407,7 @@ export default function Abrufen({
             {phase === "konfidenz" ? "Ehe du antwortest: Wie sicher bist du dir?" : "Du entscheidest, ob es zählt."}
           </div>
         )}
-        <div key={phase + ":" + stelle} className="knopf-zone-raster schutz-ein"
+        <div key={phase + ":" + stelle} className={"knopf-zone-raster schutz-ein" + (phase === "konfidenz" ? " drei" : "")}
           style={{ "--schutz-ms": schutz.ms + "ms" }}>
           {phase === "konfidenz" && [
             [KONFIDENZ.SICHER, "Sicher", "haken", "var(--gruen)"],
