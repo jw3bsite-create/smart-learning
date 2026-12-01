@@ -43,15 +43,20 @@ test("drei Tage in Folge ergeben eine Strähne von drei", () => {
   assert.equal(s.fehlendHeute, 0);
 });
 
-test("ein halbes Pensum rettet den Tag nicht", () => {
+test("unter dem Mindesttag rettet nichts den Tag", () => {
   const reviews = [
-    ...tagesReviews(0, 5),
+    ...tagesReviews(0, 4),
     ...tagesReviews(1, TAGESPENSUM),
   ];
   const s = straehne(reviews);
   assert.equal(s.heuteGeschafft, false);
-  assert.equal(s.fehlendHeute, TAGESPENSUM - 5);
+  assert.equal(s.heuteGehalten, false);
+  assert.equal(s.fehlendHeute, TAGESPENSUM - 4);
   assert.equal(s.laenge, 1, "gestern zählt weiter, heute noch nicht");
+  // ab fünf (M4) hält der Tag, voll ist er nicht
+  const fuenf = straehne([...tagesReviews(0, 5), ...tagesReviews(1, TAGESPENSUM)]);
+  assert.equal(fuenf.laenge, 2);
+  assert.ok(fuenf.heuteGehalten && !fuenf.heuteGeschafft);
 });
 
 test("ein leerer heutiger Tag bricht die Strähne nicht — er ist noch nicht vorbei", () => {
