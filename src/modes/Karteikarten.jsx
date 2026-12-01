@@ -26,7 +26,7 @@ import {
   sitzungBeginnen, antworten, zusammenfassung, zeitenAusVerlauf, stapelMedian, referenz, kappen,
 } from "../core/wiedervorlage.js";
 import {
-  useModus, useBrauchbar, ModusRahmen, Seite, Ergebnis, ModusLeiste, Wahl, Hinweis, RICHTUNGEN, seitenFuer, sprachenFuer, LeerKnoepfe,
+  useModus, useBrauchbar, ModusRahmen, Seite, Ergebnis, ModusLeiste, Wahl, Hinweis, RICHTUNGEN, seitenFuer, sprachenFuer, LeerKnoepfe, Bruecke,
 } from "./gemeinsam.jsx";
 
 export default function Karteikarten({ setId, aufSchliessen }) {
@@ -228,6 +228,8 @@ export default function Karteikarten({ setId, aufSchliessen }) {
             ? <Knopf art="gross" symbol="ziel"
                 onClick={() => gehe("/stapel/" + setId + "/lernen")}>Schwache üben</Knopf>
             : null}>
+          <Bruecke modus="karten" richtig={z.ersteRichtig} gesamt={z.ersteGesamt || reihe.length}
+            richtigIds={[...new Set(urteile.filter((u) => u.richtig).map((u) => u.schluessel))]} />
           <p className="klein matt oben-8">
             {anzahl(z.fehler, "Fehler", "Fehler")}
             {z.wiedervorlagen > 0 && " · " + anzahl(z.wiedervorlagen, "Wiedervorlage", "Wiedervorlagen")}

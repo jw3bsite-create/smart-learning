@@ -45,6 +45,7 @@ import { rundeLaden, rundeSpeichern, rundeLoeschen } from "../ui/runde.js";
 import { ANTWORTFELD, NOTEN_SINN, useUntereinander, useTippSchutz, erstesMal } from "../ui/bedienung.js";
 import { ganzesFach, stapelDerKlausur, gewichtNachKlausur, klausurHoechst } from "../core/klausuren.js";
 import { aktiv } from "../core/massnahmen.js";
+import { vorgezogen } from "../core/bruecke.js";
 import { startPhase, nachTippen, nachKonfidenz, erinnerungVorbei } from "../core/ablauf.js";
 import { kernpunkte as kernpunkteVon, ohneKernpunkte, vorbelegung, leichtErlaubt, kernpunktDaten } from "../core/kernpunkte.js";
 import { abrufStapel, OBEN } from "../core/fachordner.js";
@@ -246,6 +247,7 @@ function Antwortvorschau({ eingabe }) {
 
 export default function Abrufen({
   fachId = null, ordnerAuswahl = null, stapelAuswahl = null, startSchluessel = null, startKonfidenz = null,
+  brueckeSchluessel = null,
   alleFaecher = false, aufSchliessen,
 }) {
   const daten = useDaten();
@@ -262,7 +264,8 @@ export default function Abrufen({
   /* Nur bestimmte Ordner des Fachs (core/fachordner.js): Der Sitzungsbau
      sieht dann nur deren Stapel. Die übrigen fälligen Karten bleiben fällig. */
   /* Oder nur bestimmte Stapel (vom Nutzer entschieden am 19. November 2026). */
-  const auswahlSchluessel = (ordnerAuswahl || []).join(",") + "|" + (stapelAuswahl || []).join(",");
+  const auswahlSchluessel = (ordnerAuswahl || []).join(",") + "|" + (stapelAuswahl || []).join(",")
+    + (brueckeSchluessel ? "|bruecke:" + brueckeSchluessel.join(",") : "");
 
   /*
    * Die laufende Runde lebt nicht nur auf dem Bildschirm (core/runde.js,
@@ -277,7 +280,7 @@ export default function Abrufen({
     : "");
   const [vorher] = useState(() => {
     const gespeichert = probe ? null : rundeLaden();
-    return !startSchluessel && rundeGilt(gespeichert, { basis: rundenBasis }) ? gespeichert : null;
+    return !startSchluessel && !brueckeSchluessel && rundeGilt(gespeichert, { basis: rundenBasis }) ? gespeichert : null;
   });
   const rundenId = useRef(vorher?.id || null);
   const erlaubt = useMemo(() => {
@@ -405,7 +408,8 @@ export default function Abrufen({
   /* Aus der kleinen Kachel kommt ihre Menge mit — sie gilt für diese Runde,
      die gemerkte Vorgabe bleibt. */
   const [groesse, setGroesse] = useState(() => (vorher ? vorher.groesse || (vorher.cram ? null : vorgabeGroesse)
-    : startSchluessel ? uebernehmen(startSchluessel)?.groesse || vorgabeGroesse : null));
+    : startSchluessel ? uebernehmen(startSchluessel)?.groesse || vorgabeGroesse
+      : brueckeSchluessel ? "frei" : null));
   const restTage = tageBisPruefung(fach);
   const cramMoeglich = restTage !== null && restTage >= 0 && restTage <= CRAM_AB_TAGEN;
   /* Der Endspurt vor einer Klausur nimmt nur deren Stapel (core/klausuren.js),
@@ -422,13 +426,18 @@ export default function Abrufen({
   const gewicht = useMemo(() => gewichtNachKlausur(faecher, stapel, ordner, Date.now(), hoechst),
     [faecher, stapel, ordner, hoechst]);
 
-  const sitzungBauen = useCallback(() => (cram && fach
+  const sitzungBauen = useCallback(() => (brueckeSchluessel
+    /* Die Brücke (M4): genau diese Karten; noch nicht Fälliges als Übung. */
+    ? { aufgaben: brueckeSchluessel
+      .map((s) => aufgabeAusSchluessel(s, { karten, zustaende, stapelVon }))
+      .filter(Boolean).map((a) => ({ ...a, vorgezogen: vorgezogen(a.zustand) })), faellig: 0, neu: 0 }
+    : cram && fach
     ? baueCramSitzung({ karten, zustaende, stapelVon: cramStapelVon, fach, umfang: 40 })
     : baueSitzung({
       karten, zustaende, stapelVon, faecherVon, fach,
       faecherIds: faecherAuswahl,
       umfang: umfangVon(groesse), gewicht,
-    })), [karten, zustaende, stapelVon, faecherVon, fach, faecherAuswahl, groesse, cram, gewicht]);
+    })), [karten, zustaende, stapelVon, faecherVon, fach, faecherAuswahl, groesse, cram, gewicht, brueckeSchluessel]);
 
   /* Was ansteht, bevor die Größe gewählt ist — für die Zahl über der Wahl.
      Steht nichts an, gibt es nichts zu wählen. */
@@ -705,7 +714,7 @@ export default function Abrufen({
        zweites Mal verlängerte den Abstand künstlich. Ist sie jetzt falsch,
        ist das ein echter Fehler und geht an FSRS. */
     const flag = cram ? "cram"
-      : sitzung.zusatz === "vorziehen" ? "practice"
+      : sitzung.zusatz === "vorziehen" || aufgabe.vorgezogen ? "practice"
         : aufgabe.grund === "langsam" && richtig ? "practice" : "normal";
     const verbucht = await abrufVerbuchen({
       karte: aufgabe.karte, stapel: aufgabe.stapel, richtung: aufgabe.richtung,

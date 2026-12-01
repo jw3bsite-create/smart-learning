@@ -15,6 +15,9 @@ import { stapelGeoeffnet } from "../ui/zuletzt.js";
 import { Symbol, SymbolKnopf, Knopf, Bild, ZurueckKnopf } from "../ui/basis.jsx";
 import MenueStreifen from "../ui/MenueStreifen.jsx";
 import Formel from "../ui/Formel.jsx";
+import { brueckenSchluessel, brueckenKarten, brueckenWeg } from "../core/bruecke.js";
+import { aktiv } from "../core/massnahmen.js";
+import { aufgabeAusSchluessel } from "../core/warteschlange.js";
 
 /** Ein Notstapel, damit ein fehlender Stapel keinen Absturz auslöst. */
 const LEERER_STAPEL = {
@@ -218,6 +221,45 @@ export function Seite({ text, bild, sprache, vorlesen = true, klasse = "frage-te
 }
 
 /** Abschlussbild mit Zahlen und den nächsten Schritten. */
+/*
+ * Die Brücke ins Abrufen (M4, core/bruecke.js): genau ein Angebot nach einer
+ * guten Runde. Angezeigt und angenommen wird festgehalten
+ * (`einstellungen.brueckenLog`, für die Auswertung).
+ */
+export function Bruecke({ richtigIds, richtig, gesamt, modus }) {
+  const { zustaende, karten, stapelVon, einstellungen, setzeEinstellung } = useDaten();
+  const [schluessel] = useState(() => {
+    if (!aktiv(einstellungen, "m4")) return [];
+    // Nur, was das Abrufen auch nehmen würde: Stapel mit Fach, nicht abgehakt, nicht ruhend.
+    const mitFach = (id) => { const s = stapelVon(id); return s && s.subjectId ? s : null; };
+    return brueckenSchluessel({ richtigIds, richtig, gesamt, zustaende,
+      passt: (s) => Boolean(aufgabeAusSchluessel(s, { karten, zustaende, stapelVon: mitFach })) });
+  });
+  const n = brueckenKarten(schluessel);
+  const zeit = useMemo(() => Date.now(), []);
+  const vermerken = (angenommen) => {
+    const log = (einstellungen.brueckenLog || []).filter((e) => e.zeit !== zeit).slice(-499);
+    setzeEinstellung("brueckenLog", [...log, { zeit, modus, karten: n, angenommen }]);
+  };
+  useEffect(() => { if (n) vermerken(false); }, []);
+  if (!n) return null;
+  return (
+    <div className="kachel bruecke oben-16" style={{ textAlign: "left" }}>
+      <div className="reihe" style={{ gap: 10, flexWrap: "wrap" }}>
+        <Symbol name="blitz" groesse={18} style={{ color: "var(--akzent)" }} />
+        <span className="dehnen">
+          <strong>{n} davon jetzt echt abrufen</strong>
+          <span className="klein matt" style={{ display: "block" }}>
+            Sie sind heute oder in den nächsten Tagen ohnehin dran. Abrufen festigt mehr als Wiedererkennen.
+          </span>
+        </span>
+        <Knopf art="voll" symbol="blitz" onClick={() => { vermerken(true); gehe(brueckenWeg(schluessel)); }}>
+          Abrufen</Knopf>
+      </div>
+    </div>
+  );
+}
+
 export function Ergebnis({ titel, richtig, gesamt, kinder, children, setId, aufNochmal, aufWeiter }) {
   const anteil = gesamt ? Math.round(100 * richtig / gesamt) : 0;
   const lob = anteil === 100 ? "Fehlerlos."

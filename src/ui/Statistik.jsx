@@ -11,7 +11,7 @@ import { anteileNachStufe } from "../core/fsrs.js";
 import { fachZaehlung, stapelStand } from "../core/warteschlange.js";
 import { tagesSchluessel, lerntagBeginn, anzahl, datumKurz, zeitLang } from "../core/util.js";
 import { behaltenskurve } from "../core/kalibrierung.js";
-import { abrufeJeTag } from "../core/straehne.js";
+import { abrufeJeTag, tagesArt, TAGESPENSUM, MINDESTTAG } from "../core/straehne.js";
 import { eigenleistung } from "../core/generator.js";
 import { uebersicht, punkteText, noteText, punkteStufe } from "../core/noten.js";
 import { punkteZuLernfach } from "./Noten.jsx";
@@ -106,7 +106,7 @@ function Punktestand({ faecher, notenfaecher }) {
 export default function Statistik() {
   const {
     stapel, karten, kartenNachStapel, zustaende, stapelVon, sitzungen, reviews,
-    faecher, notenfaecher,
+    faecher, notenfaecher, einstellungen,
   } = useDaten();
 
   /* Gezählt wird aus den Reviews, nicht aus den Sitzungen: Eine Sitzung wird
@@ -114,6 +114,7 @@ export default function Statistik() {
      auf. Die Strähne rechnet ohnehin aus den Reviews — stünden hier andere
      Zahlen, widerspräche sich die Seite selbst. */
   const tage = useMemo(() => abrufeJeTag(reviews), [reviews]);
+  const mindest = Number(einstellungen.mindesttagAbrufe) || MINDESTTAG;
 
 
 
@@ -125,12 +126,12 @@ export default function Statistik() {
     for (let i = 0; i < 91; i++) {
       const schluessel = tagesSchluessel(d.getTime());
       const zahl = tage.get(schluessel) || 0;
-      liste.push({ schluessel, zahl,
+      liste.push({ schluessel, zahl, art: tagesArt(zahl, TAGESPENSUM, mindest),
         stufe: zahl === 0 ? 0 : zahl < 10 ? 1 : zahl < 30 ? 2 : 3 });
       d.setDate(d.getDate() + 1);
     }
     return liste;
-  }, [tage]);
+  }, [tage, mindest]);
 
   const gesamt = useMemo(() => {
     const anteile = anteileNachStufe(Object.values(zustaende));
@@ -195,7 +196,7 @@ export default function Statistik() {
       <h3 className="unten-12">Die letzten drei Monate</h3>
       <div className="streifen unten-8">
         {streifen.map((t) => (
-          <i key={t.schluessel} data-stufe={t.stufe}
+          <i key={t.schluessel} data-stufe={t.stufe} data-art={t.art}
             title={t.schluessel + ": " + t.zahl + " Antworten"} />
         ))}
       </div>
