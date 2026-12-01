@@ -2,7 +2,7 @@
 
 *(Der Ordner und die Datenbanken heißen weiterhin `karteikasten` — siehe unten.)*
 
-Arbeitssystem für die Abiturvorbereitung 2027 (Technisches Gymnasium
+Arbeitssystem für die Abiturvorbereitung 2028 (Technisches Gymnasium
 Baden-Württemberg). Läuft im Browser, Daten in IndexedDB, freiwilliger Abgleich
 über Supabase, freiwilliges Sprachmodell über LM Studio oder einen Anbieter.
 
@@ -27,7 +27,7 @@ Sprache, soweit sie die Sache benennen (`karten`, `zustaende`, `abrufVerbuchen`)
 ```
 npm install
 npm run dev      # http://localhost:5180
-npm test         # 650 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
+npm test         # 680 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
 npm run test:oberflaeche   # die gebaute App in Edge, am Handymaß (playwright-core)
 npm run lint
 node test-oberflaeche/fotos.mjs <ordner> /start "/einstellungen@Erinnerung"
@@ -53,7 +53,7 @@ PowerShell im Pfad. Vorher setzen:
 | | Übungsmodi (Quizlet-Erbe) | Abrufen (der Lernweg) |
 |---|---|---|
 | Modi | Karteikarten, Lernen, Schreiben, Buchstabieren, Test, Zuordnen, Meteor | Abrufen |
-| Ablauf | wie gehabt | Frage → Konfidenz → tippen → aufdecken → bewerten |
+| Ablauf | wie gehabt | Frage → tippen → Konfidenz (deckt auf) → bewerten (seit 1.12.2026, M2; abschaltbar) |
 | Reviews | `flag: "practice"` | `flag: "normal"` |
 | Wirkung auf Termine | **keine** | FSRS rechnet neu |
 | Zählt für Strähne | ja | ja |
@@ -874,6 +874,77 @@ Die Einstellung `datenFassung` sagt, welche Umstellungen aus
     requestAnimationFrame) und Bestzeit im Kopf. **iPad**: Über 860 px Breite
     deckt `body::before` den Bereich unter der Statusleiste ab (nicht am
     Gerät geprüft).
+
+## Maßnahmen der Recherche vom 1.12.2026
+
+Grundlage: Literaturrecherche (Prompt des Nutzers vom 1.12.2026). Jede
+Änderung soll **mehr echte Abrufe** oder **eine genauere Selbstbewertung**
+bringen. Jede Verhaltensänderung hat einen Schalter (Einstellungen → Lernen →
+„Nach der Recherche“) und einen **Stichtag** (`einstellungen.massnahmenSeit`);
+jede Antwort im Abrufen trägt `reviews.massnahmen` (welche galten). Liste,
+Schalter und Stichtage: `core/massnahmen.js`. **Eine Maßnahme kommt erst mit
+ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
+
+118. **M3 Klausur-Takt**: Klausurgewicht höchstens ×2 (`KLAUSUR_HOECHSTGEWICHT`,
+    abgeschaltet ×5); `wirksameRetention` hebt vor Prüfungen **nicht** mehr an
+    (vorher bis 0,97 in 60 Tagen; `anheben: true` nur bei Schalter aus) und
+    klemmt auf 0,70–0,99. Zielbehaltung je Fach: einmaliger Vorschlag auf der
+    Fächerseite (`RetentionVorschlag`, `retentionVorschlaege`, am Namen;
+    `retentionEmpfehlungGezeigt`). Gemeinsames Tageslimit neuer Karten
+    (`neuGesamtProTag`, 0 = aus): gesetzt über `planVorgabenSetzen` im
+    Datenspeicher, gelesen von `baueSitzung`/`heuteAnstehend` als Vorgabe —
+    so rechnen alle 17 Aufrufer gleich. Die Fachkacheln zeigen weiter ihr
+    eigenes Limit; die Summe kann darum über der Gesamtzahl liegen.
+119. **M2 Einschätzung nach dem Antworten** (`core/ablauf.js`): tippen →
+    Einschätzung (deckt auf) → bewerten, im Abrufen und im Lernsnack; gleich
+    viele Entscheidungen. Wiedervorlagen ohne Einschätzung. Die
+    Erinnerungszeit endet mit dem Antworten (`erinnerungVorbei`). Der neue
+    Stand im Lernsnack beginnt mit der **sichtbaren** Phase (`setze`), sonst
+    sprang er beim ersten Tastendruck zur Einschätzung. Kalibrierung trennt
+    `nachReihenfolge` (an `massnahmen.includes("m2")`), nie gemischt.
+    „Sicher, aber falsch“ auch nach einer Woche (`sicherAberFalschGestern({
+    woche })`, Lerntag vor 7 Tagen). Der Oberflächentest folgt der neuen
+    Reihenfolge (Knopf „Antwort fertig“).
+120. **M1 Kernpunkte** (`core/kernpunkte.js`): Zeilen mit `•` auf der
+    Rückseite → Abhakliste nach dem Aufdecken (Abrufen und Lernsnack, nicht
+    Mehrschritt). Vorbelegung alle = Gut, ≥ Hälfte = Schwer, sonst Nochmal;
+    Enter nimmt sie, jede andere Note überschreibt. Leeres Feld + Kernpunkte:
+    kein „Leicht“. `reviews.kernpunkte = { anzahl, abgehakt, vorbelegt,
+    gewaehlt }`. Die Vorbelegung kommt aus dem Abhaken, nie aus der Eingabe
+    (Regel 1). Editor: Knopf „• Kernpunkt“. Karten ohne `•` exakt wie bisher.
+121. **MA Runden**: Abrufen hatte es (Regel 93). Karteikarten-Stand trägt
+    jetzt `lerntag` und verfällt um 4 Uhr; Hinweis „Fortgesetzt … Neu
+    beginnen“.
+122. **M4 Mindesttag und Brücke**: `tagesArt` (voll ab 15, gehalten ab
+    `mindesttagAbrufe`, Vorgabe 5; kein Schalter, nur die Schwelle); halbe
+    Flamme, gestrichelter Tag im Fortschritt. Brücke (`core/bruecke.js`,
+    `Bruecke` in `modes/gemeinsam.jsx`): nach Karteikarten, Lernen, Test bei
+    ≥ 80 % und ≥ 3 richtigen Karten, die bis in 3 Lerntagen fällig sind, ein
+    Angebot → `/abrufen/alle/bruecke/<schlüssel,…>`. Noch nicht Fälliges wird
+    dort als Übung verbucht (`aufgabe.vorgezogen`). Vermerk in
+    `einstellungen.brueckenLog`.
+123. **M5**: falsch frühestens nach 8 Karten (`WERTE_SPAET`, `werteFuer`),
+    sonst am Rundenende, aber in der Runde. Problemkarte = vier frühere
+    „Nochmal“ im Abrufen (`istProblemkarte`, je Richtung); beim nächsten
+    Fehler eine Leiste in der Knopfzone (Zerlegen → Editor an der Karte,
+    Merkhilfe/Frage schärfen → „Karte bearbeiten“, Später). Blockiert nicht.
+124. **M8**: KI-Vorschlag im Entwurf erst nach der eigenen Rückseite, nur zum
+    Vergleich, ohne „In mein Feld übernehmen“ (`kiNurFragen`).
+125. **M6 Thema abrufen** (`modes/Thema.jsx`): Titel, frei schreiben oder
+    sprechen (Aufnahme nur zum Nachhören), dann alle Kernpunkte abhaken;
+    `sessions` mit `modus: "thema"`. Ohne Planwirkung.
+126. **M9 Aufgabe** (`core/aufgabe.js`, `modes/Aufgaben.jsx`): Art
+    `aufgabe` mit `operator`, `minuten`; Rückseite = Erwartungshorizont
+    `• (3) …`. **Keine Richtungen** (`richtungenFuer` → []) und **nicht übbar**
+    — sie kommt nur im Modus „Aufgaben“ vor. `sessions` mit `modus:
+    "aufgabe"`, Punkte und Dauer. Kacheln je Stapel über `modiFuer` (Thema nur
+    mit Kernpunkten, Aufgaben nur mit Aufgaben).
+127. **M7 Prüfungsdeckel** ist nicht gebaut: erst nach Rückfrage (der Prompt
+    brach dort ab).
+128. **Prüfen vor dem Commit**: `npm run lint` findet keine undefinierten
+    Namen. Zusätzlich `npx eslint src --rule '{"no-undef":"error"}'` laufen
+    lassen, und den Ausgang der Prüfungen wirklich auswerten (am 1.12. ging
+    ein Commit mit zwei roten Prüfungen durch, weil eine Pipeline grün war).
 
 ## Stapel aus Lernmaterial (im Chat)
 
