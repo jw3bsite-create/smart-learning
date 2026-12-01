@@ -24,6 +24,7 @@ export default function KarteBearbeiten({ karte, aufSchliessen, aufGespeichert, 
   const [term, setTerm] = useState(karte.term || "");
   const [definition, setDefinition] = useState(karte.definition || "");
   const [hinweis, setHinweis] = useState(karte.hint || "");
+  const [pflicht, setPflicht] = useState(karte.pflicht || "");
   const [schritte, setSchritte] = useState(schritteAlsText(karte.schritte));
   const [speichert, setSpeichert] = useState(false);
 
@@ -32,6 +33,7 @@ export default function KarteBearbeiten({ karte, aufSchliessen, aufGespeichert, 
   if (art !== "cloze" && art !== "mehrschritt" && definition !== (karte.definition || ""))
     aenderung.definition = definition;
   if (hinweis !== (karte.hint || "")) aenderung.hint = hinweis;
+  if (pflicht !== (karte.pflicht || "")) aenderung.pflicht = pflicht;
   if (art === "mehrschritt" && schritte !== schritteAlsText(karte.schritte))
     aenderung.schritte = textAlsSchritte(schritte);
   const geaendert = Object.keys(aenderung).length > 0;
@@ -93,6 +95,15 @@ export default function KarteBearbeiten({ karte, aufSchliessen, aufGespeichert, 
       <WachsFeld value={hinweis} rows={2}
         placeholder="Eine Eselsbrücke, ein Zusammenhang, der die Teile verbindet …"
         onChange={(e) => setHinweis(e.target.value)} />
+
+      {art !== "mehrschritt" && art !== "cloze" && (
+        <>
+          <label className="beschriftung oben-12">Pflichtbegriffe — mit Komma getrennt</label>
+          <WachsFeld value={pflicht} rows={1} style={{ minHeight: 0 }}
+            placeholder="Was eine Antwort enthalten muss, damit sie beim Üben als richtig zählt"
+            onChange={(e) => setPflicht(e.target.value)} />
+        </>
+      )}
 
       {(karte.termImage || karte.defImage) && (
         <p className="klein blass oben-12 unten-0">

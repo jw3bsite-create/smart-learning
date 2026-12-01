@@ -1,0 +1,45 @@
+/*
+ * Urteil in den Übungsmodi (core/text.js, `urteilen`): kurz automatisch,
+ * lang selbst, mit Pflichtbegriffen nach Begriffen (01.12.2026).
+ */
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { urteilen, pflichtListe, istLangeAntwort } from "../src/core/text.js";
+import { stapeldateiLesen, alsStapeldatei } from "../src/core/stapeldatei.js";
+
+const lang = "erzeugt bildhafte Ausdrücke, indem es die Bedeutung überträgt. Beispiel: Flut der Eindrücke";
+
+test("kurze Antworten wie bisher", () => {
+  assert.equal(urteilen("Paris", "Paris").status, "richtig");
+  assert.equal(urteilen("Pariss", "Paris").status, "fast");
+  assert.equal(urteilen("Rom", "Paris").status, "falsch");
+  assert.equal(urteilen("x = 3", "x = -3").status, "falsch");   // Rechnungen streng
+  assert.equal(istLangeAntwort("2x + 3 = 7 und x = 2"), false);
+});
+
+test("lange Antworten bewertet der Mensch, außer sie stimmen wortgleich", () => {
+  assert.equal(urteilen("bildhafte Übertragung ohne wie", lang).status, "selbst");
+  assert.equal(urteilen(lang, lang).status, "richtig");
+  assert.equal(urteilen("", lang).status, "falsch");
+});
+
+test("Pflichtbegriffe: alle genannt, in beliebiger Reihenfolge, kleine Tippfehler erlaubt", () => {
+  const p = "Übertragung, ohne Vergleichswort";
+  const gut = urteilen("ein Bild ohne Vergleichswort, also eine Ubertragung", lang, { pflicht: p });
+  assert.equal(gut.status, "richtig");
+  const halb = urteilen("eine Übertragung, bildhaft", lang, { pflicht: p });
+  assert.equal(halb.status, "falsch");
+  assert.deepEqual(halb.pflicht.fehlt, ["ohne Vergleichswort"]);
+  assert.equal(urteilen("Ubertragunk ohne Vergleichswort", lang, { pflicht: p }).status, "richtig");
+  assert.equal(urteilen("Ubertragunk ohne Vergleichswort", lang, { pflicht: p, tippfehlerErlauben: false }).status, "falsch");
+  assert.deepEqual(pflichtListe(" a, b ;c\n"), ["a", "b", "c"]);
+});
+
+test("Stapeldatei trägt Pflichtbegriffe hin und zurück", () => {
+  const datei = JSON.stringify({ format: "anchor-stapel", fassung: 1, titel: "T", karten: [
+    { vorderseite: "Metapher", rueckseite: lang, pflichtbegriffe: ["Übertragung", "ohne Vergleichswort"] }] });
+  const s = stapeldateiLesen(datei).stapel;
+  assert.equal(s.karten[0].pflicht, "Übertragung, ohne Vergleichswort");
+  const zurueck = JSON.parse(alsStapeldatei({ title: "T" }, [{ term: "Metapher", definition: lang, pflicht: s.karten[0].pflicht }]));
+  assert.equal(zurueck.karten[0].pflichtbegriffe, "Übertragung, ohne Vergleichswort");
+});

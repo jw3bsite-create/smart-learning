@@ -7,12 +7,13 @@
  */
 
 import React, { useState } from "react";
-import { pruefe } from "../core/text.js";
+import { urteilen } from "../core/text.js";
 import { mische, ziehe } from "../core/util.js";
 import { gehe } from "../App.jsx";
 import { Knopf, Symbol, Bild, Leer } from "../ui/basis.jsx";
 import {
   useModus, useBrauchbar, ModusRahmen, Seite, Wahl, RICHTUNGEN, seitenFuer, sprachenFuer, LeerKnoepfe,
+  SelbstUrteil, pflichtFuer,
 } from "./gemeinsam.jsx";
 import Formel from "../ui/Formel.jsx";
 
@@ -109,12 +110,15 @@ export default function Test({ setId, aufSchliessen }) {
       const gegeben = antworten[frage.id];
       let gut = false;
       if (frage.art === "schreiben") {
-        const ergebnis = pruefe(gegeben || "", frage.seiten.antwort, {
+        const ergebnis = urteilen(gegeben || "", frage.seiten.antwort, {
           tippfehlerErlauben: einstellungen.tippfehlerErlauben,
           ohneArtikel: einstellungen.ohneArtikel,
           zeichenEgal: einstellungen.zeichenEgal,
           satzzeichenEgal: einstellungen.satzzeichenEgal,
+          pflicht: pflichtFuer(frage.karte, frage.richtung),
         });
+        /* Lange Antwort: offen, bis der Mensch entscheidet (unten in der Liste). */
+        if (ergebnis.status === "selbst") { einzeln[frage.id] = null; continue; }
         gut = ergebnis.status !== "falsch";
       } else if (frage.art === "auswahl") gut = gegeben === frage.karte.id;
       else if (frage.art === "wahrFalsch") gut = gegeben === frage.behauptung.stimmt;
@@ -128,6 +132,14 @@ export default function Test({ setId, aufSchliessen }) {
   };
 
   const antwortSetzen = (id, wert) => setAntworten((alt) => ({ ...alt, [id]: wert }));
+
+  /* Eine offene lange Antwort selbst bewerten: zählt dann wie jede andere. */
+  const selbstWerten = (frage, gut) => {
+    if (!auswertung || auswertung.einzeln[frage.id] !== null) return;
+    antwortVerbuchen(frage.karte, frage.richtung, gut ? 2 : 0);
+    setAuswertung((a) => ({ ...a, richtig: a.richtig + (gut ? 1 : 0), einzeln: { ...a.einzeln, [frage.id]: gut } }));
+  };
+  const offen = auswertung ? Object.values(auswertung.einzeln).filter((x) => x === null).length : 0;
 
   if (brauchbare.length < 2) {
     return (
@@ -196,6 +208,11 @@ export default function Test({ setId, aufSchliessen }) {
             <span style={{ fontSize: 24 }}>%</span>
           </div>
           <p className="matt">{auswertung.richtig} von {auswertung.gesamt} richtig</p>
+          {offen > 0 && (
+            <p className="klein" style={{ color: "var(--gelb)" }}>
+              {offen === 1 ? "Eine lange Antwort bewertest" : offen + " lange Antworten bewertest"} du unten selbst.
+            </p>
+          )}
           <div className="reihe" style={{ justifyContent: "center", flexWrap: "wrap" }}>
             <Knopf art="voll" symbol="zurueckSetzen" onClick={beginnen}>Neuer Test</Knopf>
             <Knopf symbol="blitz" onClick={() => gehe("/stapel/" + setId + "/lernen")}>
@@ -209,7 +226,7 @@ export default function Test({ setId, aufSchliessen }) {
         {fragen.map((frage, nummer) => {
           const bewertet = auswertung ? auswertung.einzeln[frage.id] : null;
           const rahmen = auswertung && frage.art !== "zuordnen"
-            ? { borderColor: bewertet ? "var(--gruen)" : "var(--rot)" } : {};
+            ? { borderColor: bewertet === null ? "var(--gelb)" : bewertet ? "var(--gruen)" : "var(--rot)" } : {};
 
           return (
             <div key={frage.id} className="zahl-kachel" style={rahmen}>
@@ -221,7 +238,7 @@ export default function Test({ setId, aufSchliessen }) {
                 {auswertung && frage.art !== "zuordnen" && (
                   <>
                     <div className="dehnen" />
-                    <Symbol name={bewertet ? "haken" : "kreuz"} groesse={16} />
+                    <Symbol name={bewertet === null ? "auge" : bewertet ? "haken" : "kreuz"} groesse={16} />
                   </>
                 )}
               </div>
@@ -268,10 +285,14 @@ export default function Test({ setId, aufSchliessen }) {
                       <input className="feld" placeholder="Antwort" value={antworten[frage.id] || ""}
                         disabled={Boolean(auswertung)}
                         onChange={(e) => antwortSetzen(frage.id, e.target.value)} />
-                      {auswertung && !bewertet && (
+                      {auswertung && bewertet === false && (
                         <div className="klein" style={{ marginTop: 8, color: "var(--gruen)" }}>
                           Richtig wäre: <Formel text={frage.seiten.antwort} />
                         </div>
+                      )}
+                      {auswertung && bewertet === null && (
+                        <SelbstUrteil eingabe={antworten[frage.id] || ""} loesung={frage.seiten.antwort}
+                          aufGewusst={() => selbstWerten(frage, true)} aufNicht={() => selbstWerten(frage, false)} />
                       )}
                     </>
                   )}

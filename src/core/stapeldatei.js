@@ -22,6 +22,9 @@
  *     ]
  *   }
  *
+ * Jede Karte darf `"pflichtbegriffe": "Begriff, Begriff"` tragen (oder eine
+ * Liste): Was eine Antwort beim Üben enthalten muss, um als richtig zu zählen.
+ *
  * Jede Karte darf `"abschnitt": "Merkmale der Romantik"` tragen. Gleiche
  * Namen ergeben einen Abschnitt, in der Reihenfolge ihres ersten Auftretens
  * (siehe core/abschnitte.js).
@@ -60,9 +63,12 @@ function karteLesen(roh, nr, meldungen) {
   const vorderseite = text(roh.vorderseite ?? roh.term);
   const rueckseite = text(roh.rueckseite ?? roh.definition);
   const hinweis = text(roh.hinweis ?? roh.hint);
+  /* Pflichtbegriffe: Text mit Kommas oder eine Liste (core/text.js). */
+  const pflichtRoh = roh.pflichtbegriffe ?? roh.pflicht;
+  const pflicht = Array.isArray(pflichtRoh) ? pflichtRoh.map(text).filter(Boolean).join(", ") : text(pflichtRoh);
   // Die Überschrift, unter der die Karte steht (core/abschnitte.js).
   const abschnitt = text(roh.abschnitt);
-  const mit = (karte) => (abschnitt ? { ...karte, abschnitt } : karte);
+  const mit = (karte) => ({ ...karte, ...(abschnitt ? { abschnitt } : {}), ...(pflicht ? { pflicht } : {}) });
 
   if (!vorderseite) {
     meldungen.fehler.push(wo + " hat keine Vorderseite.");
@@ -189,6 +195,7 @@ export function alsStapeldatei(stapel, karten, fach = null) {
       if (art === "mehrschritt")
         karte.schritte = (k.schritte || []).map((s) => ({ frage: s.frage || "", antwort: s.antwort || "" }));
       if (k.hint) karte.hinweis = k.hint;
+      if (k.pflicht) karte.pflichtbegriffe = k.pflicht;
       if (k.abschnitt && abschnittName.get(k.abschnitt)) karte.abschnitt = abschnittName.get(k.abschnitt);
       return karte;
     }),

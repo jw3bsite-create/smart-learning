@@ -80,6 +80,10 @@ function Zeile({
   const [definition, setDefinition] = useState(karte.definition);
   const [hinweis, setHinweis] = useState(karte.hint || "");
   const [hinweisOffen, setHinweisOffen] = useState(Boolean(karte.hint));
+  /* Pflichtbegriffe (01.12.2026): Was in einer Antwort vorkommen muss, damit
+     sie in den Übungsmodi als richtig zählt (core/text.js, `urteilen`). */
+  const [pflicht, setPflicht] = useState(karte.pflicht || "");
+  const [pflichtOffen, setPflichtOffen] = useState(Boolean(karte.pflicht));
   const istMehrschritt = kartenArt(karte) === "mehrschritt";
   const [schritteText, setSchritteText] = useState(schritteAlsText(karte.schritte));
   const uhr = useRef(null);
@@ -109,7 +113,7 @@ function Zeile({
        beim Abgleich ein alter Text gegen die Änderung vom anderen Gerät. */
     const echt = Object.fromEntries(Object.entries(offen)
       .filter(([feld, wert]) => JSON.stringify(wert)
-        !== JSON.stringify(feld === "hint" ? k.hint || "" : k[feld] ?? null)));
+        !== JSON.stringify(feld === "hint" || feld === "pflicht" ? k[feld] || "" : k[feld] ?? null)));
     if (Object.keys(echt).length) schreiben(k.id, echt);
   };
   const merken = (aenderung) => {
@@ -141,6 +145,7 @@ function Zeile({
   useEffect(() => { vonAussen("term", setTerm, karte.term); }, [karte.term]);
   useEffect(() => { vonAussen("definition", setDefinition, karte.definition); }, [karte.definition]);
   useEffect(() => { vonAussen("hint", setHinweis, karte.hint || ""); }, [karte.hint]);
+  useEffect(() => { vonAussen("pflicht", setPflicht, karte.pflicht || ""); }, [karte.pflicht]);
   useEffect(() => {
     // Nur, wenn sich wirklich etwas anderes ergibt: Sonst verschwände eine
     // eben angefangene leere Zeile, sobald das Getippte gespeichert ist.
@@ -332,7 +337,7 @@ function Zeile({
       ) : (
         seite("hinten", definition, setDefinition, "definition", "Rückseite: Erklärung, Antwort, Übersetzung")
       )}
-      <div style={{ gridColumn: "1 / -1" }}>
+      <div style={{ gridColumn: "1 / -1" }} className="zeile-zusatz">
         {hinweisOffen ? (
           <WachsFeld rows={1} style={{ minHeight: 0 }} placeholder="Hinweis, erscheint auf Wunsch"
             value={hinweis}
@@ -341,6 +346,18 @@ function Zeile({
         ) : (
           <button className="knopf klein leer" onClick={() => setHinweisOffen(true)}>
             <Symbol name="plus" groesse={14} /> Hinweis
+          </button>
+        )}
+        {pflichtOffen ? (
+          <WachsFeld rows={1} style={{ minHeight: 0 }}
+            placeholder="Pflichtbegriffe, mit Komma getrennt — müssen in der Antwort vorkommen"
+            value={pflicht}
+            onChange={(e) => { setPflicht(e.target.value); merken({ pflicht: e.target.value }); }}
+            onBlur={(e) => sofort({ pflicht: e.target.value })} />
+        ) : !istMehrschritt && (
+          <button className="knopf klein leer" onClick={() => setPflichtOffen(true)}
+            title="Begriffe, die eine Antwort enthalten muss, damit sie beim Üben als richtig zählt">
+            <Symbol name="plus" groesse={14} /> Pflichtbegriffe
           </button>
         )}
       </div>
