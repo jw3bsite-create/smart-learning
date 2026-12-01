@@ -298,7 +298,18 @@ export function Rueckfrage({ titel, text, bestaetigung = "Löschen", aufJa, aufN
 
 export function Menue({ knopf, kinder, children, ausrichtung = "rechts" }) {
   const [offen, setOffen] = useState(false);
+  /* Nach oben aufklappen, wenn unten kein Platz ist (01.12.2026) — sonst
+     schnitt der Rand eines Dialogs oder Scrollbereichs das Menü ab. */
+  const [nachOben, setNachOben] = useState(false);
   const huelle = useRef(null);
+  const umschalten = () => {
+    if (!offen) {
+      const r = huelle.current?.getBoundingClientRect();
+      const unten = (window.visualViewport?.height || window.innerHeight) - (r ? r.bottom : 0);
+      setNachOben(Boolean(r) && unten < 240 && r.top > unten);
+    }
+    setOffen((o) => !o);
+  };
 
   useEffect(() => {
     if (!offen) return;
@@ -311,9 +322,10 @@ export function Menue({ knopf, kinder, children, ausrichtung = "rechts" }) {
 
   return (
     <span ref={huelle} style={{ position: "relative", display: "inline-flex" }}>
-      <span onClick={(e) => { e.stopPropagation(); setOffen((o) => !o); }}>{knopf}</span>
+      <span onClick={(e) => { e.stopPropagation(); umschalten(); }}>{knopf}</span>
       {offen && (
-        <div className="menue" style={{ top: "calc(100% + 6px)", [ausrichtung === "rechts" ? "right" : "left"]: 0 }}
+        <div className="menue" style={{ [nachOben ? "bottom" : "top"]: "calc(100% + 6px)",
+          [ausrichtung === "rechts" ? "right" : "left"]: 0 }}
           // Ohne das Anhalten liefe der Klick weiter an die Kachel darunter
           // und öffnete den Stapel, statt den Menüpunkt auszuführen.
           onClick={(e) => { e.stopPropagation(); setOffen(false); }}>

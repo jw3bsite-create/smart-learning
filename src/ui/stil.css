@@ -2002,3 +2002,12 @@ html.zieht { cursor: grabbing; }
 .heute-zeile .heute-wert { display: flex; align-items: baseline; gap: 6px; }
 .heute-zeile .heute-wert strong { font-family: var(--schrift-karten); font-size: 18px; }
 .heute-zeile .heute-wert { gap: 4px; }
+
+/* Durchsicht eingelesener Karten: Zeilen mit einer leeren Seite (ui/Einfuhr.jsx). */
+.durchsicht-zeile { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; align-items: start; }
+.durchsicht-zeile.halbleer { border-color: var(--gelb); }
+@media (max-width: 600px) {
+  .durchsicht-zeile { grid-template-columns: minmax(0, 1fr) auto; }
+  .durchsicht-zeile > :nth-child(2) { grid-column: 1; grid-row: 2; }
+  .durchsicht-zeile > :nth-child(3) { grid-column: 2; grid-row: 1 / span 2; }
+}

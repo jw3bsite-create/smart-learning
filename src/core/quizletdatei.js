@@ -249,12 +249,28 @@ export function paareAusZeilen(alle) {
   for (let i = 1; i < zeilen.length; i++)
     if (zeilen[i].seite === zeilen[i - 1].seite) abstaende.push(zeilen[i].y - zeilen[i - 1].y);
   const ueblich = mitte(abstaende) || 1;
+  /* Ein Seitenwechsel beginnt zunächst einen eigenen Block. Vorher hängte
+     er immer an: Die erste Karte jeder neuen Seite verschwand dann in der
+     Definition der letzten Karte davor (01.12.2026). */
   const bloecke = [[zeilen[0]]];
+  const ueberSeite = new Set();
   for (let i = 1; i < zeilen.length; i++) {
-    const neu = zeilen[i].seite !== zeilen[i - 1].seite
-      ? false
-      : zeilen[i].y - zeilen[i - 1].y > 1.6 * ueblich;
-    if (neu) bloecke.push([zeilen[i]]); else bloecke[bloecke.length - 1].push(zeilen[i]);
+    const seitenwechsel = zeilen[i].seite !== zeilen[i - 1].seite;
+    const neu = seitenwechsel || zeilen[i].y - zeilen[i - 1].y > 1.6 * ueblich;
+    if (neu) {
+      if (seitenwechsel) ueberSeite.add(bloecke.length);
+      bloecke.push([zeilen[i]]);
+    } else bloecke[bloecke.length - 1].push(zeilen[i]);
+  }
+  /* Zusammen gehören die Stücke am Seitenwechsel nur, wenn eins davon
+     allein keine Karte ist: Begriff unten, Definition auf der nächsten Seite
+     (oder umgekehrt eine Fortsetzung oben). */
+  for (let i = bloecke.length - 1; i > 0; i--) {
+    if (!ueberSeite.has(i)) continue;
+    if (bloecke[i - 1].length === 1 || bloecke[i].length === 1) {
+      bloecke[i - 1].push(...bloecke[i]);
+      bloecke.splice(i, 1);
+    }
   }
   const mehrzeilig = bloecke.filter((b) => b.length >= 2);
   if (bloecke.length >= 2 && mehrzeilig.length >= 0.6 * bloecke.length) {

@@ -15,28 +15,58 @@ import { knopfAdresse, uebergabeLesen } from "../core/quizletknopf.js";
 import { dateiLesen } from "../core/quizletdatei.js";
 import { erkenne, zuKarten, ausText, OCR_SPRACHEN } from "../core/ocr.js";
 import { anzahl } from "../core/util.js";
-import { Dialog, Knopf, Symbol, SymbolKnopf, useMerker, Leer } from "./basis.jsx";
+import { Dialog, Knopf, Symbol, SymbolKnopf, useMerker, Leer, Menue, MenuePunkt } from "./basis.jsx";
+import { halbleer, seitenTauschen, anVorigeHaengen, abHierVersetzen } from "../core/durchsicht.js";
 import WachsFeld from "./WachsFeld.jsx";
 
 /* --------------------------- Durchsicht der Paare ---------------------- */
 
+/*
+ * Die Durchsicht vor dem Anlegen. Was beim Lesen typischerweise schiefgeht,
+ * lässt sich je Zeile mit einem Griff richten (core/durchsicht.js,
+ * 01.12.2026): Seiten vertauscht, eine Definition in zwei Karten zerfallen,
+ * ab einer Stelle alles um eine Zeile verrutscht. Zeilen mit leerer Seite
+ * sind markiert.
+ */
 export function Durchsicht({ paare, setPaare }) {
   if (!paare.length) return <div className="matt klein">Noch nichts zu sehen.</div>;
+  const leer = paare.filter(halbleer).length;
   return (
-    <div style={{ display: "grid", gap: 6, maxHeight: 320, overflow: "auto" }}>
-      {paare.map((p, i) => (
-        <div key={i} className="karten-zeile" style={{ padding: "8px 10px", gap: 8 }}>
-          <WachsFeld rows={1} style={{ minHeight: 0 }} value={p.term} placeholder="Vorderseite"
-            onChange={(e) => setPaare(paare.map((q, j) =>
-              j === i ? { ...q, term: e.target.value } : q))} />
-          <WachsFeld rows={1} style={{ minHeight: 0 }} value={p.definition} placeholder="Rückseite"
-            onChange={(e) => setPaare(paare.map((q, j) =>
-              j === i ? { ...q, definition: e.target.value } : q))} />
-          <SymbolKnopf symbol="kreuz" titel="Zeile verwerfen"
-            onClick={() => setPaare(paare.filter((_, j) => j !== i))} />
+    <>
+      {leer > 0 && (
+        <div className="klein oben-4 unten-8" style={{ color: "var(--gelb)" }}>
+          {anzahl(leer, "Zeile hat", "Zeilen haben")} eine leere Seite — meist ist dort beim
+          Lesen etwas verrutscht. Über ··· an der Zeile lässt es sich richten.
         </div>
-      ))}
-    </div>
+      )}
+      {/* Kein eigener Scrollbereich: Der Dialog scrollt, und das Menü der
+          Zeile würde sonst am Rand abgeschnitten. */}
+      <div style={{ display: "grid", gap: 6, gridTemplateColumns: "minmax(0, 1fr)" }}>
+        {paare.map((p, i) => (
+          <div key={i} className={"karten-zeile durchsicht-zeile" + (halbleer(p) ? " halbleer" : "")}
+            style={{ padding: "8px 10px", gap: 8 }}>
+            <WachsFeld rows={1} style={{ minHeight: 0 }} value={p.term} placeholder="Vorderseite"
+              onChange={(e) => setPaare(paare.map((q, j) =>
+                j === i ? { ...q, term: e.target.value } : q))} />
+            <WachsFeld rows={1} style={{ minHeight: 0 }} value={p.definition} placeholder="Rückseite"
+              onChange={(e) => setPaare(paare.map((q, j) =>
+                j === i ? { ...q, definition: e.target.value } : q))} />
+            <Menue knopf={<SymbolKnopf symbol="mehr" titel="Zeile richten" art="" />}>
+              <MenuePunkt symbol="tauschen" onClick={() => setPaare(seitenTauschen(paare, i))}>
+                Seiten tauschen</MenuePunkt>
+              {i > 0 && (
+                <MenuePunkt symbol="hoch" onClick={() => setPaare(anVorigeHaengen(paare, i))}>
+                  An die Karte darüber anhängen</MenuePunkt>
+              )}
+              <MenuePunkt symbol="runter" onClick={() => setPaare(abHierVersetzen(paare, i))}>
+                Ab hier eine Zeile weiter</MenuePunkt>
+              <MenuePunkt symbol="kreuz" onClick={() => setPaare(paare.filter((_, j) => j !== i))}>
+                Zeile verwerfen</MenuePunkt>
+            </Menue>
+          </div>
+        ))}
+      </div>
+    </>
   );
 }
 
@@ -71,16 +101,23 @@ function KnopfZumZiehen() {
 /* Die Schritte, eine Datei zu sichern — je Gerät. Gezeigt wird zuerst das,
    an dem man gerade sitzt; das andere ist eingeklappt. */
 const AM_TELEFON = typeof window !== "undefined" && Boolean(window.matchMedia?.("(pointer: coarse)").matches);
+/* Webarchiv vor PDF (01.12.2026): Darin steckt die Seite selbst, Anchor liest
+   die Karten wie der Quizlet-Knopf — sicherer als die Lage der Wörter einer PDF. */
 const DATEI_IPHONE = (
   <ol className="oben-8 unten-0" style={{ paddingLeft: 20 }}>
     <li className="unten-4">Den Stapel in <strong>Safari</strong> öffnen, nicht in der Quizlet-App —
-      aus der App kommt beim Sichern nur der Link. Am einfachsten: in der App Teilen → Link
-      kopieren, dann in Safari oben in die Adresszeile einsetzen.</li>
-    <li className="unten-4">Bis zur Liste aller Begriffe hinunterscrollen. Steht dort Mehr
-      anzeigen, antippen.</li>
-    <li className="unten-4">Teilen → oben <strong>Optionen</strong> → <strong>PDF</strong> →
-      <strong> In Dateien sichern</strong>.</li>
-    <li>Hier <strong>Datei auswählen</strong> und die Datei aus Dateien wählen.</li>
+      aus der App kommt beim Sichern nur der Link. In der App: Teilen → <strong>Link kopieren</strong>,
+      dann in Safari oben in die Adresszeile tippen und einsetzen. Will Quizlet in die App
+      wechseln, im Browser bleiben.</li>
+    <li className="unten-4">Hinunter zur Liste aller Begriffe scrollen. Steht dort
+      Mehr anzeigen, antippen, bis alle da sind.</li>
+    <li className="unten-4">Teilen (das Quadrat mit dem Pfeil) → ganz oben unter dem Titel
+      auf <strong>Optionen ›</strong> → <strong>Webarchiv</strong> wählen → Fertig.</li>
+    <li className="unten-4">Im Teilen-Blatt nach unten zu <strong>In Dateien sichern</strong>,
+      einen Ort wählen, Sichern.</li>
+    <li>Hier <strong>Datei auswählen</strong> → Zuletzt benutzt → die Datei antippen.
+      <div className="blass oben-4">Fehlt „Webarchiv“, geht auch <strong>PDF</strong> — dann
+        die Durchsicht unten genauer ansehen.</div></li>
   </ol>
 );
 const DATEI_PC = (
