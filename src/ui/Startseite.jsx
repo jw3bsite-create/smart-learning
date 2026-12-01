@@ -6,8 +6,9 @@
  * bestimmt (Prüfungen), und die kurzen Wege zu den Fächern und zu dem, woran
  * du zuletzt gesessen hast.
  *
- * Punkte stehen hier nicht: Sie sollen erinnern, wenn man ein Fach öffnet,
- * nicht bei jedem Start im Blick sein.
+ * Reihenfolge (Wunsch des Nutzers, 01.12.2026): Ziel, Lernsnack, Heute,
+ * Nachprüfung, Zuletzt gelernt, anstehende Karten zum Durchblättern,
+ * Prüfungen, Fächer, Wochenbild, Lernvorschläge, Schnell.
  */
 
 import React, { useMemo } from "react";
@@ -19,7 +20,8 @@ import { gehe } from "../App.jsx";
 import { Symbol, Sinnbild, Knopf, Leer, KLICKBAR, FachPunkt } from "./basis.jsx";
 import { FlammeZeichen } from "./Flamme.jsx";
 import { useLernzeiten } from "./Lernzeit.jsx";
-import { summe, tagesBeginn, dauerText } from "../core/lernzeit.js";
+import { summe, tagesBeginn, dauerText, dauerKurz } from "../core/lernzeit.js";
+import { wochenbild, lernvorschlaege } from "../core/vorschlaege.js";
 import { UmzugNeu, UmzugHinweis } from "./Umzug.jsx";
 import AbrufEinstieg from "./AbrufEinstieg.jsx";
 import { sicherAberFalschGestern } from "../core/fehler.js";
@@ -60,6 +62,68 @@ function StartKarten() {
   }, [karten, zustaende, stapelVon, faecher, stapel, ordner]);
   if (!liste.length) return null;
   return <KartenVorschau karten={liste} reihenfolgeBehalten />;
+}
+
+/*
+ * Die letzten sieben Lerntage: Abrufe (blau) und Lernzeit (türkis) je Tag,
+ * jede Reihe an ihrem eigenen Höchstwert gemessen. Ein Tipp führt zum
+ * Fortschritt, wo es das ausführlich gibt.
+ */
+function Wochenbild({ bloecke }) {
+  const { reviews } = useDaten();
+  const tage = useMemo(() => wochenbild(bloecke, reviews), [bloecke, reviews]);
+  const abrufe = tage.reduce((n, t) => n + t.abrufe, 0);
+  const sekunden = tage.reduce((n, t) => n + t.sekunden, 0);
+  const maxA = Math.max(1, ...tage.map((t) => t.abrufe));
+  const maxZ = Math.max(1, ...tage.map((t) => t.sekunden));
+  const hoehe = (wert, max) => (wert > 0 ? Math.max(6, Math.round((wert / max) * 100)) : 0) + "%";
+  return (
+    <div {...KLICKBAR} className="kachel wochenbild" onClick={() => gehe("/statistik")}
+      aria-label={"Letzte 7 Tage: " + abrufe + " Abrufe, " + dauerText(sekunden) + " Lernzeit"}>
+      <div className="reihe wochenbild-summe">
+        <span><i className="wochen-punkt abrufe" /><strong>{abrufe}</strong> <span className="klein matt">Abrufe</span></span>
+        {bloecke && <span><i className="wochen-punkt zeit" /><strong>{dauerText(sekunden)}</strong> <span className="klein matt">Lernzeit</span></span>}
+      </div>
+      <div className="wochenbild-saeulen" aria-hidden="true">
+        {tage.map((t, i) => (
+          <div key={t.beginn} className={"wochen-tag" + (i === tage.length - 1 ? " heute" : "")}
+            title={t.lang + ": " + anzahl(t.abrufe, "Abruf", "Abrufe") + (bloecke ? ", " + dauerKurz(t.sekunden) : "")}>
+            <div className="wochen-flaeche">
+              <span className="wochen-balken abrufe" style={{ height: hoehe(t.abrufe, maxA) }} />
+              {bloecke && <span className="wochen-balken zeit" style={{ height: hoehe(t.sekunden, maxZ) }} />}
+            </div>
+            <span className="klein blass">{t.kurz}</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/*
+ * Lernvorschläge (core/vorschlaege.js): welcher Weg gerade lohnt — nie
+ * welche Karten. Höchstens drei, nur wenn es etwas zu sagen gibt.
+ */
+function Lernvorschlaege({ offen }) {
+  const { reviews, karten, faecher, stapel } = useDaten();
+  const liste = useMemo(() => lernvorschlaege({ reviews, karten, faecher, stapel, offen }),
+    [reviews, karten, faecher, stapel, offen]);
+  if (!liste.length) return null;
+  return (
+    <Abschnitt titel="Vorschläge">
+      <div className="liste">
+        {liste.map((v) => (
+          <button type="button" key={v.id} className="listenzeile vorschlag" onClick={() => gehe(v.weg)}>
+            <Sinnbild name={v.sinnbild} ton={v.ton} />
+            <span className="dehnen">
+              <strong>{v.titel}</strong>
+              <span className="klein matt vorschlag-text">{v.text}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+    </Abschnitt>
+  );
 }
 
 /*
@@ -165,7 +229,6 @@ export default function Startseite() {
               {/* Abrufen oder Karteikarten — einstellbar unter Lernen (26.11.2026). */}
               {einstellungen.startseiteModus === "karteikarten"
                 ? <StartKarten /> : <AbrufEinstieg startseite />}
-              <Nachpruefung />
             </div>
           )}
 
@@ -195,6 +258,9 @@ export default function Startseite() {
             )}
           </div>
 
+          {/* Nachprüfung unter der Heute-Zeile — auch, wenn sonst nichts offen ist. */}
+          <Nachpruefung />
+
           {/* ---------------------------- Zuletzt ----------------------------- */}
           {/* Nach oben gerückt und kompakt, zwei mal zwei (Wunsch des Nutzers,
               26.11.2026): der schnelle Wiedereinstieg. */}
@@ -209,6 +275,16 @@ export default function Startseite() {
                   </button>
                 ))}
               </div>
+            </Abschnitt>
+          )}
+
+          {/* -------------------- Anstehende Karten zum Blättern ------------------ */}
+          {/* Zusätzlich zum Lernsnack (Wunsch des Nutzers, 01.12.2026). Ansehen
+              verbucht nichts — der Abruf oben ist, was zählt. */}
+          {offen > 0 && einstellungen.startseiteModus !== "karteikarten" && (
+            <Abschnitt titel="Anstehende Karten"
+              rechts={<span className="klein blass">zählt nicht als Abruf</span>}>
+              <StartKarten />
             </Abschnitt>
           )}
 
@@ -255,6 +331,13 @@ export default function Startseite() {
             </Abschnitt>
           )}
 
+          {/* ---------------------------- Wochenbild -------------------------- */}
+          <Abschnitt titel="Letzte 7 Tage">
+            <Wochenbild bloecke={bloecke} />
+          </Abschnitt>
+
+          {/* -------------------------- Lernvorschläge ------------------------ */}
+          <Lernvorschlaege offen={offen} />
         </>
       )}
 

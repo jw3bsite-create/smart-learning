@@ -1699,6 +1699,23 @@ html.zieht { cursor: grabbing; }
 @media (max-width: 860px) { .modus-oben .modus-kopf { padding-top: 10px; } }
 
 /* Startseite: „Zuletzt gelernt“ kompakt, zwei mal zwei. */
+/* Wochenbild auf der Startseite (01.12.2026): sieben Tage, zwei Reihen. */
+.wochenbild { cursor: pointer; }
+.wochenbild-summe { gap: 16px; flex-wrap: wrap; }
+.wochen-punkt { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+.wochen-punkt.abrufe, .wochen-balken.abrufe { background: var(--akzent); }
+.wochen-punkt.zeit, .wochen-balken.zeit { background: var(--ton-tuerkis); }
+.wochenbild-saeulen { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin-top: 12px; }
+.wochen-tag { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.wochen-tag.heute .klein { color: var(--schrift); font-weight: 600; }
+.wochen-flaeche { height: 64px; width: 100%; display: flex; align-items: flex-end; justify-content: center; gap: 3px;
+  border-bottom: 1px solid var(--rand); }
+.wochen-balken { width: min(10px, 40%); border-radius: 3px 3px 0 0; }
+/* Lernvorschläge: Titel und ein Satz darunter. */
+.vorschlag { align-items: flex-start; text-align: left; }
+.vorschlag .sinnbild { margin-top: 2px; }
+.vorschlag-text { display: block; margin-top: 2px; }
+.listenzeile.vorschlag .dehnen { white-space: normal; overflow: visible; }
 .zuletzt-raster { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .zuletzt-kachel { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0;
   padding: 10px 12px; border: 1px solid var(--rand); border-radius: calc(var(--rund) * 0.85);
