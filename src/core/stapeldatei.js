@@ -73,6 +73,14 @@ function karteLesen(roh, nr, meldungen) {
   // Die Überschrift, unter der die Karte steht (core/abschnitte.js).
   const abschnitt = text(roh.abschnitt);
   const mit = (karte) => ({ ...karte, ...(abschnitt ? { abschnitt } : {}), ...(pflicht ? { pflicht } : {}) });
+  /* Aufgabe (M9): Operator und Zeitvorgabe in Minuten, Rückseite = Erwartungshorizont. */
+  if (art === "aufgabe") {
+    if (!vorderseite) { meldungen.fehler.push(wo + " hat keine Aufgabenstellung."); return null; }
+    if (!rueckseite) { meldungen.fehler.push(wo + " hat keinen Erwartungshorizont."); return null; }
+    const minuten = Number(roh.minuten);
+    return mit({ art, term: vorderseite, definition: rueckseite, hint: hinweis,
+      operator: text(roh.operator), ...(minuten > 0 ? { minuten: Math.round(minuten) } : {}) });
+  }
 
   if (!vorderseite) {
     meldungen.fehler.push(wo + " hat keine Vorderseite.");
@@ -317,6 +325,10 @@ export function alsStapeldatei(stapel, karten, fach = null) {
         karte.schritte = (k.schritte || []).map((s) => ({ frage: s.frage || "", antwort: s.antwort || "" }));
       if (k.hint) karte.hinweis = k.hint;
       if (k.pflicht) karte.pflichtbegriffe = k.pflicht;
+      if (art === "aufgabe") {
+        if (k.operator) karte.operator = k.operator;
+        if (k.minuten) karte.minuten = k.minuten;
+      }
       if (k.abschnitt && abschnittName.get(k.abschnitt)) karte.abschnitt = abschnittName.get(k.abschnitt);
       return karte;
     }),

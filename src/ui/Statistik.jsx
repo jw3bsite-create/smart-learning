@@ -23,7 +23,7 @@ import Lernzeit from "./Lernzeit.jsx";
 const MODUS_NAME = {
   karten: "Karteikarten", lernen: "Lernen", schreiben: "Schreiben",
   buchstabieren: "Buchstabieren", test: "Test", zuordnen: "Zuordnen", meteor: "Meteor",
-  thema: "Thema abrufen",
+  thema: "Thema abrufen", aufgabe: "Aufgabe",
 };
 
 /*

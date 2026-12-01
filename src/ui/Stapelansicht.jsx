@@ -13,6 +13,7 @@ import { anzahl, datumKurz, mische } from "../core/util.js";
 import { alsCsv, alsText, alsAnkiText, alsCsvMitPlan } from "../core/importer.js";
 import { sprich, SPRACHEN } from "../core/speech.js";
 import { gehe, MODI, zurueck, ersetze, vorigerWeg } from "../App.jsx";
+import { modiFuer } from "../modes/modi.js";
 import { wegName } from "../core/verlauf.js";
 import { herunterladen } from "../core/datei.js";
 import { alsStapeldatei } from "../core/stapeldatei.js";
@@ -259,7 +260,7 @@ export default function Stapelansicht({ setId }) {
           {/* Nur Sinnbild und Name. Was ein Modus tut, steht im Modus hinter
               dem „?“ (und hier beim Überfahren mit der Maus). */}
           <div className="modus-raster">
-            {MODI.map((m) => (
+            {modiFuer(karten).map((m) => (
               <Knopf key={m.id} title={m.text}
                 onClick={() => gehe("/stapel/" + setId + "/" + m.id)}>
                 <Sinnbild name={m.symbol} ton={m.ton} />{m.name}
@@ -433,7 +434,7 @@ export default function Stapelansicht({ setId }) {
             Zum Üben, wie oben. Das Abrufen bleibt beim ganzen Fach.
           </p>
           <div className="modus-raster unten-0">
-            {MODI.map((m) => (
+            {modiFuer(karten).map((m) => (
               <Knopf key={m.id} title={m.text}
                 onClick={() => gehe("/stapel/" + setId + "/" + m.id + "/" + uebtAbschnitt.id)}>
                 <Sinnbild name={m.symbol} ton={m.ton} />{m.name}

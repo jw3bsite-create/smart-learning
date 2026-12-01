@@ -46,7 +46,7 @@ export const ARTEN = {
 };
 
 const LERNMODI = new Set(["karten", "lernen", "schreiben", "buchstabieren",
-  "test", "zuordnen", "meteor", "thema"]);
+  "test", "zuordnen", "meteor", "thema", "aufgaben"]);
 
 /**
  * Was auf einem Weg der App getan wird — oder `null`, wenn dort nichts zählt.

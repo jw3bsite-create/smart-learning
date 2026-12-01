@@ -24,9 +24,20 @@ export const MODI = [
     text: "Begriffe fallen, du tippst die Antwort. Wird schneller." },
   /* M6 (1.12.2026): ein Thema zusammenhängend aus dem Gedächtnis, dann die
      Kernpunkte des Stapels abhaken. Ohne Wirkung auf den Plan. */
-  { id: "thema", name: "Thema abrufen", symbol: "buch", ton: "lila",
+  { id: "thema", name: "Thema abrufen", symbol: "buch", ton: "lila", nurMitKernpunkten: true,
     text: "Nur der Titel steht da: alles aufschreiben oder sagen, was dazugehört, dann die Kernpunkte abhaken." },
+  /* M9 (1.12.2026): Prüfungsaufgaben mit Zeit und Erwartungshorizont. */
+  { id: "aufgaben", name: "Aufgaben", symbol: "papier", ton: "orange", nurMitAufgaben: true,
+    text: "Prüfungsaufgabe mit Operator und Zeitvorgabe, auf Papier bearbeiten, dann den Erwartungshorizont abhaken." },
 ];
+
+/** Welche Modi ein Stapel zeigt: „Thema abrufen“ nur mit Kernpunkten, „Aufgaben“ nur mit Aufgaben. */
+export function modiFuer(karten) {
+  const lebende = (karten || []).filter((k) => k && !k.deleted);
+  const mitAufgaben = lebende.some((k) => k.art === "aufgabe");
+  const mitKernpunkten = lebende.some((k) => k.art !== "aufgabe" && /^\s*•/m.test(k.definition || ""));
+  return MODI.filter((m) => (!m.nurMitAufgaben || mitAufgaben) && (!m.nurMitKernpunkten || mitKernpunkten));
+}
 
 /** Der Eintrag zu einem Namen, wie er im Kopf eines Modus steht. */
 export function modusNachName(name) {

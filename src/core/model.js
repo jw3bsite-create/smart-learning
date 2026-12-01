@@ -126,12 +126,15 @@ export function uebungsAnteile(karten, staende) {
  * cloze       Lückentext, jede Lücke wird eigenständig geplant
  * bild        wie `frei`, aber die Frage ist ein Bild
  * mehrschritt Rechenweg oder Mechanismus, Zwischenschritte einzeln
+ * aufgabe     Prüfungsaufgabe mit Operator, Zeit und Erwartungshorizont
+ *             (M9, core/aufgabe.js) — nur im Modus „Aufgaben“, nie im Abrufen
  */
 export const KARTENARTEN = {
   frei: "Freies Abrufen",
   cloze: "Lückentext",
   bild: "Bildkarte",
   mehrschritt: "Mehrschritt",
+  aufgabe: "Aufgabe (Prüfung)",
 };
 
 /** Karten aus Fassung 1 haben kein `art`-Feld — sie sind freies Abrufen. */
@@ -262,6 +265,8 @@ export function clozeAnzahl(text) {
  * sonst entscheidet der Stapel: nur vorwärts oder beide Wege.
  */
 export function richtungenFuer(karte, stapel) {
+  // Aufgaben werden auf Papier bearbeitet, nicht abgerufen (M9).
+  if (kartenArt(karte) === "aufgabe") return [];
   if (kartenArt(karte) === "cloze") {
     const anzahl = clozeAnzahl(karte.term) || 1;
     return Array.from({ length: anzahl }, (_, i) => "c" + (i + 1));

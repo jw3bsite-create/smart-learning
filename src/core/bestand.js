@@ -444,6 +444,8 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
       ...(p.created_by ? { created_by: p.created_by } : {}),
       ...(p.abschnitt ? { abschnitt: p.abschnitt } : {}),
       ...(p.pflicht ? { pflicht: p.pflicht } : {}),
+      ...(p.operator ? { operator: p.operator } : {}),
+      ...(p.minuten ? { minuten: p.minuten } : {}),
     }));
     setze({ karten: [...zustand.karten, ...neue] });
     await schreibe({ cards: neue });
