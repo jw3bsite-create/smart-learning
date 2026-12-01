@@ -12,7 +12,7 @@ import { ruht, istRelevant } from "../core/model.js";
 import { anzahl, datumKurz, mische } from "../core/util.js";
 import { alsCsv, alsText, alsAnkiText, alsCsvMitPlan } from "../core/importer.js";
 import { sprich, SPRACHEN } from "../core/speech.js";
-import { gehe, MODI, zurueck, ersetze, vorigerWeg } from "../App.jsx";
+import { gehe, zurueck, ersetze, vorigerWeg } from "../App.jsx";
 import { modiFuer } from "../modes/modi.js";
 import { wegName } from "../core/verlauf.js";
 import { herunterladen } from "../core/datei.js";

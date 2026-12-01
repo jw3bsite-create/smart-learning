@@ -12,7 +12,7 @@ import { gehe } from "../App.jsx";
 import { modusNachName } from "./modi.js";
 import { NurAnsehen } from "../ui/korbprobe.js";
 import { stapelGeoeffnet } from "../ui/zuletzt.js";
-import { Symbol, SymbolKnopf, Knopf, Bild, ZurueckKnopf } from "../ui/basis.jsx";
+import { Symbol, SymbolKnopf, Knopf, Bild, ZurueckKnopf, useTastatur } from "../ui/basis.jsx";
 import MenueStreifen from "../ui/MenueStreifen.jsx";
 import Formel from "../ui/Formel.jsx";
 import { brueckenSchluessel, brueckenKarten, brueckenWeg } from "../core/bruecke.js";
@@ -46,7 +46,19 @@ export const UebungsBereich = createContext(null);   // { id, titel } oder null
  * Lange Antworten bewertet der Mensch (core/text.js, `urteilen`): Lösung und
  * eigene Antwort nebeneinander, dazu „Gewusst“ und „Nicht gewusst“.
  */
-export function SelbstUrteil({ eingabe, loesung, aufGewusst, aufNicht }) {
+/* Enter = „Gewusst“ (Wunsch des Nutzers, 1.12.2026). Erst nach einer kurzen
+   Pause: Wer mit Enter abschickt und gleich noch einmal drückt, hat die
+   Lösung nicht gelesen — das zweite Enter soll nicht als gewusst zählen. */
+export const SELBST_ENTER_PAUSE = 500;
+
+export function SelbstUrteil({ eingabe, loesung, aufGewusst, aufNicht, mitEnter = true }) {
+  const seit = React.useRef(Date.now());
+  const fertig = React.useRef(false);
+  const gewusst = () => { if (!fertig.current) { fertig.current = true; aufGewusst(); } };
+  const nicht = () => { if (!fertig.current) { fertig.current = true; aufNicht(); } };
+  useTastatur({
+    Enter: { auchBeimTippen: true, fn: () => { if (Date.now() - seit.current >= SELBST_ENTER_PAUSE) gewusst(); } },
+  }, mitEnter);
   return (
     <div className="rueckmeldung selbst-urteil oben-16">
       <div className="klein matt">Vergleiche selbst: Stimmt das Wesentliche?</div>
@@ -61,8 +73,9 @@ export function SelbstUrteil({ eingabe, loesung, aufGewusst, aufNicht }) {
         </div>
       </div>
       <div className="reihe oben-12" style={{ justifyContent: "flex-end", gap: 8 }}>
-        <Knopf onClick={aufNicht}><Symbol name="kreuz" groesse={15} /> Nicht gewusst</Knopf>
-        <Knopf art="voll" onClick={aufGewusst}><Symbol name="haken" groesse={15} /> Gewusst</Knopf>
+        <Knopf onClick={nicht}><Symbol name="kreuz" groesse={15} /> Nicht gewusst</Knopf>
+        <Knopf art="voll" onClick={gewusst}><Symbol name="haken" groesse={15} /> Gewusst
+          {mitEnter && <span className="tastenhilfe nur-breit">↵</span>}</Knopf>
       </div>
     </div>
   );

@@ -27,14 +27,18 @@ export const RUNDE_FASSUNG = 1;
 export function rundeSchnappschuss({
   id, basis, weg, titel, sitzung, stelle = 0, phase = "konfidenz", konfidenz = null, eingabe = "",
   schrittNr = 0, schrittErgebnisse = [], ergebnisse = [], groesse = null, cram = false, erinnert = null,
-  zeit = Date.now(),
+  haken = [], zeit = Date.now(),
 }) {
   return {
     fassung: RUNDE_FASSUNG, id, lerntag: tagesSchluessel(zeit), zeit, basis, weg, titel,
-    aufgaben: sitzung.aufgaben.map((a) => ({ s: a.schluessel, g: a.grund || null, w: a.wiederholung || 0 })),
+    /* v: vorgezogen (Brücke, M4) — muss das Neuladen überstehen, sonst
+       würde eine noch nicht fällige Karte doch voll verbucht. */
+    aufgaben: sitzung.aufgaben.map((a) => ({ s: a.schluessel, g: a.grund || null, w: a.wiederholung || 0,
+      ...(a.vorgezogen ? { v: 1 } : {}) })),
     wv: sitzung.wv || null, zusatz: sitzung.zusatz || null,
     faellig: sitzung.faellig ?? null, neu: sitzung.neu ?? null,
     stelle, phase, konfidenz, eingabe, schrittNr, schrittErgebnisse,
+    haken: Array.isArray(haken) ? haken : [],          // abgehakte Kernpunkte (M1)
     /* Nur, was für Balken und Ergebnis zählt — keine Karteninhalte. */
     ergebnisse: ergebnisse.map((e) => ({ ...e })),
     groesse, cram,
@@ -71,7 +75,7 @@ export function rundeWiederherstellen(s, { karten, zustaende, stapelVon }) {
     aufgaben.push({
       karte, stapel, richtung: String(t.s).slice(trenner + 1), zustand: zustaende[t.s],
       fachId: stapel.subjectId || null, schluessel: t.s,
-      ...(t.g ? { grund: t.g } : {}), ...(t.w ? { wiederholung: t.w } : {}),
+      ...(t.g ? { grund: t.g } : {}), ...(t.w ? { wiederholung: t.w } : {}), ...(t.v ? { vorgezogen: true } : {}),
     });
   }
   return {
