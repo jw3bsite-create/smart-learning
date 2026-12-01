@@ -29,7 +29,7 @@ import AbrufEinstieg from "./AbrufEinstieg.jsx";
 import { sicherAberFalschGestern } from "../core/fehler.js";
 import KartenVorschau from "./KartenVorschau.jsx";
 import { baueSitzung } from "../core/warteschlange.js";
-import { gewichtNachKlausur } from "../core/klausuren.js";
+import { gewichtNachKlausur, klausurHoechst } from "../core/klausuren.js";
 import { ZielStreifen } from "./Ziele.jsx";
 import { zuletztLesen, NICHT_GEOEFFNET } from "./zuletzt.js";
 
@@ -55,13 +55,14 @@ function Abschnitt({ titel, children, rechts }) {
 /* Karteikarten auf der Startseite: die anstehenden Karten aller Fächer,
    gewichtet nach der Nähe der Klausuren, zum Durchblättern wie im Stapel. */
 function StartKarten() {
-  const { karten, zustaende, stapelVon, faecher, stapel, ordner } = useDaten();
+  const { karten, zustaende, stapelVon, faecher, stapel, ordner, einstellungen } = useDaten();
+  const hoechst = klausurHoechst(einstellungen);
   const liste = useMemo(() => {
-    const gewicht = gewichtNachKlausur(faecher, stapel, ordner);
+    const gewicht = gewichtNachKlausur(faecher, stapel, ordner, Date.now(), hoechst);
     const s = baueSitzung({ karten, zustaende, stapelVon, faecherVon: () => faecher, umfang: 100000, gewicht });
     const gesehen = new Set();
     return s.aufgaben.map((a) => a.karte).filter((k) => !gesehen.has(k.id) && gesehen.add(k.id));
-  }, [karten, zustaende, stapelVon, faecher, stapel, ordner]);
+  }, [karten, zustaende, stapelVon, faecher, stapel, ordner, hoechst]);
   if (!liste.length) return null;
   return <KartenVorschau karten={liste} reihenfolgeBehalten />;
 }

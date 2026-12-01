@@ -43,7 +43,8 @@ import { uebernehmen, uebergabeErledigt } from "../ui/uebergang.js";
 import { rundeSchnappschuss, rundeGilt, rundeWiederherstellen } from "../core/runde.js";
 import { rundeLaden, rundeSpeichern, rundeLoeschen } from "../ui/runde.js";
 import { ANTWORTFELD, NOTEN_SINN, useUntereinander, useTippSchutz, erstesMal } from "../ui/bedienung.js";
-import { ganzesFach, stapelDerKlausur, gewichtNachKlausur } from "../core/klausuren.js";
+import { ganzesFach, stapelDerKlausur, gewichtNachKlausur, klausurHoechst } from "../core/klausuren.js";
+import { aktiv } from "../core/massnahmen.js";
 import { abrufStapel, OBEN } from "../core/fachordner.js";
 import { gehe } from "../App.jsx";
 import { stapelGeoeffnet } from "../ui/zuletzt.js";
@@ -412,7 +413,9 @@ export default function Abrufen({
     [klausurStapel, stapelVon]);
 
   /* Je näher die Klausur, desto öfter kommen ihre Karten (core/klausuren.js). */
-  const gewicht = useMemo(() => gewichtNachKlausur(faecher, stapel, ordner), [faecher, stapel, ordner]);
+  const hoechst = klausurHoechst(einstellungen);
+  const gewicht = useMemo(() => gewichtNachKlausur(faecher, stapel, ordner, Date.now(), hoechst),
+    [faecher, stapel, ordner, hoechst]);
 
   const sitzungBauen = useCallback(() => (cram && fach
     ? baueCramSitzung({ karten, zustaende, stapelVon: cramStapelVon, fach, umfang: 40 })
@@ -553,7 +556,7 @@ export default function Abrufen({
 
   const zeitfenster = useMemo(
     () => (zustand ? vorschau(zustand, {
-      zielRetention: wirksameRetention(fach),
+      zielRetention: wirksameRetention(fach, Date.now(), { anheben: !aktiv(einstellungen, "m3") }),
       maximalTage: fach?.maximalTage ?? 3650,
     }) : null),
     [aufgabe?.schluessel, phase === "aufgedeckt"]);

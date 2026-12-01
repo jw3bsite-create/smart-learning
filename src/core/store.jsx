@@ -17,7 +17,7 @@ import React, {
 } from "react";
 import { stummeDb } from "./papierkorb.js";
 import { erzeugeBestand, STANDARD_EINSTELLUNGEN } from "./bestand.js";
-import { heuteAnstehend } from "./warteschlange.js";
+import { heuteAnstehend, planVorgabenSetzen } from "./warteschlange.js";
 
 export { STANDARD_EINSTELLUNGEN };
 
@@ -86,6 +86,10 @@ function Bruecke({ bestand, probe = false, children }) {
    * das Abrufen nichts fand. Und mit der Rechnung der Sitzung selbst
    * (`heuteAnstehend`), damit die Zahl zu dem passt, was das Abrufen bringt.
    */
+  /* Das gemeinsame Tageslimit (M3) gilt für jede Zählung gleich: gesetzt
+     vor dem ersten Zählen, in jedem Zeichnen (es ist nur eine Zahl). */
+  const neuGesamt = zustand.einstellungen?.neuGesamtProTag || 0;
+  planVorgabenSetzen({ neuGesamt });
   const offen = useMemo(() => {
     // Stapel ohne Fach kommen im Abrufen nicht vor, also auch nicht hier.
     const mitFach = (setId) => {
@@ -93,7 +97,7 @@ function Bruecke({ bestand, probe = false, children }) {
       return s && s.subjectId && fachNachId.has(s.subjectId) ? s : null;
     };
     return heuteAnstehend({ karten, zustaende, stapelVon: mitFach, faecherVon: () => faecher });
-  }, [karten, zustaende, stapelNachId, fachNachId, faecher]);
+  }, [karten, zustaende, stapelNachId, fachNachId, faecher, neuGesamt]);
 
   const wert = useMemo(() => ({
     ...zustand, faecher, ...aktionen, ...nachschlagen, kartenNachStapel, offen, probe,

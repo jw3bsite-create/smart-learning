@@ -69,9 +69,23 @@ export function zustaendeImPlan(karten, zustaende, stapelVon, fachId = null) {
  * `fach`        das gewählte Fach (oder null für alle)
  * `umfang`      Höchstzahl der Aufgaben
  */
+/*
+ * Vorgaben, die für jede Zählung gleich gelten müssen (Regel 91: dieselbe
+ * Sache, dieselbe Zahl). Der Datenspeicher setzt sie aus den Einstellungen,
+ * bevor er zählt; Prüfungen geben sie ausdrücklich mit.
+ *
+ * `neuGesamt`: gemeinsames Tageslimit neuer Karten über alle Fächer
+ * (M3, 1.12.2026), 0 = aus. Es gilt zusätzlich zum Limit je Fach.
+ */
+export const PLAN_VORGABEN = { neuGesamt: 0 };
+export function planVorgabenSetzen({ neuGesamt = 0 } = {}) {
+  PLAN_VORGABEN.neuGesamt = Math.max(0, Number(neuGesamt) || 0);
+}
+
 export function baueSitzung({
   karten, zustaende, stapelVon, faecherVon, fach = null, faecherIds = null,
   umfang = 30, zeit = Date.now(), nurWiederholung = false, gewicht = null, zufall = Math.random,
+  neuGesamt = PLAN_VORGABEN.neuGesamt,
 }) {
   const faellige = [];
   const neue = [];
@@ -116,11 +130,14 @@ export function baueSitzung({
   const frei = (f) => Math.max(0, (Number(f.neuProTag) || 0) - eingefuehrt(f.id));
   const ziehen = (liste, anzahl) => (gewicht ? gewichtetZiehen(liste, anzahl, gewicht, zufall)
     : mische(liste).slice(0, anzahl));
+  /* Was das gemeinsame Limit heute noch zulässt (unendlich, wenn aus). */
+  const restGesamt = neuGesamt > 0
+    ? Math.max(0, neuGesamt - heuteEingefuehrt(Object.values(zustaende), null, zeit)) : Infinity;
   let neuErlaubt = 0;
   let genommenNeu = [];
   if (!nurWiederholung) {
     if (fach) {
-      neuErlaubt = frei(fach);
+      neuErlaubt = Math.min(frei(fach), restGesamt);
       genommenNeu = ziehen(neue, neuErlaubt);
     } else {
       const jeFach = new Map();
@@ -136,6 +153,8 @@ export function baueSitzung({
       }
       /* Gemischt, damit beim Auffüllen kleiner Runden kein Fach vorn steht. */
       genommenNeu = gewicht ? gewichtetReihen(genommenNeu, gewicht, zufall) : mische(genommenNeu);
+      if (genommenNeu.length > restGesamt) genommenNeu = genommenNeu.slice(0, restGesamt);
+      neuErlaubt = Math.min(neuErlaubt, restGesamt);
     }
   }
 
@@ -193,8 +212,9 @@ export function sekundenJeAbfrage(reviews, { letzte = 200 } = {}) {
  */
 export function heuteAnstehend({
   karten, zustaende, stapelVon, faecherVon, fach = null, faecherIds = null, zeit = Date.now(),
+  neuGesamt = PLAN_VORGABEN.neuGesamt,
 }) {
-  const s = baueSitzung({ karten, zustaende, stapelVon, faecherVon, fach, faecherIds, umfang: Infinity, zeit });
+  const s = baueSitzung({ karten, zustaende, stapelVon, faecherVon, fach, faecherIds, umfang: Infinity, zeit, neuGesamt });
   const gesamt = s.aufgaben.length;
   return { gesamt, faellig: s.faellig, neu: gesamt - s.faellig, ungesehen: s.neu };
 }
@@ -314,12 +334,18 @@ export const VERDICHTUNG_AB_TAGEN = 60;
 export const CRAM_AB_TAGEN = 5;
 
 /**
- * Die wirksame Ziel-Retention eines Fachs — angehoben, wenn der Termin naht.
- * Steigt von der eingestellten Marke bis auf höchstens 0,97.
+ * Die wirksame Ziel-Retention eines Fachs, innerhalb der Grenzen von FSRS
+ * (0,70 bis 0,99).
+ *
+ * Früher stieg sie in den 60 Tagen vor einer Prüfung bis auf 0,97 — das
+ * schaltet der Klausur-Takt ab (M3, 1.12.2026): Eine pauschale Anhebung
+ * kostet viele Wiederholungen bei hoher Abrufwahrscheinlichkeit, die dem
+ * Langzeitgedächtnis wenig bringen. `anheben: true` stellt das alte
+ * Verhalten wieder her (Schalter `klausurTakt` aus).
  */
-export function wirksameRetention(fach, zeit = Date.now()) {
-  const grund = Number(fach?.zielRetention) || 0.9;
-  if (!fach?.pruefungsdatum) return grund;
+export function wirksameRetention(fach, zeit = Date.now(), { anheben = false } = {}) {
+  const grund = Math.min(0.99, Math.max(0.7, Number(fach?.zielRetention) || 0.9));
+  if (!anheben || !fach?.pruefungsdatum) return grund;
   const tage = (fach.pruefungsdatum - zeit) / TAG;
   if (tage <= 0 || tage > VERDICHTUNG_AB_TAGEN) return grund;
   const naehe = 1 - tage / VERDICHTUNG_AB_TAGEN;     // 0 weit weg, 1 am Termin
