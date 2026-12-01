@@ -21,11 +21,16 @@ import { gehe, zurueckZu } from "../App.jsx";
 import { Symbol, Knopf, Bild, Leer, Dialog, useMerker } from "./basis.jsx";
 import Zeichenleiste from "./Zeichenleiste.jsx";
 import WachsFeld from "./WachsFeld.jsx";
+import { aktiv } from "../core/massnahmen.js";
 
 /* ---------------------------- Ein einzelner Entwurf --------------------- */
 
 function EntwurfKarte({ entwurf, aufFertig }) {
-  const { entwurfAendern, entwurfVerwerfen, entwurfUebernehmen } = useDaten();
+  const { entwurfAendern, entwurfVerwerfen, entwurfUebernehmen, einstellungen } = useDaten();
+  /* M8 (Recherche 1.12.2026): Der Nutzen selbst erstellter Karten sitzt im
+     eigenen Formulieren; wörtliches Abschreiben bringt nichts. Darum den
+     Vorschlag erst nach der eigenen Rückseite, und nur zum Vergleich. */
+  const nurFragen = aktiv(einstellungen, "m8");
   const [eigene, setEigene] = useState(entwurf.eigene || "");
   const [gesehen, setGesehen] = useState(Boolean(entwurf.gesehen));
   const [term, setTerm] = useState(entwurf.term);
@@ -83,7 +88,12 @@ function EntwurfKarte({ entwurf, aufFertig }) {
         onBlur={(e) => entwurfAendern(entwurf.id, { eigene: e.target.value })} />
 
       {/* Der Vorschlag — erst auf Verlangen */}
-      {entwurf.vorschlag && (
+      {entwurf.vorschlag && nurFragen && !hatGeschrieben && (
+        <p className="klein blass oben-12">
+          Die KI hat eine Rückseite vorgeschlagen. Du siehst sie zum Vergleich, sobald du deine eigene geschrieben hast.
+        </p>
+      )}
+      {entwurf.vorschlag && (!nurFragen || hatGeschrieben) && (
         gesehen ? (
           <div className="rueckmeldung fast oben-12">
             <div className="reihe klein matt unten-8">
@@ -91,14 +101,14 @@ function EntwurfKarte({ entwurf, aufFertig }) {
               <span>Vorschlag der KI</span>
             </div>
             <div style={{ fontSize: 16 }}>{entwurf.vorschlag}</div>
-            <div className="reihe" style={{ marginTop: 10, flexWrap: "wrap" }}>
+            {!nurFragen && <div className="reihe" style={{ marginTop: 10, flexWrap: "wrap" }}>
               <Knopf art="klein" onClick={() => setEigene(entwurf.vorschlag)}>
                 In mein Feld übernehmen
               </Knopf>
               <span className="klein blass">
 (dann kannst du daran weiterschreiben)
               </span>
-            </div>
+            </div>}
           </div>
         ) : (
           <div className="reihe oben-12">
