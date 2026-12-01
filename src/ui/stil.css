@@ -2011,3 +2011,11 @@ html.zieht { cursor: grabbing; }
   .durchsicht-zeile > :nth-child(2) { grid-column: 1; grid-row: 2; }
   .durchsicht-zeile > :nth-child(3) { grid-column: 2; grid-row: 1 / span 2; }
 }
+
+/* Verpixeln (ui/Verpixeln.jsx): Bild an der Karte mit Werkzeugen darunter,
+   die Leinwand so breit wie der Dialog, ohne dass der Finger scrollt. */
+.bild-mit-werkzeug { display: grid; gap: 4px; justify-items: start; }
+.verpixeln-flaeche { display: grid; place-items: center; background: var(--grund-3);
+  border-radius: calc(var(--rund) * 0.6); padding: 8px; }
+.verpixeln-leinwand { max-width: 100%; max-height: 60vh; touch-action: none; cursor: crosshair;
+  border-radius: 6px; display: block; }

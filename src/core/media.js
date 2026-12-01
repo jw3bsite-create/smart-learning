@@ -10,6 +10,7 @@
 import { id } from "./model.js";
 import * as db from "./db.js";
 import { tonTeile } from "./ton.js";
+import { bilderDerKarte } from "./verpixeln.js";
 
 const MAX_KANTE = 1400;
 const urlZwischenspeicher = new Map();
@@ -127,10 +128,8 @@ export async function verwaisteBilderAufraeumen({ trocken = false } = {}) {
  */
 export function verwaisteMedien(karten, entwuerfe, medien) {
   const gebraucht = new Set();
-  for (const k of karten) {
-    if (k.termImage) gebraucht.add(k.termImage);
-    if (k.defImage) gebraucht.add(k.defImage);
-  }
+  // samt aufbewahrter Originale verpixelter Bilder (core/verpixeln.js)
+  for (const k of karten) for (const b of bilderDerKarte(k)) gebraucht.add(b);
   for (const e of entwuerfe) if (e.termImage) gebraucht.add(e.termImage);
   const kartenIds = new Set(karten.map((k) => k.id));
 
