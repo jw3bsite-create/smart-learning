@@ -27,6 +27,7 @@ import { snackStand, snackEintrag, BEREICH_START } from "../core/snack.js";
 import { gewichtNachKlausur, klausurHoechst } from "../core/klausuren.js";
 import { aktiv } from "../core/massnahmen.js";
 import { startPhase, nachTippen, nachKonfidenz } from "../core/ablauf.js";
+import { kernpunkte as kernpunkteVon, ohneKernpunkte, vorbelegung, leichtErlaubt, kernpunktDaten } from "../core/kernpunkte.js";
 import { seitenFuer } from "../core/kartenseiten.js";
 import { KONFIDENZ, NOTEN, NOTEN_NAMEN } from "../core/fsrs.js";
 import { gleichwertig } from "../core/text.js";
@@ -58,7 +59,7 @@ function wahlFuer(bereich) {
  * Sprung ins große Abrufen mit (`uebergeben`). Vorher begann die Karte dort
  * von vorn, die getippte Antwort war weg (Nutzer, 27.11.2026).
  */
-const LEER = { schluessel: null, phase: "konfidenz", konfidenz: null, eingabe: "", beginn: 0, erinnert: null };
+const LEER = { schluessel: null, phase: "konfidenz", konfidenz: null, eingabe: "", beginn: 0, erinnert: null, haken: [] };
 
 /*
  * Zähler und Bewertetes stehen im Gerät, damit sie Seitenwechsel und
@@ -171,6 +172,7 @@ function Lernsnack({ setId = null, derStapel = null, auswahlFach = null }) {
   const phase = meins ? stand.phase : startPhase({ danach });
   const konfidenz = meins ? stand.konfidenz : null;
   const eingabe = meins ? stand.eingabe : "";
+  const haken = (meins && stand.haken) || [];
   /* Nach jedem Zustandswechsel kurz keine Tipps auf die neuen Knöpfe. */
   const schutz = useTippSchutz(phase + ":" + (aufgabe?.schluessel || ""));
 
@@ -207,6 +209,11 @@ function Lernsnack({ setId = null, derStapel = null, auswahlFach = null }) {
   useEffect(() => { if (phase === "tippen") feld.current?.focus(); }, [phase, aufgabe?.schluessel]);
 
   const seiten = aufgabe ? seitenFuer(aufgabe.karte, aufgabe.richtung) : null;
+  /* Kernpunkte (M1): im Blatt als Abhakliste; die verdeckte Seite hält die Höhe. */
+  const kp = aufgabe && aktiv(einstellungen, "m1") && aufgabe.karte.art !== "mehrschritt"
+    ? kernpunkteVon(seiten.antwort) : [];
+  const vorbelegt = vorbelegung(kp.length, haken.length);
+  const leichtDa = leichtErlaubt(kp.length, !eingabe.trim());
   const stimmtGenau = Boolean(aufgabe && eingabe.trim() && seiten.antwort
     && gleichwertig(eingabe, seiten.antwort));
 
@@ -256,6 +263,7 @@ function Lernsnack({ setId = null, derStapel = null, auswahlFach = null }) {
       erinnerungszeit: erinnert !== null && erinnert < ZEIT_GRENZE ? erinnert : null,
       eingabeLeer: !eingabe.trim(), fach: fachVon(aufgabe.fachId),
       flag: "normal", modus: "abrufen",
+      kernpunkte: kernpunktDaten(kp.length, haken.length, note),
     });
     /* Auch Falsches kommt nicht gleich wieder — sonst stünde dieselbe Karte
        sofort erneut da. Im großen Abrufen regelt das die Wiedervorlage. */
@@ -351,7 +359,18 @@ function Lernsnack({ setId = null, derStapel = null, auswahlFach = null }) {
         </div>
         <div className={"snack-seite" + (phase === "aufgedeckt" ? "" : " verdeckt")}>
           {seiten.antwortBild && <Bild kennung={seiten.antwortBild} />}
-          {seiten.antwort && <div className={"frage-text" + (seiten.antwort.length > 90 ? " lang" : "")}>
+          {kp.length > 0 ? (
+            <div className="kernpunkte snack-kernpunkte">
+              {ohneKernpunkte(seiten.antwort) && <div className="klein matt unten-4"><Formel text={ohneKernpunkte(seiten.antwort)} /></div>}
+              {kp.map((t, i) => (
+                <label key={i} className={"kernpunkt" + (haken.includes(i) ? " an" : "")}>
+                  <input type="checkbox" checked={haken.includes(i)} disabled={phase !== "aufgedeckt"}
+                    onChange={() => setze({ haken: haken.includes(i) ? haken.filter((x) => x !== i) : [...haken, i] })} />
+                  <span><Formel text={t} /></span>
+                </label>
+              ))}
+            </div>
+          ) : seiten.antwort && <div className={"frage-text" + (seiten.antwort.length > 90 ? " lang" : "")}>
             <Formel text={seiten.antwort} /></div>}
         </div>
       </div>
@@ -378,9 +397,9 @@ function Lernsnack({ setId = null, derStapel = null, auswahlFach = null }) {
         )}
         {phase === "aufgedeckt" && (
           <div className="snack-noten schutz-ein" style={{ "--schutz-ms": schutz.ms + "ms" }}>
-            {[NOTEN.NOCHMAL, NOTEN.SCHWER, NOTEN.GUT, NOTEN.LEICHT].map((note) => (
-              <button key={note} type="button" className="antwort"
-                style={{ borderColor: stimmtGenau && note === NOTEN.GUT ? NOTEN_FARBEN[note] : undefined }}
+            {[NOTEN.NOCHMAL, NOTEN.SCHWER, NOTEN.GUT, NOTEN.LEICHT].filter((n) => n !== NOTEN.LEICHT || leichtDa).map((note) => (
+              <button key={note} type="button" className={"antwort" + (vorbelegt === note ? " vorbelegt" : "")}
+                style={{ borderColor: (vorbelegt ? vorbelegt === note : stimmtGenau && note === NOTEN.GUT) ? NOTEN_FARBEN[note] : undefined }}
                 onClick={(e) => schutz.gilt(e) && bewertenMitHinweis(note)}>
                 <span style={{ color: NOTEN_FARBEN[note], fontWeight: 600 }}>{NOTEN_NAMEN[note]}</span>
                 {/* Übereinander ist Platz für die Bedeutung, nebeneinander nicht. */}

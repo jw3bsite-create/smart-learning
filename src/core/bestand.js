@@ -682,7 +682,7 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
   async function abrufVerbuchen({
     karte, stapel, richtung = "td", bewertung, konfidenz = null,
     antwortzeit = 0, eingabeLeer = false, flag = "normal", modus = "abrufen",
-    fach = null, zeit = jetzt(), erinnerungszeit = null,
+    fach = null, zeit = jetzt(), erinnerungszeit = null, kernpunkte = null,
   }) {
     const subjectId = fach?.id || stapel?.subjectId || null;
     const schluessel = karte.id + ":" + richtung;
@@ -699,6 +699,8 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
     // Welche Maßnahmen galten (für die Auswertung, core/massnahmen.js).
     if (wirklichesFlag === "normal" || wirklichesFlag === "implausible")
       review.massnahmen = aktiveMassnahmen(zustand.einstellungen);
+    // Kernpunkt-Abgleich (M1): Zahl, abgehakt, vorbelegt, gewählt.
+    if (kernpunkte) review.kernpunkte = { ...kernpunkte, gewaehlt: bewertung };
 
     const vorher = zustand.zustaende[schluessel];
     let neuerStand = null;

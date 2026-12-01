@@ -2020,6 +2020,17 @@ html.zieht { cursor: grabbing; }
 .verpixeln-leinwand { max-width: 100%; max-height: 60vh; touch-action: none; cursor: crosshair;
   border-radius: 6px; display: block; }
 
+/* Kernpunkte (M1): Abhakliste unter der Lösung; die vorbelegte Bewertung
+   ist umrandet. */
+.kernpunkte { display: grid; gap: 6px; }
+.kernpunkt { display: flex; align-items: flex-start; gap: 10px; padding: 8px 10px; cursor: pointer;
+  border: 1px solid var(--rand); border-radius: calc(var(--rund) * 0.6); background: var(--grund-2); }
+.kernpunkt input { width: 20px; height: 20px; margin-top: 1px; flex: none; accent-color: var(--gruen); }
+.kernpunkt.an { border-color: var(--gruen); }
+.snack-kernpunkte { text-align: left; width: 100%; }
+.snack-kernpunkte .kernpunkt { padding: 4px 8px; font-size: 15px; }
+.antwort.vorbelegt { border-width: 2px; }
+
 /* Abrufen mit Einschätzung nach dem Antworten (M2): die eigene Antwort,
    ehe die Lösung kommt. */
 .eigene-antwort { margin-top: 12px; padding: 12px 14px; border: 1px dashed var(--rand);

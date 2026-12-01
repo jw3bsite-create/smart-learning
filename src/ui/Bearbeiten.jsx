@@ -374,6 +374,16 @@ function Zeile({
             <Symbol name="plus" groesse={14} /> Hinweis
           </button>
         )}
+        {/* Kernpunkte (M1): eine neue Zeile mit „•“ auf der Rückseite. */}
+        {!istMehrschritt && (
+          <button className="knopf klein leer" title="Neue Zeile auf der Rückseite, die beim Abrufen abgehakt wird"
+            onClick={() => {
+              const neu = (definition.trim() ? definition.replace(/\s*$/, "") + "\n" : "") + "• ";
+              setDefinition(neu); sofort({ definition: neu });
+            }}>
+            <Symbol name="plus" groesse={14} /> • Kernpunkt
+          </button>
+        )}
         {pflichtOffen ? (
           <WachsFeld rows={1} style={{ minHeight: 0 }}
             placeholder="Pflichtbegriffe, mit Komma getrennt — müssen in der Antwort vorkommen"
