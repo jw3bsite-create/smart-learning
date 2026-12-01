@@ -26,6 +26,8 @@ export const MASSNAHMEN = [
     text: "Falsch Beantwortetes kommt frühestens nach 8 Karten wieder, in kurzen Runden am Ende, aber immer noch in derselben Runde." },
   { id: "m5b", schalter: "umbauFrage", titel: "Problemkarten umbauen",
     text: "Fällt eine Karte nach vier Fehlern wieder durch, bietet Anchor an, sie zu zerlegen, eine Merkhilfe zu ergänzen oder die Frage zu schärfen." },
+  { id: "m8", schalter: "kiNurFragen", titel: "KI schlägt nur Fragen vor",
+    text: "Bei Entwürfen der KI schreibst du die Rückseite selbst. Den Vorschlag der KI siehst du erst danach zum Vergleich, übernehmen lässt er sich nicht." },
   /* Weitere Maßnahmen kommen mit ihrem Commit dazu — erst dann beginnt ihr
      Stichtag. Ein Eintrag vor dem Bau gäbe der Auswertung ein falsches Datum. */
 ];
