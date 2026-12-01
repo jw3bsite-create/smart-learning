@@ -14,28 +14,54 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { rundeBauen, nachAntwort, fortschritt, GEMEISTERT } from "../core/lernsitzung.js";
-import { pruefe } from "../core/text.js";
+import { urteilen } from "../core/text.js";
 import { mische, ziehe, anzahl } from "../core/util.js";
 import { sprich } from "../core/speech.js";
 import { gehe } from "../App.jsx";
 import { Knopf, SymbolKnopf, Symbol, Bild, Leer, Stern, useTastatur, useMerker } from "../ui/basis.jsx";
 import {
   useModus, useBrauchbar, ModusRahmen, Seite, Wahl, RICHTUNGEN, seitenFuer, sprachenFuer, Hinweis, LeerKnoepfe,
+  SelbstUrteil, PflichtZeile, pflichtFuer,
 } from "./gemeinsam.jsx";
 import Formel from "../ui/Formel.jsx";
 import { ANTWORTFELD } from "../ui/bedienung.js";
 
 const LEER = { stufen: {}, runden: 0 };
 
+/*
+ * Der Balken in Stücken (nach einem Bild des Nutzers, 01.12.2026, wie bei
+ * Quizlet): links im Kreis, wie viele gemeistert sind, rechts, wie viele es
+ * insgesamt sind; dazwischen sechs Stücke, die sich der Reihe nach füllen —
+ * grün gemeistert, gelb bekannt.
+ */
+const STUECKE = 6;
+function StueckBalken({ stand }) {
+  const g = stand.gesamt || 1;
+  const gruen = stand.gemeistert, gelb = stand.gemeistert + stand.bekannt;
+  const anteil = (wert, i) => {
+    const von = (i * g) / STUECKE, bis = ((i + 1) * g) / STUECKE;
+    return Math.max(0, Math.min(1, (wert - von) / (bis - von))) * 100 + "%";
+  };
+  return (
+    <div className="stueck-balken" role="img"
+      aria-label={stand.gemeistert + " von " + stand.gesamt + " gemeistert, " + stand.bekannt + " bekannt"}>
+      <span className={"stueck-kreis" + (stand.gemeistert ? " an" : "")}>{stand.gemeistert}</span>
+      {Array.from({ length: STUECKE }, (_, i) => (
+        <span key={i} className="stueck">
+          <span className="bekannt" style={{ width: anteil(gelb, i) }} />
+          <span className="gemeistert" style={{ width: anteil(gruen, i) }} />
+        </span>
+      ))}
+      <span className={"stueck-kreis ende" + (stand.fertig ? " an" : "")}>{stand.gesamt}</span>
+    </div>
+  );
+}
+
 /* Der Balken: gemeistert, bekannt, neu — wie viel von allem. */
 function Stand({ stand }) {
-  const teil = (n) => (stand.gesamt ? (100 * n) / stand.gesamt : 0) + "%";
   return (
     <div>
-      <div className="lern-balken" aria-hidden="true">
-        <span className="gemeistert" style={{ width: teil(stand.gemeistert) }} />
-        <span className="bekannt" style={{ width: teil(stand.bekannt) }} />
-      </div>
+      <StueckBalken stand={stand} />
       <div className="reihe umbruch klein oben-8" style={{ gap: 14 }}>
         <span><span className="lern-punkt gemeistert" /> {stand.gemeistert} gemeistert</span>
         <span><span className="lern-punkt bekannt" /> {stand.bekannt} bekannt</span>
@@ -166,11 +192,14 @@ export default function Lernen({ setId, aufSchliessen }) {
   const antwortSchreiben = () => {
     if (phase !== "frage") return;
     const seiten = seitenFuer(aufgabe.karte, aufgabe.richtung);
-    const e = pruefe(eingabe, seiten.antwort, {
+    const e = urteilen(eingabe, seiten.antwort, {
       tippfehlerErlauben: einstellungen.tippfehlerErlauben, ohneArtikel: einstellungen.ohneArtikel,
       zeichenEgal: einstellungen.zeichenEgal, satzzeichenEgal: einstellungen.satzzeichenEgal,
+      pflicht: pflichtFuer(aufgabe.karte, aufgabe.richtung),
     });
     setUrteil(e);
+    /* Lange Antwort: Der Mensch entscheidet (SelbstUrteil), erst dann wird verbucht. */
+    if (e.status === "selbst") { setPhase("rueckmeldung"); return; }
     // „Fast“ (ein Tippfehler) zählt als gewusst, mit dem Hinweis auf die Schreibung.
     verbuchen(e.status !== "falsch", e.status === "richtig" ? 2 : e.status === "fast" ? 1 : 0);
     setPhase("rueckmeldung");
@@ -196,7 +225,7 @@ export default function Lernen({ setId, aufSchliessen }) {
 
   useTastatur({
     Enter: { auchBeimTippen: true, fn: () => {
-      if (phase === "rueckmeldung") weiter();
+      if (phase === "rueckmeldung") { if (urteil?.status !== "selbst") weiter(); }
       else if (phase === "frage" && aufgabe?.art === "schreiben" && eingabe.trim()) antwortSchreiben();
       else if (phase === "start" || phase === "rundenende") { if (!stand.fertig) rundeStarten(); }
     } },
@@ -332,9 +361,8 @@ export default function Lernen({ setId, aufSchliessen }) {
   const sprachen = sprachenFuer(derStapel, aufgabe.richtung);
 
   return (
-    <ModusRahmen titel="Lernen" symbol="ziel" aufSchliessen={aufSchliessen}
-      anteil={stand.gesamt ? stand.gemeistert / stand.gesamt : 0}
-      rechts={<span className="klein matt mono">{stand.gemeistert} / {stand.gesamt}</span>}>
+    <ModusRahmen titel="Lernen" symbol="ziel" aufSchliessen={aufSchliessen}>
+      <div className="unten-16"><StueckBalken stand={stand} /></div>
 
       <div key={aufgabe.schluessel} className="lern-aufgabe">
         <div className="frage-block">
@@ -401,7 +429,12 @@ export default function Lernen({ setId, aufSchliessen }) {
         )}
       </div>
 
-      {phase === "rueckmeldung" && urteil && (
+      {phase === "rueckmeldung" && urteil?.status === "selbst" && (
+        <SelbstUrteil eingabe={eingabe} loesung={seiten.antwort}
+          aufGewusst={() => { verbuchen(true, 2); weiter(); }}
+          aufNicht={() => { verbuchen(false); weiter(); }} />
+      )}
+      {phase === "rueckmeldung" && urteil && urteil.status !== "selbst" && (
         <div className={"rueckmeldung " + (urteil.status === "richtig" ? "gut"
           : urteil.status === "fast" ? "fast" : "schlecht")}>
           <div className="reihe">
@@ -420,6 +453,7 @@ export default function Lernen({ setId, aufSchliessen }) {
               <span className="matt klein">Richtige Antwort: </span><Formel text={seiten.antwort} />
             </div>
           )}
+          <PflichtZeile pflicht={urteil.pflicht} />
           {aufgabe.art === "schreiben" && urteil.status === "falsch" && eingabe.trim() && (
             <div className="reihe oben-12">
               <span className="klein matt">Deine Antwort: „{eingabe}“</span>

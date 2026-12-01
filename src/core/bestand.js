@@ -421,6 +421,7 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
       ...(p.starred ? { starred: true } : {}),
       ...(p.created_by ? { created_by: p.created_by } : {}),
       ...(p.abschnitt ? { abschnitt: p.abschnitt } : {}),
+      ...(p.pflicht ? { pflicht: p.pflicht } : {}),
     }));
     setze({ karten: [...zustand.karten, ...neue] });
     await schreibe({ cards: neue });

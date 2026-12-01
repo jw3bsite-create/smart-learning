@@ -1377,10 +1377,17 @@ html.zieht { cursor: grabbing; }
 .glocke-eintrag.ruht .glocke-sinnbild { color: var(--lila); }
 
 /* ------------------------ Lernen nach Quizlet-Art ----------------------- */
-.lern-balken { display: flex; height: 12px; border-radius: 6px; overflow: hidden; background: var(--grund-3); }
-.lern-balken span { display: block; height: 100%; transition: width calc(var(--wechsel) * 4) ease-out; }
-.lern-balken .gemeistert { background: var(--gruen); }
-.lern-balken .bekannt { background: var(--gelb); }
+/* Lernen: Balken in Stücken mit Kreisen an den Enden (modes/Lernen.jsx). */
+.stueck-balken { display: flex; align-items: center; gap: 4px; }
+.stueck { position: relative; flex: 1; height: 12px; border-radius: 999px; background: var(--grund-3); overflow: hidden; }
+.stueck > span { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px;
+  transition: width calc(var(--wechsel) * 4) ease-out; }
+.stueck .gemeistert { background: var(--gruen); }
+.stueck .bekannt { background: var(--gelb); opacity: 0.75; }
+.stueck-kreis { flex: none; min-width: 30px; height: 30px; padding: 0 6px; border-radius: 999px; display: grid;
+  place-items: center; font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums;
+  background: var(--grund-3); color: var(--schrift-matt); }
+.stueck-kreis.an { background: var(--gruen); color: #fff; }
 .lern-punkt { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 4px;
   vertical-align: 0; background: var(--grund-3); border: 1px solid var(--rand); }
 .lern-punkt.gemeistert { background: var(--gruen); border-color: var(--gruen); }
@@ -1576,6 +1583,9 @@ html.zieht { cursor: grabbing; }
 /* „+“ zwischen den Karten im Editor (ui/Bearbeiten.jsx): auf der Kante
    über der Zeile, mittig in der Lücke von 18 Punkten. */
 .karten-zeile, .abschnitt-kopf { position: relative; }
+/* Hinweis und Pflichtbegriffe unter einer Karte im Editor. */
+.zeile-zusatz { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
+.zeile-zusatz > textarea { flex: 1 1 100%; }
 /* Angesprungene Karte (ui/Bearbeiten.jsx): kurz umrandet. */
 .karten-zeile.angesprungen { border-color: var(--akzent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--akzent) 25%, transparent);
   transition: box-shadow calc(var(--wechsel) * 4), border-color calc(var(--wechsel) * 4); }

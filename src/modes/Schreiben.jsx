@@ -7,13 +7,14 @@
  */
 
 import React, { useEffect, useRef, useState } from "react";
-import { pruefe, schablone } from "../core/text.js";
+import { urteilen, schablone } from "../core/text.js";
 import { mische } from "../core/util.js";
 import { sprich } from "../core/speech.js";
 
 import { Knopf, SymbolKnopf, Symbol, Stern, Leer, useTastatur } from "../ui/basis.jsx";
 import {
   useModus, useBrauchbar, ModusRahmen, Seite, Ergebnis, Wahl, RICHTUNGEN, seitenFuer, sprachenFuer, Hinweis, LeerKnoepfe,
+  SelbstUrteil, PflichtZeile, pflichtFuer,
 } from "./gemeinsam.jsx";
 import Formel from "../ui/Formel.jsx";
 import { ANTWORTFELD } from "../ui/bedienung.js";
@@ -68,16 +69,22 @@ export default function Schreiben({ setId, aufSchliessen }) {
 
   const pruefen = () => {
     if (urteil || !aufgabe) return;
-    const ergebnis = pruefe(eingabe, seiten.antwort, {
+    const ergebnis = urteilen(eingabe, seiten.antwort, {
       tippfehlerErlauben: einstellungen.tippfehlerErlauben,
       ohneArtikel: einstellungen.ohneArtikel,
       zeichenEgal: einstellungen.zeichenEgal,
       satzzeichenEgal: einstellungen.satzzeichenEgal,
+      pflicht: pflichtFuer(aufgabe.karte, aufgabe.richtung),
     });
     setUrteil(ergebnis);
+    if (ergebnis.status === "selbst") return;          // entscheidet der Mensch, siehe SelbstUrteil
+    werten(ergebnis.status);
+  };
+
+  const werten = (status) => {
     antwortVerbuchen(aufgabe.karte, aufgabe.richtung,
-      ergebnis.status === "richtig" ? 2 : ergebnis.status === "fast" ? 1 : 0);
-    if (ergebnis.status === "falsch") {
+      status === "richtig" ? 2 : status === "fast" ? 1 : 0);
+    if (status === "falsch") {
       setZaehler((z) => ({ ...z, falsch: z.falsch + 1 }));
       setReihe((alt) => [...alt, { ...aufgabe, schluessel: aufgabe.schluessel + ":w" }]);
     } else setZaehler((z) => ({ ...z, richtig: z.richtig + 1 }));
@@ -102,7 +109,7 @@ export default function Schreiben({ setId, aufSchliessen }) {
   useTastatur({
     Enter: { auchBeimTippen: true, fn: () => {
       if (!reihe) beginnen();
-      else if (urteil) weiter();
+      else if (urteil) { if (urteil.status !== "selbst") weiter(); }
       else pruefen();
     } },
   }, !fertig);
@@ -197,12 +204,17 @@ export default function Schreiben({ setId, aufSchliessen }) {
           </>
         )}
         <div className="dehnen" />
-        {urteil
+        {urteil?.status === "selbst" ? null : urteil
           ? <Knopf art="voll" onClick={weiter}>Weiter <span className="tastenhilfe nur-breit">↵</span></Knopf>
           : <Knopf art="voll" onClick={pruefen} disabled={!eingabe.trim()}>Prüfen</Knopf>}
       </div>
 
-      {urteil && (
+      {urteil?.status === "selbst" && (
+        <SelbstUrteil eingabe={eingabe} loesung={seiten.antwort}
+          aufGewusst={() => { werten("richtig"); weiter(); }}
+          aufNicht={() => { werten("falsch"); weiter(); }} />
+      )}
+      {urteil && urteil.status !== "selbst" && (
         <div className={"rueckmeldung " + (urteil.status === "richtig" ? "gut"
           : urteil.status === "fast" ? "fast" : "schlecht")}>
           <div className="reihe">
@@ -217,6 +229,7 @@ export default function Schreiben({ setId, aufSchliessen }) {
               aufKlick={() => karteAendern(aufgabe.karte.id, { starred: !markiert(aufgabe.karte) })} />
           </div>
           <div style={{ marginTop: 8, fontSize: 17 }}><Formel text={seiten.antwort} /></div>
+          <PflichtZeile pflicht={urteil.pflicht} />
           {urteil.status !== "richtig" && (
             <div className="reihe oben-12">
               {eingabe.trim() && <span className="klein matt">Getippt: „{eingabe}“</span>}

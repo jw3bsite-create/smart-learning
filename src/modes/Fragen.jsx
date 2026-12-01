@@ -20,9 +20,11 @@ import {
 } from "../core/fehler.js";
 import { baueFragen, UMFAENGE, fachGewicht } from "../core/mischen.js";
 import { ordnerZweig } from "../core/model.js";
-import { seitenFuer, sprachenFuer, ModusRahmen, Seite, Ergebnis } from "./gemeinsam.jsx";
+import {
+  seitenFuer, sprachenFuer, ModusRahmen, Seite, Ergebnis, SelbstUrteil, PflichtZeile, pflichtFuer,
+} from "./gemeinsam.jsx";
 import { fachPunkte } from "../core/noten.js";
-import { pruefe } from "../core/text.js";
+import { urteilen } from "../core/text.js";
 import { anzahl } from "../core/util.js";
 import { Knopf, SymbolKnopf, Symbol, Leer } from "../ui/basis.jsx";
 import Formel from "../ui/Formel.jsx";
@@ -257,18 +259,24 @@ export default function Fragen({ bereichArt = "alles", bereichId = null, aufSchl
   /* `pruefe` meldet `status`, nicht `art`. Hier stand `.art` — damit galt
      jede Antwort als falsch, und das Fehlerheft füllte sich mit Fehlern, die
      keine waren. Ein Tippfehler zählt wie in den übrigen Modi als gewusst. */
-  const urteil = auf ? pruefe(eingabe, seiten.antwort, einstellungen).status : null;
+  const pruefung = urteilen(eingabe, seiten.antwort,
+    { ...einstellungen, pflicht: pflichtFuer(jetzt.karte, jetzt.richtung) });
+  const urteil = auf ? pruefung.status : null;
   const stimmt = urteil === "richtig" || urteil === "fast";
 
-  const aufdecken = () => {
-    if (auf) return;
-    setAuf(true);
-    const richtig = pruefe(eingabe, seiten.antwort, einstellungen).status !== "falsch";
+  /* Verbuchen erst, wenn feststeht, ob gewusst — bei langen Antworten
+     entscheidet der Mensch (SelbstUrteil). */
+  const werten = (richtig) => {
     setErgebnisse((alt) => [...alt, richtig]);
     uebungVerbuchen({
       karte: jetzt.karte, stapel: jetzt.stapel, richtung: jetzt.richtung,
       gewusst: richtig, antwortzeit: 0, modus: "fragen",
     });
+  };
+  const aufdecken = () => {
+    if (auf) return;
+    setAuf(true);
+    if (pruefung.status !== "selbst") werten(pruefung.status !== "falsch");
   };
 
   const weiter = () => {
@@ -310,10 +318,15 @@ export default function Fragen({ bereichArt = "alles", bereichId = null, aufSchl
         onChange={(e) => setEingabe(e.target.value)}
         onKeyDown={(e) => {
           if (e.key !== "Enter") return;
-          if (auf) weiter(); else aufdecken();
+          if (auf) { if (urteil !== "selbst") weiter(); } else aufdecken();
         }} />
 
-      {auf && (
+      {urteil === "selbst" && (
+        <SelbstUrteil eingabe={eingabe} loesung={seiten.antwort}
+          aufGewusst={() => { werten(true); weiter(); }}
+          aufNicht={() => { werten(false); weiter(); }} />
+      )}
+      {auf && urteil !== "selbst" && (
         <div className={"rueckmeldung " + (stimmt ? "gut" : "schlecht")}
           style={{ marginTop: 16 }}>
           <div className="reihe">
@@ -322,6 +335,7 @@ export default function Fragen({ bereichArt = "alles", bereichId = null, aufSchl
               : urteil === "fast" ? "Fast richtig, ein Tippfehler" : "Die Antwort lautet"}</strong>
           </div>
           <div style={{ marginTop: 6, whiteSpace: "pre-wrap" }}><Formel text={seiten.antwort} /></div>
+          <PflichtZeile pflicht={pruefung.pflicht} />
           {jetzt.karte.hint && (
             <div className="klein blass oben-8">{jetzt.karte.hint}</div>
           )}
@@ -329,7 +343,7 @@ export default function Fragen({ bereichArt = "alles", bereichId = null, aufSchl
       )}
 
       <div className="reihe" style={{ marginTop: 16, justifyContent: "flex-end" }}>
-        {auf
+        {urteil === "selbst" ? null : auf
           ? <Knopf art="voll" onClick={weiter}>Weiter</Knopf>
           : <Knopf art="voll" onClick={aufdecken}>Aufdecken</Knopf>}
       </div>

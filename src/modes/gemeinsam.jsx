@@ -39,6 +39,47 @@ const LEERER_STAPEL = {
  */
 export const UebungsBereich = createContext(null);   // { id, titel } oder null
 
+/*
+ * Lange Antworten bewertet der Mensch (core/text.js, `urteilen`): Lösung und
+ * eigene Antwort nebeneinander, dazu „Gewusst“ und „Nicht gewusst“.
+ */
+export function SelbstUrteil({ eingabe, loesung, aufGewusst, aufNicht }) {
+  return (
+    <div className="rueckmeldung selbst-urteil oben-16">
+      <div className="klein matt">Vergleiche selbst: Stimmt das Wesentliche?</div>
+      <div className="antwort-gitter oben-8" style={{ gap: 14 }}>
+        <div>
+          <div className="klein matt">Deine Antwort</div>
+          <div style={{ whiteSpace: "pre-wrap" }}>{eingabe}</div>
+        </div>
+        <div>
+          <div className="klein matt">Lösung</div>
+          <div style={{ whiteSpace: "pre-wrap" }}><Formel text={loesung} /></div>
+        </div>
+      </div>
+      <div className="reihe oben-12" style={{ justifyContent: "flex-end", gap: 8 }}>
+        <Knopf onClick={aufNicht}><Symbol name="kreuz" groesse={15} /> Nicht gewusst</Knopf>
+        <Knopf art="voll" onClick={aufGewusst}><Symbol name="haken" groesse={15} /> Gewusst</Knopf>
+      </div>
+    </div>
+  );
+}
+
+/** Was bei Pflichtbegriffen genannt war und was fehlte. */
+export function PflichtZeile({ pflicht }) {
+  if (!pflicht) return null;
+  return (
+    <div className="klein oben-8">
+      {pflicht.genannt.length > 0 && <span style={{ color: "var(--gruen)" }}>Genannt: {pflicht.genannt.join(", ")}</span>}
+      {pflicht.genannt.length > 0 && pflicht.fehlt.length > 0 && " · "}
+      {pflicht.fehlt.length > 0 && <span style={{ color: "var(--rot)" }}>Fehlt: {pflicht.fehlt.join(", ")}</span>}
+    </div>
+  );
+}
+
+/** Pflichtbegriffe gelten, wenn die Rückseite gefragt ist. */
+export const pflichtFuer = (karte, richtung) => (richtung === "dt" ? null : karte?.pflicht || null);
+
 export function useModus(setId) {
   const daten = useDaten();
   const bereich = useContext(UebungsBereich);

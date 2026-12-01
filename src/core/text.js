@@ -129,6 +129,66 @@ export function pruefe(eingabe, erwartet, opt = {}) {
   return { status: "falsch", treffer: bester.v, erwartet };
 }
 
+/*
+ * Urteil in den Übungsmodi (Lernen, Schreiben, Fragen, Test), seit dem
+ * 01.12.2026 auf Wunsch des Nutzers: Wortgleichheit trägt nur bei kurzen
+ * Antworten. Bei einer Erklärung galt sonst als falsch, wer ein Beispiel
+ * wegließ.
+ *
+ *   - Hat die Karte **Pflichtbegriffe** (und gefragt ist die Rückseite),
+ *     zählt, ob alle genannt sind — in beliebiger Reihenfolge, mit kleinen
+ *     Tippfehlern.
+ *   - Sonst ist eine **lange Antwort** (mehr als drei Wörter, keine Rechnung)
+ *     Sache des Menschen: `status: "selbst"`, er sieht die Lösung und sagt,
+ *     ob er es wusste. Stimmt die Eingabe wortgleich, bleibt es „richtig“.
+ *   - Alles Übrige wie bisher (`pruefe`).
+ *
+ * Nur die Übungsmodi. Im Abrufen urteilt ohnehin nie die Maschine (Regel 1).
+ */
+export function pflichtListe(wert) {
+  const liste = Array.isArray(wert) ? wert : String(wert || "").split(/[,;\n]/);
+  return liste.map((x) => String(x).trim()).filter(Boolean);
+}
+
+const woerter = (text) => String(alsKlartext(text) || "").split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w));
+
+export function istLangeAntwort(erwartet) {
+  if (istMathe(erwartet)) return false;
+  return woerter(erwartet).length > 3;
+}
+
+/** Steht der Begriff in der Antwort? Normalisiert, kleine Tippfehler erlaubt. */
+function enthaelt(nAntwort, nBegriff, tippfehler) {
+  if (!nBegriff) return true;
+  if (nAntwort.includes(nBegriff)) return true;
+  if (!tippfehler) return false;
+  const teile = nAntwort.split(" ");
+  const breite = nBegriff.split(" ").length;
+  for (let i = 0; i + breite <= teile.length; i++) {
+    const stueck = teile.slice(i, i + breite).join(" ");
+    if (abstand(stueck, nBegriff) <= spielraum(nBegriff.length)) return true;
+  }
+  return false;
+}
+
+export function urteilen(eingabe, erwartet, opt = {}) {
+  const { pflicht = null, tippfehlerErlauben = true } = opt;
+  const begriffe = pflichtListe(pflicht);
+  if (!String(eingabe || "").trim()) return { status: "falsch", erwartet };
+  if (begriffe.length) {
+    const nAntwort = normalisiere(eingabe, { ...opt, ohneArtikel: false });
+    const genannt = [], fehlt = [];
+    for (const b of begriffe) (enthaelt(nAntwort, normalisiere(b, { ...opt, ohneArtikel: false }), tippfehlerErlauben)
+      ? genannt : fehlt).push(b);
+    return { status: fehlt.length ? "falsch" : "richtig", erwartet, pflicht: { genannt, fehlt } };
+  }
+  const geprueft = pruefe(eingabe, erwartet, opt);
+  if (geprueft.status === "richtig" || !istLangeAntwort(erwartet)) return geprueft;
+  /* Ganz abgeschrieben ist auch bei langen Antworten eindeutig. */
+  if (normalisiere(eingabe, opt) === normalisiere(erwartet, opt)) return { status: "richtig", treffer: erwartet, erwartet };
+  return { status: "selbst", erwartet };
+}
+
 /** Hebt die Stellen hervor, an denen sich zwei Wörter unterscheiden. */
 export function unterschied(eingabe, erwartet) {
   const a = String(eingabe || ""), b = String(erwartet || "");
