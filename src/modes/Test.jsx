@@ -293,7 +293,7 @@ export default function Test({ setId, aufSchliessen }) {
                         </div>
                       )}
                       {auswertung && bewertet === null && (
-                        <SelbstUrteil eingabe={antworten[frage.id] || ""} loesung={frage.seiten.antwort}
+                        <SelbstUrteil mitEnter={false} eingabe={antworten[frage.id] || ""} loesung={frage.seiten.antwort}
                           aufGewusst={() => selbstWerten(frage, true)} aufNicht={() => selbstWerten(frage, false)} />
                       )}
                     </>

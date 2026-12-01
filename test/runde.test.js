@@ -65,3 +65,14 @@ test("die Leiste kennt Stelle und Balken", () => {
   /* drei verschiedene Karten: a falsch (halb), b richtig (ganz) = 1,5 / 3 */
   assert.equal(stand.anteil, 0.5);
 });
+
+test("Brücke und Kernpunkte überstehen das Neuladen (1.12.2026)", () => {
+  const karte = { id: "k1", setId: "s1" };
+  const stapel = { id: "s1", subjectId: "f1" };
+  const sitzung = { aufgaben: [{ karte, stapel, richtung: "td", schluessel: "k1:td", vorgezogen: true }] };
+  const s = rundeSchnappschuss({ id: "r", basis: "b", weg: "/abrufen/alle/bruecke/k1%3Atd", titel: "t", sitzung, haken: [0, 2] });
+  assert.deepEqual(s.haken, [0, 2]);
+  const zurueck = rundeWiederherstellen(JSON.parse(JSON.stringify(s)),
+    { karten: [karte], zustaende: {}, stapelVon: () => stapel });
+  assert.equal(zurueck.aufgaben[0].vorgezogen, true, "noch nicht Fälliges bleibt Übung");
+});

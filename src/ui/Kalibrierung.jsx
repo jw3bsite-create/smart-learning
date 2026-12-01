@@ -47,10 +47,12 @@ export default function Kalibrierung() {
   const gesamt = useMemo(() => kalibrierung(reviews), [reviews]);
   const jeFach = useMemo(() => kalibrierungJeFach(reviews), [reviews]);
 
+  /* Über alle Antworten: Übung trägt keine Maßnahmen, sie fiele sonst im
+     Reiter „Nach dem Antworten“ immer auf 0. */
   const unecht = useMemo(
-    () => reviews.filter((r) => r.flag === "implausible").length, [reviews]);
+    () => alle.filter((r) => r.flag === "implausible").length, [alle]);
   const geuebt = useMemo(
-    () => reviews.filter((r) => r.flag === "practice").length, [reviews]);
+    () => alle.filter((r) => r.flag === "practice").length, [alle]);
 
   /* Entwicklung: die letzten dreißig Tage gegen alles davor. */
   const entwicklung = useMemo(() => {

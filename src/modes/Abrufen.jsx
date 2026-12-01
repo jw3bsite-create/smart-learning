@@ -278,7 +278,9 @@ export default function Abrufen({
   const rundenBasis = (fachId || "") + "|" + (alleFaecher ? "alle" : "") + "|" + auswahlSchluessel;
   const rundenWeg = "/abrufen" + (alleFaecher ? "/alle" : fachId ? "/" + fachId
     + (ordnerAuswahl ? "/ordner/" + ordnerAuswahl.join(",") : stapelAuswahl ? "/stapel/" + stapelAuswahl.join(",") : "")
-    : "");
+    : "")
+    // Die Brücke (M4) setzt dort fort, wo sie begann — mit denselben Karten.
+    + (brueckeSchluessel ? "/bruecke/" + brueckeSchluessel.map(encodeURIComponent).join(",") : "");
   const [vorher] = useState(() => {
     const gespeichert = probe ? null : rundeLaden();
     return !startSchluessel && !brueckeSchluessel && rundeGilt(gespeichert, { basis: rundenBasis }) ? gespeichert : null;
@@ -314,6 +316,11 @@ export default function Abrufen({
   const [phase, setPhase] = useState(() => startPhase({ danach }));   // konfidenz | tippen | aufgedeckt
   const [konfidenz, setKonfidenz] = useState(null);
   const [eingabe, setEingabe] = useState("");
+  /* Abgehakte Kernpunkte (M1). Früh angelegt: Der Schnappschuss der Runde
+     liest sie in seinen Abhängigkeiten — weiter unten stand sie zu spät, und
+     das Abrufen stürzte beim Öffnen ab (TDZ, 1.12.2026). */
+  const [haken, setHaken] = useState([]);
+  const hakenWieder = useRef(null);
   const [ergebnisse, setErgebnisse] = useState([]);
   const [fertig, setFertig] = useState(false);
   // Verschachteln: mehrere Fächer in einer Sitzung, Herkunft verborgen (§3.5).
@@ -496,6 +503,7 @@ export default function Abrufen({
         setSitzung(zurueck);
         setStelle(vorher.stelle); setPhase(vorher.phase || anfang());
         setKonfidenz(vorher.konfidenz ?? null); setEingabe(vorher.eingabe || "");
+        hakenWieder.current = vorher.haken?.length ? vorher.haken : null;
         setSchrittNr(vorher.schrittNr || 0); setSchrittErgebnisse(vorher.schrittErgebnisse || []);
         setErgebnisse(vorher.ergebnisse || []); setFertig(false);
         beginn.current = Date.now();
@@ -640,10 +648,10 @@ export default function Abrufen({
       id: rundenId.current, basis: rundenBasis, weg: rundenWeg,
       titel: fach ? "Abrufen — " + fach.name : alleFaecher ? "Abrufen — alle Fächer" : "Abrufen",
       sitzung, stelle, phase, konfidenz, eingabe, schrittNr, schrittErgebnisse, ergebnisse,
-      groesse, cram, erinnert: erinnert.current,
+      groesse, cram, erinnert: erinnert.current, haken,
     }));
   }, [gestartet, sitzung, stelle, phase, konfidenz, eingabe, schrittNr, schrittErgebnisse, ergebnisse, fertig,
-    cram, groesse]);
+    cram, groesse, haken]);
 
   /* ------------------------------ Handgriffe ---------------------------- */
 
@@ -682,8 +690,6 @@ export default function Abrufen({
   /* Kernpunkte (M1, core/kernpunkte.js): Zeilen mit „•“ werden zur Abhakliste. */
   const kp = useMemo(() => (aktiv(einstellungen, "m1") && teile && teile.art !== "mehrschritt"
     ? kernpunkteVon(teile.loesung) : []), [teile, einstellungen]);
-  const [haken, setHaken] = useState([]);
-  const hakenWieder = useRef(null);
   useEffect(() => { setHaken(hakenWieder.current || []); hakenWieder.current = null; }, [stelle, sitzung?.aufgaben]);
   const vorbelegt = vorbelegung(kp.length, haken.length);
   const leichtDa = leichtErlaubt(kp.length, !eingabe.trim());
