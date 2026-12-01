@@ -211,3 +211,67 @@ export function aufgabeDesTages(zeit = Date.now(), versatz = 0, vorrat = AUFGABE
 export function chemieFach(faecher) {
   return (faecher || []).find((f) => f && !f.deleted && /chemie/i.test(f.name || "")) || null;
 }
+
+/* ------------------------------------------------ Hinweise und Lösungsweg */
+
+const VORRANG_HINTEN = new Set(["O", "H"]);     // Sauerstoff und Wasserstoff zuletzt
+
+/**
+ * Gestufte Hinweise (Wunsch des Nutzers, 1.12.2026), vom allgemeinen zum
+ * genauen. Der letzte verrät eine Zahl — mehr nicht; die ganze Lösung gibt es
+ * nur über „Ich komme nicht drauf“. Aus der Aufgabe gerechnet, nicht von
+ * Hand geschrieben: So hat jede künftige Aufgabe sie ohne Zutun.
+ */
+export function hinweise(aufgabe) {
+  const alle = [...aufgabe.links, ...aufgabe.rechts];
+  const formeln = alle.map(zerlege);
+  const liste = [];
+  if (aufgabe.fehlt !== undefined) {
+    const fehlt = zerlege(aufgabe.rechts[aufgabe.fehlt]);
+    const elemente = Object.keys(fehlt?.atome || {});
+    liste.push("Das fehlende Teilchen besteht aus " + elemente.join(" und ") + "."
+      + (fehlt?.ladung ? " Es ist geladen." : ""));
+  }
+  liste.push("Zähle jede Atomsorte links und rechts. Ändern darfst du nur die großen Zahlen davor, nie die kleinen in den Formeln.");
+  // Mit dem Element anfangen, das in den wenigsten Stoffen steckt (O und H zuletzt).
+  const vorkommen = {};
+  formeln.forEach((f, i) => {
+    if (!f || i === aufgabe.links.length + (aufgabe.fehlt ?? -99)) return;
+    for (const el of Object.keys(f.atome)) vorkommen[el] = (vorkommen[el] || 0) + 1;
+  });
+  const start = Object.keys(vorkommen)
+    .sort((a, b) => (VORRANG_HINTEN.has(a) - VORRANG_HINTEN.has(b)) || vorkommen[a] - vorkommen[b])[0];
+  if (start) liste.push("Fang mit " + start + " an: Es steckt in den wenigsten Stoffen. Sauerstoff und Wasserstoff kommen zuletzt.");
+  if (formeln.some((f) => f?.ladung)) liste.push("Hier sind Ionen dabei: Auch die Ladung muss links und rechts gleich sein.");
+  // Eine Zahl verraten: die größte, sie ist am schwersten zu finden.
+  const i = aufgabe.loesung.indexOf(Math.max(...aufgabe.loesung));
+  liste.push("Vor " + (i === aufgabe.links.length + (aufgabe.fehlt ?? -99) ? "das fehlende Teilchen" : alle[i])
+    + " gehört eine " + aufgabe.loesung[i] + ".");
+  return liste;
+}
+
+/**
+ * Der Lösungsweg zum Nachlesen: je Element, wie es mit den Zahlen der Lösung
+ * links und rechts aufgeht. → [{ element, links: "4 · 1", rechts: "2 · 2", summe }]
+ */
+export function loesungsweg(aufgabe) {
+  const alle = [...aufgabe.links, ...aufgabe.rechts];
+  const formeln = alle.map(zerlege);
+  const elemente = [...new Set(formeln.flatMap((f) => Object.keys(f?.atome || {})))];
+  const seite = (von, bis, el) => {
+    const teile = [];
+    let summe = 0;
+    for (let i = von; i < bis; i++) {
+      const n = formeln[i]?.atome[el];
+      if (!n) continue;
+      teile.push(aufgabe.loesung[i] + " · " + n);
+      summe += aufgabe.loesung[i] * n;
+    }
+    return { text: teile.join(" + "), summe };
+  };
+  return elemente.map((element) => {
+    const l = seite(0, aufgabe.links.length, element);
+    const r = seite(aufgabe.links.length, alle.length, element);
+    return { element, links: l.text, rechts: r.text, summe: l.summe };
+  });
+}

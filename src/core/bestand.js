@@ -75,6 +75,7 @@ export const STANDARD_EINSTELLUNGEN = {
   spaeteWiedervorlage: true,
   umbauFrage: true,
   kiNurFragen: true,
+  reaktionAufStart: true,        // Reaktionsgleichung des Tages auf der Startseite (nur mit Fach Chemie)
   massnahmenSeit: {},
   neuGesamtProTag: 0,            // gemeinsames Tageslimit neuer Karten, 0 = aus (M3)
   mindesttagAbrufe: 5,           // so viele echte Abrufe halten die Strähne (M4)
