@@ -12,7 +12,7 @@
  */
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { mische, anzahl } from "../core/util.js";
+import { mische, anzahl, tagesSchluessel } from "../core/util.js";
 import { fortschrittAnteil } from "../core/fortschritt.js";
 import { sprich } from "../core/speech.js";
 import { seitenFuerRichtung } from "../core/ton.js";
@@ -41,8 +41,14 @@ export default function Karteikarten({ setId, aufSchliessen }) {
   const speicher = "kk:karteikarten:" + setId;
   const [gespeichert] = useState(() => {
     if (probe) return null;
-    try { return JSON.parse(localStorage.getItem(speicher)) || null; } catch (e) { return null; }
+    /* Der Stand verfällt mit dem Lerntag (4 Uhr), wie die Runde im Abrufen. */
+    try {
+      const s = JSON.parse(localStorage.getItem(speicher)) || null;
+      return s && s.lerntag === tagesSchluessel() ? s : null;
+    } catch (e) { return null; }
   });
+  /* „Fortgesetzt“ zeigen, solange man noch nicht weitergeblättert hat. */
+  const [fortgesetzt, setFortgesetzt] = useState(() => Boolean(gespeichert?.stelle));
   const [richtung, setRichtung] = useState(gespeichert?.richtung || "td");
   const [nurMarkierte, setNurMarkierte] = useState(Boolean(gespeichert?.nurMarkierte));
   const [gemischt, setGemischt] = useState(Boolean(gespeichert?.gemischt));
@@ -93,7 +99,8 @@ export default function Karteikarten({ setId, aufSchliessen }) {
     if (probe) return;                      // Probelauf aus dem Papierkorb
     try {
       if (fertig) localStorage.removeItem(speicher);
-      else localStorage.setItem(speicher, JSON.stringify({ auswahl, gemischt, richtung, nurMarkierte, wv, stelle, urteile }));
+      else localStorage.setItem(speicher, JSON.stringify({ auswahl, gemischt, richtung, nurMarkierte, wv, stelle, urteile,
+        lerntag: tagesSchluessel() }));
     } catch (e) { /* voll oder gesperrt: dann eben nicht */ }
   }, [fertig, auswahl, gemischt, richtung, nurMarkierte, wv, stelle, urteile]);
   const eintrag = wv.folge[stelle];
@@ -139,6 +146,7 @@ export default function Karteikarten({ setId, aufSchliessen }) {
   }, [selbstlauf, gedreht, stelle, fertig, karte]);
 
   const weiter = (laenge = wv.folge.length) => {
+    setFortgesetzt(false);
     setGedreht(false);
     if (stelle + 1 >= laenge) setFertig(true);
     else setStelle(stelle + 1);
@@ -271,6 +279,14 @@ export default function Karteikarten({ setId, aufSchliessen }) {
           {stelle + 1} / {wv.folge.length}
         </span>
       </>}>
+      {fortgesetzt && (
+        <div className="reihe klein matt unten-8" style={{ gap: 8, justifyContent: "center", flexWrap: "wrap" }}>
+          <span>Fortgesetzt, wo du heute aufgehört hast.</span>
+          <button type="button" className="pfad-verweis" onClick={() => {
+            setWv(neueSitzung()); setStelle(0); setUrteile([]); setGedreht(false); setFertig(false); setFortgesetzt(false);
+          }}>Neu beginnen</button>
+        </div>
+      )}
       {bearbeitet && karte && (
         <KarteBearbeiten karte={karte} aufSchliessen={() => setBearbeitet(false)}
           aufGeloescht={(k) => { geloescht.current = k.id; }} />
