@@ -999,6 +999,21 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
     melde();
   }
 
+  /* --------------------------- Kontowechsel --------------------------- */
+
+  /*
+   * Für ein anderes Konto neu beginnen (core/konto.js, 2.12.2026): erst eine
+   * Kopie in die Sicherungsdatenbank, dann alle Daten des Geräts leeren, die
+   * zur Person gehören (auch Bilder, Aufnahmen, Sitzungen). Die Einstellungen
+   * des Geräts bleiben. Die Datei zum Herunterladen erstellt die Oberfläche
+   * vorher über `alsSicherung`.
+   */
+  async function datenFuerKontowechselLeeren() {
+    await db.sicherungAnlegen("kontowechsel");
+    await db.ersetzeUndSchreibe({ leeren: [...db.SYNCED, "media", "sessions"] });
+    setze(await einlesen());
+  }
+
   /* ------------------------- Sicherung als Datei ---------------------- */
 
   /*
@@ -1126,7 +1141,7 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
     kartenKopieren, kartenVerschieben, kartenLoeschenViele, seitenTauschen,
     antwortVerbuchen, standZuruecksetzen, sitzungMerken,
     papierkorbLesen, wiederherstellen,
-    alsSicherung, ausSicherung,
+    alsSicherung, ausSicherung, datenFuerKontowechselLeeren,
     setWolkeStand, setAenderungsMelder, speicherfehlerVergessen,
     fachAnlegen, fachAendern, fachLoeschen,
     abrufVerbuchen, abrufZuruecknehmen, uebungVerbuchen, karteEntsperren, zustandZuruecksetzen,

@@ -20,6 +20,7 @@ import { STANDARD_GESTALTUNG } from "./gestaltung.js";
 import { tonSchluessel, tonTeile } from "./ton.js";
 import { bilderDerKarte } from "./verpixeln.js";
 import { UEBERLAPPUNG, zuUebernehmen, neueMarke, medienPlan } from "./abgleich.js";
+import { KONTO_SCHLUESSEL, kontoLage, kontoName } from "./konto.js";
 
 const TABELLE = "karteikasten";
 const EIMER = "bilder";
@@ -649,6 +650,22 @@ export async function abgleichen(melde = () => {}) {
   if (!sitz) throw new Error("Nicht angemeldet.");
   const benutzer = sitz.user.id;
 
+  /* Gehören die Daten auf diesem Gerät zum angemeldeten Konto? (core/konto.js)
+     Sonst wird nichts abgeglichen — vorher gingen fremde Daten hinaus. */
+  const aktuell = { id: benutzer, email: sitz.user.email || null };
+  const gebunden = await db.getSetting(KONTO_SCHLUESSEL, null);
+  const schonAbgeglichen = (Number(await db.getSetting("wolkeGesendet", 0)) || 0) > 0
+    || (Number(await db.getSetting("wolkeMarkeServer", 0)) || 0) > 0;
+  const lage = kontoLage({ gebunden, aktuell, schonAbgeglichen });
+  if (lage === "binden") await db.setSetting(KONTO_SCHLUESSEL, aktuell);
+  else if (lage !== "passt") {
+    const f = new Error(lage === "fremd"
+      ? "Die Daten auf diesem Gerät gehören zu " + kontoName(gebunden) + ", nicht zu " + kontoName(aktuell) + "."
+      : "Unklar, zu welchem Konto die Daten auf diesem Gerät gehören.");
+    f.konto = { lage, gebunden, aktuell };
+    throw f;
+  }
+
   const marke = Number(await db.getSetting("wolkeMarkeServer", 0)) || 0;
   let marke2 = marke;
   let geholt = 0, geschickt = 0;
@@ -774,6 +791,27 @@ async function medienAbgleichen(k, benutzer, melde) {
 
 export async function letzterAbgleich() {
   return Number(await db.getSetting("wolkeZuletzt", 0)) || 0;
+}
+
+/** Zu welchem Konto die Daten dieses Geräts gehören (oder null). */
+export async function kontoGebunden() {
+  return db.getSetting(KONTO_SCHLUESSEL, null);
+}
+
+/** Die Daten gehören dem angemeldeten Konto (Antwort auf die einmalige Frage). */
+export async function kontoBinden(aktuell) {
+  await db.setSetting(KONTO_SCHLUESSEL, { id: aktuell.id, email: aktuell.email || null });
+}
+
+/**
+ * Nach dem Leeren der Daten (bestand.datenFuerKontowechselLeeren): an das
+ * neue Konto binden und die Marken auf null, damit der nächste Abgleich das
+ * ganze Konto holt.
+ */
+export async function kontoNeuBeginnen(aktuell) {
+  await abgleichZuruecksetzen();
+  await db.setSetting("wolkeZuletzt", 0);
+  await kontoBinden(aktuell);
 }
 
 /** Setzt die Marken zurück — erzwingt beim nächsten Mal einen vollen Abgleich. */
