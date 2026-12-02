@@ -27,7 +27,7 @@ Sprache, soweit sie die Sache benennen (`karten`, `zustaende`, `abrufVerbuchen`)
 ```
 npm install
 npm run dev      # http://localhost:5180
-npm test         # 680 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
+npm test         # 696 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
 npm run test:oberflaeche   # die gebaute App in Edge, am Handymaß (playwright-core)
 npm run lint
 node test-oberflaeche/fotos.mjs <ordner> /start "/einstellungen@Erinnerung"
@@ -980,6 +980,17 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
     `kontoNeuBeginnen` → voller Abgleich) oder „Abmelden“. Vor dem Abmelden
     gleicht Einstellungen → Cloud noch einmal ab. Vorher gingen nach einem
     Kontowechsel die zuletzt geänderten fremden Daten ins neue Konto.
+135. **Zahlen hängen auch an der Uhr** (`offen` in `core/store.jsx`, 2.12.2026):
+    Neu gezählt wird alle fünf Minuten und beim Zurückkehren in die App, gleiche
+    Zahlen geben dasselbe Objekt. Vorher nur bei geänderten Daten — in der
+    offenen App am PC stand morgens die Zahl vom Vorabend.
+136. **Richtungen nie als `td`/`dt` hart schreiben.** Lückentexte haben `c1`,
+    `c2` …, Aufgaben keine: immer `richtungenFuer(karte, stapel)`. Die
+    Stapelzeilen zeigten Lückentexte sonst immer als „Neu“.
+137. **Lernstände gelöschter Karten bleiben in `zustaende`.** Wer zählt, nimmt
+    `zustaendeImPlan` oder geht über die Karten, nie `Object.values(zustaende)`.
+    Neben „Karten“ steht eine Zählung je Karte (`stapelKartenStand`: schwächste
+    Richtung, fällig wenn eine fällig ist), sonst ergaben die Stufen das Doppelte.
 
 ## Stapel aus Lernmaterial (im Chat)
 
