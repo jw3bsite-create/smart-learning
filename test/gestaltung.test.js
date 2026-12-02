@@ -84,3 +84,14 @@ test("ein Design wählen nimmt die eigene Grundfarbe weg", () => {
   assert.equal(istAktiv({ design: "tief" }, { design: "tief", grundton: "#1c1626" }), false);
   assert.equal(istAktiv({ design: "tief" }, { design: "tief", grundton: null }), true);
 });
+
+test("Erscheinungsbilder als Datei: hin und zurück, Fremdes fällt weg (1.12.2026)", async () => {
+  const { bilderAlsDatei, bilderAusDatei } = await import("../src/core/gestaltung.js");
+  const eigene = [{ id: "eb_1", name: "Abends", werte: { design: "dunkel", akzent: "#ff0000", boese: "x" } }];
+  const r = bilderAusDatei(bilderAlsDatei(eigene), 1000);
+  assert.equal(r.fehler, null);
+  assert.equal(r.bilder[0].name, "Abends");
+  assert.deepEqual(r.bilder[0].werte, { design: "dunkel", akzent: "#ff0000" });
+  assert.ok(bilderAusDatei("{kaputt").fehler);
+  assert.ok(bilderAusDatei(JSON.stringify({ format: "anderes", bilder: [] })).fehler);
+});
