@@ -15,10 +15,11 @@ import React, { useEffect, useRef, useState } from "react";
 import { useDaten } from "../core/store.jsx";
 import {
   werteZumAnlegen, SCHRIFTEN, SCHRIFT_GRUPPEN, DICHTEN, BREITEN, STANDARD_GESTALTUNG,
-  anwenden, schriftenZurWahl, stapelVorhanden, sichtbareBilder, istAktiv, neuesBild,
+  anwenden, schriftenZurWahl, stapelVorhanden, sichtbareBilder, istAktiv, neuesBild, bilderAlsDatei, bilderAusDatei,
 } from "../core/gestaltung.js";
-import { Symbol, SymbolKnopf, Knopf, Rueckfrage, useMerker, EigeneFarbe } from "./basis.jsx";
+import { Symbol, SymbolKnopf, Knopf, Rueckfrage, useMerker, EigeneFarbe, Sinnbild } from "./basis.jsx";
 import * as wolke from "../core/cloud.js";
+import { herunterladen } from "../core/datei.js";
 import { bestaetigen } from "./Rueckfragen.jsx";
 
 /* Grundtöne zur Wahl (null = wie das Design); daneben ein eigener. */
@@ -58,14 +59,18 @@ const DESIGNS = [
  * Welche Abschnitte offen sind, merkt sich das Gerät (nicht die Wolke) —
  * es ist eine Gewohnheit, keine Einstellung.
  */
-function Klappe({ titel, stand, offen, umschalten, children }) {
+/* Deutlicher abgesetzt (Wunsch des Nutzers, 1.12.2026): Jede Klappe ist eine
+   eigene Fläche mit Sinnbild und größerem Titel — aufgeklappt gingen die
+   Überschriften zwischen den Reglern unter. */
+function Klappe({ titel, stand, offen, umschalten, symbol = null, ton = "blau", children }) {
   return (
     <section className={"klappe" + (offen ? " offen" : "")}>
       <button type="button" className="klappe-kopf" aria-expanded={offen}
         onClick={umschalten}>
-        <Symbol name={offen ? "runter" : "weiter"} groesse={15} />
-        <strong className="dehnen">{titel}</strong>
+        {symbol && <Sinnbild name={symbol} ton={ton} />}
+        <strong className="dehnen klappe-titel">{titel}</strong>
         <span className="klein blass">{stand}</span>
+        <Symbol name={offen ? "runter" : "weiter"} groesse={15} />
       </button>
       {offen && <div className="klappe-inhalt">{children}</div>}
     </section>
@@ -383,6 +388,7 @@ export default function Gestaltung() {
   const eigeneFarbe = !AKZENTE.some(([f]) => f === einstellungen.akzent);
   const eigenerGrundton = Boolean(einstellungen.grundton) && !GRUNDTOENE.some(([f]) => f === einstellungen.grundton);
   const eigene = einstellungen.eigeneErscheinungsbilder || [];
+  const [bildFehler, setBildFehler] = useState("");
   const ausgeblendet = einstellungen.ausgeblendeteErscheinungsbilder || [];
   const bilder = sichtbareBilder(eigene, ausgeblendet);
 
@@ -454,13 +460,39 @@ export default function Gestaltung() {
           Vorgegebene wiederherstellen ({ausgeblendet.length})
         </button>
       )}
+      {/* Als Datei: herunterladen und schicken, dann werden sie zu Vorgaben;
+          oder auf einem anderen Gerät einlesen (1.12.2026). */}
+      <div className="reihe umbruch unten-8" style={{ gap: 8 }}>
+        {eigene.length > 0 && (
+          <Knopf art="klein" symbol="herunter"
+            onClick={() => herunterladen("anchor-erscheinungsbilder.json", bilderAlsDatei(eigene), "application/json")}>
+            Eigene als Datei herunterladen</Knopf>
+        )}
+        <label className="knopf klein" style={{ cursor: "pointer" }}>
+          <Symbol name="hinauf" groesse={15} /> Datei einlesen
+          <input type="file" accept=".json,application/json" style={{ display: "none" }}
+            onChange={async (e) => {
+              const f = e.target.files?.[0]; e.target.value = "";
+              if (!f) return;
+              const r = bilderAusDatei(await f.text());
+              if (r.fehler) { setBildFehler(r.fehler); return; }
+              setBildFehler("");
+              setzen("eigeneErscheinungsbilder", [...eigene, ...r.bilder]);
+            }} />
+        </label>
+      </div>
+      {bildFehler && <div className="rueckmeldung schlecht klein unten-8">{bildFehler}</div>}
+      <p className="klein blass unten-8 erklaerung">
+        Wer eigene als Vorgaben haben will: Datei herunterladen und schicken. Die vorgegebenen lassen
+        sich mit dem Kreuz ausblenden.
+      </p>
       <div className="unten-16" />
 
       <div className="antwort-gitter" style={{ gap: 26, alignItems: "start" }}>
         {/* ------------------------ Die Stellschrauben ------------------- */}
         <div>
           {/* ----------------------------- Farben ----------------------- */}
-          <Klappe titel="Farben" {...klappe("farben")}
+          <Klappe titel="Farben" symbol="sonne" ton="gelb" {...klappe("farben")}
             stand={(einstellungen.grundton ? "Eigene Grundfarbe"
               : (DESIGNS.find(([k]) => k === einstellungen.design) || DESIGNS[0])[1])
               + " · " + (AKZENTE.find(([f]) => f === einstellungen.akzent)?.[1]
@@ -533,7 +565,7 @@ export default function Gestaltung() {
           </Klappe>
 
           {/* ---------------------------- Schriften --------------------- */}
-          <Klappe titel="Schriften" {...klappe("schriften")}
+          <Klappe titel="Schriften" symbol="buchstaben" ton="tuerkis" {...klappe("schriften")}
             stand={(SCHRIFTEN[einstellungen.schriftOberflaeche] || SCHRIFTEN.system).name
               + " · " + (SCHRIFTEN[einstellungen.schriftKarten] || SCHRIFTEN.georgia).name}>
             <SchriftWahl beschriftung="Schrift der Oberfläche"
@@ -553,7 +585,7 @@ export default function Gestaltung() {
           </Klappe>
 
           {/* ------------------------ Abstände und Form ----------------- */}
-          <Klappe titel="Abstände und Form" {...klappe("abstaende")}
+          <Klappe titel="Abstände und Form" symbol="raster" ton="gruen" {...klappe("abstaende")}
             stand={(DICHTEN[einstellungen.dichte] || DICHTEN.normal).name
               + " · " + (BREITEN[einstellungen.breite] || BREITEN.normal).name
               + " · " + einstellungen.rundung + " px"}>

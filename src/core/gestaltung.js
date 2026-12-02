@@ -284,6 +284,32 @@ export function neuesBild(name, einstellungen, jetzt = Date.now()) {
   };
 }
 
+/*
+ * Erscheinungsbilder als Datei (Wunsch des Nutzers, 1.12.2026): Wer eigene
+ * gespeichert hat, lädt sie herunter und schickt sie — dann werden sie im
+ * Code zu Vorgaben (PALETTEN). Gelesen werden nur bekannte Schlüssel.
+ */
+export const BILDER_FORMAT = "anchor-erscheinungsbilder";
+
+export function bilderAlsDatei(bilder) {
+  return JSON.stringify({ format: BILDER_FORMAT, fassung: 1,
+    bilder: (bilder || []).map((b) => ({ name: b.name, beschreibung: b.beschreibung || "", werte: b.werte })) }, null, 2);
+}
+
+/** → { bilder: [{ id, name, werte }], fehler } — unbekannte Schlüssel fallen weg. */
+export function bilderAusDatei(text, jetzt = Date.now()) {
+  let d;
+  try { d = JSON.parse(String(text || "")); } catch { return { bilder: [], fehler: "Die Datei ist kein lesbares JSON." }; }
+  if (!d || d.format !== BILDER_FORMAT || !Array.isArray(d.bilder))
+    return { bilder: [], fehler: "Das ist keine Datei mit Erscheinungsbildern." };
+  const bilder = d.bilder.filter((b) => b && typeof b.werte === "object").map((b, i) => ({
+    id: "eb_" + (jetzt + i).toString(36),
+    name: String(b.name || "").trim() || "Eingelesen",
+    werte: Object.fromEntries(Object.entries(b.werte).filter(([k]) => k in STANDARD_GESTALTUNG)),
+  }));
+  return { bilder, fehler: bilder.length ? null : "In der Datei steht kein Erscheinungsbild." };
+}
+
 /** Etwas dunkler für den gedrückten Zustand eines Knopfes. */
 function abdunkeln(farbe, anteil = 0.16) {
   const treffer = /^#?([0-9a-f]{6})$/i.exec(String(farbe || "").trim());
