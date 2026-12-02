@@ -11,7 +11,6 @@ import React, { useId, useMemo } from "react";
 import { useDaten } from "../core/store.jsx";
 import { straehne, laengsteStraehne, TAGESPENSUM, RUHETAGE_JE_MONAT, MINDESTTAG } from "../core/straehne.js";
 import { kalibrierung } from "../core/kalibrierung.js";
-import { istFaellig } from "../core/fsrs.js";
 import { anzahl } from "../core/util.js";
 import { gehe } from "../App.jsx";
 import { Symbol, Knopf, KLICKBAR } from "./basis.jsx";
@@ -65,14 +64,16 @@ const AUSSEN = "M12 2.5c.7 3.1 2.6 4.8 4.3 6.8 1.4 1.7 2.2 3.5 2.2 5.7 0 3.9-2.9
 const INNEN = "M12 21.3c-2 0-3.4-1.4-3.4-3.3 0-1.8 1.3-2.9 2.3-4.2.3 1 .9 1.6 1.6 1.8-.1-1.4.4-2.6 1.2-3.6.9 1.6 2.2 2.9 2.2 5.4 0 2.3-1.7 3.9-3.9 3.9z";
 
 export default function Flamme({ knapp = false }) {
-  const { reviews, zustaende, einstellungen } = useDaten();
+  const { reviews, einstellungen, offen } = useDaten();
   const mindest = Number(einstellungen.mindesttagAbrufe) || MINDESTTAG;
 
   const stand = useMemo(() => straehne(reviews, { mindest }), [reviews, mindest]);
   const beste = useMemo(() => laengsteStraehne(reviews, TAGESPENSUM, mindest), [reviews, mindest]);
   const kal = useMemo(() => kalibrierung(reviews), [reviews]);
-  const faellig = useMemo(
-    () => Object.values(zustaende).filter((z) => istFaellig(z)).length, [zustaende]);
+  /* Dieselbe Zahl wie überall (core/warteschlange.js, heuteAnstehend). Vorher
+     zählten hier alle Lernstände, auch die gelöschter Karten und solcher
+     ohne Fach — es stand „12 fällig“, und das Abrufen fand weniger. */
+  const faellig = offen?.gesamt || 0;
 
   const treffer = kal.ueberschaetzung === null ? null : 1 - kal.ueberschaetzung;
   const farbe = stand.heuteGeschafft ? "var(--gelb)" : "var(--schrift-blass)";
@@ -139,7 +140,7 @@ export default function Flamme({ knapp = false }) {
               : stand.heuteAbrufe + " von " + TAGESPENSUM + " Abrufen"
                 + (stand.heuteGehalten ? ", Tag gehalten" : ", ab " + mindest + " gehalten")}
             {faellig > 0 && !stand.heuteGeschafft
-              && " · " + faellig + " fällig"}
+              && " · " + faellig + " offen"}
           </div>
         </div>
       </div>

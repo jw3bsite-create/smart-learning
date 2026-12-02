@@ -116,7 +116,7 @@ try {
     await gehe("/stapel/" + stapel.id + "/karten");
     const buehne = seite.locator(".karten-buehne");
     await buehne.waitFor();
-    const zahl = () => seite.locator("span.mono").filter({ hasText: /^\d+ \/ \d+$/ }).first().textContent();
+    const zahl = () => seite.locator("span.mono").filter({ hasText: /^noch \d+$/ }).first().textContent();
     const vorher = await zahl();
     const b = await buehne.boundingBox();
     const x = b.x + b.width / 2, y = b.y + b.height / 2;

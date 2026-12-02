@@ -10,7 +10,7 @@
  * man antwortet. Genau diese Leistung verlangt später auch die Prüfung.
  */
 
-import { istFaellig, istNeu } from "./fsrs.js";
+import { istFaellig, istNeu, stufe } from "./fsrs.js";
 import { richtungenFuer, istRelevant, ruht } from "./model.js";
 import { mische, lerntagBeginn } from "./util.js";
 
@@ -563,6 +563,29 @@ export function stapelStand(karten, zustaende, stapel, zeit = Date.now()) {
     }
   }
   return { faellig, neu, gesperrt, gesamt, naechste, zustaende: alle };
+}
+
+/**
+ * Der Stand eines Stapels **je Karte** (Fallstrick 8): Neben „38 Karten“
+ * standen vorher Stufen, die zusammen 76 ergaben, weil jede Richtung zählte.
+ * Eine Karte steht so da wie ihre schwächere Richtung — wie in den Zeilen
+ * der Stapelansicht. Fällig ist eine Karte, wenn eine Richtung fällig ist.
+ * Karten ohne Richtung (Aufgaben) zählen nicht mit.
+ */
+export function stapelKartenStand(karten, zustaende, stapel, zeit = Date.now()) {
+  const anteile = [0, 0, 0, 0];
+  let faellig = 0, neu = 0, gesamt = 0;
+  for (const karte of karten) {
+    if (!istRelevant(karte)) continue;
+    const richtungen = richtungenFuer(karte, stapel);
+    if (!richtungen.length) continue;
+    const z = richtungen.map((r) => zustaende[karte.id + ":" + r]);
+    gesamt += 1;
+    anteile[Math.min(...z.map((x) => stufe(x)))] += 1;
+    if (z.some((x) => x && !x.gesperrt && !istNeu(x) && istFaellig(x, zeit))) faellig += 1;
+    else if (z.every((x) => !x?.gesperrt && istNeu(x))) neu += 1;
+  }
+  return { anteile, faellig, neu, gesamt };
 }
 
 /**

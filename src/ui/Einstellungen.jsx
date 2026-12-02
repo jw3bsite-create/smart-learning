@@ -33,7 +33,7 @@ import { herunterladen } from "../core/datei.js";
 import { sicherungen as kopienLesen, kopieAlsSicherung } from "../core/db.js";
 import * as beispiel from "../core/beispiel.js";
 import { datumKurz, tagesSchluessel } from "../core/util.js";
-import { MASSNAHMEN, aktiv, umschalten } from "../core/massnahmen.js";
+import { MASSNAHMEN, aktiv as massnahmeAktiv, umschalten as massnahmeUmschalten } from "../core/massnahmen.js";
 import { Symbol, Knopf, SymbolKnopf, Dialog, Sinnbild } from "./basis.jsx";
 import { gehe, zurueck } from "../App.jsx";
 import { bestaetigen, hinweisen } from "./Rueckfragen.jsx";
@@ -1117,8 +1117,8 @@ function PushTeil({ stunde, zeitplan, aktivHier, setzeAktivHier }) {
             gespeichert. Danach schaltest du jedes Gerät einzeln unter „Auf diesem
             Gerät“ ein.
           </p>
-          <textarea className="feld mono" readOnly rows={4} value={geheimnis}
-            onFocus={(ev) => ev.target.select()} style={{ fontSize: 12 }} />
+          <textarea readOnly rows={4} value={geheimnis}
+            onFocus={(ev) => ev.target.select()} className="feld mono schrift-klein" />
           <div className="reihe umbruch oben-8">
             <Knopf symbol="papier" onClick={async () => {
               try { await navigator.clipboard.writeText(geheimnis); setKopiert(true); }
@@ -1845,12 +1845,12 @@ export default function Einstellungen({ aufAbgleich, teil = null }) {
           <Abschnitt titel="Nach der Recherche"
             hinweis="Änderungen aus der Literaturrecherche vom 1. Dezember 2026. Jede lässt sich abschalten; das Datum sagt, seit wann sie gilt.">
             {MASSNAHMEN.map((m) => {
-              const an = aktiv(einstellungen, m.id);
+              const an = massnahmeAktiv(einstellungen, m.id);
               const seit = einstellungen.massnahmenSeit?.[m.id];
               return (
                 <label key={m.id} className="schalter">
                   <input type="checkbox" checked={an}
-                    onChange={(e) => setzeEinstellungen(umschalten(einstellungen, m.id, e.target.checked))} />
+                    onChange={(e) => setzeEinstellungen(massnahmeUmschalten(einstellungen, m.id, e.target.checked))} />
                   <span>{m.titel}
                     {an && seit && <span className="klein blass"> · seit {datumKurz(seit)}</span>}
                     <span className="klein blass erklaerung" style={{ display: "block" }}>{m.text}</span>

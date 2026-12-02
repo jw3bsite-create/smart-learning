@@ -305,8 +305,14 @@ export default function Faecher() {
   }, [zaehlungen]);
 
   const ohneFach = stapel.filter((s) => !s.subjectId);
-  const last = useMemo(() => lastprognose(alleZustaende,
-    faecher.reduce((n, f) => n + (Number(f.neuProTag) || 0), 0)), [alleZustaende, faecher]);
+  /* Neue Karten am Tag: die Summe der Fachlimits, höchstens das gemeinsame
+     Limit (M3), wenn eines gesetzt ist — sonst rechnete die Prognose mit
+     Karten, die gar nicht kommen. */
+  const neuGesamt = Number(daten.einstellungen?.neuGesamtProTag) || 0;
+  const last = useMemo(() => {
+    const summe = faecher.reduce((n, f) => n + (Number(f.neuProTag) || 0), 0);
+    return lastprognose(alleZustaende, neuGesamt > 0 ? Math.min(summe, neuGesamt) : summe);
+  }, [alleZustaende, faecher, neuGesamt]);
   const kalender = useMemo(() => faelligJeTag(alleZustaende, 30), [alleZustaende]);
 
   const faecherAnlegen = async () => {

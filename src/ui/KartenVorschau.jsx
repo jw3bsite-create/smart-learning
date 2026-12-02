@@ -15,6 +15,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useDaten } from "../core/store.jsx";
 import { seitenFuer } from "../core/kartenseiten.js";
 import { istFaellig } from "../core/fsrs.js";
+import { richtungenFuer } from "../core/model.js";
 import { gehe } from "../App.jsx";
 import { SymbolKnopf, Symbol, Bild } from "./basis.jsx";
 import Formel from "./Formel.jsx";
@@ -24,17 +25,18 @@ import { wischRichtung } from "../core/wisch.js";
 const BREITE = 0.84;   // Anteil der Kartenbreite an der Fläche; der Rest zeigt die Nachbarn
 const ABSTAND = 12;    // Pixel zwischen den Karten
 
-export default function KartenVorschau({ setId = null, karten, reihenfolgeBehalten = false }) {
-  const { zustaende } = useDaten();
+export default function KartenVorschau({ setId = null, karten, reihenfolgeBehalten = false, alleHeuteDran = false }) {
+  const { zustaende, stapelVon } = useDaten();
   /* Was heute ansteht, zuerst; sonst die Reihenfolge des Stapels. */
   const reihe = useMemo(() => {
     if (reihenfolgeBehalten) return karten;
     const jetzt = Date.now();
-    const faellig = (k) => ["td", "dt"].some((r) => istFaellig(zustaende[k.id + ":" + r], jetzt));
+    /* Alle Richtungen der Karte, auch die Lücken eines Lückentexts. */
+    const faellig = (k) => richtungenFuer(k, stapelVon(k.setId)).some((r) => istFaellig(zustaende[k.id + ":" + r], jetzt));
     return [...karten.filter(faellig), ...karten.filter((k) => !faellig(k))];
-  }, [karten, zustaende, reihenfolgeBehalten]);
+  }, [karten, zustaende, reihenfolgeBehalten, stapelVon]);
   const anzahlFaellig = useMemo(() => reihe.filter((k) =>
-    ["td", "dt"].some((r) => istFaellig(zustaende[k.id + ":" + r]))).length, [reihe, zustaende]);
+    richtungenFuer(k, stapelVon(k.setId)).some((r) => istFaellig(zustaende[k.id + ":" + r]))).length, [reihe, zustaende, stapelVon]);
 
   const [stelle, setStelle] = useState(0);
   const [gedreht, setGedreht] = useState(false);
@@ -138,7 +140,7 @@ export default function KartenVorschau({ setId = null, karten, reihenfolgeBehalt
       <div className="reihe vorschau-leiste">
         <SymbolKnopf symbol="pfeilLinks" titel="Vorige Karte" art="leer" onClick={() => zu(stelle - 1)} disabled={stelle === 0} />
         <span className="klein matt mono">
-          {stelle + 1} / {n}{anzahlFaellig > 0 && stelle < anzahlFaellig ? " · heute dran" : ""}
+          {stelle + 1} / {n}{alleHeuteDran || (anzahlFaellig > 0 && stelle < anzahlFaellig) ? " · heute dran" : ""}
         </span>
         <SymbolKnopf symbol="pfeilRechts" titel="Nächste Karte" art="leer" onClick={() => zu(stelle + 1)} disabled={stelle >= n - 1} />
       </div>
