@@ -255,9 +255,25 @@ export function fachPunkte(notenfach) {
  * null Punkten da, und ein gerade erst angelegtes Fach würde den Schnitt
  * verhageln.
  */
+/*
+ * Eingeklammert (Wunsch des Nutzers, 1.12.2026): Ein Fach, dessen Note
+ * vielleicht nicht eingebracht wird (etwa der Seminarkurs), zählt in keinem
+ * Schnitt, keinem Ziel und keiner Hochrechnung mit — es bleibt aber sichtbar,
+ * und `klammerWirkung` sagt, was es mitgezählt bewirkte.
+ */
+export const zaehltMit = (f) => Boolean(f) && !f.deleted && !f.eingeklammert;
+
+/** Was ein eingeklammertes Fach am Halbjahresschnitt änderte, zählte es mit. */
+export function klammerWirkung(faecherDesHalbjahres, fach) {
+  const ohne = halbjahrSchnitt(faecherDesHalbjahres);
+  const mit = halbjahrSchnitt((faecherDesHalbjahres || []).map((f) =>
+    (f?.id === fach?.id ? { ...f, eingeklammert: false } : f)));
+  return { ohne, mit, differenz: ohne !== null && mit !== null ? mit - ohne : null };
+}
+
 export function halbjahrSchnitt(faecher) {
   const werte = (faecher || [])
-    .filter((f) => f && !f.deleted)
+    .filter(zaehltMit)
     .map((f) => fachPunkte(f).punkte)
     .filter((p) => p !== null);
   if (!werte.length) return null;
@@ -273,7 +289,7 @@ export function halbjahrSchnitt(faecher) {
  */
 export function gesamtSchnitt(alleFaecher) {
   const werte = (alleFaecher || [])
-    .filter((f) => f && !f.deleted && istHalbjahr(f.halbjahr))
+    .filter((f) => zaehltMit(f) && istHalbjahr(f.halbjahr))
     .map((f) => fachPunkte(f).punkte)
     .filter((p) => p !== null);
   if (!werte.length) return null;
@@ -462,7 +478,7 @@ export const noteKomma = (n) => (n === null || n === undefined ? "—" : n.toFix
  * Besten, was noch geht (`halbjahrBedarf(...).bestfall`).
  */
 export function halbjahrVerschenkt(faecher) {
-  const alle = (faecher || []).filter((f) => f && !f.deleted);
+  const alle = (faecher || []).filter(zaehltMit);
   if (!alle.length) return 0;
   let verloren = 0;
   for (const f of alle) {
@@ -545,7 +561,7 @@ export function abiStand(alle, ziel = null, laufend = null) {
  * schon darüber liegen, gleichen aus.
  */
 export function halbjahrBedarf(faecher, ziel) {
-  const alle = (faecher || []).filter((f) => f && !f.deleted);
+  const alle = (faecher || []).filter(zaehltMit);
   if (ziel === null || ziel === undefined || !alle.length) return null;
   const punkte = alle.map((f) => fachPunkte(f).punkte);
   const bekannt = punkte.filter((p) => p !== null);

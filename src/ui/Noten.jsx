@@ -19,7 +19,7 @@ import {
   HALBJAHRE, ARTEN, ART_IDS, PUNKTE_MAX,
   fachPunkte, halbjahrSchnitt, uebersicht, verlaufVon,
   faecherIm, punkteText, noteText, punkteStufe,
-  sortenVon, neueSorte, gewichtVon, leistungsName, naechsteArbeit, halbjahrBedarf, halbjahrZiel, ausstehendVon, zahlZeigen, uebernahmeVorschlaege,
+  sortenVon, neueSorte, gewichtVon, leistungsName, naechsteArbeit, halbjahrBedarf, halbjahrZiel, ausstehendVon, zahlZeigen, uebernahmeVorschlaege, klammerWirkung, zaehltMit,
 } from "../core/noten.js";
 import { SymbolKnopf, Knopf, Leer, Dialog, Rueckfrage, HilfeLink } from "./basis.jsx";
 import ZahlFeld from "./ZahlFeld.jsx";
@@ -92,10 +92,13 @@ function Bedarf({ notenfach, ziel, offeneBrauchen }) {
   return <span className="bedarf">{n.anzahl > 1 ? "nächste " + n.anzahl + "×" : "nächste"} {n.name}: {n.anzahl > 1 ? "je " : ""}{n.punkte} P</span>;
 }
 
-function FachZeile({ notenfach, aufOeffnen, ziel = null, offeneBrauchen = null }) {
+function FachZeile({ notenfach, aufOeffnen, ziel = null, offeneBrauchen = null, halbjahrFaecher = [] }) {
   const stand = fachPunkte(notenfach);
+  const klammer = Boolean(notenfach.eingeklammert);
+  const wirkung = klammer ? klammerWirkung(halbjahrFaecher, notenfach) : null;
   return (
-    <div className="karten-zeile" style={{ display: "block", padding: 14, cursor: "pointer" }}
+    <div className={"karten-zeile" + (klammer ? " eingeklammert" : "")}
+      style={{ display: "block", padding: 14, cursor: "pointer" }}
       onClick={aufOeffnen}>
       <div className="reihe unten-8">
         <div className="dehnen" style={{ fontFamily: "var(--schrift-karten)", fontSize: 17 }}>
@@ -106,15 +109,23 @@ function FachZeile({ notenfach, aufOeffnen, ziel = null, offeneBrauchen = null }
             Zeugnis
           </span>
         )}
-        <Punkte wert={stand.punkte} />
+        {klammer && <span className="marke lila" title="Zählt in keinem Schnitt mit">eingeklammert</span>}
+        <span className={klammer ? "punkte-klammer" : undefined}><Punkte wert={stand.punkte} /></span>
       </div>
+      {/* Was es mitgezählt bewirkte (eingeklammert, 1.12.2026). */}
+      {wirkung && wirkung.differenz !== null && (
+        <div className="klein unten-8" style={{ color: "var(--ton-lila)" }}>
+          Mitgezählt: Halbjahresschnitt {punkteText(wirkung.mit)} statt {punkteText(wirkung.ohne)}
+          {" "}({wirkung.differenz >= 0 ? "+" : "−"}{zahlZeigen(Math.abs(Math.round(wirkung.differenz * 100) / 100))})
+        </div>
+      )}
       <Leiste wert={stand.punkte} />
       <div className="reihe klein blass" style={{ marginTop: 6, gap: 12, flexWrap: "wrap" }}>
         {ART_IDS.filter((a) => stand.proArt[a] !== null).map((a) => (
           <span key={a}>{ARTEN[a].name}: {punkteText(stand.proArt[a])}</span>
         ))}
         {stand.anzahl === 0 && <span>noch keine Leistung eingetragen</span>}
-        <Bedarf notenfach={notenfach} ziel={ziel} offeneBrauchen={offeneBrauchen} />
+        {!klammer && <Bedarf notenfach={notenfach} ziel={ziel} offeneBrauchen={offeneBrauchen} />}
       </div>
     </div>
   );
@@ -330,6 +341,20 @@ function FachAnsicht({ notenfach, aufSchliessen }) {
       </div>
 
       <ProbeHinweis />
+
+      {/* Einklammern (1.12.2026): Note sichtbar, aber in keinem Schnitt. */}
+      <div className={"zahl-kachel unten-24" + (notenfach.eingeklammert ? " eingeklammert" : "")}>
+        <label className="schalter">
+          <input type="checkbox" checked={Boolean(notenfach.eingeklammert)}
+            onChange={(e) => notenfachAendern(notenfach.id, { eingeklammert: e.target.checked })} />
+          <span>Einklammern
+            <span className="klein blass" style={{ display: "block" }}>
+              Die Punkte zählen in keinem Schnitt und keinem Ziel mit, etwa solange offen ist, ob
+              die Note eingebracht wird. Angezeigt wird, was sie mitgezählt bewirkte.
+            </span>
+          </span>
+        </label>
+      </div>
 
       {/* ------------------------- Der Verlauf --------------------------- */}
       {verlauf.some((v) => v.punkte !== null) && (
@@ -607,7 +632,9 @@ function NotenSeite() {
           <div className="reihe">
             <div className="dehnen klein matt">
               {gewaehlt.faecher.length > 0
-                ? <>Schnitt in {gewaehlt.name} · {anzahl(gewaehlt.anzahl, "Fach", "Fächer")}</>
+                ? <>Schnitt in {gewaehlt.name} · {anzahl(gewaehlt.faecher.filter(zaehltMit).length, "Fach", "Fächer")}
+                  {gewaehlt.faecher.some((f) => f.eingeklammert) && <span className="blass">
+                    {" "}({gewaehlt.faecher.filter((f) => f.eingeklammert).length} eingeklammert)</span>}</>
                 : gewaehlt.name}
             </div>
             {gewaehlt.faecher.length > 0 && <>
@@ -636,7 +663,7 @@ function NotenSeite() {
       ) : (
         <div style={{ display: "grid", gap: 8 }}>
           {gewaehlt.faecher.map((f) => (
-            <FachZeile key={f.id} notenfach={f} aufOeffnen={() => setOffen(f.id)}
+            <FachZeile key={f.id} notenfach={f} aufOeffnen={() => setOffen(f.id)} halbjahrFaecher={gewaehlt.faecher}
               ziel={halbjahrZielWert} offeneBrauchen={bedarf?.offeneBrauchen ?? null} />
           ))}
         </div>
