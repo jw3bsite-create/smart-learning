@@ -955,6 +955,20 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
     dabei auch `stapel.abschnitte` neu (`ausFolge().abschnitte`,
     `abschnitteOrdnen`). Gezogen wird die Überschrift allein; die Karten
     darunter gehören danach zu ihr. Ganze Blöcke rücken weiter die Pfeile.
+131. **Eingeklammerte Fächer** (Punkte, 1.12.2026): `notenfach.eingeklammert`
+    → `zaehltMit` in `core/noten.js` filtert Halbjahres- und Gesamtschnitt,
+    Bedarf, Verschenktes und damit Abi und Ziele. Sichtbar bleibt das Fach
+    (lila gestrichelt, Punkte in Klammern), `klammerWirkung` sagt, was es
+    mitgezählt am Halbjahresschnitt änderte. Neue Schnitte immer über
+    `zaehltMit`, nie über `!f.deleted` allein.
+132. **Reaktionsgleichung**: Hinweise und Lösungsweg rechnet `core/reaktionen.js`
+    aus der Aufgabe (`hinweise`, `loesungsweg`), nie von Hand — neue Aufgaben
+    brauchen nur `links`, `rechts`, `loesung`. „Ich komme nicht drauf“ zeigt
+    die Lösung, zählt nicht als gelöst. Auf der Startseite abschaltbar
+    (`reaktionAufStart`).
+133. **Erscheinungsbilder als Datei** (`bilderAlsDatei`/`bilderAusDatei`,
+    Format `anchor-erscheinungsbilder`): Was der Nutzer schickt, kommt als
+    neuer Eintrag in `PALETTEN`; nur bekannte Gestaltungsschlüssel.
 
 ## Stapel aus Lernmaterial (im Chat)
 
