@@ -44,6 +44,7 @@ export function dateiname(art = "voll", zeit = Date.now()) {
   if (art === "daten") return stamm + "-nur-daten.json";
   if (art === "karten") return stamm + "-karten.csv";
   if (art === "vorher") return stamm + "-vor-dem-einlesen.json";
+  if (art === "kontowechsel") return stamm + "-vor-dem-kontowechsel.json";
   return stamm + ".json";
 }
 

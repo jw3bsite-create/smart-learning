@@ -30,7 +30,10 @@ import Zeitmesser from "./ui/Zeitmesser.jsx";
 import { korb, umgeleitet } from "./ui/korbprobe.js";
 import { Ladefehler, Hinweisleiste } from "./ui/Meldungen.jsx";
 import Auffanglinie from "./ui/Auffanglinie.jsx";
-import RueckfragenWurzel, { hinweisen } from "./ui/Rueckfragen.jsx";
+import RueckfragenWurzel, { hinweisen, bestaetigen } from "./ui/Rueckfragen.jsx";
+import { kontoName, istPersoenlicherMerker } from "./core/konto.js";
+import { herunterladen } from "./core/datei.js";
+import { dateiname } from "./core/sicherung.js";
 import Abrufen from "./modes/Abrufen.jsx";
 import { UebungsBereich } from "./modes/gemeinsam.jsx";
 
@@ -246,6 +249,64 @@ export default function App() {
   }, [einstellungen]);
 
   /* ---------------------------- Wolkenabgleich --------------------------- */
+
+  /*
+   * Gehören die Daten hier zu einem anderen Konto (core/konto.js, 2.12.2026),
+   * gleicht Anchor nichts ab und fragt. „Neu beginnen“ sichert vorher als
+   * Datei und im Browser, leert die Daten des Geräts und holt das angemeldete
+   * Konto ganz. Wer nicht neu beginnen will, wird abgemeldet — so geht nichts
+   * ins falsche Konto.
+   */
+  const kontoFrage = useRef(false);
+  const nochmalAbgleichen = useRef(null);
+  const kontoKlaeren = useCallback(async (k) => {
+    if (kontoFrage.current) return;
+    kontoFrage.current = true;
+    try {
+      if (k.lage === "unklar") {
+        const meins = await bestaetigen({
+          titel: "Wem gehören die Karten auf diesem Gerät?",
+          text: "Bisher war nicht vermerkt, zu welchem Konto die Karten hier gehören. Angemeldet bist du als "
+            + kontoName(k.aktuell) + ". Gehören sie zu diesem Konto, gleicht Anchor wie gewohnt ab. Gehören sie "
+            + "jemand anderem, wird nichts in dieses Konto geschickt.",
+          ja: "Zu " + kontoName(k.aktuell), nein: "Zu einem anderen Konto",
+        });
+        if (meins) {
+          await wolke.kontoBinden(k.aktuell);
+          kontoFrage.current = false;
+          nochmalAbgleichen.current?.();
+          return;
+        }
+      }
+      const neu = await bestaetigen({
+        titel: "Daten eines anderen Kontos",
+        text: "Auf diesem Gerät liegen die Karten von " + kontoName(k.gebunden) + ". Angemeldet bist du als "
+          + kontoName(k.aktuell) + ", darum wird nichts abgeglichen. Neu beginnen: Anchor lädt vorher eine "
+          + "Sicherungsdatei herunter, legt eine Kopie im Browser ab, leert die Karten auf diesem Gerät und holt die von "
+          + kontoName(k.aktuell) + " aus der Cloud. Die des anderen Kontos bleiben in dessen Cloud und kommen zurück, "
+          + "wenn es sich wieder anmeldet.",
+        ja: "Für " + kontoName(k.aktuell) + " neu beginnen", nein: "Abmelden",
+      });
+      if (neu) {
+        const d = aktuell.current;
+        herunterladen(dateiname("kontowechsel"), JSON.stringify(await d.alsSicherung()), "application/json");
+        await d.datenFuerKontowechselLeeren();
+        try {
+          for (const s of Object.keys(localStorage)) if (istPersoenlicherMerker(s)) localStorage.removeItem(s);
+        } catch { /* gesperrt: dann eben nicht */ }
+        await wolke.kontoNeuBeginnen(k.aktuell);
+        kontoFrage.current = false;
+        nochmalAbgleichen.current?.();
+      } else {
+        await wolke.abmelden().catch(() => {});
+        setWolkeStand({ zustand: "fehler", zeit: Date.now(),
+          text: "Abgemeldet: Die Karten hier gehören zu " + kontoName(k.gebunden) + "." });
+      }
+    } finally {
+      kontoFrage.current = false;
+    }
+  }, [setWolkeStand]);
+
   const abgleichen = useCallback(async (still = true) => {
     if (abgleichLaeuft.current) return;
     const zugang = await wolke.zugangLesen();
@@ -270,11 +331,15 @@ export default function App() {
       });
     } catch (fehler) {
       setWolkeStand({ zustand: "fehler", zeit: Date.now(), text: fehler.message });
-      if (!still) hinweisen({ titel: "Abgleich misslungen", text: fehler.message });
+      if (fehler.konto) {
+        abgleichLaeuft.current = false;
+        kontoKlaeren(fehler.konto);
+      } else if (!still) hinweisen({ titel: "Abgleich misslungen", text: fehler.message });
     } finally {
       abgleichLaeuft.current = false;
     }
-  }, [neuLaden, setWolkeStand]);
+  }, [neuLaden, setWolkeStand, kontoKlaeren]);
+  nochmalAbgleichen.current = () => abgleichen(false);
 
   useEffect(() => {
     if (!bereit) return;

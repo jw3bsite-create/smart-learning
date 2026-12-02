@@ -969,6 +969,17 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
 133. **Erscheinungsbilder als Datei** (`bilderAlsDatei`/`bilderAusDatei`,
     Format `anchor-erscheinungsbilder`): Was der Nutzer schickt, kommt als
     neuer Eintrag in `PALETTEN`; nur bekannte Gestaltungsschlüssel.
+134. **Daten gehören einem Konto** (`core/konto.js`, 2.12.2026): Das Gerät
+    trägt `wolkeKonto = { id, email }`. `abgleichen` läuft nur bei passendem
+    Konto; sonst wirft es einen Fehler mit `.konto = { lage, gebunden,
+    aktuell }` (`fremd`, oder `unklar` für Geräte, die vor dieser Fassung
+    schon abgeglichen hatten), und `App.jsx` (`kontoKlaeren`) fragt: bei
+    `unklar` einmal, wem sie gehören; bei `fremd` „Für … neu beginnen“
+    (Sicherungsdatei herunterladen, `datenFuerKontowechselLeeren` mit Kopie
+    in der Sicherungsdatenbank, persönliche Merker im Gerät weg,
+    `kontoNeuBeginnen` → voller Abgleich) oder „Abmelden“. Vor dem Abmelden
+    gleicht Einstellungen → Cloud noch einmal ab. Vorher gingen nach einem
+    Kontowechsel die zuletzt geänderten fremden Daten ins neue Konto.
 
 ## Stapel aus Lernmaterial (im Chat)
 

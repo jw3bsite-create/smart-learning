@@ -202,6 +202,9 @@ function Wolkenteil({ aufAbgleich }) {
       ja: "Überall abmelden",
     }))) return;
     try {
+      /* Erst noch abgleichen, damit im Konto nichts fehlt, wenn sich danach
+         jemand anderes anmeldet (2.12.2026). Geht es nicht, trotzdem abmelden. */
+      await wolke.abgleichen().catch(() => {});
       await wolke.abmelden({ ueberall });
       setSitz(null);
       if (ueberall)
