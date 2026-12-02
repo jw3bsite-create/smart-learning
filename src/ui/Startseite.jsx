@@ -65,7 +65,10 @@ function StartKarten() {
     return s.aufgaben.map((a) => a.karte).filter((k) => !gesehen.has(k.id) && gesehen.add(k.id));
   }, [karten, zustaende, stapelVon, faecher, stapel, ordner, hoechst]);
   if (!liste.length) return null;
-  return <KartenVorschau karten={liste} reihenfolgeBehalten />;
+  /* Die Liste ist die heutige Sitzung (Fälliges und Neues, gewichtet
+     gemischt): Jede Karte darin ist heute dran, nicht nur die ersten
+     „fälligen“ Stellen. */
+  return <KartenVorschau karten={liste} reihenfolgeBehalten alleHeuteDran />;
 }
 
 /*

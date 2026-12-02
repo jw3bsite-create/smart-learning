@@ -17,7 +17,7 @@ import { datumKurz, anzahl } from "../core/util.js";
 import { stapelImKorb, ordnerImKorb } from "../core/papierkorb.js";
 import { baueSitzung, aufgabeAusSchluessel } from "../core/warteschlange.js";
 import { seitenFuer } from "../core/kartenseiten.js";
-import { istRelevant } from "../core/model.js";
+import { istRelevant, richtungenFuer } from "../core/model.js";
 import { KONFIDENZ } from "../core/fsrs.js";
 import { korb } from "./korbprobe.js";
 import Formel from "./Formel.jsx";
@@ -202,7 +202,7 @@ function StapelAnsicht({ inhalt, kennung }) {
     const stapelVon = (id) => (id === kennung ? s : null);
     const sitzung = baueSitzung({ karten, zustaende, fach, stapelVon, faecherVon: () => faecher, umfang: 1 });
     return sitzung.aufgaben[0]
-      || (karten[0] ? aufgabeAusSchluessel(karten[0].id + ":td", { karten, zustaende, stapelVon }) : null);
+      || (karten[0] ? aufgabeAusSchluessel(karten[0].id + ":" + (richtungenFuer(karten[0], s)[0] || "td"), { karten, zustaende, stapelVon }) : null);
   }, [gefunden, fach]);
 
   if (!gefunden) return <Verschwunden />;

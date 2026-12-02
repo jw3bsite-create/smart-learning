@@ -782,6 +782,8 @@ select.feld { appearance: none; padding-right: 30px;
  * Zeigegeraet. Das ist hier das Richtige: Ein iPad im Querformat ist breit
  * wie ein Rechner und wird doch mit dem Finger bedient.
  */
+.feld.schrift-klein { font-size: 12px; }
+
 @media (pointer: coarse) {
   .knopf { min-height: 44px; }
   .knopf.klein { min-height: 40px; padding: 8px 12px; }
@@ -795,6 +797,8 @@ select.feld { appearance: none; padding-right: 30px;
   .klappe-kopf { min-height: 48px; }
   .antwort { min-height: 66px; }
   select.feld, .feld.klein, input.feld { min-height: 42px; }
+  /* Am Telefon nie unter 16 (Fallstrick 16), auch wo am PC klein reicht. */
+  .feld.schrift-klein { font-size: 16px; }
   .pfeil { min-width: 28px; min-height: 36px; display: inline-flex;
     align-items: center; justify-content: center; }
   .logo-knopf { min-height: 44px; }

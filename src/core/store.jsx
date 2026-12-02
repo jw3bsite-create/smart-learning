@@ -90,14 +90,34 @@ function Bruecke({ bestand, probe = false, children }) {
      vor dem ersten Zählen, in jedem Zeichnen (es ist nur eine Zahl). */
   const neuGesamt = zustand.einstellungen?.neuGesamtProTag || 0;
   planVorgabenSetzen({ neuGesamt });
+
+  /* Die Zahl hängt auch an der Uhr: Karten werden im Lauf des Tages fällig,
+     um 4 Uhr beginnt ein neuer Lerntag. Vorher wurde nur neu gezählt, wenn
+     sich Daten änderten — in einer offenen App (am PC) stand morgens die
+     Zahl vom Vorabend, und die Erinnerung rechnete damit (2.12.2026).
+     Gezählt wird darum alle fünf Minuten und beim Zurückkehren in die App;
+     gleiche Zahlen geben dasselbe Objekt, sonst zeichnete alles neu. */
+  const [takt, setTakt] = useState(0);
+  useEffect(() => {
+    const weiter = () => setTakt((t) => t + 1);
+    const sichtbar = () => { if (document.visibilityState === "visible") weiter(); };
+    const t = setInterval(weiter, 5 * 60000);
+    document.addEventListener("visibilitychange", sichtbar);
+    return () => { clearInterval(t); document.removeEventListener("visibilitychange", sichtbar); };
+  }, []);
+  const offenVorher = useRef(null);
   const offen = useMemo(() => {
     // Stapel ohne Fach kommen im Abrufen nicht vor, also auch nicht hier.
     const mitFach = (setId) => {
       const s = stapelNachId.get(setId);
       return s && s.subjectId && fachNachId.has(s.subjectId) ? s : null;
     };
-    return heuteAnstehend({ karten, zustaende, stapelVon: mitFach, faecherVon: () => faecher });
-  }, [karten, zustaende, stapelNachId, fachNachId, faecher, neuGesamt]);
+    const neu = heuteAnstehend({ karten, zustaende, stapelVon: mitFach, faecherVon: () => faecher });
+    const alt = offenVorher.current;
+    if (alt && ["gesamt", "faellig", "neu", "ungesehen"].every((x) => alt[x] === neu[x])) return alt;
+    offenVorher.current = neu;
+    return neu;
+  }, [karten, zustaende, stapelNachId, fachNachId, faecher, neuGesamt, takt]);
 
   const wert = useMemo(() => ({
     ...zustand, faecher, ...aktionen, ...nachschlagen, kartenNachStapel, offen, probe,

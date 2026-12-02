@@ -6,9 +6,9 @@ import { ZurueckKnopf } from "./basis.jsx";
 import React, { useEffect, useMemo, useState } from "react";
 import { stapelGeoeffnet } from "./zuletzt.js";
 import { useDaten } from "../core/store.jsx";
-import { anteileNachStufe, stufe, STUFEN } from "../core/fsrs.js";
-import { stapelStand, rueckkehrStand } from "../core/warteschlange.js";
-import { ruht, istRelevant } from "../core/model.js";
+import { stufe, STUFEN } from "../core/fsrs.js";
+import { stapelStand, stapelKartenStand, rueckkehrStand } from "../core/warteschlange.js";
+import { ruht, istRelevant, richtungenFuer } from "../core/model.js";
 import { anzahl, datumKurz, mische } from "../core/util.js";
 import { alsCsv, alsText, alsAnkiText, alsCsvMitPlan } from "../core/importer.js";
 import { sprich, SPRACHEN } from "../core/speech.js";
@@ -65,11 +65,14 @@ export default function Stapelansicht({ setId }) {
     let liste = nurMarkierte ? karten.filter((k) => k.starred) : karten;
     if (sortierung === "alphabetisch")
       liste = [...liste].sort((a, b) => (a.term || "").localeCompare(b.term || "", "de"));
-    else if (sortierung === "schwierig")
-      liste = [...liste].sort((a, b) =>
-        ((zustaende[a.id + ":td"]?.stability) ?? -1) - ((zustaende[b.id + ":td"]?.stability) ?? -1));
+    else if (sortierung === "schwierig") {
+      /* Die schwächste Richtung zählt, auch bei Lückentexten (c1, c2 …);
+         vorher galt nur „vorwärts“, und Lückentexte standen immer vorn. */
+      const halt = (k) => Math.min(...richtungenFuer(k, derStapel).map((r) => zustaende[k.id + ":" + r]?.stability ?? -1), Infinity);
+      liste = [...liste].sort((a, b) => halt(a) - halt(b));
+    }
     return liste;
-  }, [karten, sortierung, nurMarkierte, zustaende]);
+  }, [karten, sortierung, nurMarkierte, zustaende, derStapel]);
 
   /* In der eigenen Reihenfolge stehen die Karten unter ihren Abschnitten
      (core/abschnitte.js); sortiert oder gefiltert als schlichte Liste. */
@@ -97,7 +100,10 @@ export default function Stapelansicht({ setId }) {
   }
 
   const stand = stapelStand(karten, zustaende, derStapel);
-  const anteile = anteileNachStufe(stand.zustaende);
+  /* Fortschritt in Karten, nicht in Richtungen — er steht neben „38 Karten“
+     und über den Zeilen, die je Karte ihre Stufe zeigen. */
+  const jeKarte = stapelKartenStand(karten, zustaende, derStapel);
+  const anteile = jeKarte.anteile;
   const derOrdner = ordner.find((o) => o.id === derStapel.folderId);
   const vorherName = wegName(vorigerWeg(), {
     fach: (id) => fachVon(id)?.name,
@@ -288,10 +294,10 @@ export default function Stapelansicht({ setId }) {
             <div className="reihe" style={{ marginBottom: 10, flexWrap: "wrap" }}>
               <h3 className="dehnen">Fortschritt</h3>
               <span className="klein matt">
-                {stand.faellig > 0
-                  ? anzahl(stand.faellig, "Karte ist fällig", "Karten sind fällig")
-                  : stand.neu > 0
-                    ? anzahl(stand.neu, "Karte ist noch neu", "Karten sind noch neu")
+                {jeKarte.faellig > 0
+                  ? anzahl(jeKarte.faellig, "Karte ist fällig", "Karten sind fällig")
+                  : jeKarte.neu > 0
+                    ? anzahl(jeKarte.neu, "Karte ist noch neu", "Karten sind noch neu")
                     : stand.naechste && stand.naechste > Date.now()
                       ? "Nächste Wiederholung " + datumKurz(stand.naechste)
                       : "Alles auf dem Laufenden"}
@@ -374,12 +380,13 @@ export default function Stapelansicht({ setId }) {
               }
               const k = eintrag.karte;
               const zug = ziehbar ? zeile(k.id, i) : {};
-              /* Die schwächere der beiden Richtungen entscheidet, wie eine
-                 Karte hier dasteht. */
-              const zTd = zustaende[k.id + ":td"];
-              const zDt = zustaende[k.id + ":dt"];
-              const s = (derStapel.richtungen || ["td"]).includes("dt")
-                ? Math.min(stufe(zTd), stufe(zDt)) : stufe(zTd);
+              /* Die schwächste ihrer Richtungen entscheidet, wie eine Karte
+                 hier dasteht. Lückentexte haben je Lücke eine (c1, c2 …) —
+                 nur nach td/dt gesehen standen sie immer als „Neu“ da.
+                 Aufgaben haben keine und bekommen keine Stufe. */
+              const richtungen = richtungenFuer(k, derStapel);
+              const s = richtungen.length
+                ? Math.min(...richtungen.map((r) => stufe(zustaende[k.id + ":" + r]))) : null;
               return (
                 <div key={k.id} data-zieh={zug["data-zieh"]} {...(ziehbar ? anfassen(k.id) : {})}
                   className={"karten-zeile nur-ansehen" + (waehlt ? " waehlbar" : "")
@@ -413,10 +420,10 @@ export default function Stapelansicht({ setId }) {
                   {/* Kein Griff mehr: Gezogen wird an jeder freien Stelle der
                       Karte (gedrückt halten), siehe ui/ziehen.js. */}
                   {!waehlt && <div className="werkzeuge">
-                    <span className="marke klein" title="Beherrschung"
+                    {s !== null && <span className="marke klein" title="Beherrschung"
                       style={{ color: ["var(--schrift-blass)", "var(--gelb)", "var(--akzent)", "var(--gruen)"][s] }}>
                       {STUFEN[s]}
-                    </span>
+                    </span>}
                     <SymbolKnopf symbol="laut" titel="Vorlesen"
                       onClick={() => sprich(k.term, derStapel.termLang)} />
                     <Stern an={k.starred} aufKlick={() => karteAendern(k.id, { starred: !k.starred })} />

@@ -324,8 +324,7 @@ function Zeile({
           aufKlick={() => sofort({ starred: !karte.starred })} />
         <SymbolKnopf symbol="hoch" titel="Nach oben" onClick={aufHoch} />
         <SymbolKnopf symbol="runter" titel="Nach unten" onClick={aufRunter} />
-        <select className="feld klein" style={{ width: "auto", padding: "3px 24px 3px 8px",
-          fontSize: 12 }}
+        <select className="feld klein schrift-klein" style={{ width: "auto", padding: "3px 24px 3px 8px" }}
           value={kartenArt(karte)}
           onChange={(e) => sofort({ art: e.target.value })}>
           {Object.entries(KARTENARTEN).map(([k, n]) => (

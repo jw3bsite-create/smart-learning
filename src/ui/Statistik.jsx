@@ -8,7 +8,7 @@ import { zurueck as zurueckNach } from "../App.jsx";
 import React, { useMemo } from "react";
 import { useDaten } from "../core/store.jsx";
 import { anteileNachStufe } from "../core/fsrs.js";
-import { fachZaehlung, stapelStand } from "../core/warteschlange.js";
+import { fachZaehlung, stapelStand, zustaendeImPlan } from "../core/warteschlange.js";
 import { tagesSchluessel, lerntagBeginn, anzahl, datumKurz, zeitLang } from "../core/util.js";
 import { behaltenskurve } from "../core/kalibrierung.js";
 import { abrufeJeTag, tagesArt, TAGESPENSUM, MINDESTTAG } from "../core/straehne.js";
@@ -135,7 +135,9 @@ export default function Statistik() {
   }, [tage, mindest]);
 
   const gesamt = useMemo(() => {
-    const anteile = anteileNachStufe(Object.values(zustaende));
+    /* Nur Lernstände von Karten im Plan — die gelöschter Karten bleiben im
+       Speicher, und „Beherrscht“ zählte sie mit, „von N Abfragen“ nicht. */
+    const anteile = anteileNachStufe(zustaendeImPlan(karten, zustaende, stapelVon));
     const zaehlung = fachZaehlung(karten, zustaende, stapelVon, null);
     return { anteile, ...zaehlung, beherrscht: anteile[3] };
   }, [karten, zustaende, stapelVon]);

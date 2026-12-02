@@ -279,9 +279,14 @@ export default function Karteikarten({ setId, aufSchliessen }) {
           onClick={() => setSelbstlauf((x) => !x)} />
         <SymbolKnopf symbol="mischen" art={gemischt ? "klein voll" : "leer klein"}
           titel="Mischen" onClick={() => { setGemischt((x) => !x); setStelle(0); setGedreht(false); }} />
+        {/* Was noch kommt, mit dieser Karte (Wunsch des Nutzers: die Zahl
+            soll nur abnehmen). „3 / 20“ wuchs mit jeder Wiedervorlage auf
+            „4 / 21“. Jede Bewertung rückt eine Stelle weiter und hängt
+            höchstens eine Wiedervorlage an — so bleibt die Zahl gleich oder
+            sinkt, nie steigt sie. */}
         <span className="klein matt mono"
           title={offeneWieder ? anzahl(offeneWieder, "Wiedervorlage folgt", "Wiedervorlagen folgen") : undefined}>
-          {stelle + 1} / {wv.folge.length}
+          noch {wv.folge.length - stelle}
         </span>
       </>}>
       {fortgesetzt && (
