@@ -1103,6 +1103,13 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
     liefert `schnittGenau` und `gesamt.genau`). Sie folgen derselben Wahl,
     mit einer Nachkommastelle (zwei wollte der Nutzer nicht). Abi und Ziele
     bleiben bei den Zeugnispunkten.
+150. **Dialoge hängen an `document.body`** (`createPortal` in `Dialog`,
+    `basis.jsx`, 3.12.2026). Ein Element mit `view-transition-name`,
+    `transform` oder `opacity` < 1 bildet eine eigene Ebene; ein Dialog darin
+    kommt mit keinem `z-index` darüber hinaus. „Karte bearbeiten“ steht im
+    Frageblock des Abrufens (`.abruf-frage`, Seitenübergang), und die
+    Knopfzone lag über dem Dialog. Die Farben liegen am Wurzelelement, also
+    sieht der Dialog im Portal gleich aus.
 
 ## Notizen (`notizen/`)
 
