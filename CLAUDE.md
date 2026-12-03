@@ -27,7 +27,7 @@ Sprache, soweit sie die Sache benennen (`karten`, `zustaende`, `abrufVerbuchen`)
 ```
 npm install
 npm run dev      # http://localhost:5180
-npm test         # 713 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
+npm test         # 716 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
 npm run test:oberflaeche   # die gebaute App in Edge, am Handymaß (playwright-core)
                  # in der Cloud: BROWSER_PFAD=/opt/pw-browsers/chromium davor
 node werkzeug/auswertung.mjs <sicherung.json> [--planer]
@@ -1038,6 +1038,17 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
     (`zielImGitter`, `.zieh-ziel`). Maus sofort, Finger nach kurzem Halten.
     `anfassen` lässt die Zeile selbst ein `role="button"` sein (KLICKBAR),
     nur nichts darin — vorher ließ sich keine Kachel ziehen.
+
+143. **Vorgegebene Erscheinungsbilder** (3.12.2026, vom Nutzer als Datei):
+    Anchor grün, Grün, Blau, Nacht, Groß, Papier dunkel, Papier — erst die
+    dunklen, dann die hellen; jedes legt auch `logoHintergrund` fest.
+    **Anchor grün ist `STANDARD_GESTALTUNG`**, also der erste Start (Logo auf
+    Grün). Weil die Vorgabe jetzt eine Grundfarbe hat, fallen in
+    `gestaltungAus`/`istAktiv` nur *fehlende* Werte auf sie zurück, nie
+    `null` („keine eigene Grundfarbe“) — sonst überdeckte sie jede Wahl von
+    hell oder dunkel. Eigene Bilder, die eine Vorgabe doppeln (gleicher Name
+    oder gleiche Werte), blendet `sichtbareBilder` aus; gespeichert bleiben
+    sie. „Werkstatt“ und „Heft“ gibt es nicht mehr.
 
 ## Notizen (`notizen/`)
 

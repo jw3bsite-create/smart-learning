@@ -199,40 +199,67 @@ export const BREITEN = {
 };
 
 /** Fertige Zusammenstellungen — ein Klick, und alles passt zueinander. */
+/*
+ * Die vorgegebenen Erscheinungsbilder (vom Nutzer als Datei geschickt,
+ * 3.12.2026). Erst die mit dunklem Grund, dann die hellen. Jedes trägt alle
+ * Schlüssel, auch `logoHintergrund`: Wer ein Bild wählt, bekommt das Logo
+ * so, wie es dazu gehört. „Anchor grün“ ist zugleich die Vorgabe beim
+ * ersten Öffnen (STANDARD_GESTALTUNG). Aus „Heft“ wurde „Papier“.
+ */
+const GEMEINSAM = { zeilenhoehe: 1.5, breite: "normal", kartenhoehe: 340, ruhig: false,
+  sinnbilderFarbig: true, erklaerungen: false, logoHintergrund: false };
+
 export const PALETTEN = [
-  { name: "Werkstatt", beschreibung: "die Vorgabe: dunkel, blau, ruhig",
-    werte: { design: "system", akzent: "#5b8bff", schriftOberflaeche: "system",
-      schriftKarten: "georgia", dichte: "normal", rundung: 14, schriftgroesse: 15 } },
-  { name: "Papier", beschreibung: "hell, warm, Buchschrift",
-    werte: { design: "hell", akzent: "#a9743f", schriftOberflaeche: "calibri",
-      schriftKarten: "constantia", dichte: "luftig", rundung: 6, schriftgroesse: 16 } },
-  { name: "Nacht", beschreibung: "tiefes Schwarz, sparsam",
-    werte: { design: "tief", akzent: "#7c9cff", schriftOberflaeche: "system",
-      schriftKarten: "system", dichte: "eng", rundung: 4, schriftgroesse: 15 } },
-  { name: "Heft", beschreibung: "grün, eng, viel auf einen Blick",
-    werte: { design: "dunkel", akzent: "#3fbf7f", schriftOberflaeche: "arialschmal",
-      schriftKarten: "arialschmal", dichte: "eng", rundung: 10, schriftgroesse: 14 } },
-  { name: "Groß", beschreibung: "für müde Augen",
-    werte: { design: "system", akzent: "#e8b84b", schriftOberflaeche: "candara",
-      schriftKarten: "georgia", dichte: "luftig", rundung: 18, schriftgroesse: 19 } },
+  { name: "Anchor grün", beschreibung: "die Vorgabe: tiefes Grün auf Nachtblau, Logo auf Grün",
+    werte: { ...GEMEINSAM, design: "dunkel", akzent: "#064237", schriftgroesse: 14,
+      schriftOberflaeche: "helvetica", schriftKarten: "tahoma", dichte: "eng", rundung: 24,
+      grundton: "#0e1725", logoHintergrund: true } },
+  { name: "Grün", beschreibung: "kräftiges Grün auf Anthrazit, Systemschrift, eng",
+    werte: { ...GEMEINSAM, design: "dunkel", akzent: "#0a9e54", schriftgroesse: 14,
+      schriftOberflaeche: "system", schriftKarten: "system", dichte: "eng", rundung: 10,
+      grundton: "#14171d" } },
+  { name: "Blau", beschreibung: "Türkis auf Nachtblau, runde Ecken, eng",
+    werte: { ...GEMEINSAM, design: "hell", akzent: "#4bc6d8", schriftgroesse: 14,
+      schriftOberflaeche: "helvetica", schriftKarten: "tahoma", dichte: "eng", rundung: 24,
+      grundton: "#0f1a2b" } },
+  { name: "Nacht", beschreibung: "ruhiges Blau auf Nachtblau, Karten in Buchschrift",
+    werte: { ...GEMEINSAM, design: "system", akzent: "#5b8bff", schriftgroesse: 15, zeilenhoehe: 1.4,
+      schriftOberflaeche: "system", schriftKarten: "georgia", dichte: "normal", rundung: 14,
+      grundton: "#0f1a2b" } },
+  { name: "Groß", beschreibung: "große Schrift und viel Luft, für müde Augen",
+    werte: { ...GEMEINSAM, design: "system", akzent: "#e8b84b", schriftgroesse: 18, zeilenhoehe: 1.4,
+      schriftOberflaeche: "candara", schriftKarten: "system", dichte: "luftig", rundung: 18,
+      grundton: "#14171d" } },
+  { name: "Papier dunkel", beschreibung: "warmes Braun auf dunklem Grund, Karten in Buchschrift",
+    werte: { ...GEMEINSAM, design: "hell", akzent: "#a9743f", schriftgroesse: 16, zeilenhoehe: 1.45,
+      schriftOberflaeche: "calibri", schriftKarten: "constantia", dichte: "luftig", rundung: 20,
+      grundton: "#14171d" } },
+  { name: "Papier", beschreibung: "hell und warm wie ein Blatt Papier, Karten in Buchschrift",
+    werte: { ...GEMEINSAM, design: "hell", akzent: "#a9743f", schriftgroesse: 16, zeilenhoehe: 1.45,
+      schriftOberflaeche: "calibri", schriftKarten: "constantia", dichte: "luftig", rundung: 20,
+      grundton: "#f3efe6" } },
 ];
 
-/** Die Vorgaben — dieselben Werte wie in `stil.css`. */
+/**
+ * Die Vorgaben beim ersten Öffnen: „Anchor grün“ (seit 3.12.2026, Wunsch
+ * des Nutzers). `stil.css` hält dunkle Grundwerte für den ersten Augenblick,
+ * bis die App ihre Werte an das Wurzelelement schreibt.
+ */
 export const STANDARD_GESTALTUNG = {
-  design: "system",              // system | hell | dunkel | tief
-  akzent: "#5b8bff",
-  schriftgroesse: 15,            // 12 bis 22
+  design: "dunkel",              // system | hell | dunkel | tief
+  akzent: "#064237",
+  schriftgroesse: 14,            // 12 bis 22
   zeilenhoehe: 1.5,              // 1.3 bis 1.9
-  schriftOberflaeche: "system",
-  schriftKarten: "georgia",
-  dichte: "normal",
+  schriftOberflaeche: "helvetica",
+  schriftKarten: "tahoma",
+  dichte: "eng",
   breite: "normal",
-  rundung: 14,                   // 0 bis 24
+  rundung: 24,                   // 0 bis 24
   kartenhoehe: 340,              // 240 bis 520
   ruhig: false,                  // Übergänge abschalten
   sinnbilderFarbig: true,        // Sinnbilder je Funktion in eigenem Ton (aus: schlicht, einheitlich)
-  erklaerungen: true,            // Erklärtexte zeigen (aus: „Minimal“, seit 25.11.2026)
-  grundton: null,                // eigene Hintergrundfarbe (#rrggbb) oder null (26.11.2026)
+  erklaerungen: false,           // Erklärtexte zeigen (aus: „Minimal“, seit 25.11.2026)
+  grundton: "#0e1725",           // eigene Hintergrundfarbe (#rrggbb) oder null (26.11.2026)
   logoHintergrund: true,         // Logo oben links auf Grün; false: nur der Buchstabe (28.11.2026)
 };
 
@@ -245,10 +272,18 @@ export const STANDARD_GESTALTUNG = {
  * verklickt, soll sie zurückholen können.
  */
 
+/*
+ * Ein Wert aus den Einstellungen, sonst die Vorgabe. Nur *fehlende* Werte
+ * fallen auf die Vorgabe — `null` ist ein echter Wert („keine eigene
+ * Grundfarbe“). Seit die Vorgabe selbst eine Grundfarbe hat (3.12.2026),
+ * hätte `??` jede Wahl von hell oder dunkel überdeckt.
+ */
+const wert = (quelle, k) => (quelle?.[k] === undefined ? STANDARD_GESTALTUNG[k] : quelle[k]);
+
 /** Die Gestaltungswerte aus den Einstellungen. */
 export function gestaltungAus(einstellungen = {}) {
   return Object.fromEntries(Object.keys(STANDARD_GESTALTUNG)
-    .map((k) => [k, einstellungen[k] ?? STANDARD_GESTALTUNG[k]]));
+    .map((k) => [k, wert(einstellungen, k)]));
 }
 
 /**
@@ -265,7 +300,7 @@ export function werteZumAnlegen(werte = {}) {
 export function istAktiv(werte = {}, einstellungen = {}) {
   const eintraege = Object.entries(werteZumAnlegen(werte));
   return eintraege.length > 0 && eintraege.every(([k, v]) =>
-    (einstellungen[k] ?? STANDARD_GESTALTUNG[k]) === v);
+    wert(einstellungen, k) === v);
 }
 
 /** Vorgegebene (ohne die ausgeblendeten) und eigene, in dieser Reihenfolge. */
@@ -273,7 +308,13 @@ export function sichtbareBilder(eigene = [], ausgeblendet = []) {
   const vorgegeben = PALETTEN
     .filter((p) => !ausgeblendet.includes(p.name))
     .map((p) => ({ ...p, id: "vorgabe:" + p.name, eigenes: false }));
-  return [...vorgegeben, ...(eigene || []).map((b) => ({ ...b, eigenes: true }))];
+  /* Eigene, die eine Vorgabe nur doppeln (gleicher Name oder gleiche Werte —
+     so kamen die Vorgaben vom 3.12.2026 zustande), stehen nicht zweimal da.
+     Gespeichert bleiben sie. */
+  const gleich = (a, b) => Object.keys(STANDARD_GESTALTUNG).every((k) =>
+    wert(a, k) === wert(b, k));
+  const doppelt = (b) => PALETTEN.some((p) => p.name === b.name || gleich(p.werte, b.werte));
+  return [...vorgegeben, ...(eigene || []).filter((b) => !doppelt(b)).map((b) => ({ ...b, eigenes: true }))];
 }
 
 export function neuesBild(name, einstellungen, jetzt = Date.now()) {
