@@ -10,6 +10,7 @@
 import React, { useEffect, useRef, useState, useCallback, useId, useContext } from "react";
 import { NurAnsehen, nurImKopf } from "./korbprobe.js";
 import { bildUrl } from "../core/media.js";
+import { useMaskenVerzeichnis } from "../core/store.jsx";
 import { auflegen, obenauf, anzahlOffen, fokusZiele, naechstesZiel } from "./dialogstapel.js";
 
 /* ------------------------------ Sinnbilder ----------------------------- */
@@ -361,9 +362,18 @@ export function FachPunkt({ farbe, gross = false }) {
 
 /* --------------------------------- Bild -------------------------------- */
 
-/** Zeigt ein Bild aus der Ablage anhand seiner Kennung. */
-export function Bild({ kennung, klasse = "karte-bild", stil, alt = "" }) {
+/**
+ * Zeigt ein Bild aus der Ablage anhand seiner Kennung.
+ *
+ * Trägt das Bild Masken (core/masken.js), liegen sie darüber — zugedeckt,
+ * solange nicht `aufgedeckt` gesetzt ist; aufgedeckt bleibt nur ihr Rahmen,
+ * damit man sieht, wo die Lösung stand. Die Masken kommen aus allen Karten
+ * (`useMaskenVerzeichnis`), so decken sie in jedem Modus zu, ohne dass jede
+ * Stelle davon wissen muss. `masken` von außen geht vor.
+ */
+export function Bild({ kennung, klasse = "karte-bild", stil, alt = "", masken, aufgedeckt = false }) {
   const [url, setUrl] = useState(null);
+  const verzeichnis = useMaskenVerzeichnis();
   useEffect(() => {
     let lebt = true;
     if (!kennung) { setUrl(null); return; }
@@ -371,7 +381,19 @@ export function Bild({ kennung, klasse = "karte-bild", stil, alt = "" }) {
     return () => { lebt = false; };
   }, [kennung]);
   if (!url) return null;
-  return <img src={url} className={klasse} style={stil} alt={alt} />;
+  const liste = masken ?? verzeichnis.get(kennung) ?? [];
+  if (!liste.length) return <img src={url} className={klasse} style={stil} alt={alt} />;
+  return (
+    <span className={"maskiert" + (aufgedeckt ? " offen" : "")}>
+      <img src={url} className={klasse} style={stil} alt={alt} />
+      {liste.map((m, i) => (
+        <span key={m.id} className="maske" aria-hidden="true"
+          style={{ left: m.x * 100 + "%", top: m.y * 100 + "%", width: m.b * 100 + "%", height: m.h * 100 + "%" }}>
+          {!aufgedeckt && liste.length > 1 && <span className="maske-nummer">{i + 1}</span>}
+        </span>
+      ))}
+    </span>
+  );
 }
 
 /* ----------------------------- Fortschritt ----------------------------- */

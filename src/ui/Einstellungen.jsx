@@ -1874,6 +1874,9 @@ export default function Einstellungen({ aufAbgleich, teil = null }) {
                   Math.max(1, Math.min(15, Number(e.target.value.replace(/\D/g, "")) || 1)))} />
               <span className="klein matt">Ein voller Tag bleibt bei 15. Ein gehaltener Tag ist in der Strähne anders markiert.</span>
             </div>
+            <div className="oben-16">
+              <Knopf art="klein" onClick={() => gehe("/auswertung")}>Wirken sie? Auswertung und Planer</Knopf>
+            </div>
           </Abschnitt>
         )}
 

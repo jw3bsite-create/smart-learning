@@ -194,6 +194,10 @@ export default function Kalibrierung() {
           wann eine Sitzung eigentlich keine war.
         </p>
       </div>
+
+      <div className="oben-24">
+        <Knopf onClick={() => gehe("/auswertung")}>Wirken die Maßnahmen? Passt der Planer?</Knopf>
+      </div>
     </div>
   );
 }

@@ -33,7 +33,11 @@ function soll(bedingung, text) { if (!bedingung) throw new Error(text); }
 
 const server = await preview({ preview: { port: 4179, strictPort: false }, logLevel: "silent" });
 const adresse = server.resolvedUrls.local[0];
-const browser = await chromium.launch({ channel: KANAL, headless: true });
+/* In der Cloud-Umgebung gibt es kein Edge, aber ein Chromium unter festem
+   Pfad: BROWSER_PFAD=/opt/pw-browsers/chromium npm run test:oberflaeche */
+const browser = await chromium.launch(process.env.BROWSER_PFAD
+  ? { executablePath: process.env.BROWSER_PFAD, headless: true, args: ["--no-sandbox"] }
+  : { channel: KANAL, headless: true });
 const kontext = await browser.newContext({
   viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2,
   locale: "de-DE", timezoneId: "Europe/Berlin",

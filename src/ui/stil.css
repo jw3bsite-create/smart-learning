@@ -2038,13 +2038,25 @@ html.zieht { cursor: grabbing; }
   .durchsicht-zeile > :nth-child(3) { grid-column: 2; grid-row: 1 / span 2; }
 }
 
-/* Verpixeln (ui/Verpixeln.jsx): Bild an der Karte mit Werkzeugen darunter,
-   die Leinwand so breit wie der Dialog, ohne dass der Finger scrollt. */
+/* Bildmasken (core/masken.js, ui/Maskieren.jsx): Rechtecke über dem Bild,
+   zugedeckt beim Fragen, nur noch Rahmen nach dem Aufdecken. */
 .bild-mit-werkzeug { display: grid; gap: 4px; justify-items: start; }
-.verpixeln-flaeche { display: grid; place-items: center; background: var(--grund-3);
+.maskiert { position: relative; display: inline-block; max-width: 100%; line-height: 0; vertical-align: top; }
+.maskiert > img { display: block; }
+.maske { position: absolute; box-sizing: border-box; border-radius: 3px;
+  background: var(--akzent); border: 2px solid var(--akzent);
+  display: grid; place-items: center; line-height: 1;
+  transition: background calc(var(--wechsel, 1) * 0.25s) ease; }
+.maskiert.offen .maske { background: transparent; border-style: dashed; }
+.maske-nummer { color: #fff; font-size: 12px; font-weight: 600; }
+.masken-flaeche { display: grid; place-items: center; background: var(--grund-3);
   border-radius: calc(var(--rund) * 0.6); padding: 8px; }
-.verpixeln-leinwand { max-width: 100%; max-height: 60vh; touch-action: none; cursor: crosshair;
-  border-radius: 6px; display: block; }
+.masken-buehne { position: relative; display: inline-block; line-height: 0;
+  touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; }
+.masken-buehne img { max-width: 100%; max-height: 60vh; display: block; border-radius: 6px;
+  pointer-events: none; -webkit-user-drag: none; }
+.masken-buehne .maske { cursor: move; }
+.masken-buehne .maske.gewaehlt { outline: 3px solid var(--schrift); outline-offset: 1px; }
 
 /* Kernpunkte (M1): Abhakliste unter der Lösung; die vorbelegte Bewertung
    ist umrandet. */

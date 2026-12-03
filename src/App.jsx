@@ -53,6 +53,7 @@ const Papierkorb = lazy(() => import("./ui/Papierkorb.jsx"));
 const KorbLauf = lazy(() => import("./ui/KorbLauf.jsx"));
 const Fehlerheft = lazy(() => import("./ui/Fehlerheft.jsx"));
 const Kalibrierung = lazy(() => import("./ui/Kalibrierung.jsx"));
+const Auswertung = lazy(() => import("./ui/Auswertung.jsx"));
 const Noten = lazy(() => import("./ui/Noten.jsx"));
 const Hilfe = lazy(() => import("./ui/Hilfe.jsx"));
 const Fragen = lazy(() => import("./modes/Fragen.jsx"));
@@ -577,6 +578,7 @@ function Inhalt({ weg, leisteOffen, setLeisteOffen, abgleichen }) {
   else if (teile[0] === "fach")
     inhalt = <FachSeite fachId={teile[1]} ordnerId={teile[2] === "ordner" ? teile[3] : null} />;
   else if (teile[0] === "kalibrierung") inhalt = <Kalibrierung />;
+  else if (teile[0] === "auswertung") inhalt = <Auswertung />;
   else if (teile[0] === "fehler") inhalt = <Fehlerheft fachId={teile[1] || null} />;
   else if (teile[0] === "punkte") inhalt = <Noten />;
   else if (teile[0] === "hilfe") inhalt = <Hilfe frage={teile[1] || null} />;

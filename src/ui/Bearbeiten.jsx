@@ -29,8 +29,9 @@ import { gliederung, folgeVon } from "../core/abschnitte.js";
 import { schritteAlsText, textAlsSchritte } from "../core/schritte.js";
 import { karteMitRueckfrageLoeschen } from "./Rueckfragen.jsx";
 import WachsFeld from "./WachsFeld.jsx";
-import Verpixeln from "./Verpixeln.jsx";
-import { verpixeltSetzen, originalZurueck, bildErsetzen } from "../core/verpixeln.js";
+import Maskieren from "./Maskieren.jsx";
+import { originalZurueck, bildErsetzen } from "../core/verpixeln.js";
+import { maskenFuer, maskenSetzen, maskenOhneBild } from "../core/masken.js";
 
 /* ----------------------------- Eine Kartenzeile ------------------------ */
 
@@ -86,8 +87,8 @@ function Zeile({
      sie in den Übungsmodi als richtig zählt (core/text.js, `urteilen`). */
   const [pflicht, setPflicht] = useState(karte.pflicht || "");
   const [pflichtOffen, setPflichtOffen] = useState(Boolean(karte.pflicht));
-  /* Verpixeln (core/verpixeln.js): welche Seite gerade im Pinsel-Dialog ist. */
-  const [verpixelnSeite, setVerpixelnSeite] = useState(null);
+  /* Bildmasken (core/masken.js): welche Seite gerade im Masken-Dialog ist. */
+  const [maskenSeite, setMaskenSeite] = useState(null);
   const istMehrschritt = kartenArt(karte) === "mehrschritt";
   const [schritteText, setSchritteText] = useState(schritteAlsText(karte.schritte));
   const uhr = useRef(null);
@@ -169,8 +170,10 @@ function Zeile({
     const kennung = await bildAufnehmen(datei);
     if (!kennung) return;
     if (alt) bildLoeschen(alt);
-    // Ein neues Bild: Das Original eines verpixelten gilt nicht mehr.
-    sofort(bildErsetzen(seite === "termImage" ? "vorn" : "hinten", kennung));
+    // Ein neues Bild: Das Original eines verpixelten gilt nicht mehr,
+    // die Masken des alten auch nicht.
+    sofort({ ...bildErsetzen(seite === "termImage" ? "vorn" : "hinten", kennung),
+      ...(maskenOhneBild(karte, alt) || {}) });
   };
 
   const seite = (welche, wert, setWert, feldName, platzhalter) => (
@@ -219,13 +222,16 @@ function Zeile({
               onClick={() => {
                 const alt = welche === "vorn" ? karte.termImage : karte.defImage;
                 bildLoeschen(alt);
-                sofort(bildErsetzen(welche, null));
+                sofort({ ...bildErsetzen(welche, null), ...(maskenOhneBild(karte, alt) || {}) });
               }}><Symbol name="kreuz" groesse={14} /></button>
           </div>
           <div className="reihe" style={{ gap: 4, flexWrap: "wrap" }}>
-            <button type="button" className="knopf klein leer" onClick={() => setVerpixelnSeite(welche)}>
-              <Symbol name="raster" groesse={14} /> Verpixeln</button>
+            <button type="button" className="knopf klein leer" onClick={() => setMaskenSeite(welche)}>
+              <Symbol name="raster" groesse={14} /> Masken
+              {maskenFuer(karte, welche === "vorn" ? karte.termImage : karte.defImage).length > 0
+                && " (" + maskenFuer(karte, welche === "vorn" ? karte.termImage : karte.defImage).length + ")"}</button>
             {(welche === "vorn" ? karte.termImageOriginal : karte.defImageOriginal) && (
+              /* Ältere Karten: mit dem früheren Pinsel verpixelt (core/verpixeln.js). */
               <button type="button" className="knopf klein leer" title="Das Bild vor dem Verpixeln"
                 onClick={() => sofort(originalZurueck(karte, welche))}>
                 <Symbol name="zurueck" groesse={14} /> Original</button>
@@ -302,15 +308,18 @@ function Zeile({
       className={"karten-zeile" + (ziehZeile.className ? " " + ziehZeile.className : "")}
       style={{ alignItems: "stretch", ...(ziehZeile.style || {}) }}>
       <HierEinfuegen aufKlick={aufDavor} />
-      {verpixelnSeite && (
-        /* Die Zeile lässt sich ziehen; Pinselstriche dürfen dort nicht ankommen. */
-        <span onPointerDown={(e) => e.stopPropagation()} onMouseDown={(e) => e.stopPropagation()}
-          onTouchStart={(e) => e.stopPropagation()}>
-          <Verpixeln kennung={verpixelnSeite === "vorn" ? karte.termImage : karte.defImage}
-            aufSchliessen={() => setVerpixelnSeite(null)}
-            aufFertig={(neu) => { sofort(verpixeltSetzen(karte, verpixelnSeite, neu)); setVerpixelnSeite(null); }} />
-        </span>
-      )}
+      {maskenSeite && (() => {
+        const bild = maskenSeite === "vorn" ? karte.termImage : karte.defImage;
+        return (
+          /* Die Zeile lässt sich ziehen; Züge auf dem Bild dürfen dort nicht ankommen. */
+          <span onPointerDown={(e) => e.stopPropagation()} onMouseDown={(e) => e.stopPropagation()}
+            onTouchStart={(e) => e.stopPropagation()}>
+            <Maskieren kennung={bild} anfang={maskenFuer(karte, bild)}
+              aufSchliessen={() => setMaskenSeite(null)}
+              aufFertig={(liste) => { sofort(maskenSetzen(karte, bild, liste)); setMaskenSeite(null); }} />
+          </span>
+        );
+      })()}
       {formelStelle && (
         <FormelEditor titel="Formel ändern" anfang={formelStelle.inhalt}
           aufAbbrechen={() => setFormel(null)}
