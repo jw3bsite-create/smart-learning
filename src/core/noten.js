@@ -358,12 +358,6 @@ export function noteText(punkte) {
   return n === null ? "—" : n.toFixed(1).replace(".", ",");
 }
 
-/** Der genaue Wert: bis zu zwei Stellen („11,25“, „12,5“, „12,33“). */
-export function genauText(punkte) {
-  if (punkte === null || punkte === undefined) return "—";
-  return String(Math.round(punkte * 100) / 100).replace(".", ",");
-}
-
 export function punkteText(punkte) {
   if (punkte === null || punkte === undefined) return "—";
   const gerundet = Math.round(punkte * 10) / 10;

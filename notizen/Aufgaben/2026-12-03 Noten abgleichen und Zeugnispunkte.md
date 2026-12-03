@@ -46,9 +46,9 @@ Wunsch: „Dass der Schnitt über alles sich, wenn ich ‚genau‘ anhabe, daran
 anpasst.“ Jetzt folgen „Schnitt über alles“, „Umgerechnet“, der Schnitt des
 Halbjahres und die Zahlen an den Halbjahresknöpfen der Wahl:
 
-- Beides: 11,5 P · genau 11,25
+- Beides: 11,5 P · genau 11,3
 - Gerundet: 11,5 P (aus Zeugnispunkten)
-- Genau: 11,25 P (aus den ungerundeten Fachschnitten)
+- Genau: 11,3 P (aus den ungerundeten Fachschnitten, hier 11,25)
 
-Genaue Werte stehen mit zwei Stellen da. Abi-Hochrechnung und Ziele rechnen
+Eine Nachkommastelle reicht (Nutzer: zwei braucht es nicht). Abi-Hochrechnung und Ziele rechnen
 weiter mit den Zeugnispunkten, weil es so zählt.

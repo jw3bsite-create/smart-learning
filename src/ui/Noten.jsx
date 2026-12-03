@@ -20,7 +20,7 @@ import {
   fachPunkte, halbjahrSchnitt, uebersicht, verlaufVon,
   faecherIm, punkteText, noteText, punkteStufe,
   sortenVon, neueSorte, gewichtVon, leistungsName, naechsteArbeit, halbjahrBedarf, halbjahrZiel, ausstehendVon, zahlZeigen, uebernahmeVorschlaege, klammerWirkung, zaehltMit,
-  punkteAnzeige, PUNKTE_ANZEIGEN, genauText,
+  punkteAnzeige, PUNKTE_ANZEIGEN,
 } from "../core/noten.js";
 import { SymbolKnopf, Knopf, Leer, Dialog, Rueckfrage, HilfeLink } from "./basis.jsx";
 import ZahlFeld from "./ZahlFeld.jsx";
@@ -39,17 +39,17 @@ const STUFEN_FARBE = {
 };
 
 /** Eine Punktzahl, in der Farbe ihrer Lage; `genau` klein daneben. */
-function Punkte({ wert, gross = false, genau = null, stellen = 1 }) {
+function Punkte({ wert, gross = false, genau = null }) {
   const farbe = STUFEN_FARBE[punkteStufe(wert)];
   return (
     <span style={{
       color: farbe, fontFamily: "var(--schrift-karten)",
       fontSize: gross ? 26 : 17, fontWeight: 600, whiteSpace: "nowrap",
     }}>
-      {stellen === 2 ? genauText(wert) : punkteText(wert)}
+      {punkteText(wert)}
       <span className="klein blass" style={{ fontWeight: 400 }}>
         {wert === null ? "" : " P"}
-        {genau !== null && wert !== null && " · genau " + genauText(genau)}
+        {genau !== null && wert !== null && " · genau " + punkteText(genau)}
       </span>
     </span>
   );
@@ -58,18 +58,15 @@ function Punkte({ wert, gross = false, genau = null, stellen = 1 }) {
 /** Die Punkte eines Fachs, so wie eingestellt (Zeugnis, genau oder beides). */
 function FachPunkte({ stand, gross = false }) {
   const { einstellungen } = useDaten();
-  const art = einstellungen.punkteAnzeige || "beide";
-  const { haupt, neben } = punkteAnzeige(stand, art);
-  return <Punkte wert={haupt} genau={neben} gross={gross} stellen={art === "genau" ? 2 : 1} />;
+  const { haupt, neben } = punkteAnzeige(stand, einstellungen.punkteAnzeige || "beide");
+  return <Punkte wert={haupt} genau={neben} gross={gross} />;
 }
 
 /* Ein Schnitt in der eingestellten Anzeige: aus Zeugnispunkten, aus den
    genauen Fachschnitten, oder beides (Wunsch des Nutzers, 3.12.2026).
    Kein Hook: Die Seite ruft es auch nach ihrem frühen Rücksprung. */
-const schnittAnzeige = (einstellungen) => (punkte, genau) => {
-  const art = einstellungen.punkteAnzeige || "beide";
-  return { ...punkteAnzeige({ punkte, genau }, art), stellen: art === "genau" ? 2 : 1 };
-};
+const schnittAnzeige = (einstellungen) => (punkte, genau) =>
+  punkteAnzeige({ punkte, genau }, einstellungen.punkteAnzeige || "beide");
 
 /** Ein Balken von null bis fünfzehn Punkten. */
 function Leiste({ wert }) {
@@ -619,7 +616,7 @@ function NotenSeite() {
           style={{ gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", marginBottom: 24 }}>
           <div className="zahl-kachel">
             <div className="klein matt">Schnitt über alles</div>
-            <Punkte wert={gesamtZeige.haupt} genau={gesamtZeige.neben} gross stellen={gesamtZeige.stellen} />
+            <Punkte wert={gesamtZeige.haupt} genau={gesamtZeige.neben} gross />
             <div className="klein blass">
               aus {alles.gesamt.leistungen} Halbjahresleistungen
             </div>
@@ -641,8 +638,7 @@ function NotenSeite() {
             {h.stufe} · {h.kurz}
             {h.schnitt !== null && (
               <span className="klein" style={{ opacity: 0.75 }}>
-                {" "}· {(einstellungen.punkteAnzeige === "genau" ? genauText : punkteText)(
-                  schnittZeige(h.schnitt, h.schnittGenau).haupt)}
+                {" "}· {punkteText(schnittZeige(h.schnitt, h.schnittGenau).haupt)}
               </span>
             )}
           </button>
@@ -660,7 +656,7 @@ function NotenSeite() {
                 : gewaehlt.name}
             </div>
             {gewaehlt.faecher.length > 0 && <>
-              <Punkte wert={gewaehltZeige.haupt} genau={gewaehltZeige.neben} stellen={gewaehltZeige.stellen} />
+              <Punkte wert={gewaehltZeige.haupt} genau={gewaehltZeige.neben} />
               <span className="klein blass">≙ {noteText(gewaehltZeige.haupt)}</span>
             </>}
           </div>
