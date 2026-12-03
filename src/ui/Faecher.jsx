@@ -29,6 +29,7 @@ const PUNKTFARBE = {
   wacklig: "var(--gelb)", schlecht: "var(--rot)", leer: "var(--schrift-blass)",
 };
 import { gehe } from "../App.jsx";
+import { useZiehen } from "./ziehen.js";
 import Kalenderausfuhr from "./Kalenderausfuhr.jsx";
 import { bestaetigen } from "./Rueckfragen.jsx";
 import {
@@ -264,8 +265,13 @@ export default function Faecher() {
   const daten = useDaten();
   const {
     faecher, karten, zustaende, stapel, stapelVon, reviews,
-    fachAnlegen, fachLoeschen, stapelAendern, stapelLoeschen, setzeEinstellung,
+    fachAnlegen, fachLoeschen, stapelAendern, stapelLoeschen, setzeEinstellung, faecherOrdnen,
   } = daten;
+  /* Fächer umordnen: am PC mit der Maus ziehen, am Telefon kurz halten und
+     ziehen (ui/ziehen.js, im Raster). Der Hook steht vor jedem frühen Ende. */
+  const { zeile: ziehZeile, anfassen } = useZiehen({
+    kennungen: faecher.map((f) => f.id), aufOrdnen: faecherOrdnen, gitter: true,
+  });
   const [einstellungenFuer, setEinstellungenFuer] = useState(null);
   const [loescht, setLoescht] = useState(null);
   const [zuordnen, setZuordnen] = useState(false);
@@ -444,7 +450,7 @@ export default function Faecher() {
 
       {/* ----------------------------- Fächer ---------------------------- */}
       <div className="gitter">
-        {faecher.map((f) => {
+        {faecher.map((f, i) => {
           const z = zaehlungen[f.id] || { faellig: 0, neu: 0, gesamt: 0, gesperrt: 0, gesperrtKarten: 0 };
           const anteile = anteileNachStufe(zustaendeVonFach(f.id));
           const k = kalibrierungen[f.id];
@@ -454,7 +460,9 @@ export default function Faecher() {
           return (
             /* Ein Klick oeffnet das Fach mit seinem Material. Ins Abrufen fuehrt
                der eigene Knopf auf der Kachel — ein Klick, wie vorher. */
-            <div {...KLICKBAR} key={f.id} className="kachel" onClick={() => gehe("/fach/" + f.id)}>
+            <div {...KLICKBAR} key={f.id} {...anfassen(f.id)} {...ziehZeile(f.id, i)}
+              className={"kachel" + (ziehZeile(f.id, i).className ? " " + ziehZeile(f.id, i).className : "")}
+              onClick={() => gehe("/fach/" + f.id)}>
               <div className="reihe">
                 <FachPunkt farbe={f.farbe} />
                 <div className="titel dehnen">{f.name}</div>

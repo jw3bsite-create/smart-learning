@@ -159,7 +159,7 @@ export const FRAGEN = [
     frage: "Wie lege ich etwas Neues an?",
     antwort: [
       "Über den runden +-Knopf unten rechts (auf Start, Fächer und Stapel).",
-      "Dort: neuer Stapel, Karten zu einem Stapel, aus Text, Bild oder Quizlet, ein Fach oder eine Klausur. Stehst du gerade in einem Fach, gehört der neue Stapel gleich dazu.",
+      "Dort: ein neuer Stapel (selbst geschrieben, aus Bild, Text oder Quizlet), ein Ordner mit seinem Fach, eine Klausur oder ein Fach. Stehst du gerade in einem Fach, gehört das Neue gleich dazu. Fächer ordnest du auf der Fächerseite um: am PC mit der Maus ziehen, am Telefon kurz halten und ziehen.",
     ],
   },
   {

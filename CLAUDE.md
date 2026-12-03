@@ -27,7 +27,7 @@ Sprache, soweit sie die Sache benennen (`karten`, `zustaende`, `abrufVerbuchen`)
 ```
 npm install
 npm run dev      # http://localhost:5180
-npm test         # 711 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
+npm test         # 713 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
 npm run test:oberflaeche   # die gebaute App in Edge, am Handymaß (playwright-core)
                  # in der Cloud: BROWSER_PFAD=/opt/pw-browsers/chromium davor
 node werkzeug/auswertung.mjs <sicherung.json> [--planer]
@@ -563,7 +563,7 @@ Die Einstellung `datenFassung` sagt, welche Umstellungen aus
     Modi bleibt am Handy die Logo-Leiste (`ui/MenueStreifen.jsx`, darin auch
     `VerlaufKnoepfe`) — `ModusRahmen` klebt Leiste und Kopf gemeinsam
     (`.modus-oben`). Top-Reiter (Start, Fächer, Stapel) haben keinen.
-82. **Navigierleiste** (= untere Leiste): gleitender Zeiger `.fuss-zeiger`,
+82. **Navigierleiste** (= untere Leiste; Erstellen-Blatt seit 3.12.2026 siehe 141): gleitender Zeiger `.fuss-zeiger`,
     Größe `navGroesse` (→ `--nav-skala` am Wurzelelement), `erstellen`:
     "plus" (runder Knopf, `PLUS_WEGE`) | "vereint" (Reiter Erstellen,
     Stapel als Leiste auf der Fächer-Seite). Erstellen-Blatt: `ui/Erstellen.jsx`.
@@ -1023,6 +1023,21 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
     (Abrufen nach dem Aufdecken, Lösungsbilder; der Lernsnack zeigt das
     Fragebild auf der Lösungsseite noch einmal offen). Teilen sich Kopien
     ein Bild, gelten die Masken der ersten Karte.
+
+141. **Erstellen-Blatt** (`ui/Erstellen.jsx`, 3.12.2026, Wunsch des Nutzers):
+    Neuer Stapel → Ordner → Klausur → Fach. „Neuer Stapel“ fragt danach,
+    woraus; „Selbst schreiben“ steht hervorgehoben (`.hervor`) vor Bild,
+    Text, Quizlet. „Ordner“ legt mit Namen und Fach an (ein Ordner mit
+    `subjectId`, Regel 51) und öffnet das Fach. „Karten zu einem Stapel“ ist
+    dafür entfallen.
+142. **Fächer umordnen** (3.12.2026): `subjects.reihenfolge`, ohne Schema;
+    `faecherSortiert` (`core/ordnen.js`) im Datenspeicher, also überall
+    dieselbe Folge, `faecherOrdnen` schreibt nur Verschobene. Gezogen wird
+    auf der Fächerseite mit `useZiehen({ gitter: true })`: Die Kachel folgt
+    dem Zeiger in beide Richtungen, Ziel ist die nächste Mitte
+    (`zielImGitter`, `.zieh-ziel`). Maus sofort, Finger nach kurzem Halten.
+    `anfassen` lässt die Zeile selbst ein `role="button"` sein (KLICKBAR),
+    nur nichts darin — vorher ließ sich keine Kachel ziehen.
 
 ## Notizen (`notizen/`)
 

@@ -926,6 +926,23 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
   const fachAendern = (kennung, aenderung) =>
     aendereIn("faecher", "subjects", kennung, (f) => ({ ...f, ...aenderung }));
 
+  /**
+   * Fächer in eine eigene Reihenfolge bringen (Ziehen auf der Fächerseite,
+   * 3.12.2026). Geschrieben wird nur, wessen Platz sich ändert — sonst
+   * überschrieben die neuen Zeitstempel beim Abgleich Änderungen anderswo.
+   */
+  async function faecherOrdnen(reihenfolge) {
+    const rang = new Map(reihenfolge.map((k, i) => [k, i]));
+    const zeit = jetzt();
+    const geaendert = zustand.faecher
+      .filter((f) => rang.has(f.id) && f.reihenfolge !== rang.get(f.id))
+      .map((f) => ({ ...f, reihenfolge: rang.get(f.id), updatedAt: zeit }));
+    if (!geaendert.length) return;
+    setze({ faecher: ersetzeIn(zustand.faecher, geaendert) });
+    await schreibe({ subjects: geaendert });
+    melde();
+  }
+
   /** Das Fach verschwindet; die Stapel darin bleiben und werden fachlos. */
   async function fachLoeschen(kennung) {
     const zeit = jetzt();
@@ -1152,7 +1169,7 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
     alsSicherung, ausSicherung, datenFuerKontowechselLeeren,
     setWolkeStand, setAenderungsMelder, speicherfehlerVergessen,
     fachAnlegen, fachAendern, fachLoeschen,
-    abrufVerbuchen, abrufZuruecknehmen, uebungVerbuchen, karteEntsperren, zustandZuruecksetzen,
+    faecherOrdnen, abrufVerbuchen, abrufZuruecknehmen, uebungVerbuchen, karteEntsperren, zustandZuruecksetzen,
     entwuerfeAnlegen, entwurfAendern, entwurfVerwerfen, entwurfUebernehmen,
     erklaerungAnlegen, erklaerungFortschreiben, erklaerungLoeschen,
     pruefungAnlegen, pruefungAendern, pruefungLoeschen,

@@ -14,7 +14,7 @@
  */
 
 import { useEffect, useRef, useState } from "react";
-import { verschiebe, zielStelle, ausweichen } from "../core/ordnen.js";
+import { verschiebe, zielStelle, ausweichen, zielImGitter } from "../core/ordnen.js";
 
 const RAND = 72;        // so nah am Rand beginnt die Liste zu scrollen
 const TEMPO = 14;       // Punkte je Bild beim Scrollen
@@ -30,7 +30,12 @@ const NICHT_ANFASSEN = "input, textarea, select, button, a, label, [contentedita
    Finger beim Ziehen, statt dass der Browser die Geste übernimmt. */
 function scrollenSperren(e) { e.preventDefault(); }
 
-export function useZiehen({ kennungen, aufOrdnen, abstand = 8 }) {
+/*
+ * `gitter`: Kacheln in mehreren Spalten (Fächer). Dann folgt die gezogene
+ * Kachel dem Zeiger in beide Richtungen, die übrigen bleiben stehen, und das
+ * Ziel ist die Kachel mit der nächsten Mitte (`.zieh-ziel`).
+ */
+export function useZiehen({ kennungen, aufOrdnen, abstand = 8, gitter = false }) {
   const [zug, setZugRoh] = useState(null);        // { id, von, nach, dy, hoehe }
   const zugJetzt = useRef(null);
   const lage = useRef(null);
@@ -53,7 +58,7 @@ export function useZiehen({ kennungen, aufOrdnen, abstand = 8 }) {
         else if (l.clientY > window.innerHeight - RAND) richtung = 1;
         if (richtung) {
           window.scrollBy(0, richtung * TEMPO);
-          bewegen(l.clientY);
+          bewegen(l.clientY, l.clientX);
         }
       }
       bild.current = requestAnimationFrame(schritt);
@@ -62,13 +67,15 @@ export function useZiehen({ kennungen, aufOrdnen, abstand = 8 }) {
     return () => cancelAnimationFrame(bild.current);
   }, [Boolean(zug)]);
 
-  function bewegen(clientY) {
+  function bewegen(clientY, clientX = null) {
     const l = lage.current;
     if (!l) return;
     l.clientY = clientY;
+    if (clientX !== null) l.clientX = clientX;
     const y = clientY + window.scrollY;
-    const nach = zielStelle(l.mitten, l.von, y);
-    if (zugJetzt.current) setZug({ ...zugJetzt.current, nach, dy: y - l.startY });
+    const x = (l.clientX ?? 0) + window.scrollX;
+    const nach = gitter ? zielImGitter(l.punkte, l.von, x, y) : zielStelle(l.mitten, l.von, y);
+    if (zugJetzt.current) setZug({ ...zugJetzt.current, nach, dy: y - l.startY, dx: gitter ? x - l.startX : 0 });
   }
 
   function beenden(uebernehmen) {
@@ -86,21 +93,23 @@ export function useZiehen({ kennungen, aufOrdnen, abstand = 8 }) {
   }
 
   /* Den Zug beginnen: Mitten aller Zeilen merken, Zeiger festhalten. */
-  function beginnen(id, element, clientY, zeigerId) {
+  function beginnen(id, element, clientY, zeigerId, clientX = 0) {
     const von = kennungen.indexOf(id);
     if (von < 0) return false;
     const zeilen = kennungen.map((k) => document.querySelector('[data-zieh="' + k + '"]'));
-    const mitten = zeilen.map((z) => {
-      const r = z ? z.getBoundingClientRect() : { top: 0, height: 0 };
-      return r.top + window.scrollY + r.height / 2;
+    const punkte = zeilen.map((z) => {
+      const r = z ? z.getBoundingClientRect() : { top: 0, height: 0, left: 0, width: 0 };
+      return { x: r.left + window.scrollX + r.width / 2, y: r.top + window.scrollY + r.height / 2 };
     });
+    const mitten = punkte.map((p) => p.y);
     const eigene = zeilen[von]?.getBoundingClientRect();
-    lage.current = { von, mitten, startY: clientY + window.scrollY, clientY };
+    lage.current = { von, mitten, punkte, startY: clientY + window.scrollY, clientY,
+      startX: clientX + window.scrollX, clientX };
     try { element.setPointerCapture(zeigerId); } catch (f) { /* egal */ }
     document.addEventListener("touchmove", scrollenSperren, { passive: false });
     document.documentElement.classList.add("zieht");
     window.getSelection?.()?.removeAllRanges?.();
-    setZug({ id, von, nach: von, dy: 0, hoehe: (eigene?.height || 0) + abstand });
+    setZug({ id, von, nach: von, dy: 0, dx: 0, hoehe: (eigene?.height || 0) + abstand });
     return true;
   }
 
@@ -117,7 +126,10 @@ export function useZiehen({ kennungen, aufOrdnen, abstand = 8 }) {
   const anfassen = (id) => ({
     onPointerDown: (e) => {
       if (lage.current || (e.button !== undefined && e.button !== 0)) return;
-      if (e.target.closest?.(NICHT_ANFASSEN)) return;
+      // Die Zeile selbst darf ein Knopf sein (Fachkachel mit KLICKBAR), nur
+      // nichts darin.
+      const innen = e.target.closest?.(NICHT_ANFASSEN);
+      if (innen && innen !== e.currentTarget) return;
       wartenBeenden();
       const w = { id, x: e.clientX, y: e.clientY, zeiger: e.pointerId, element: e.currentTarget,
         maus: e.pointerType === "mouse" };
@@ -126,19 +138,19 @@ export function useZiehen({ kennungen, aufOrdnen, abstand = 8 }) {
         w.uhr = setTimeout(() => {
           if (warten.current !== w) return;
           warten.current = null;
-          if (beginnen(id, w.element, w.y, w.zeiger)) navigator.vibrate?.(8);
+          if (beginnen(id, w.element, w.y, w.zeiger, w.x)) navigator.vibrate?.(8);
         }, HALTEN);
       }
     },
     onPointerMove: (e) => {
-      if (lage.current) { bewegen(e.clientY); return; }
+      if (lage.current) { bewegen(e.clientY, e.clientX); return; }
       const w = warten.current;
       if (!w || w.zeiger !== e.pointerId) return;
       const weit = Math.hypot(e.clientX - w.x, e.clientY - w.y);
       if (w.maus && weit > MAUSWEG) {
         warten.current = null;
-        beginnen(w.id, w.element, w.y, w.zeiger);
-        bewegen(e.clientY);
+        beginnen(w.id, w.element, w.y, w.zeiger, w.x);
+        bewegen(e.clientY, e.clientX);
       } else if (!w.maus && weit > ZITTERN) {
         wartenBeenden();                       // der Finger will scrollen
       }
@@ -161,9 +173,9 @@ export function useZiehen({ kennungen, aufOrdnen, abstand = 8 }) {
       if (kennungen.indexOf(id) < 0) return;
       e.preventDefault();
       e.stopPropagation();
-      beginnen(id, e.currentTarget, e.clientY, e.pointerId);
+      beginnen(id, e.currentTarget, e.clientY, e.pointerId, e.clientX);
     },
-    onPointerMove: (e) => { if (lage.current) bewegen(e.clientY); },
+    onPointerMove: (e) => { if (lage.current) bewegen(e.clientY, e.clientX); },
     onPointerUp: () => beenden(true),
     onPointerCancel: () => beenden(false),
     onClick: (e) => e.stopPropagation(),
@@ -176,9 +188,11 @@ export function useZiehen({ kennungen, aufOrdnen, abstand = 8 }) {
       return {
         "data-zieh": id,
         className: "wird-gezogen",
-        style: { transform: "translateY(" + zug.dy + "px)", zIndex: 5, position: "relative" },
+        style: { transform: gitter ? "translate(" + zug.dx + "px, " + zug.dy + "px)" : "translateY(" + zug.dy + "px)",
+          zIndex: 5, position: "relative" },
       };
     }
+    if (gitter) return { "data-zieh": id, className: index === zug.nach ? "zieh-ziel" : undefined };
     const versatz = ausweichen(index, zug.von, zug.nach, zug.hoehe);
     return {
       "data-zieh": id,
