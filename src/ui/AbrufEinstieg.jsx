@@ -21,7 +21,7 @@
  */
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { useDaten } from "../core/store.jsx";
+import { useDaten, useMaskenVerzeichnis } from "../core/store.jsx";
 import { baueSitzung } from "../core/warteschlange.js";
 import { snackStand, snackEintrag, BEREICH_START } from "../core/snack.js";
 import { gewichtNachKlausur, klausurHoechst } from "../core/klausuren.js";
@@ -209,6 +209,7 @@ function Lernsnack({ setId = null, derStapel = null, auswahlFach = null }) {
   useEffect(() => { if (phase === "tippen") feld.current?.focus(); }, [phase, aufgabe?.schluessel]);
 
   const seiten = aufgabe ? seitenFuer(aufgabe.karte, aufgabe.richtung) : null;
+  const masken = useMaskenVerzeichnis();
   /* Kernpunkte (M1): im Blatt als Abhakliste; die verdeckte Seite hält die Höhe. */
   const kp = aufgabe && aktiv(einstellungen, "m1") && aufgabe.karte.art !== "mehrschritt"
     ? kernpunkteVon(seiten.antwort) : [];
@@ -358,7 +359,11 @@ function Lernsnack({ setId = null, derStapel = null, auswahlFach = null }) {
             <Formel text={seiten.frage} /></div>}
         </div>
         <div className={"snack-seite" + (phase === "aufgedeckt" ? "" : " verdeckt")}>
-          {seiten.antwortBild && <Bild kennung={seiten.antwortBild} />}
+          {seiten.antwortBild && <Bild kennung={seiten.antwortBild} aufgedeckt />}
+          {/* Trägt das Fragebild Masken (core/masken.js), steht die Lösung darunter:
+              aufgedeckt zeigt es sich hier noch einmal, ohne Masken. */}
+          {seiten.frageBild && !seiten.antwortBild && masken.has(seiten.frageBild)
+            && <Bild kennung={seiten.frageBild} aufgedeckt />}
           {kp.length > 0 ? (
             <div className="kernpunkte snack-kernpunkte">
               {ohneKernpunkte(seiten.antwort) && <div className="klein matt unten-4"><Formel text={ohneKernpunkte(seiten.antwort)} /></div>}

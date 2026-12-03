@@ -27,8 +27,11 @@ Sprache, soweit sie die Sache benennen (`karten`, `zustaende`, `abrufVerbuchen`)
 ```
 npm install
 npm run dev      # http://localhost:5180
-npm test         # 696 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
+npm test         # 711 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
 npm run test:oberflaeche   # die gebaute App in Edge, am Handymaß (playwright-core)
+                 # in der Cloud: BROWSER_PFAD=/opt/pw-browsers/chromium davor
+node werkzeug/auswertung.mjs <sicherung.json> [--planer]
+                 # Maßnahmen und Planer aus einer Sicherungsdatei, als Markdown
 npm run lint
 node test-oberflaeche/fotos.mjs <ordner> /start "/einstellungen@Erinnerung"
                  # Bildschirmfotos am Handymaß gegen den laufenden Server
@@ -859,8 +862,9 @@ Die Einstellung `datenFassung` sagt, welche Umstellungen aus
     Seiten tauschen, an die vorige hängen, ab hier eine Zeile weiter
     (`core/durchsicht.js`). `Menue` klappt nach oben, wenn unten kein Platz
     ist.
-115. **Verpixeln** (`core/verpixeln.js`, `ui/Verpixeln.jsx`): speichert ein
-    **neues** Bild, das erste Original steht in `termImageOriginal` /
+115. **Verpixeln** (`core/verpixeln.js`; der Pinsel ist seit dem 3.12.2026
+    durch Bildmasken ersetzt, siehe 140 — was schon verpixelt ist, bleibt
+    samt „Original“): speichert ein **neues** Bild, das erste Original steht in `termImageOriginal` /
     `defImageOriginal`. Wer Bilder zählt, nimmt `bilderDerKarte` — sonst
     räumt der Aufräumer das Original weg und der Abgleich lässt es liegen.
     Gelöscht wird nichts sofort (Kopien teilen Bilder). SVG lädt über
@@ -992,6 +996,42 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
     Neben „Karten“ steht eine Zählung je Karte (`stapelKartenStand`: schwächste
     Richtung, fällig wenn eine fällig ist), sonst ergaben die Stufen das Doppelte.
 
+138. **Wirkung der Maßnahmen** (`core/wirkung.js`, Seite `#/auswertung`,
+    3.12.2026): je Maßnahme echte Abrufe *mit* ihr gegen *ohne* sie (aus
+    `reviews.massnahmen`). Urteil erst ab `MINDESTENS` (30) je Seite, „wirkt“
+    nur bei nicht überlappenden Wilson-Bereichen (95 %). Ein Vorher-Nachher-
+    Vergleich, kein Experiment — so steht es auch auf der Seite. Behaltensquote
+    zählt nur Wiederholungen an einem späteren Lerntag, nie Lernschritte.
+139. **Eigene Planer-Parameter** (`core/optimierer.js`, 3.12.2026): Mustersuche
+    über die 21 FSRS-Parameter gegen den Log-Verlust der eigenen Historie,
+    mit Zug zu den Vorgaben; ab `MINDEST_WIEDERHOLUNGEN` (300). Jede fünfte
+    Abfrage (fest nach Kennung) rechnet nicht mit und dient als Prüfmenge;
+    „empfohlen“ nur, wenn es dort besser wird. Übernommen wird nur per Knopf,
+    in `einstellungen.planerParameter = { w, seit, … }`. Wirksam über
+    `parameterSetzen` in `fsrs.js`, gesetzt **nur** vom Datenspeicher (Laden,
+    `setzeEinstellungen`, Einlesen einer Sicherung). Bestehende Lernstände
+    werden nicht neu gerechnet. Antworten mit eigenen Parametern tragen
+    `reviews.planer = "eigen"`. Regel 2 gilt weiter: Der Aufschlag wirkt aufs
+    Ergebnis, die Historie wird nur gelesen.
+140. **Bildmasken statt Pinsel** (`core/masken.js`, `ui/Maskieren.jsx`,
+    3.12.2026): Rechtecke als Daten an der Karte, `masken: { <bild>: [{ id,
+    x, y, b, h }] }` in Anteilen 0–1, geschlüsselt nach Bild (Seitentausch
+    und Kopie nehmen sie mit; ein neues Bild nimmt die alten weg,
+    `maskenOhneBild`). `Bild` in `basis.jsx` legt sie **überall** darüber
+    (`useMaskenVerzeichnis`) — kein Modus muss davon wissen, also verrät
+    auch kein Übungsmodus die Lösung. Nur mit `aufgedeckt` heben sie sich
+    (Abrufen nach dem Aufdecken, Lösungsbilder; der Lernsnack zeigt das
+    Fragebild auf der Lösungsseite noch einmal offen). Teilen sich Kopien
+    ein Bild, gelten die Masken der ersten Karte.
+
+## Notizen (`notizen/`)
+
+Was im Chat erarbeitet wird — Analysen, Skripte, Ideen —, liegt als
+Markdown unter `notizen/` (Analysen, Skripte, Ideen, Aufgaben), damit es in
+den Vault übernommen werden kann. Persönliche Daten (Sicherungsdateien,
+Kartenzahlen einzelner Fächer) gehören nicht hinein: Das Projekt ist
+öffentlich.
+
 ## Stapel aus Lernmaterial (im Chat)
 
 Der Nutzer schickt ein Arbeitsblatt (PDF, Foto) und nennt die Aufgaben, die
@@ -1060,8 +1100,8 @@ Spezifikation gerade erodiert — dann Rückfrage, kein Alleingang.
   Halbjahresleistungen und sagt in der Oberfläche, dass er das ist.
 
 
-- FSRS-Parameteroptimierung aus der eigenen Historie — dafür braucht es erst
-  ein paar hundert Reviews.
+- FSRS-Parameteroptimierung ist gebaut (139); offen ist, Lernstände nach dem
+  Übernehmen aus der Historie neu zu rechnen.
 - Übungsmodi rechnen weiter mit dem alten Fächersystem (`progress`,
   `scheduler.js`), der Plan mit FSRS. Beides nebeneinander ist gewollt, aber
   auf Dauer eine Quelle von Missverständnissen; die Namen sind inzwischen

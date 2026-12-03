@@ -1,6 +1,11 @@
 /*
  * Verpixeln von Kartenbildern (Wunsch des Nutzers, 01.12.2026).
  *
+ * Seit dem 3.12.2026 setzt die Oberfläche keine Pinselstriche mehr, sondern
+ * Bildmasken (core/masken.js). Was hier steht, bleibt für Karten, die schon
+ * verpixelt wurden: Originale zählen weiter als gebraucht und lassen sich
+ * zurückholen.
+ *
  * Wer ein Arbeitsblatt abfotografiert, hat die Lösung oft gleich mit im
  * Bild. Mit dem Pinsel lässt sie sich unkenntlich machen — als **neues**
  * Bild. Das Original bleibt in der Ablage und an der Karte vermerkt

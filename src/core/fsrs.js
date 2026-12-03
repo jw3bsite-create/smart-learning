@@ -72,6 +72,27 @@ export const LEECH_AB = 8;
 const TAG = 24 * 3600 * 1000;
 const planer = new Map();
 
+/*
+ * Eigene Parameter (core/optimierer.js, 3.12.2026). `null` = die Vorgaben
+ * der Bibliothek. Gesetzt wird nur über `parameterSetzen`, und zwar vom
+ * Datenspeicher, sobald die Einstellung `planerParameter` geladen oder
+ * geändert ist — so rechnen alle Aufrufer mit denselben Zahlen.
+ */
+let eigeneParameter = null;
+
+/** Eigene Parameter setzen oder (mit null) zu den Vorgaben zurück. */
+export function parameterSetzen(w) {
+  const neu = Array.isArray(w) && w.length === 21 && w.every(Number.isFinite) ? [...w] : null;
+  if (JSON.stringify(neu) === JSON.stringify(eigeneParameter)) return;
+  eigeneParameter = neu;
+  planer.clear();
+}
+
+/** Rechnet der Planer gerade mit eigenen Parametern? */
+export function eigeneParameterAktiv() {
+  return eigeneParameter !== null;
+}
+
 /**
  * Eine Planerinstanz je Ziel-Retention. Die Bibliothek ist zustandslos, das
  * Erzeugen aber nicht umsonst — darum merken wir uns die Instanzen.
@@ -84,6 +105,7 @@ function hole(zielRetention = 0.9, maximalTage = 3650) {
       maximum_interval: maximalTage,
       enable_fuzz: true,        // streut Termine leicht, damit keine Klumpen entstehen
       enable_short_term: true,  // Lernschritte am selben Tag
+      ...(eigeneParameter ? { w: eigeneParameter } : {}),
     })));
   }
   return planer.get(schluessel);

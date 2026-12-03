@@ -12,6 +12,7 @@
  */
 
 import { mitKlausurTermin } from "./klausuren.js";
+import { maskenVerzeichnis } from "./masken.js";
 import React, {
   createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore,
 } from "react";
@@ -124,6 +125,15 @@ function Bruecke({ bestand, probe = false, children }) {
   }), [zustand, faecher, nachschlagen, kartenNachStapel, offen]);
 
   return <Zusammenhang.Provider value={wert}>{children}</Zusammenhang.Provider>;
+}
+
+/**
+ * Bildmasken aller Karten (core/masken.js) — auch außerhalb des
+ * Datenspeichers aufrufbar, dann ohne Masken. Für `Bild` in basis.jsx.
+ */
+export function useMaskenVerzeichnis() {
+  const wert = useContext(Zusammenhang);
+  return maskenVerzeichnis(wert?.karten);
 }
 
 export function useDaten() {

@@ -27,7 +27,7 @@ import * as fachordner from "./fachordner.js";
 import * as gliedern from "./abschnitte.js";
 import * as noten from "./noten.js";
 import { bewerte } from "./scheduler.js";
-import { neuerZustand, bewerteKarte, freigeben } from "./fsrs.js";
+import { neuerZustand, bewerteKarte, freigeben, parameterSetzen, eigeneParameterAktiv } from "./fsrs.js";
 import { aufschlagFuer, istPlausibel } from "./kalibrierung.js";
 import { wirksameRetention } from "./warteschlange.js";
 import { tagesSchluessel } from "./util.js";
@@ -77,6 +77,8 @@ export const STANDARD_EINSTELLUNGEN = {
   kiNurFragen: true,
   reaktionAufStart: true,        // Reaktionsgleichung des Tages auf der Startseite (nur mit Fach Chemie)
   massnahmenSeit: {},
+  /* Eigene FSRS-Parameter (core/optimierer.js): { w, seit, … } oder null. */
+  planerParameter: null,
   neuGesamtProTag: 0,            // gemeinsames Tageslimit neuer Karten, 0 = aus (M3)
   mindesttagAbrufe: 5,           // so viele echte Abrufe halten die Strähne (M4)
   retentionEmpfehlungGezeigt: false,   // einmaliger Vorschlag der Zielbehaltung je Fach (M3)
@@ -210,6 +212,7 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
           ...teil, einstellungen: { ...STANDARD_EINSTELLUNGEN, ...(e || {}) },
           bereit: true, ladefehler: null, umgestellt,
         });
+        parameterSetzen(zustand.einstellungen.planerParameter?.w || null);
         /* Stichtage der Maßnahmen, die zum ersten Mal laufen (massnahmen.js). */
         const stichtage = fehlendeStichtage(zustand.einstellungen, jetzt());
         if (stichtage) setzeEinstellung("massnahmenSeit", stichtage).catch(() => {});
@@ -238,6 +241,8 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
   /** Mehrere Einstellungen in einem Zug (etwa Schalter und Stichtag). */
   function setzeEinstellungen(teil) {
     const neu = { ...zustand.einstellungen, ...teil };
+    // Eigene Parameter gelten sofort für jede weitere Rechnung (fsrs.js).
+    if ("planerParameter" in teil) parameterSetzen(neu.planerParameter?.w || null);
     setze({ einstellungen: neu });
     return schreibe({ settings: [{ key: "einstellungen", value: neu }] });
   }
@@ -714,6 +719,8 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
     // Welche Maßnahmen galten (für die Auswertung, core/massnahmen.js).
     if (wirklichesFlag === "normal" || wirklichesFlag === "implausible")
       review.massnahmen = aktiveMassnahmen(zustand.einstellungen);
+    // Mit welchen Parametern geplant wurde (core/optimierer.js).
+    if (wirklichesFlag === "normal" && eigeneParameterAktiv()) review.planer = "eigen";
     // Kernpunkt-Abgleich (M1): Zahl, abgehakt, vorbelegt, gewählt.
     if (kernpunkte) review.kernpunkte = { ...kernpunkte, gewaehlt: bewertung };
 
@@ -1103,6 +1110,7 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
     schreiben.settings = [{ key: "einstellungen", value: einstellungen }];
 
     await db.ersetzeUndSchreibe({ leeren, schreiben });
+    parameterSetzen(einstellungen.planerParameter?.w || null);
     setze({ einstellungen });
     await neuLaden();
     melde();

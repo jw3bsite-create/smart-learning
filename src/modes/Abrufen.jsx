@@ -1302,7 +1302,8 @@ export default function Abrufen({
             aufgedeckt={phase === "aufgedeckt"} eingabe={eingabe} />
         ) : (
           <>
-            {teile.frageBild && <Bild kennung={teile.frageBild} />}
+            {/* Bildmasken (core/masken.js) heben sich beim Aufdecken. */}
+            {teile.frageBild && <Bild kennung={teile.frageBild} aufgedeckt={phase === "aufgedeckt"} />}
             {teile.frage && (
               <div className={"frage-text" + (teile.frage.length > 90 ? " lang" : "")}>
                 <Formel text={teile.frage} />
@@ -1428,7 +1429,7 @@ export default function Abrufen({
                   <div style={{ fontSize: 17 }}>{kp.length
                     ? (ohneKernpunkte(teile.loesung) ? <Formel text={ohneKernpunkte(teile.loesung)} /> : <span className="matt">die Kernpunkte unten</span>)
                     : <Formel text={teile.loesung} />}</div>
-                  {teile.loesungBild && <Bild kennung={teile.loesungBild}
+                  {teile.loesungBild && <Bild kennung={teile.loesungBild} aufgedeckt
                     klasse="" stil={{ maxHeight: 120, borderRadius: 8, marginTop: 6 }} />}
                 </div>
               </div>
