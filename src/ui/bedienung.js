@@ -38,7 +38,8 @@ export const ANTWORTFELD = {
 
 const BREIT = "(min-width: 861px) and (pointer: fine)";
 
-function useBreit() {
+/** Breites Fenster mit feinem Zeiger — der PC. */
+export function useBreit() {
   const [breit, setBreit] = useState(() => Boolean(window.matchMedia?.(BREIT).matches));
   useEffect(() => {
     const m = window.matchMedia?.(BREIT);

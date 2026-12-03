@@ -179,20 +179,72 @@ export function pruefeGleichung(links, rechts, koeff) {
 /*
  * Der Vorrat. `fehlt`: Stelle (in rechts), deren Formel man selbst ergänzt.
  * `loesung` ist nur für „Lösung zeigen“ da — geprüft wird an der Bilanz.
+ * `titel` sagt, um welche Reaktion es geht, `namen` (erst links, dann
+ * rechts) was reagiert und was entsteht (Wunsch des Nutzers, 3.12.2026).
+ * Der Name des fehlenden Teilchens bleibt verdeckt, bis die Aufgabe gelöst
+ * oder aufgegeben ist — sonst stünde die halbe Antwort schon da.
  */
 export const AUFGABEN = [
-  { id: "knallgas", links: ["H2", "O2"], rechts: ["H2O"], loesung: [2, 1, 2] },
-  { id: "rost", links: ["Fe", "O2"], rechts: ["Fe2O3"], loesung: [4, 3, 2] },
-  { id: "methan", links: ["CH4", "O2"], rechts: ["CO2", "H2O"], loesung: [1, 2, 1, 2], fehlt: 1 },
-  { id: "propan", links: ["C3H8", "O2"], rechts: ["CO2", "H2O"], loesung: [1, 5, 3, 4] },
-  { id: "aluminium", links: ["Al", "HCl"], rechts: ["AlCl3", "H2"], loesung: [2, 6, 2, 3], fehlt: 1 },
-  { id: "haber", links: ["N2", "H2"], rechts: ["NH3"], loesung: [1, 3, 2] },
-  { id: "natrium", links: ["Na", "H2O"], rechts: ["NaOH", "H2"], loesung: [2, 2, 2, 1] },
-  { id: "neutralisation", links: ["Ca(OH)2", "HCl"], rechts: ["CaCl2", "H2O"], loesung: [1, 2, 1, 2], fehlt: 1 },
-  { id: "ethanol", links: ["C2H5OH", "O2"], rechts: ["CO2", "H2O"], loesung: [1, 3, 2, 3] },
-  { id: "hochofen", links: ["Fe2O3", "CO"], rechts: ["Fe", "CO2"], loesung: [1, 3, 2, 3] },
-  { id: "silber", links: ["Cu", "Ag+"], rechts: ["Cu2+", "Ag"], loesung: [1, 2, 1, 2] },
+  { id: "knallgas", titel: "Knallgasreaktion", links: ["H2", "O2"], rechts: ["H2O"], loesung: [2, 1, 2],
+    namen: ["Wasserstoff", "Sauerstoff", "Wasser"] },
+  { id: "rost", titel: "Eisen verbrennt (Oxidation)", links: ["Fe", "O2"], rechts: ["Fe2O3"], loesung: [4, 3, 2],
+    namen: ["Eisen", "Sauerstoff", "Eisen(III)-oxid"] },
+  { id: "methan", titel: "Verbrennung von Erdgas", links: ["CH4", "O2"], rechts: ["CO2", "H2O"], loesung: [1, 2, 1, 2], fehlt: 1,
+    namen: ["Methan", "Sauerstoff", "Kohlenstoffdioxid", "Wasser"] },
+  { id: "propan", titel: "Verbrennung von Propan", links: ["C3H8", "O2"], rechts: ["CO2", "H2O"], loesung: [1, 5, 3, 4],
+    namen: ["Propan", "Sauerstoff", "Kohlenstoffdioxid", "Wasser"] },
+  { id: "aluminium", titel: "Aluminium in Salzsäure", links: ["Al", "HCl"], rechts: ["AlCl3", "H2"], loesung: [2, 6, 2, 3], fehlt: 1,
+    namen: ["Aluminium", "Chlorwasserstoff", "Aluminiumchlorid", "Wasserstoff"] },
+  { id: "haber", titel: "Ammoniaksynthese (Haber-Bosch)", links: ["N2", "H2"], rechts: ["NH3"], loesung: [1, 3, 2],
+    namen: ["Stickstoff", "Wasserstoff", "Ammoniak"] },
+  { id: "natrium", titel: "Natrium in Wasser", links: ["Na", "H2O"], rechts: ["NaOH", "H2"], loesung: [2, 2, 2, 1],
+    namen: ["Natrium", "Wasser", "Natriumhydroxid", "Wasserstoff"] },
+  { id: "neutralisation", titel: "Neutralisation", links: ["Ca(OH)2", "HCl"], rechts: ["CaCl2", "H2O"], loesung: [1, 2, 1, 2], fehlt: 1,
+    namen: ["Calciumhydroxid", "Chlorwasserstoff", "Calciumchlorid", "Wasser"] },
+  { id: "ethanol", titel: "Verbrennung von Ethanol", links: ["C2H5OH", "O2"], rechts: ["CO2", "H2O"], loesung: [1, 3, 2, 3],
+    namen: ["Ethanol", "Sauerstoff", "Kohlenstoffdioxid", "Wasser"] },
+  { id: "hochofen", titel: "Hochofen: Eisenoxid wird reduziert", links: ["Fe2O3", "CO"], rechts: ["Fe", "CO2"], loesung: [1, 3, 2, 3],
+    namen: ["Eisen(III)-oxid", "Kohlenstoffmonoxid", "Eisen", "Kohlenstoffdioxid"] },
+  { id: "silber", titel: "Kupfer in Silbernitratlösung", links: ["Cu", "Ag+"], rechts: ["Cu2+", "Ag"], loesung: [1, 2, 1, 2],
+    namen: ["Kupfer", "Silber-Ion", "Kupfer(II)-Ion", "Silber"] },
 ];
+
+/**
+ * Die Namen zur Anzeige, erst links, dann rechts; `null` an einer Stelle,
+ * deren Name (noch) nicht gezeigt wird. Fehlen Namen ganz, kommt `null`.
+ */
+export function namenZeigen(aufgabe, offen = false) {
+  const n = aufgabe.links.length + aufgabe.rechts.length;
+  if (!Array.isArray(aufgabe.namen) || aufgabe.namen.length !== n) return null;
+  const fehlt = aufgabe.fehlt === undefined ? -1 : aufgabe.links.length + aufgabe.fehlt;
+  return aufgabe.namen.map((name, i) => (i === fehlt && !offen ? null : name));
+}
+
+/**
+ * Prüft eine Aufgabe, etwa aus einem geschickten Aufgabenpool. Gibt die
+ * Mängel als Sätze zurück; leer heißt brauchbar.
+ */
+export function aufgabePruefen(a) {
+  const m = [];
+  if (!a || typeof a !== "object") return ["keine Aufgabe"];
+  if (!a.id || typeof a.id !== "string") m.push("id fehlt");
+  if (!Array.isArray(a.links) || !a.links.length) m.push("links fehlt");
+  if (!Array.isArray(a.rechts) || !a.rechts.length) m.push("rechts fehlt");
+  if (m.length) return m;
+  const alle = [...a.links, ...a.rechts];
+  alle.forEach((f) => { if (!zerlege(f)) m.push("Formel nicht lesbar: " + f); });
+  if (!Array.isArray(a.loesung) || a.loesung.length !== alle.length) m.push("loesung hat nicht " + alle.length + " Zahlen");
+  else {
+    const e = pruefeGleichung(a.links, a.rechts, a.loesung);
+    if (e.status !== "ausgeglichen") m.push("Lösung ist " + e.status);
+  }
+  if (a.fehlt !== undefined && !(Number.isInteger(a.fehlt) && a.fehlt >= 0 && a.fehlt < a.rechts.length))
+    m.push("fehlt zeigt auf keine Stelle rechts");
+  if (!Array.isArray(a.namen) || a.namen.length !== alle.length || a.namen.some((x) => !x || typeof x !== "string"))
+    m.push("namen hat nicht " + alle.length + " Einträge");
+  if (!a.titel || typeof a.titel !== "string") m.push("titel fehlt");
+  return m;
+}
 
 /** Tage seit dem 1.1.2026, nach Lerntag (ab 4 Uhr). */
 function tagNummer(zeit) {
