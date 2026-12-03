@@ -317,12 +317,38 @@ export function sichtbareBilder(eigene = [], ausgeblendet = []) {
   return [...vorgegeben, ...(eigene || []).filter((b) => !doppelt(b)).map((b) => ({ ...b, eigenes: true }))];
 }
 
-export function neuesBild(name, einstellungen, jetzt = Date.now()) {
+/**
+ * Ein eigenes Erscheinungsbild aus der jetzigen Gestaltung. Das Logo gehört
+ * immer dazu (`logoHintergrund`, 3.12.2026): mit `logo` lässt es sich beim
+ * Speichern noch umstellen, sonst gilt, wie es gerade eingestellt ist.
+ */
+export function neuesBild(name, einstellungen, jetzt = Date.now(), { beschreibung = "", logo } = {}) {
+  const werte = gestaltungAus(einstellungen);
+  if (typeof logo === "boolean") werte.logoHintergrund = logo;
   return {
     id: "eb_" + jetzt.toString(36),
     name: String(name || "").trim() || "Eigenes",
-    werte: gestaltungAus(einstellungen),
+    beschreibung: String(beschreibung || "").trim(),
+    werte,
   };
+}
+
+/**
+ * Ein eigenes Bild umbenennen, neu beschreiben oder das Logo umstellen
+ * (3.12.2026). Die übrigen Werte bleiben, wie sie gespeichert wurden.
+ */
+export function bildAendern(bild, { name, beschreibung, logo } = {}) {
+  return {
+    ...bild,
+    ...(name !== undefined ? { name: String(name).trim() || bild.name } : {}),
+    ...(beschreibung !== undefined ? { beschreibung: String(beschreibung).trim() } : {}),
+    werte: { ...bild.werte, ...(typeof logo === "boolean" ? { logoHintergrund: logo } : {}) },
+  };
+}
+
+/** Steht das Logo bei diesem Bild auf Grün? Ältere Bilder ohne Angabe: wie die Vorgabe. */
+export function logoVon(werte) {
+  return (werte?.logoHintergrund ?? STANDARD_GESTALTUNG.logoHintergrund) !== false;
 }
 
 /*
@@ -346,6 +372,7 @@ export function bilderAusDatei(text, jetzt = Date.now()) {
   const bilder = d.bilder.filter((b) => b && typeof b.werte === "object").map((b, i) => ({
     id: "eb_" + (jetzt + i).toString(36),
     name: String(b.name || "").trim() || "Eingelesen",
+    beschreibung: String(b.beschreibung || "").trim(),
     werte: Object.fromEntries(Object.entries(b.werte).filter(([k]) => k in STANDARD_GESTALTUNG)),
   }));
   return { bilder, fehler: bilder.length ? null : "In der Datei steht kein Erscheinungsbild." };

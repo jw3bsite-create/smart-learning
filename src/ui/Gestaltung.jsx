@@ -16,6 +16,7 @@ import { useDaten } from "../core/store.jsx";
 import {
   werteZumAnlegen, SCHRIFTEN, SCHRIFT_GRUPPEN, DICHTEN, BREITEN, STANDARD_GESTALTUNG,
   anwenden, schriftenZurWahl, stapelVorhanden, sichtbareBilder, istAktiv, neuesBild, bilderAlsDatei, bilderAusDatei,
+  bildAendern, logoVon,
 } from "../core/gestaltung.js";
 import { Symbol, SymbolKnopf, Knopf, Rueckfrage, useMerker, EigeneFarbe, Sinnbild } from "./basis.jsx";
 import * as wolke from "../core/cloud.js";
@@ -358,13 +359,45 @@ function ZwischenGeraeten({ einstellungen, paletteAnlegen }) {
   );
 }
 
+/* ------------------------- Eigenes Bild benennen ------------------------ */
+
+/*
+ * Name, Beschreibung und Logo eines eigenen Erscheinungsbildes — beim
+ * Speichern und beim Umbenennen dasselbe Formular (3.12.2026).
+ */
+function BildFormular({ titel, knopf, anfang, aufFertig, aufAbbrechen }) {
+  const [name, setName] = useState(anfang.name);
+  const [beschreibung, setBeschreibung] = useState(anfang.beschreibung);
+  const [logo, setLogo] = useState(anfang.logo);
+  return (
+    <form className="zahl-kachel unten-12"
+      onSubmit={(e) => { e.preventDefault(); if (name.trim()) aufFertig({ name, beschreibung, logo }); }}>
+      <div className="klein matt unten-8">{titel}</div>
+      <input className="feld unten-8" autoFocus value={name} aria-label="Name"
+        placeholder="Name, etwa Abends oder Prüfungszeit" onChange={(e) => setName(e.target.value)} />
+      <input className="feld unten-8" value={beschreibung} aria-label="Beschreibung"
+        placeholder="Beschreibung (freiwillig), etwa ruhig für den Abend"
+        onChange={(e) => setBeschreibung(e.target.value)} />
+      <label className="schalter unten-12">
+        <input type="checkbox" checked={logo} onChange={(e) => setLogo(e.target.checked)} />
+        <span>Logo auf Grün<span className="klein blass"> · sonst nur der Buchstabe</span></span>
+      </label>
+      <div className="reihe" style={{ gap: 8 }}>
+        <Knopf art="voll" type="submit" disabled={!name.trim()}>{knopf}</Knopf>
+        <Knopf onClick={aufAbbrechen}>Abbrechen</Knopf>
+      </div>
+    </form>
+  );
+}
+
 /* ------------------------------ Der Bereich ----------------------------- */
 
 export default function Gestaltung() {
   const { einstellungen, setzeEinstellung } = useDaten();
   const [zuruecksetzen, setZuruecksetzen] = useState(false);
-  const [speichert, setSpeichert] = useState(false);
-  const [bildName, setBildName] = useState("");
+  /* Das Formular für ein eigenes Bild: null, "neu" oder die Kennung des
+     Bildes, das gerade umbenannt wird (3.12.2026). */
+  const [formular, setFormular] = useState(null);
   const [loeschtBild, setLoeschtBild] = useState(null);
   const [offen, setOffen] = useMerker("gestaltungOffen", []);
 
@@ -405,31 +438,23 @@ export default function Gestaltung() {
       {/* ------------------------ Erscheinungsbilder ---------------------- */}
       <div className="reihe umbruch" style={{ gap: 8, marginBottom: 8 }}>
         <label className="beschriftung dehnen" style={{ margin: 0 }}>Erscheinungsbilder</label>
-        {!speichert && (
-          <Knopf art="klein" symbol="plus" onClick={() => { setSpeichert(true); setBildName(""); }}>
+        {formular !== "neu" && (
+          <Knopf art="klein" symbol="plus" onClick={() => setFormular("neu")}>
             Aktuelles speichern
           </Knopf>
         )}
       </div>
 
       {/* Das Speichern nimmt die Gestaltung, wie sie gerade eingestellt ist —
-          erst einstellen, dann benennen. */}
-      {speichert && (
-        <form className="reihe" style={{ gap: 8, marginBottom: 10 }}
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!bildName.trim()) return;
-            setzen("eigeneErscheinungsbilder",
-              [...eigene, neuesBild(bildName, einstellungen)]);
-            setSpeichert(false);
-          }}>
-          <input className="feld" autoFocus value={bildName}
-            placeholder="Name, etwa Abends oder Prüfungszeit"
-            onChange={(e) => setBildName(e.target.value)} />
-          <Knopf art="voll" type="submit" disabled={!bildName.trim()}>Speichern</Knopf>
-          <SymbolKnopf symbol="kreuz" titel="Abbrechen" art="leer klein"
-            onClick={() => setSpeichert(false)} />
-        </form>
+          erst einstellen, dann benennen. Beschreibung und Logo gehören dazu. */}
+      {formular === "neu" && (
+        <BildFormular titel="Aktuelles Aussehen speichern" knopf="Speichern"
+          anfang={{ name: "", beschreibung: "", logo: einstellungen.logoHintergrund !== false }}
+          aufFertig={(f) => {
+            setzen("eigeneErscheinungsbilder", [...eigene, neuesBild(f.name, einstellungen, Date.now(), f)]);
+            setFormular(null);
+          }}
+          aufAbbrechen={() => setFormular(null)} />
       )}
 
       <div className="gitter" style={{ gridTemplateColumns:
@@ -440,22 +465,41 @@ export default function Gestaltung() {
             <div key={b.id} role="button" tabIndex={0}
               className={"kachel erscheinungsbild" + (aktiv ? " aktiv" : "")}
               style={{ minHeight: 0, padding: 12 }}
-              onClick={() => paletteAnlegen(b.werte)}
-              onKeyDown={(e) => { if (e.key === "Enter") paletteAnlegen(b.werte); }}>
+              /* Das Logo gehört zum Bild — auch bei älteren ohne Angabe (logoVon). */
+              onClick={() => paletteAnlegen({ ...b.werte, logoHintergrund: logoVon(b.werte) })}
+              onKeyDown={(e) => { if (e.key === "Enter") paletteAnlegen({ ...b.werte, logoHintergrund: logoVon(b.werte) }); }}>
               <div className="reihe" style={{ gap: 8 }}>
                 <span style={{ width: 14, height: 14, borderRadius: 4, flex: "none",
                   background: b.werte.akzent, display: "block" }} />
                 <strong className="dehnen">{b.name}</strong>
+                {b.eigenes && (
+                  <SymbolKnopf symbol="stift" titel={"„" + b.name + "“ umbenennen"} art="leer klein"
+                    onClick={(e) => { e.stopPropagation(); setFormular(b.id); }} />
+                )}
                 <SymbolKnopf symbol="kreuz" titel={"„" + b.name + "“ löschen"} art="leer klein"
                   onClick={(e) => { e.stopPropagation(); setLoeschtBild(b); }} />
               </div>
               <div className="klein blass">
-                {aktiv ? "eingestellt" : b.eigenes ? "eigenes" : b.beschreibung}
+                {aktiv ? "eingestellt" : b.beschreibung || (b.eigenes ? "eigenes" : "")}
               </div>
+              <div className="klein blass">{logoVon(b.werte) ? "Logo auf Grün" : "Logo schlicht"}</div>
             </div>
           );
         })}
       </div>
+      {formular && formular !== "neu" && (() => {
+        const b = eigene.find((x) => x.id === formular);
+        if (!b) return null;
+        return (
+          <BildFormular titel={"„" + b.name + "“ ändern"} knopf="Übernehmen"
+            anfang={{ name: b.name, beschreibung: b.beschreibung || "", logo: logoVon(b.werte) }}
+            aufFertig={(f) => {
+              setzen("eigeneErscheinungsbilder", eigene.map((x) => (x.id === b.id ? bildAendern(x, f) : x)));
+              setFormular(null);
+            }}
+            aufAbbrechen={() => setFormular(null)} />
+        );
+      })()}
       {ausgeblendet.length > 0 && (
         <button type="button" className="zurueck-verweis klein unten-16"
           onClick={() => setzen("ausgeblendeteErscheinungsbilder", [])}>

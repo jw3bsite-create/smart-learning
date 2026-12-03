@@ -30,3 +30,12 @@ dunklen, dann die hellen.
 
 Soll das Logo auf Grün auch bei anderen Bildern an sein (z. B. Papier)?
 Dann genügt je Bild `logoHintergrund: true`.
+
+## Nachtrag: eigene Bilder
+
+- Beim „Aktuelles speichern“ gibt es jetzt **Name, Beschreibung und den
+  Schalter „Logo auf Grün“**. Das Logo wird immer mitgespeichert.
+- **Umbenennen**: Stift an jedem eigenen Bild → Name, Beschreibung, Logo ändern.
+- Die Kacheln zeigen die Beschreibung und „Logo auf Grün“ / „Logo schlicht“.
+- Vorgegebene Bilder lassen sich nicht umbenennen (sie stehen im Code), nur
+  ausblenden.
