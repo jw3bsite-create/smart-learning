@@ -1101,8 +1101,8 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
     Auch die Schnitte gibt es genau (`halbjahrSchnitt`/`gesamtSchnitt` mit
     `{ genau: true }`, aus den ungerundeten Fachschnitten; `uebersicht`
     liefert `schnittGenau` und `gesamt.genau`). Sie folgen derselben Wahl,
-    genaue Werte mit zwei Stellen (`genauText`). Abi und Ziele bleiben bei
-    den Zeugnispunkten.
+    mit einer Nachkommastelle (zwei wollte der Nutzer nicht). Abi und Ziele
+    bleiben bei den Zeugnispunkten.
 
 ## Notizen (`notizen/`)
 
