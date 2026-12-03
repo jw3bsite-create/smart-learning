@@ -27,7 +27,7 @@ Sprache, soweit sie die Sache benennen (`karten`, `zustaende`, `abrufVerbuchen`)
 ```
 npm install
 npm run dev      # http://localhost:5180
-npm test         # 724 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
+npm test         # 725 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
 npm run test:oberflaeche   # die gebaute App in Edge, am Handymaß (playwright-core)
                  # in der Cloud: BROWSER_PFAD=/opt/pw-browsers/chromium davor
 node werkzeug/auswertung.mjs <sicherung.json> [--planer]
@@ -98,7 +98,7 @@ prompts/      Die Systemanweisungen als eigene Dateien, versioniert
 src/modes/    Abrufen, Fragen, Feynman, Pretest, Tutor, Pruefung + die sieben
               Übungsmodi
 src/ui/       Bildschirme und Bausteine
-test/         724 Prüfungen (npm test), darunter der ganze Weg der Daten
+test/         725 Prüfungen (npm test), darunter der ganze Weg der Daten
               gegen einen Testspeicher (fake-indexeddb)
 werkzeug/     Erzeugt die Symbole aus dem Logo (Python: pymupdf, pillow)
 ```
@@ -1098,6 +1098,11 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
     Bestfall und „nächste Arbeit“ rechnen mit den Zeugnispunkten. Die Anzeige
     folgt `einstellungen.punkteAnzeige` (beide | gerundet | genau, Wahl unten
     auf der Punkte-Seite, `punkteAnzeige()`); „genau“ ändert nur die Anzeige.
+    Auch die Schnitte gibt es genau (`halbjahrSchnitt`/`gesamtSchnitt` mit
+    `{ genau: true }`, aus den ungerundeten Fachschnitten; `uebersicht`
+    liefert `schnittGenau` und `gesamt.genau`). Sie folgen derselben Wahl,
+    genaue Werte mit zwei Stellen (`genauText`). Abi und Ziele bleiben bei
+    den Zeugnispunkten.
 
 ## Notizen (`notizen/`)
 

@@ -20,7 +20,7 @@ import {
   fachPunkte, halbjahrSchnitt, uebersicht, verlaufVon,
   faecherIm, punkteText, noteText, punkteStufe,
   sortenVon, neueSorte, gewichtVon, leistungsName, naechsteArbeit, halbjahrBedarf, halbjahrZiel, ausstehendVon, zahlZeigen, uebernahmeVorschlaege, klammerWirkung, zaehltMit,
-  punkteAnzeige, PUNKTE_ANZEIGEN,
+  punkteAnzeige, PUNKTE_ANZEIGEN, genauText,
 } from "../core/noten.js";
 import { SymbolKnopf, Knopf, Leer, Dialog, Rueckfrage, HilfeLink } from "./basis.jsx";
 import ZahlFeld from "./ZahlFeld.jsx";
@@ -39,17 +39,17 @@ const STUFEN_FARBE = {
 };
 
 /** Eine Punktzahl, in der Farbe ihrer Lage; `genau` klein daneben. */
-function Punkte({ wert, gross = false, genau = null }) {
+function Punkte({ wert, gross = false, genau = null, stellen = 1 }) {
   const farbe = STUFEN_FARBE[punkteStufe(wert)];
   return (
     <span style={{
       color: farbe, fontFamily: "var(--schrift-karten)",
       fontSize: gross ? 26 : 17, fontWeight: 600, whiteSpace: "nowrap",
     }}>
-      {punkteText(wert)}
+      {stellen === 2 ? genauText(wert) : punkteText(wert)}
       <span className="klein blass" style={{ fontWeight: 400 }}>
         {wert === null ? "" : " P"}
-        {genau !== null && wert !== null && " · genau " + punkteText(genau)}
+        {genau !== null && wert !== null && " · genau " + genauText(genau)}
       </span>
     </span>
   );
@@ -58,9 +58,18 @@ function Punkte({ wert, gross = false, genau = null }) {
 /** Die Punkte eines Fachs, so wie eingestellt (Zeugnis, genau oder beides). */
 function FachPunkte({ stand, gross = false }) {
   const { einstellungen } = useDaten();
-  const { haupt, neben } = punkteAnzeige(stand, einstellungen.punkteAnzeige || "beide");
-  return <Punkte wert={haupt} genau={neben} gross={gross} />;
+  const art = einstellungen.punkteAnzeige || "beide";
+  const { haupt, neben } = punkteAnzeige(stand, art);
+  return <Punkte wert={haupt} genau={neben} gross={gross} stellen={art === "genau" ? 2 : 1} />;
 }
+
+/* Ein Schnitt in der eingestellten Anzeige: aus Zeugnispunkten, aus den
+   genauen Fachschnitten, oder beides (Wunsch des Nutzers, 3.12.2026).
+   Kein Hook: Die Seite ruft es auch nach ihrem frühen Rücksprung. */
+const schnittAnzeige = (einstellungen) => (punkte, genau) => {
+  const art = einstellungen.punkteAnzeige || "beide";
+  return { ...punkteAnzeige({ punkte, genau }, art), stellen: art === "genau" ? 2 : 1 };
+};
 
 /** Ein Balken von null bis fünfzehn Punkten. */
 function Leiste({ wert }) {
@@ -552,6 +561,9 @@ function NotenSeite() {
   }
 
   const gewaehlt = alles.halbjahre.find((h) => h.id === halbjahr);
+  const schnittZeige = schnittAnzeige(einstellungen);
+  const gesamtZeige = schnittZeige(alles.gesamt?.punkte ?? null, alles.gesamt?.genau ?? null);
+  const gewaehltZeige = schnittZeige(gewaehlt?.schnitt ?? null, gewaehlt?.schnittGenau ?? null);
   const halbjahrZielWert = halbjahrZiel(notenfaecher, halbjahr, ziele).wert;
   const bedarf = gewaehlt ? halbjahrBedarf(gewaehlt.faecher, halbjahrZielWert) : null;
   const herkunftText = (v) => (v.herkunft === "lernfach" ? "aus deinen Lernfächern"
@@ -607,14 +619,14 @@ function NotenSeite() {
           style={{ gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", marginBottom: 24 }}>
           <div className="zahl-kachel">
             <div className="klein matt">Schnitt über alles</div>
-            <Punkte wert={alles.gesamt.punkte} gross />
+            <Punkte wert={gesamtZeige.haupt} genau={gesamtZeige.neben} gross stellen={gesamtZeige.stellen} />
             <div className="klein blass">
               aus {alles.gesamt.leistungen} Halbjahresleistungen
             </div>
           </div>
           <div className="zahl-kachel">
             <div className="klein matt">Umgerechnet</div>
-            <div className="zahl">{noteText(alles.gesamt.punkte)}</div>
+            <div className="zahl">{noteText(gesamtZeige.haupt)}</div>
             <div className="klein blass">nach der üblichen Formel</div>
           </div>
         </div>
@@ -629,7 +641,8 @@ function NotenSeite() {
             {h.stufe} · {h.kurz}
             {h.schnitt !== null && (
               <span className="klein" style={{ opacity: 0.75 }}>
-                {" "}· {punkteText(h.schnitt)}
+                {" "}· {(einstellungen.punkteAnzeige === "genau" ? genauText : punkteText)(
+                  schnittZeige(h.schnitt, h.schnittGenau).haupt)}
               </span>
             )}
           </button>
@@ -647,8 +660,8 @@ function NotenSeite() {
                 : gewaehlt.name}
             </div>
             {gewaehlt.faecher.length > 0 && <>
-              <Punkte wert={gewaehlt.schnitt} />
-              <span className="klein blass">≙ {noteText(gewaehlt.schnitt)}</span>
+              <Punkte wert={gewaehltZeige.haupt} genau={gewaehltZeige.neben} stellen={gewaehltZeige.stellen} />
+              <span className="klein blass">≙ {noteText(gewaehltZeige.haupt)}</span>
             </>}
           </div>
           <HalbjahrZiel halbjahr={gewaehlt.id} schnitt={gewaehlt.schnitt} />
@@ -689,8 +702,9 @@ function NotenSeite() {
           ))}
         </div>
         <p className="klein blass oben-8 erklaerung">
-          Gerundet heißt wie auf dem Zeugnis: ab ,5 aufgerundet, 12,5 sind 13 Punkte. Halbjahr, Abi und
-          Ziele rechnen immer mit diesen Zeugnispunkten; „genau“ zeigt nur den Schnitt dahinter.
+          Gerundet heißt wie auf dem Zeugnis: ab ,5 aufgerundet, 12,5 sind 13 Punkte. „Genau“ zeigt
+          die Fächer und die Schnitte aus den ungerundeten Fachschnitten. Abi und Ziele rechnen immer
+          mit den Zeugnispunkten, denn so zählt es.
         </p>
       </div>
 
