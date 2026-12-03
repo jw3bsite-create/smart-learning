@@ -79,3 +79,26 @@ test("eigene Bilder, die eine Vorgabe doppeln, stehen nicht zweimal da", () => {
   const sicht = sichtbareBilder(eigene, []);
   assert.deepEqual(sicht.filter((b) => b.eigenes).map((b) => b.name), ["Abends"]);
 });
+
+test("eigene Bilder: Beschreibung und Logo beim Speichern, später umbenennen (3.12.2026)", async () => {
+  const { bildAendern, logoVon, bilderAlsDatei, bilderAusDatei } = await import("../src/core/gestaltung.js");
+  const b = neuesBild("Abends", { ...STANDARD_GESTALTUNG, logoHintergrund: true }, 1000,
+    { beschreibung: "  ruhig  ", logo: false });
+  assert.equal(b.beschreibung, "ruhig");
+  assert.equal(b.werte.logoHintergrund, false, "beim Speichern umgestellt");
+  assert.equal(neuesBild("X", { logoHintergrund: false }).werte.logoHintergrund, false, "sonst wie eingestellt");
+
+  const neu = bildAendern(b, { name: " Nachts ", beschreibung: "dunkel", logo: true });
+  assert.equal(neu.name, "Nachts");
+  assert.equal(neu.beschreibung, "dunkel");
+  assert.equal(neu.werte.logoHintergrund, true);
+  assert.equal(neu.werte.akzent, b.werte.akzent, "übrige Werte bleiben");
+  assert.equal(bildAendern(b, { name: "   " }).name, "Abends", "leerer Name ändert nichts");
+
+  assert.equal(logoVon({}), STANDARD_GESTALTUNG.logoHintergrund, "ältere ohne Angabe: wie die Vorgabe");
+  assert.equal(logoVon({ logoHintergrund: false }), false);
+
+  const zurueck = bilderAusDatei(bilderAlsDatei([neu]), 2000).bilder[0];
+  assert.equal(zurueck.beschreibung, "dunkel");
+  assert.equal(zurueck.werte.logoHintergrund, true);
+});

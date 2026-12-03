@@ -27,7 +27,7 @@ Sprache, soweit sie die Sache benennen (`karten`, `zustaende`, `abrufVerbuchen`)
 ```
 npm install
 npm run dev      # http://localhost:5180
-npm test         # 716 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
+npm test         # 717 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
 npm run test:oberflaeche   # die gebaute App in Edge, am Handymaß (playwright-core)
                  # in der Cloud: BROWSER_PFAD=/opt/pw-browsers/chromium davor
 node werkzeug/auswertung.mjs <sicherung.json> [--planer]
@@ -1049,6 +1049,10 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
     hell oder dunkel. Eigene Bilder, die eine Vorgabe doppeln (gleicher Name
     oder gleiche Werte), blendet `sichtbareBilder` aus; gespeichert bleiben
     sie. „Werkstatt“ und „Heft“ gibt es nicht mehr.
+    Eigene Bilder tragen eine `beschreibung` und immer `logoHintergrund`
+    (`neuesBild(…, { beschreibung, logo })`), lassen sich mit dem Stift
+    umbenennen (`bildAendern`, `BildFormular` in `ui/Gestaltung.jsx`).
+    Ältere ohne Logo-Angabe gelten als `logoVon` = Vorgabe, auch beim Wählen.
 
 ## Notizen (`notizen/`)
 
