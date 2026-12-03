@@ -1621,6 +1621,15 @@ html.zieht { cursor: grabbing; }
 /* Gelöschtes ansehen (ui/Papierkorb.jsx). */
 .korb-zeile { padding: 10px 14px; cursor: pointer; }
 /* Start unter der Rundenwahl (modes/Abrufen.jsx). */
+/* Größe der nächsten Runde am Ende einer Runde (3.12.2026). */
+.ende-groesse { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px;
+  max-width: 480px; margin-left: auto; margin-right: auto; }
+.ende-groesse-knopf { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 8px 4px; border: 1px solid var(--rand); border-radius: var(--rund); background: var(--grund-2);
+  color: var(--schrift); font: inherit; cursor: pointer; }
+.ende-groesse-knopf.gewaehlt { border-color: var(--akzent); box-shadow: 0 0 0 1px var(--akzent) inset; }
+.ende-groesse-knopf .tasten-hinweis { position: absolute; top: 4px; right: 7px; font-size: 10px; color: var(--schrift-blass); }
+@media (hover: none) { .ende-groesse-knopf .tasten-hinweis { display: none; } }
 .runden-start { display: flex; width: 100%; max-width: 420px; margin: 16px auto 0; }
 .korb-frage { text-align: center; padding: 12px 4px 16px; }
 .korb-frage .frage-text { font-size: 22px; }
@@ -1743,6 +1752,8 @@ html.zieht { cursor: grabbing; }
 /* Reaktionsgleichung des Tages (ui/Reaktion.jsx). */
 .reaktion-gleichung { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px;
   font-family: var(--schrift-karten); font-size: 1.25rem; }
+.reaktion-titel { font-size: 0.92rem; }
+.reaktion-namen { line-height: 1.4; }
 .reaktion-teil { display: inline-flex; align-items: center; gap: 4px; }
 .reaktion-zahl { width: 2.6em; min-width: 0; padding: 6px 4px; text-align: center; font-size: 16px; }
 .reaktion-formel { width: 6em; min-width: 0; padding: 6px 8px; font-size: 16px; }
@@ -1914,6 +1925,11 @@ html.zieht { cursor: grabbing; }
     border: 1px solid var(--rand); border-bottom: 0; border-radius: var(--rund) var(--rund) 0 0; }
 }
 .knopf-zone.versteckt { display: none; }
+/* Am PC (breit, feiner Zeiger, nebeneinander): direkt unter der Karte, nicht
+   am Fensterrand. Klebt nur unten, wenn der Inhalt länger ist als das Fenster. */
+.knopf-zone.im-fluss { position: sticky; bottom: 0; left: auto; right: auto; transform: none;
+  width: 100%; max-width: none; margin: 16px 0 0; padding: 10px 14px 12px;
+  border: 1px solid var(--rand); border-radius: var(--rund); box-shadow: 0 -6px 16px rgba(0, 0, 0, 0.12); }
 .knopf-zone-kopf { text-align: center; margin-bottom: 8px;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Übereinander: eine Spalte, von unten aufgebaut — nur benutzte Zeilen. */

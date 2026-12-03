@@ -42,7 +42,7 @@ import { useStoppuhr } from "../ui/stoppuhr.js";
 import { uebernehmen, uebergabeErledigt } from "../ui/uebergang.js";
 import { rundeSchnappschuss, rundeGilt, rundeWiederherstellen } from "../core/runde.js";
 import { rundeLaden, rundeSpeichern, rundeLoeschen } from "../ui/runde.js";
-import { ANTWORTFELD, NOTEN_SINN, useUntereinander, useTippSchutz, erstesMal } from "../ui/bedienung.js";
+import { ANTWORTFELD, NOTEN_SINN, useUntereinander, useTippSchutz, erstesMal, useBreit } from "../ui/bedienung.js";
 import { ganzesFach, stapelDerKlausur, gewichtNachKlausur, klausurHoechst } from "../core/klausuren.js";
 import { aktiv } from "../core/massnahmen.js";
 import { vorgezogen } from "../core/bruecke.js";
@@ -87,6 +87,7 @@ const umfangVon = (id) => {
  * Größe wählt und startet in einem Zug. Die Tasten 1 bis 4 starten sofort.
  */
 const DOPPELTIPP = 350;   // ms zwischen zwei Tipps auf dieselbe Größe
+const ENDE_SPERRE = 700;  // ms nach Rundenende, ehe Tasten die nächste starten
 
 function RundenWahl({ anstehend, vorgabe, aufVorgabe, aufWahl }) {
   const letzter = useRef({ id: null, zeit: 0 });
@@ -436,7 +437,8 @@ export default function Abrufen({
   const gewicht = useMemo(() => gewichtNachKlausur(faecher, stapel, ordner, Date.now(), hoechst),
     [faecher, stapel, ordner, hoechst]);
 
-  const sitzungBauen = useCallback(() => (ganzerStapel && stapelAuswahl?.length === 1
+  /* `g`: eine andere Größe als die der laufenden Runde (Ende der Runde). */
+  const sitzungBauen = useCallback((g) => (ganzerStapel && stapelAuswahl?.length === 1
     /* Der ganze Stapel (Wunsch des Nutzers, 1.12.2026): alle Karten, noch
        nicht Fälliges als Übung (core/warteschlange.js, baueStapelGanz). */
     ? baueStapelGanz({ karten, zustaende, stapel: alleStapelVon(stapelAuswahl[0]) })
@@ -450,7 +452,7 @@ export default function Abrufen({
     : baueSitzung({
       karten, zustaende, stapelVon, faecherVon, fach,
       faecherIds: faecherAuswahl,
-      umfang: umfangVon(groesse), gewicht,
+      umfang: umfangVon(g || groesse), gewicht,
     })), [karten, zustaende, stapelVon, faecherVon, fach, faecherAuswahl, groesse, cram, gewicht, brueckeSchluessel,
     ganzerStapel]);
 
@@ -556,6 +558,13 @@ export default function Abrufen({
   /* Übereinander oder nebeneinander (Einstellungen → Lernen, Vorgabe
      automatisch), für Einschätzung und Bewertung gleich. */
   const untereinander = useUntereinander();
+  /* Am PC steht die Zone direkt unter der Karte statt am Fensterrand
+     (Nutzer, 3.12.2026: auf dem breiten Bildschirm lag die Bewertung weit
+     unten, getrennt von Frage und Lösung). Sie klebt nur dann am unteren
+     Rand, wenn die Lösung länger ist als das Fenster. Am Telefon bleibt sie
+     fest unten — dort ist sie am Daumen. */
+  const breit = useBreit();
+  const imFluss = breit && !untereinander;
   /* Nach jedem Zustandswechsel kurz keine Tipps auf die neuen Knöpfe. */
   const schutz = useTippSchutz(phase + ":" + stelle + ":" + (aufgabe?.schluessel || ""));
 
@@ -924,6 +933,32 @@ export default function Abrufen({
 
   useTastatur({ z: rueckgaengig, Z: rueckgaengig }, Boolean(letzte));
 
+  /*
+   * Am Ende der Runde (Wunsch des Nutzers, 3.12.2026): Enter startet gleich
+   * die nächste, 1 bis 4 wählen ihre Größe. Erst eine Weile nach dem Ende und
+   * nie aus einer gehaltenen Taste — die letzte Bewertung kam oft selbst
+   * per Enter oder Ziffer und hätte sonst schon die nächste Runde gestartet.
+   */
+  const fertigSeit = useRef(0);
+  useEffect(() => { if (fertig) fertigSeit.current = Date.now(); }, [fertig]);
+  const amEnde = (e) => !e.repeat && Date.now() - fertigSeit.current > ENDE_SPERRE;
+  const groesseWaehlbar = !cram && !ganzerStapel && !brueckeSchluessel;
+  /* Eigener Zustand, nicht `groesse`: Deren Wechsel baut die Sitzung sofort
+     neu (Effekt oben) — die Wahl soll erst mit „Noch eine Runde“ gelten. */
+  const [naechsteGroesse, setNaechsteGroesse] = useState(null);
+  const endGroesse = naechsteGroesse || groesse;
+  const groesseWaehlen = (id) => { setNaechsteGroesse(id); setVorgabeGroesse(id); };
+  const nochEineRunde = () => {
+    const n = sitzungBauen(endGroesse);
+    if (n?.aufgaben?.length) neuBeginnen(n);
+  };
+  useTastatur({
+    Enter: { wenn: amEnde, fn: nochEineRunde },
+    ...(groesseWaehlbar ? Object.fromEntries(GROESSEN.map((g, i) => [String(i + 1), {
+      wenn: amEnde, fn: () => groesseWaehlen(g.id),
+    }])) : {}),
+  }, fertig);
+
   useEffect(() => {
     if (!fertig || !ergebnisse.length) return;
     sitzungMerken({
@@ -1200,15 +1235,33 @@ export default function Abrufen({
           {(() => {
             /* „Noch eine Runde“ in derselben Größe. Ist nichts mehr fällig,
                die Frage, ob es mit anderen Karten weitergeht. */
-            const naechste = cram ? null : sitzungBauen();
+            const naechste = cram ? null : sitzungBauen(endGroesse);
             const leer = naechste && !naechste.aufgaben.length;
             return (
               <>
                 {leer && <WeiterFrage zahlen={weitereZaehlung(weitereEingaben)} aufWeiter={weiterMit} />}
+                {/* Die Größe der nächsten Runde, gleich hier (3.12.2026).
+                    Umfang, keine Auswahl: welche Karten, bestimmt der Plan. */}
+                {!leer && groesseWaehlbar && (
+                  <div className="ende-groesse oben-16" role="group" aria-label="Größe der nächsten Runde">
+                    {GROESSEN.map((g, i) => (
+                      <button key={g.id} type="button" aria-pressed={g.id === endGroesse}
+                        className={"ende-groesse-knopf" + (g.id === endGroesse ? " gewaehlt" : "")}
+                        onClick={() => groesseWaehlen(g.id)}>
+                        <span>{g.name}</span>
+                        <span className="mono klein">{Number.isFinite(g.zahl) ? g.zahl : "∞"}</span>
+                        <span className="tasten-hinweis">{i + 1}</span>
+                      </button>
+                    ))}
+                  </div>
+                )}
                 <div className="reihe oben-16" style={{ justifyContent: "center", flexWrap: "wrap" }}>
                   {!leer && (
-                    <Knopf art="voll gross" symbol="blitz" onClick={() => neuBeginnen(naechste || sitzungBauen())}>
+                    <Knopf art="voll gross" symbol="blitz" onClick={() => neuBeginnen(naechste || sitzungBauen(endGroesse))}>
                       Noch eine Runde
+                      {groesseWaehlbar && naechste && <span className="klein" style={{ opacity: 0.85 }}>
+                        {" · "}{naechste.aufgaben.length}</span>}
+                      <span className="tastenhilfe nur-breit">↵</span>
                     </Knopf>
                   )}
                   <Knopf art="gross" onClick={() => gehe("/kalibrierung")}>Kalibrierung ansehen</Knopf>
@@ -1481,8 +1534,9 @@ export default function Abrufen({
           steht — ohne leere Zeilen darüber. */}
       {/* Umbau aus der Leiste (M5): die durchgefallene Karte bearbeiten. */}
       {problemKarte && <KarteBearbeiten karte={problemKarte} aufSchliessen={() => setProblemKarte(null)} />}
-      <div className="knopf-zone-platz" style={{ height: tastatur ? 0 : zonenHoehe + 12 }} aria-hidden="true" />
-      <div ref={zoneMessen} className={"knopf-zone " + (untereinander ? "hoch" : "flach") + (tastatur ? " versteckt" : "")}>
+      <div className="knopf-zone-platz" style={{ height: tastatur || imFluss ? 0 : zonenHoehe + 12 }} aria-hidden="true" />
+      <div ref={zoneMessen} className={"knopf-zone " + (untereinander ? "hoch" : "flach") + (imFluss ? " im-fluss" : "")
+        + (tastatur ? " versteckt" : "")}>
         {rueckgaengigLeiste && <div className="knopf-zone-rueck">{rueckgaengigLeiste}</div>}
         {/* Umbau einer Problemkarte (M5): ein Angebot, kein Zwang — die nächste
             Karte steht schon da, „Später“ oder einfach weitermachen. */}

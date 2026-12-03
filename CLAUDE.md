@@ -27,7 +27,7 @@ Sprache, soweit sie die Sache benennen (`karten`, `zustaende`, `abrufVerbuchen`)
 ```
 npm install
 npm run dev      # http://localhost:5180
-npm test         # 717 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
+npm test         # 719 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
 npm run test:oberflaeche   # die gebaute App in Edge, am Handymaß (playwright-core)
                  # in der Cloud: BROWSER_PFAD=/opt/pw-browsers/chromium davor
 node werkzeug/auswertung.mjs <sicherung.json> [--planer]
@@ -98,7 +98,7 @@ prompts/      Die Systemanweisungen als eigene Dateien, versioniert
 src/modes/    Abrufen, Fragen, Feynman, Pretest, Tutor, Pruefung + die sieben
               Übungsmodi
 src/ui/       Bildschirme und Bausteine
-test/         500 Prüfungen (npm test), darunter der ganze Weg der Daten
+test/         719 Prüfungen (npm test), darunter der ganze Weg der Daten
               gegen einen Testspeicher (fake-indexeddb)
 werkzeug/     Erzeugt die Symbole aus dem Logo (Python: pymupdf, pillow)
 ```
@@ -1063,6 +1063,25 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
     derselbe ist (sonst beginnt die neue Seite oben, `useWeg`). Im Chromium
     zeigt sich der Fehler nicht; geprüft wird, indem man im offenen Dialog
     selbst nach oben rollt.
+
+145. **Am PC steht die Knopfzone unter der Karte** (`im-fluss`, 3.12.2026,
+    Nutzer: die Bewertung lag am breiten Bildschirm weit unten). Gilt bei
+    `useBreit()` und nebeneinander: `position: sticky; bottom: 0` im Fluss,
+    der Platzhalter ist 0 hoch. Klebt also nur am Fensterrand, wenn die
+    Lösung länger ist als das Fenster. Am Telefon bleibt Regel 95.
+146. **Ende der Runde** (3.12.2026, Wunsch des Nutzers): Enter startet „Noch
+    eine Runde“, 1–4 wählen ihre Größe (auch als Knöpfe). Tasten erst nach
+    `ENDE_SPERRE` (700 ms) und nie aus `e.repeat` — die letzte Bewertung kam
+    oft selbst per Enter. Die Wahl liegt in `naechsteGroesse`, **nicht** in
+    `groesse`: deren Wechsel baut im Effekt sofort eine neue Sitzung.
+    `sitzungBauen(g)` nimmt die Größe als Argument. Ohne Wahl bei Endspurt,
+    Brücke und ganzem Stapel.
+147. **Reaktionsgleichung mit Namen** (3.12.2026): Jede Aufgabe trägt `titel`
+    und `namen` (erst links, dann rechts); `namenZeigen` verdeckt den Namen
+    des fehlenden Teilchens bis gelöst oder aufgegeben (sonst stünde die
+    halbe Antwort da). Neue Aufgaben, etwa aus einem geschickten Pool
+    (Prompt in `notizen/Skripte/`), prüft `aufgabePruefen`; der Test ruft
+    es für jede Aufgabe in `AUFGABEN`.
 
 ## Notizen (`notizen/`)
 

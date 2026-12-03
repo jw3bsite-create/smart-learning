@@ -5,7 +5,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   zerlege, gleicheFormel, anzeigeTeile, koeffizientenLesen, pruefeGleichung,
-  AUFGABEN, aufgabeDesTages, chemieFach,
+  AUFGABEN, aufgabeDesTages, chemieFach, namenZeigen, aufgabePruefen,
 } from "../src/core/reaktionen.js";
 
 test("Formeln lesen: Indizes, Klammern, Kristallwasser, Ladungen", () => {
@@ -61,6 +61,7 @@ test("jede Aufgabe im Vorrat ist mit ihrer Lösung ausgeglichen und nicht kürzb
     assert.ok(!ids.has(a.id), "doppelte Kennung " + a.id); ids.add(a.id);
     assert.equal(pruefeGleichung(a.links, a.rechts, a.loesung).status, "ausgeglichen", a.id);
     if (a.fehlt !== undefined) assert.ok(a.rechts[a.fehlt], a.id);
+    assert.deepEqual(aufgabePruefen(a), [], a.id);
   }
   assert.ok(AUFGABEN.length >= 10);
   assert.ok(AUFGABEN.some((a) => a.fehlt !== undefined), "auch Produkte ergänzen");
@@ -97,4 +98,25 @@ test("Hinweise: gestuft, aus der Aufgabe gerechnet, der letzte verrät eine Zahl
     for (const z of loesungsweg(a)) assert.ok(z.summe > 0, a.id + " " + z.element);
   }
   assert.deepEqual(loesungsweg(rost).find((z) => z.element === "Fe"), { element: "Fe", links: "4 · 1", rechts: "2 · 2", summe: 4 });
+});
+
+test("Namen: was reagiert, was entsteht; das fehlende Teilchen bleibt verdeckt", () => {
+  const knallgas = AUFGABEN.find((a) => a.id === "knallgas");
+  assert.deepEqual(namenZeigen(knallgas), ["Wasserstoff", "Sauerstoff", "Wasser"]);
+  const methan = AUFGABEN.find((a) => a.id === "methan");    // fehlt: Wasser
+  assert.deepEqual(namenZeigen(methan), ["Methan", "Sauerstoff", "Kohlenstoffdioxid", null]);
+  assert.equal(namenZeigen(methan, true)[3], "Wasser");
+  assert.equal(namenZeigen({ links: ["H2"], rechts: ["H2"] }), null, "ohne Namen nichts");
+});
+
+test("Aufgabe prüfen (für einen geschickten Pool): nennt jeden Mangel", () => {
+  assert.deepEqual(aufgabePruefen({ id: "x", titel: "T", links: ["H2", "O2"], rechts: ["H2O"],
+    loesung: [2, 1, 2], namen: ["Wasserstoff", "Sauerstoff", "Wasser"] }), []);
+  const m = aufgabePruefen({ id: "y", links: ["H2", "O2"], rechts: ["H2O"], loesung: [4, 2, 4], namen: ["a"], fehlt: 3 });
+  assert.ok(m.some((x) => /kuerzbar/.test(x)));
+  assert.ok(m.some((x) => /fehlt zeigt/.test(x)));
+  assert.ok(m.some((x) => /namen/.test(x)));
+  assert.ok(m.some((x) => /titel/.test(x)));
+  assert.ok(aufgabePruefen({ id: "z", titel: "T", links: ["h2o"], rechts: ["H"], loesung: [1, 1], namen: ["a", "b"] })
+    .some((x) => /nicht lesbar/.test(x)));
 });

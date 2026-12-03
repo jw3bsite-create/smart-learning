@@ -12,7 +12,7 @@
 
 import React, { useMemo, useState } from "react";
 import {
-  aufgabeDesTages, anzeigeTeile, koeffizientenLesen, pruefeGleichung, gleicheFormel, hinweise, loesungsweg,
+  aufgabeDesTages, anzeigeTeile, koeffizientenLesen, pruefeGleichung, gleicheFormel, hinweise, loesungsweg, namenZeigen,
 } from "../core/reaktionen.js";
 import { tagesSchluessel } from "../core/util.js";
 import { Knopf, Sinnbild, Symbol } from "./basis.jsx";
@@ -61,6 +61,7 @@ export default function ReaktionDesTages() {
   const [geloest, setGeloest] = useState(() => geloestHeute());
 
   const fertig = geloest.includes(aufgabe.id);
+  const namen = namenZeigen(aufgabe, fertig || loesungZeigen || ergebnis?.status === "ausgeglichen");
 
   const neu = (schritt) => {
     const naechste = aufgabeDesTages(Date.now(), versatz + schritt);
@@ -125,11 +126,22 @@ export default function ReaktionDesTages() {
         {" "}Leeres Feld zählt als 1.
       </p>
 
+      {aufgabe.titel && <div className="reaktion-titel unten-4">{aufgabe.titel}</div>}
       <div className="reaktion-gleichung">
         {seite(aufgabe.links, 0)}
         <span className="reaktion-pfeil" aria-label="ergibt">→</span>
         {seite(aufgabe.rechts, aufgabe.links.length)}
       </div>
+      {/* Was reagiert und was entsteht, in Worten (Wunsch des Nutzers,
+          3.12.2026). Fehlt ein Teilchen, bleibt sein Name ein „?“, bis
+          gelöst oder aufgegeben ist. */}
+      {namen && (
+        <div className="reaktion-namen klein matt oben-4">
+          {namen.slice(0, aufgabe.links.length).map((n) => n ?? "?").join(" + ")}
+          {" → "}
+          {namen.slice(aufgabe.links.length).map((n) => n ?? "?").join(" + ")}
+        </div>
+      )}
 
       {ergebnis && (
         <div className={"klein oben-8 reaktion-urteil " + (ergebnis.status === "ausgeglichen" ? "gut"
