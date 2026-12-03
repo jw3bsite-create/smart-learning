@@ -13,6 +13,7 @@
 
 import { mitKlausurTermin } from "./klausuren.js";
 import { maskenVerzeichnis } from "./masken.js";
+import { faecherSortiert } from "./ordnen.js";
 import React, {
   createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore,
 } from "react";
@@ -51,7 +52,10 @@ function Bruecke({ bestand, probe = false, children }) {
      Klausur (core/klausuren.js). Neu gerechnet, wenn sich die Fächer
      ändern oder ein neuer Tag beginnt. */
   const heute = new Date().toDateString();
-  const faecher = useMemo(() => zustand.faecher.map((f) => mitKlausurTermin(f)), [zustand.faecher, heute]);
+  /* Eigene Reihenfolge (`reihenfolge`, Ziehen auf der Fächerseite); ohne sie
+     bleibt die Reihenfolge des Anlegens. Alle, die Fächer lesen, sehen dieselbe. */
+  const faecher = useMemo(() => faecherSortiert(zustand.faecher).map((f) => mitKlausurTermin(f)),
+    [zustand.faecher, heute]);
 
   /* ------------------------------ Ableitungen ------------------------- */
   const kartenNachStapel = useMemo(() => {

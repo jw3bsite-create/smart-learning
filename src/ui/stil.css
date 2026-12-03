@@ -975,6 +975,11 @@ html { -webkit-text-size-adjust: 100%; }
 .griff.blass:hover { opacity: 1; }
 .griff:hover { color: var(--schrift); background: var(--grund-3); }
 @media (pointer: coarse) { .griff { width: 44px; height: 44px; } }
+/* Fächer im Raster umordnen (ui/ziehen.js, gitter): Die gezogene Kachel
+   folgt dem Zeiger, das Ziel ist umrandet. */
+.kachel.wird-gezogen { box-shadow: var(--schatten); border-color: var(--akzent);
+  transition: none; opacity: 0.97; cursor: grabbing; }
+.kachel.zieh-ziel { outline: 2px dashed var(--akzent); outline-offset: 3px; }
 .karten-zeile.wird-gezogen {
   box-shadow: var(--schatten); border-color: var(--akzent);
   transition: none; opacity: 0.97;
@@ -1698,6 +1703,11 @@ html.zieht { cursor: grabbing; }
   .mit-plus .mitte { padding-bottom: calc(96px * var(--nav-skala, 1) + 20px + 70px + env(safe-area-inset-bottom, 0px)); }
 }
 .erstellen-zeile .dehnen { white-space: normal; }
+/* „Selbst schreiben“ steht hervor (Erstellen, 3.12.2026): der übliche Weg. */
+.erstellen-zeile.hervor { border: 1px solid var(--akzent);
+  background: color-mix(in srgb, var(--akzent) 12%, transparent); border-radius: calc(var(--rund) * 0.7); }
+.listenzeile.gewaehlt, .listenzeile.gewaehlt:hover { border-color: var(--akzent);
+  background: color-mix(in srgb, var(--akzent) 14%, var(--grund-2)); }
 
 /* Der Zurück-Knopf: rund, nur ein Pfeil, überall an derselben Stelle (links im Kopf). */
 .zurueck-rund { flex: none; display: inline-grid; place-items: center; width: 40px; height: 40px;

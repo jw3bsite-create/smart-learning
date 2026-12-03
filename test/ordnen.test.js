@@ -42,3 +42,18 @@ test("ziehen und fallenlassen ergibt die erwartete Reihenfolge", () => {
   const nach = zielStelle(mitten, 1, 380);
   assert.deepEqual(verschiebe(liste, 1, nach), ["k1", "k3", "k4", "k2"]);
 });
+
+test("Raster: Ziel ist die Kachel mit der nächsten Mitte, auch die eigene", async () => {
+  const { zielImGitter } = await import("../src/core/ordnen.js");
+  const punkte = [{ x: 100, y: 100 }, { x: 400, y: 100 }, { x: 100, y: 300 }, { x: 400, y: 300 }];
+  assert.equal(zielImGitter(punkte, 0, 110, 90), 0);
+  assert.equal(zielImGitter(punkte, 0, 380, 320), 3);
+  assert.equal(zielImGitter(punkte, 3, 390, 120), 1);
+});
+
+test("Fächer: eigene Reihenfolge zuerst, ohne Feld in alter Folge dahinter", async () => {
+  const { faecherSortiert } = await import("../src/core/ordnen.js");
+  const f = [{ id: "a" }, { id: "b", reihenfolge: 1 }, { id: "c" }, { id: "d", reihenfolge: 0 }];
+  assert.deepEqual(faecherSortiert(f).map((x) => x.id), ["d", "b", "a", "c"]);
+  assert.deepEqual(faecherSortiert(undefined), []);
+});

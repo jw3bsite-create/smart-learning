@@ -44,3 +44,30 @@ export function ausweichen(index, von, nach, hoehe) {
   if (von > nach && index >= nach && index < von) return hoehe;
   return 0;
 }
+
+/**
+ * Wohin eine gezogene Kachel im Raster fällt (Fächer, 3.12.2026): an die
+ * Stelle der Kachel, deren Mitte dem Zeiger am nächsten liegt — auch die
+ * eigene. Gemessen an den Mitten vom Anfang des Zugs, wie oben.
+ *
+ * `punkte` [{ x, y }] in Seitenkoordinaten, in der Reihenfolge der Liste.
+ */
+export function zielImGitter(punkte, von, x, y) {
+  let beste = von, abstand = Infinity;
+  for (let i = 0; i < punkte.length; i++) {
+    const d = (punkte[i].x - x) ** 2 + (punkte[i].y - y) ** 2;
+    if (d < abstand) { abstand = d; beste = i; }
+  }
+  return beste;
+}
+
+/**
+ * Fächer in ihrer eigenen Reihenfolge (`reihenfolge`, 3.12.2026). Ohne das
+ * Feld gilt die bisherige Reihenfolge, und solche Fächer stehen hinten.
+ */
+export function faecherSortiert(faecher) {
+  return (faecher || [])
+    .map((f, i) => [f, i])
+    .sort(([a, i], [b, j]) => (a.reihenfolge ?? Infinity) - (b.reihenfolge ?? Infinity) || i - j)
+    .map(([f]) => f);
+}
