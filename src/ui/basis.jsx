@@ -172,6 +172,33 @@ export const KLICKBAR = { role: "button", tabIndex: 0, onKeyDown: tasteWieKlick 
 /* -------------------------------- Dialog ------------------------------- */
 
 /*
+ * Die Stelle auf der Seite übersteht jeden Dialog (3.12.2026, Nutzer: nach
+ * dem Löschen einer Karte sprang der Stapel nach oben). Solange ein Dialog
+ * offen ist, sperrt `html.dialog-offen` das Scrollen mit `overflow: hidden`
+ * — und Safari auf dem iPhone setzt dabei die Scrollstellung zurück. Darum
+ * merkt sich der erste Dialog die Stelle, und nach dem letzten geht es dorthin
+ * zurück. Nur, wenn die Seite dieselbe geblieben ist: Führt der Dialog
+ * woandershin, beginnt die neue Seite wie immer oben (`useWeg` in App.jsx).
+ */
+let gemerkt = null;
+function stelleMerken() {
+  gemerkt = { y: window.scrollY, x: window.scrollX, weg: window.location.hash };
+}
+function stelleZurueck() {
+  const g = gemerkt;
+  gemerkt = null;
+  if (!g) return;
+  const hin = () => {
+    if (window.location.hash !== g.weg || anzahlOffen() > 0) return;
+    if (Math.abs(window.scrollY - g.y) > 1) window.scrollTo(g.x, g.y);
+  };
+  hin();
+  // Nach dem nächsten Zeichnen noch einmal: Erst dann steht die Liste ohne
+  // die gelöschte Karte, und erst dann gibt Safari die Sperre ganz frei.
+  requestAnimationFrame(() => requestAnimationFrame(hin));
+}
+
+/*
  * Ein Dialog.
  *
  * Er führt den Fokus: beim Öffnen hinein (es sei denn, ein Feld darin hat ihn
@@ -193,6 +220,7 @@ export function Dialog({ titel, kinder, children, fuss, aufSchliessen, weit = fa
 
   useEffect(() => {
     const ich = {};
+    if (anzahlOffen() === 0) stelleMerken();
     const abnehmen = auflegen(ich);
     const wurzel = document.documentElement;
     wurzel.classList.add("dialog-offen");
@@ -216,6 +244,7 @@ export function Dialog({ titel, kinder, children, fuss, aufSchliessen, weit = fa
       abnehmen();
       if (anzahlOffen() === 0) wurzel.classList.remove("dialog-offen");
       if (vorher?.focus && document.contains(vorher)) vorher.focus({ preventScroll: true });
+      if (anzahlOffen() === 0) stelleZurueck();
     };
   }, [vorher]);
 

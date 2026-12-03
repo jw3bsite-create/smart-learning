@@ -1054,6 +1054,16 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
     umbenennen (`bildAendern`, `BildFormular` in `ui/Gestaltung.jsx`).
     Ältere ohne Logo-Angabe gelten als `logoVon` = Vorgabe, auch beim Wählen.
 
+144. **Die Scrollstelle übersteht jeden Dialog** (`stelleMerken`/
+    `stelleZurueck` in `basis.jsx`, 3.12.2026, Nutzer: nach dem Löschen
+    einer Karte sprang der Stapel nach oben). `html.dialog-offen` sperrt mit
+    `overflow: hidden`, und Safari am iPhone setzt dabei die Stelle zurück.
+    Der erste Dialog merkt sie sich, nach dem letzten geht es dorthin zurück
+    — sofort und nach zwei Bildern noch einmal, aber nur, wenn der `#`-Weg
+    derselbe ist (sonst beginnt die neue Seite oben, `useWeg`). Im Chromium
+    zeigt sich der Fehler nicht; geprüft wird, indem man im offenen Dialog
+    selbst nach oben rollt.
+
 ## Notizen (`notizen/`)
 
 Was im Chat erarbeitet wird — Analysen, Skripte, Ideen —, liegt als
