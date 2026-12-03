@@ -5,8 +5,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   zerlege, gleicheFormel, anzeigeTeile, koeffizientenLesen, pruefeGleichung,
-  AUFGABEN, aufgabeDesTages, chemieFach, namenZeigen, aufgabePruefen,
+  AUFGABEN, aufgabeDesTages, chemieFach, namenZeigen, aufgabePruefen, STUFEN, vorratFuer,
 } from "../src/core/reaktionen.js";
+import { reaktionenPrompt } from "../src/core/reaktionenPrompt.js";
 
 test("Formeln lesen: Indizes, Klammern, Kristallwasser, Ladungen", () => {
   assert.deepEqual(zerlege("H2O"), { atome: { H: 2, O: 1 }, ladung: 0 });
@@ -119,4 +120,42 @@ test("Aufgabe prüfen (für einen geschickten Pool): nennt jeden Mangel", () => 
   assert.ok(m.some((x) => /titel/.test(x)));
   assert.ok(aufgabePruefen({ id: "z", titel: "T", links: ["h2o"], rechts: ["H"], loesung: [1, 1], namen: ["a", "b"] })
     .some((x) => /nicht lesbar/.test(x)));
+});
+
+test("Schwierigkeit: jede Aufgabe hat eine Stufe, jede Stufe genug Aufgaben, Kennungen eindeutig", () => {
+  const ids = AUFGABEN.map((a) => a.id);
+  assert.equal(new Set(ids).size, ids.length);
+  for (const a of AUFGABEN) assert.ok([1, 2, 3].includes(a.stufe), a.id);
+  for (const s of STUFEN.filter((x) => x.stufe)) {
+    const v = vorratFuer(s.id);
+    assert.ok(v.length >= 5, s.id + " hat nur " + v.length);
+    assert.ok(v.every((a) => a.stufe === s.stufe));
+  }
+  assert.equal(vorratFuer("alle").length, AUFGABEN.length);
+  assert.equal(vorratFuer("unbekannt").length, AUFGABEN.length);
+  // leere Stufe: lieber alle als nichts
+  assert.equal(vorratFuer("schwer", [AUFGABEN[0]]).length, 1);
+});
+
+test("Aufgabe des Tages bleibt in der gewählten Stufe, auch beim Weiterblättern", () => {
+  const leicht = vorratFuer("leicht");
+  for (let v = 0; v < 30; v++) assert.equal(aufgabeDesTages(Date.now(), v, leicht).stufe, 1);
+});
+
+test("Stufe außerhalb 1–3 ist ein Mangel", () => {
+  const a = { ...AUFGABEN[0], stufe: 4 };
+  assert.ok(aufgabePruefen(a).some((m) => m.includes("stufe")));
+});
+
+test("Prompt für den Aufgabenpool: alle vorhandenen Kennungen, Stufe und Themen", () => {
+  const p = reaktionenPrompt({ stufe: "schwer", themen: "Elektrolyse" });
+  for (const a of AUFGABEN) assert.ok(p.includes(a.id), a.id);
+  assert.ok(p.includes('"stufe": 3.'));
+  assert.ok(p.includes("Gerade im Unterricht: Elektrolyse"));
+  assert.ok(p.includes("Abiturniveau"));
+  assert.ok(reaktionenPrompt().includes("60 Aufgaben"));
+  // Die Beispiele im Prompt sind selbst gültige Aufgaben.
+  const json = p.slice(p.indexOf("{\n  \"format\""), p.indexOf("(Die beiden Beispiele"));
+  const pool = JSON.parse(json);
+  for (const a of pool.aufgaben) assert.deepEqual(aufgabePruefen(a), [], a.id);
 });

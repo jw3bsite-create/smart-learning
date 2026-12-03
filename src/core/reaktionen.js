@@ -8,8 +8,9 @@
  * niemand dachte. Verlangt wird außerdem die kleinste: „4 · 6 · 4 · 6“ ist
  * ausgeglichen, aber noch zu kürzen.
  *
- * Das ist ein Gerüst mit wenigen Aufgaben (Wunsch des Nutzers: kein großer
- * Vorrat, erst das Gerüst). Es verbucht nichts im Lernstand: Was erledigt
+ * Der Vorrat ist nach Schwierigkeit gestuft (leicht, mittel, schwer, alles
+ * auf Abiturniveau); mehr Aufgaben kommen über den Prompt in
+ * `reaktionenPrompt.js`. Es verbucht nichts im Lernstand: Was erledigt
  * ist, merkt sich das Gerät für den Tag.
  */
 
@@ -185,29 +186,90 @@ export function pruefeGleichung(links, rechts, koeff) {
  * oder aufgegeben ist — sonst stünde die halbe Antwort schon da.
  */
 export const AUFGABEN = [
-  { id: "knallgas", titel: "Knallgasreaktion", links: ["H2", "O2"], rechts: ["H2O"], loesung: [2, 1, 2],
+  // ------------------------------------------------ leicht
+  { id: "knallgas", stufe: 1, titel: "Knallgasreaktion", links: ["H2", "O2"], rechts: ["H2O"], loesung: [2, 1, 2],
     namen: ["Wasserstoff", "Sauerstoff", "Wasser"] },
-  { id: "rost", titel: "Eisen verbrennt (Oxidation)", links: ["Fe", "O2"], rechts: ["Fe2O3"], loesung: [4, 3, 2],
-    namen: ["Eisen", "Sauerstoff", "Eisen(III)-oxid"] },
-  { id: "methan", titel: "Verbrennung von Erdgas", links: ["CH4", "O2"], rechts: ["CO2", "H2O"], loesung: [1, 2, 1, 2], fehlt: 1,
+  { id: "methan", stufe: 1, titel: "Verbrennung von Erdgas", links: ["CH4", "O2"], rechts: ["CO2", "H2O"], loesung: [1, 2, 1, 2], fehlt: 1,
     namen: ["Methan", "Sauerstoff", "Kohlenstoffdioxid", "Wasser"] },
-  { id: "propan", titel: "Verbrennung von Propan", links: ["C3H8", "O2"], rechts: ["CO2", "H2O"], loesung: [1, 5, 3, 4],
-    namen: ["Propan", "Sauerstoff", "Kohlenstoffdioxid", "Wasser"] },
-  { id: "aluminium", titel: "Aluminium in Salzsäure", links: ["Al", "HCl"], rechts: ["AlCl3", "H2"], loesung: [2, 6, 2, 3], fehlt: 1,
-    namen: ["Aluminium", "Chlorwasserstoff", "Aluminiumchlorid", "Wasserstoff"] },
-  { id: "haber", titel: "Ammoniaksynthese (Haber-Bosch)", links: ["N2", "H2"], rechts: ["NH3"], loesung: [1, 3, 2],
+  { id: "haber", stufe: 1, titel: "Ammoniaksynthese (Haber-Bosch)", links: ["N2", "H2"], rechts: ["NH3"], loesung: [1, 3, 2],
     namen: ["Stickstoff", "Wasserstoff", "Ammoniak"] },
-  { id: "natrium", titel: "Natrium in Wasser", links: ["Na", "H2O"], rechts: ["NaOH", "H2"], loesung: [2, 2, 2, 1],
+  { id: "natrium", stufe: 1, titel: "Natrium in Wasser", links: ["Na", "H2O"], rechts: ["NaOH", "H2"], loesung: [2, 2, 2, 1],
     namen: ["Natrium", "Wasser", "Natriumhydroxid", "Wasserstoff"] },
-  { id: "neutralisation", titel: "Neutralisation", links: ["Ca(OH)2", "HCl"], rechts: ["CaCl2", "H2O"], loesung: [1, 2, 1, 2], fehlt: 1,
+  { id: "neutralisation", stufe: 1, titel: "Neutralisation", links: ["Ca(OH)2", "HCl"], rechts: ["CaCl2", "H2O"], loesung: [1, 2, 1, 2], fehlt: 1,
     namen: ["Calciumhydroxid", "Chlorwasserstoff", "Calciumchlorid", "Wasser"] },
-  { id: "ethanol", titel: "Verbrennung von Ethanol", links: ["C2H5OH", "O2"], rechts: ["CO2", "H2O"], loesung: [1, 3, 2, 3],
+  { id: "magnesium", stufe: 1, titel: "Magnesium verbrennt", links: ["Mg", "O2"], rechts: ["MgO"], loesung: [2, 1, 2],
+    namen: ["Magnesium", "Sauerstoff", "Magnesiumoxid"] },
+  { id: "zink", stufe: 1, titel: "Zink in Salzsäure", links: ["Zn", "HCl"], rechts: ["ZnCl2", "H2"], loesung: [1, 2, 1, 1],
+    namen: ["Zink", "Chlorwasserstoff", "Zinkchlorid", "Wasserstoff"] },
+  { id: "kalkbrennen", stufe: 1, titel: "Kalkbrennen", links: ["CaCO3"], rechts: ["CaO", "CO2"], loesung: [1, 1, 1], fehlt: 1,
+    namen: ["Calciumcarbonat", "Calciumoxid", "Kohlenstoffdioxid"] },
+  { id: "silberchlorid", stufe: 1, titel: "Fällung von Silberchlorid", links: ["Ag+", "Cl-"], rechts: ["AgCl"], loesung: [1, 1, 1],
+    namen: ["Silber-Ion", "Chlorid-Ion", "Silberchlorid"] },
+  { id: "bariumsulfat", stufe: 1, titel: "Sulfatnachweis mit Barium", links: ["Ba2+", "SO4^2-"], rechts: ["BaSO4"], loesung: [1, 1, 1],
+    namen: ["Barium-Ion", "Sulfat-Ion", "Bariumsulfat"] },
+  { id: "ester", stufe: 1, titel: "Veresterung zu Ethylacetat", links: ["CH3COOH", "C2H5OH"], rechts: ["CH3COOC2H5", "H2O"], loesung: [1, 1, 1, 1], fehlt: 1,
+    namen: ["Ethansäure", "Ethanol", "Ethansäureethylester", "Wasser"] },
+
+  // ------------------------------------------------ mittel
+  { id: "rost", stufe: 2, titel: "Eisen verbrennt (Oxidation)", links: ["Fe", "O2"], rechts: ["Fe2O3"], loesung: [4, 3, 2],
+    namen: ["Eisen", "Sauerstoff", "Eisen(III)-oxid"] },
+  { id: "propan", stufe: 2, titel: "Verbrennung von Propan", links: ["C3H8", "O2"], rechts: ["CO2", "H2O"], loesung: [1, 5, 3, 4],
+    namen: ["Propan", "Sauerstoff", "Kohlenstoffdioxid", "Wasser"] },
+  { id: "aluminium", stufe: 2, titel: "Aluminium in Salzsäure", links: ["Al", "HCl"], rechts: ["AlCl3", "H2"], loesung: [2, 6, 2, 3], fehlt: 1,
+    namen: ["Aluminium", "Chlorwasserstoff", "Aluminiumchlorid", "Wasserstoff"] },
+  { id: "ethanol", stufe: 2, titel: "Verbrennung von Ethanol", links: ["C2H5OH", "O2"], rechts: ["CO2", "H2O"], loesung: [1, 3, 2, 3],
     namen: ["Ethanol", "Sauerstoff", "Kohlenstoffdioxid", "Wasser"] },
-  { id: "hochofen", titel: "Hochofen: Eisenoxid wird reduziert", links: ["Fe2O3", "CO"], rechts: ["Fe", "CO2"], loesung: [1, 3, 2, 3],
+  { id: "hochofen", stufe: 2, titel: "Hochofen: Eisenoxid wird reduziert", links: ["Fe2O3", "CO"], rechts: ["Fe", "CO2"], loesung: [1, 3, 2, 3],
     namen: ["Eisen(III)-oxid", "Kohlenstoffmonoxid", "Eisen", "Kohlenstoffdioxid"] },
-  { id: "silber", titel: "Kupfer in Silbernitratlösung", links: ["Cu", "Ag+"], rechts: ["Cu2+", "Ag"], loesung: [1, 2, 1, 2],
+  { id: "silber", stufe: 2, titel: "Kupfer in Silbernitratlösung", links: ["Cu", "Ag+"], rechts: ["Cu2+", "Ag"], loesung: [1, 2, 1, 2],
     namen: ["Kupfer", "Silber-Ion", "Kupfer(II)-Ion", "Silber"] },
+  { id: "thermit", stufe: 2, titel: "Thermitverfahren", links: ["Fe2O3", "Al"], rechts: ["Al2O3", "Fe"], loesung: [1, 2, 1, 2],
+    namen: ["Eisen(III)-oxid", "Aluminium", "Aluminiumoxid", "Eisen"] },
+  { id: "glucose", stufe: 2, titel: "Zellatmung: Glucose wird oxidiert", links: ["C6H12O6", "O2"], rechts: ["CO2", "H2O"], loesung: [1, 6, 6, 6], fehlt: 1,
+    namen: ["Glucose", "Sauerstoff", "Kohlenstoffdioxid", "Wasser"] },
+  { id: "bleiakku", stufe: 2, titel: "Bleiakku beim Entladen", links: ["Pb", "PbO2", "H2SO4"], rechts: ["PbSO4", "H2O"], loesung: [1, 1, 2, 2, 2],
+    namen: ["Blei", "Blei(IV)-oxid", "Schwefelsäure", "Blei(II)-sulfat", "Wasser"] },
+  { id: "chloralkali", stufe: 2, titel: "Chloralkali-Elektrolyse", links: ["NaCl", "H2O"], rechts: ["NaOH", "H2", "Cl2"], loesung: [2, 2, 2, 1, 1],
+    namen: ["Natriumchlorid", "Wasser", "Natriumhydroxid", "Wasserstoff", "Chlor"] },
+  { id: "phosphorsaeure", stufe: 2, titel: "Phosphorsäure mit Natronlauge", links: ["H3PO4", "NaOH"], rechts: ["Na3PO4", "H2O"], loesung: [1, 3, 1, 3],
+    namen: ["Phosphorsäure", "Natriumhydroxid", "Natriumphosphat", "Wasser"] },
+
+  // ------------------------------------------------ schwer
+  { id: "oktan", stufe: 3, titel: "Verbrennung von Oktan (Benzin)", links: ["C8H18", "O2"], rechts: ["CO2", "H2O"], loesung: [2, 25, 16, 18],
+    namen: ["Oktan", "Sauerstoff", "Kohlenstoffdioxid", "Wasser"] },
+  { id: "ostwald", stufe: 3, titel: "Ostwaldverfahren: Ammoniak wird oxidiert", links: ["NH3", "O2"], rechts: ["NO", "H2O"], loesung: [4, 5, 4, 6],
+    namen: ["Ammoniak", "Sauerstoff", "Stickstoffmonoxid", "Wasser"] },
+  { id: "kupfer-salpeter", stufe: 3, titel: "Kupfer in verdünnter Salpetersäure", links: ["Cu", "HNO3"], rechts: ["Cu(NO3)2", "NO", "H2O"], loesung: [3, 8, 3, 2, 4],
+    namen: ["Kupfer", "Salpetersäure", "Kupfer(II)-nitrat", "Stickstoffmonoxid", "Wasser"] },
+  { id: "kupfer-schwefel", stufe: 3, titel: "Kupfer in heißer konzentrierter Schwefelsäure", links: ["Cu", "H2SO4"], rechts: ["CuSO4", "SO2", "H2O"], loesung: [1, 2, 1, 1, 2],
+    namen: ["Kupfer", "Schwefelsäure", "Kupfer(II)-sulfat", "Schwefeldioxid", "Wasser"] },
+  { id: "permanganat-eisen", stufe: 3, titel: "Permanganat oxidiert Eisen(II)-Ionen", links: ["MnO4^-", "Fe2+", "H3O+"], rechts: ["Mn2+", "Fe3+", "H2O"], loesung: [1, 5, 8, 1, 5, 12],
+    namen: ["Permanganat-Ion", "Eisen(II)-Ion", "Oxonium-Ion", "Mangan(II)-Ion", "Eisen(III)-Ion", "Wasser"] },
+  { id: "permanganat-oxalsaeure", stufe: 3, titel: "Permanganat oxidiert Oxalsäure", links: ["MnO4^-", "H2C2O4", "H3O+"], rechts: ["Mn2+", "CO2", "H2O"], loesung: [2, 5, 6, 2, 10, 14],
+    namen: ["Permanganat-Ion", "Oxalsäure", "Oxonium-Ion", "Mangan(II)-Ion", "Kohlenstoffdioxid", "Wasser"] },
+  { id: "dichromat-eisen", stufe: 3, titel: "Dichromat oxidiert Eisen(II)-Ionen", links: ["Cr2O7^2-", "Fe2+", "H3O+"], rechts: ["Cr3+", "Fe3+", "H2O"], loesung: [1, 6, 14, 2, 6, 21],
+    namen: ["Dichromat-Ion", "Eisen(II)-Ion", "Oxonium-Ion", "Chrom(III)-Ion", "Eisen(III)-Ion", "Wasser"] },
 ];
+
+/*
+ * Schwierigkeit (Wunsch des Nutzers, 3.12.2026). Alles bleibt auf dem Niveau
+ * des Abiturs am Technischen Gymnasium; „schwer“ heißt Redox in Lösung und
+ * große Zahlen, nicht Hochschulstoff. `alle` mischt, wie vorher.
+ */
+export const STUFEN = [
+  { id: "alle", name: "Gemischt" },
+  { id: "leicht", name: "Leicht", stufe: 1 },
+  { id: "mittel", name: "Mittel", stufe: 2 },
+  { id: "schwer", name: "Schwer", stufe: 3 },
+];
+
+/** Die Aufgaben einer Stufe; Unbekanntes oder eine leere Stufe gibt alle. */
+export function vorratFuer(stufe, vorrat = AUFGABEN) {
+  const s = STUFEN.find((x) => x.id === stufe)?.stufe;
+  if (!s) return vorrat;
+  const auswahl = vorrat.filter((a) => (a.stufe || 2) === s);
+  return auswahl.length ? auswahl : vorrat;
+}
 
 /**
  * Die Namen zur Anzeige, erst links, dann rechts; `null` an einer Stelle,
@@ -243,6 +305,7 @@ export function aufgabePruefen(a) {
   if (!Array.isArray(a.namen) || a.namen.length !== alle.length || a.namen.some((x) => !x || typeof x !== "string"))
     m.push("namen hat nicht " + alle.length + " Einträge");
   if (!a.titel || typeof a.titel !== "string") m.push("titel fehlt");
+  if (a.stufe !== undefined && ![1, 2, 3].includes(a.stufe)) m.push("stufe ist nicht 1, 2 oder 3");
   return m;
 }
 

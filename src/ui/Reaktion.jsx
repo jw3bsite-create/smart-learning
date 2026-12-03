@@ -13,7 +13,9 @@
 import React, { useMemo, useState } from "react";
 import {
   aufgabeDesTages, anzeigeTeile, koeffizientenLesen, pruefeGleichung, gleicheFormel, hinweise, loesungsweg, namenZeigen,
+  STUFEN, vorratFuer,
 } from "../core/reaktionen.js";
+import { useDaten } from "../core/store.jsx";
 import { tagesSchluessel } from "../core/util.js";
 import { Knopf, Sinnbild, Symbol } from "./basis.jsx";
 import { ANTWORTFELD } from "./bedienung.js";
@@ -46,9 +48,21 @@ export function FormelChemie({ formel }) {
   );
 }
 
+/*
+ * Die Schwierigkeit (Wunsch des Nutzers, 3.12.2026) gilt je Gerät, steht in
+ * den Einstellungen und wird hier gewählt. Ein Wechsel baut die Aufgabe neu
+ * auf (`key`), sonst blieben Felder der vorigen Gleichung stehen.
+ */
 export default function ReaktionDesTages() {
+  const { einstellungen, setzeEinstellung } = useDaten();
+  const schwierigkeit = STUFEN.some((s) => s.id === einstellungen.reaktionStufe) ? einstellungen.reaktionStufe : "alle";
+  return <Reaktion key={schwierigkeit} schwierigkeit={schwierigkeit} waehlen={(id) => setzeEinstellung("reaktionStufe", id)} />;
+}
+
+function Reaktion({ schwierigkeit, waehlen }) {
+  const vorrat = useMemo(() => vorratFuer(schwierigkeit), [schwierigkeit]);
   const [versatz, setVersatz] = useState(0);
-  const aufgabe = useMemo(() => aufgabeDesTages(Date.now(), versatz), [versatz]);
+  const aufgabe = useMemo(() => aufgabeDesTages(Date.now(), versatz, vorrat), [versatz, vorrat]);
   const anzahl = aufgabe.links.length + aufgabe.rechts.length;
   const fehltStelle = aufgabe.fehlt === undefined ? -1 : aufgabe.links.length + aufgabe.fehlt;
 
@@ -64,7 +78,7 @@ export default function ReaktionDesTages() {
   const namen = namenZeigen(aufgabe, fertig || loesungZeigen || ergebnis?.status === "ausgeglichen");
 
   const neu = (schritt) => {
-    const naechste = aufgabeDesTages(Date.now(), versatz + schritt);
+    const naechste = aufgabeDesTages(Date.now(), versatz + schritt, vorrat);
     setVersatz((v) => v + schritt);
     setZahlen(Array(naechste.links.length + naechste.rechts.length).fill(""));
     setFormel(""); setErgebnis(null); setLoesungZeigen(false); setStufe(0);
@@ -120,6 +134,13 @@ export default function ReaktionDesTages() {
         <Sinnbild name="schreiben" ton="gruen" />
         <strong className="dehnen">{versatz === 0 ? "Reaktionsgleichung des Tages" : "Noch eine Gleichung"}</strong>
         {fertig && <span className="marke gruen"><Symbol name="haken" groesse={12} /> gelöst</span>}
+      </div>
+      <div className="reaktion-stufen oben-8" role="group" aria-label="Schwierigkeit">
+        {STUFEN.map((s) => (
+          <button key={s.id} type="button" aria-pressed={schwierigkeit === s.id}
+            className={"knopf klein" + (schwierigkeit === s.id ? " voll" : "")}
+            onClick={() => waehlen(s.id)}>{s.name}</button>
+        ))}
       </div>
       <p className="klein matt oben-4 unten-8 erklaerung">
         {fehltStelle >= 0 ? "Ergänze das fehlende Teilchen und gleiche aus." : "Gleiche aus."}

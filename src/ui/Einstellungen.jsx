@@ -40,6 +40,8 @@ import { bestaetigen, hinweisen } from "./Rueckfragen.jsx";
 import { useInstallLage, installieren } from "./installieren.js";
 import Gestaltung from "./Gestaltung.jsx";
 import Kalenderausfuhr from "./Kalenderausfuhr.jsx";
+import { STUFEN } from "../core/reaktionen.js";
+import { reaktionenPrompt } from "../core/reaktionenPrompt.js";
 
 
 
@@ -1666,6 +1668,43 @@ const LAENDER_KURZ = { DE: "Deutschland", AT: "Österreich", CH: "Schweiz", ES: 
  * Startmenü und auf dem Startbildschirm, ohne Netz nutzbar. Läuft Anchor
  * schon als App, fehlt die Zeile.
  */
+/*
+ * Prompt für mehr Reaktionsgleichungen (Wunsch des Nutzers, 3.12.2026). Er
+ * wird kopiert und in einer gewöhnlichen Sitzung mit einem Sprachmodell
+ * eingefügt; die Datei, die herauskommt, geht in den Anchor-Chat und wird
+ * dort geprüft. Gewählte Stufe und Themen fließen in den Text ein.
+ */
+function ReaktionenPrompt({ stufe }) {
+  const [themen, setThemen] = useState("");
+  const [lage, setLage] = useState(null);          // null | "kopiert" | "zeigen"
+  const text = reaktionenPrompt({ stufe, themen });
+  const kopieren = async () => {
+    try { await navigator.clipboard.writeText(text); setLage("kopiert"); }
+    catch { setLage("zeigen"); }
+  };
+  return (
+    <div className="oben-12">
+      <label className="beschriftung" htmlFor="reaktion-themen">Mehr Aufgaben: gerade im Unterricht</label>
+      <input id="reaktion-themen" className="feld" value={themen} placeholder="z. B. Redoxreihe, Elektrolyse"
+        onChange={(e) => { setThemen(e.target.value); setLage(null); }} />
+      <div className="reihe oben-8" style={{ gap: 8, flexWrap: "wrap" }}>
+        <Knopf art="klein" onClick={kopieren}>Prompt für mehr Aufgaben kopieren</Knopf>
+        <Knopf art="klein leer" onClick={() => setLage(lage === "zeigen" ? null : "zeigen")}>
+          {lage === "zeigen" ? "Ausblenden" : "Ansehen"}</Knopf>
+        {lage === "kopiert" && <span className="klein matt">Kopiert.</span>}
+      </div>
+      <p className="klein blass oben-8 erklaerung">
+        In einer gewöhnlichen Sitzung einfügen. Heraus kommt reaktionen-pool.json; die schickst du in den
+        Anchor-Chat, dort wird jede Aufgabe geprüft und übernommen. Nur Abiturniveau, Stufe wie oben gewählt.
+      </p>
+      {lage === "zeigen" && (
+        <textarea className="feld mono oben-8" readOnly rows={12} value={text}
+          style={{ width: "100%" }} onFocus={(e) => e.target.select()} />
+      )}
+    </div>
+  );
+}
+
 function AppInstallieren() {
   const lage = useInstallLage();
   if (lage === "app") return null;
@@ -1827,6 +1866,17 @@ export default function Einstellungen({ aufAbgleich, teil = null }) {
                 <span>Reaktionsgleichung des Tages
                   <span className="klein blass"> · nur, wenn es ein Fach Chemie gibt; im Fach selbst steht sie immer</span></span>
               </label>
+              <div className="klein matt oben-12 unten-8">Schwierigkeit der Reaktionsgleichungen</div>
+              <div className="reaktion-stufen" role="group" aria-label="Schwierigkeit der Reaktionsgleichungen">
+                {STUFEN.map((s) => {
+                  const an = (einstellungen.reaktionStufe || "alle") === s.id;
+                  return (
+                    <button key={s.id} type="button" aria-pressed={an} className={"knopf klein" + (an ? " voll" : "")}
+                      onClick={() => setzeEinstellung("reaktionStufe", s.id)}>{s.name}</button>
+                  );
+                })}
+              </div>
+              <ReaktionenPrompt stufe={einstellungen.reaktionStufe || "alle"} />
             </Abschnitt>
 
             <Abschnitt titel="Übungsrunden"

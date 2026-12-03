@@ -27,7 +27,7 @@ Sprache, soweit sie die Sache benennen (`karten`, `zustaende`, `abrufVerbuchen`)
 ```
 npm install
 npm run dev      # http://localhost:5180
-npm test         # 725 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
+npm test         # 729 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
 npm run test:oberflaeche   # die gebaute App in Edge, am Handymaß (playwright-core)
                  # in der Cloud: BROWSER_PFAD=/opt/pw-browsers/chromium davor
 node werkzeug/auswertung.mjs <sicherung.json> [--planer]
@@ -98,7 +98,7 @@ prompts/      Die Systemanweisungen als eigene Dateien, versioniert
 src/modes/    Abrufen, Fragen, Feynman, Pretest, Tutor, Pruefung + die sieben
               Übungsmodi
 src/ui/       Bildschirme und Bausteine
-test/         725 Prüfungen (npm test), darunter der ganze Weg der Daten
+test/         729 Prüfungen (npm test), darunter der ganze Weg der Daten
               gegen einen Testspeicher (fake-indexeddb)
 werkzeug/     Erzeugt die Symbole aus dem Logo (Python: pymupdf, pillow)
 ```
@@ -1110,6 +1110,16 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
     Frageblock des Abrufens (`.abruf-frage`, Seitenübergang), und die
     Knopfzone lag über dem Dialog. Die Farben liegen am Wurzelelement, also
     sieht der Dialog im Portal gleich aus.
+151. **Reaktionsgleichungen nach Stufe** (3.12.2026, Wunsch des Nutzers):
+    Jede Aufgabe trägt `stufe` 1–3 (leicht, mittel, schwer — alles
+    Abiturniveau, „schwer“ heißt Redox in saurer Lösung mit H3O+ und große
+    Zahlen). Gewählt wird in der Kachel und unter Einstellungen → Lernen
+    (`reaktionStufe`: alle | leicht | mittel | schwer, je Gerät);
+    `vorratFuer` filtert, eine leere Stufe gibt alle. Der Prompt für mehr
+    Aufgaben wird gebaut, nicht abgeschrieben (`core/reaktionenPrompt.js`):
+    Die Liste vorhandener Kennungen kommt aus `AUFGABEN`, Stufe und Themen
+    aus der Wahl. Kopieren unter Einstellungen → Lernen; die Datei kommt
+    weiter über den Chat herein (kein offenes Fenster, Regel 5).
 
 ## Notizen (`notizen/`)
 

@@ -77,6 +77,7 @@ export const STANDARD_EINSTELLUNGEN = {
   umbauFrage: true,
   kiNurFragen: true,
   reaktionAufStart: true,        // Reaktionsgleichung des Tages auf der Startseite (nur mit Fach Chemie)
+  reaktionStufe: "alle",         // alle | leicht | mittel | schwer
   massnahmenSeit: {},
   /* Eigene FSRS-Parameter (core/optimierer.js): { w, seit, … } oder null. */
   planerParameter: null,
