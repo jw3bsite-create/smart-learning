@@ -49,3 +49,33 @@ test("die Kennungen sind eindeutig", () => {
   const alle = sichtbareBilder([{ id: "eb_1", name: "A", werte: {} }, { id: "eb_2", name: "B", werte: {} }], []);
   assert.equal(new Set(alle.map((b) => b.id)).size, alle.length);
 });
+
+test("Vorgaben vom 3.12.2026: Anchor grün zuerst und als Standard, dunkle vor hellen, Papier statt Heft", async () => {
+  const { istHell } = await import("../src/core/gestaltung.js");
+  assert.equal(PALETTEN[0].name, "Anchor grün");
+  assert.deepEqual(gestaltungAus(PALETTEN[0].werte), STANDARD_GESTALTUNG, "der erste Start sieht aus wie Anchor grün");
+  assert.equal(STANDARD_GESTALTUNG.logoHintergrund, true, "Logo auf Grün");
+  const hell = PALETTEN.map((p) => istHell(p.werte.grundton));
+  assert.deepEqual(hell, [...hell].sort((a, b) => a - b), "erst dunkle, dann helle");
+  assert.ok(PALETTEN.some((p) => p.name === "Papier") && !PALETTEN.some((p) => p.name === "Heft"));
+  for (const p of PALETTEN) {
+    assert.ok(p.beschreibung, p.name + " hat eine Beschreibung");
+    assert.equal(typeof p.werte.logoHintergrund, "boolean", p.name + " legt das Logo fest");
+  }
+});
+
+test("keine eigene Grundfarbe bleibt keine, auch wenn die Vorgabe eine hat", () => {
+  assert.equal(gestaltungAus({ grundton: null }).grundton, null);
+  assert.equal(gestaltungAus({}).grundton, STANDARD_GESTALTUNG.grundton);
+});
+
+test("eigene Bilder, die eine Vorgabe doppeln, stehen nicht zweimal da", () => {
+  const papier = PALETTEN.find((p) => p.name === "Papier");
+  const eigene = [
+    { id: "eb_1", name: "Heft", werte: { ...papier.werte } },                 // gleiche Werte, alter Name
+    { id: "eb_2", name: "Anchor grün", werte: { ...papier.werte } },          // gleicher Name
+    { id: "eb_3", name: "Abends", werte: { design: "tief" } },
+  ];
+  const sicht = sichtbareBilder(eigene, []);
+  assert.deepEqual(sicht.filter((b) => b.eigenes).map((b) => b.name), ["Abends"]);
+});

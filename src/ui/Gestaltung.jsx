@@ -25,6 +25,7 @@ import { bestaetigen } from "./Rueckfragen.jsx";
 /* Grundtöne zur Wahl (null = wie das Design); daneben ein eigener. */
 const GRUNDTOENE = [
   [null, "Wie das Design"],
+  ["#0e1725", "Anchor"],         // Grund von „Anchor grün“, der Vorgabe (3.12.2026)
   ["#14171d", "Anthrazit"],
   ["#0f1a2b", "Nachtblau"],
   ["#1c1626", "Aubergine"],
@@ -34,7 +35,8 @@ const GRUNDTOENE = [
 ];
 
 const AKZENTE = [
-  ["#5b8bff", "Blau"], ["#a97bf0", "Violett"], ["#3fbf7f", "Grün"],
+  ["#064237", "Anchor-Grün"],     // Akzent von „Anchor grün“, der Vorgabe (3.12.2026)
+  ["#0a9e54", "Kräftiges Grün"], ["#5b8bff", "Blau"], ["#a97bf0", "Violett"], ["#3fbf7f", "Grün"],
   ["#e8b84b", "Gelb"], ["#ef5b6b", "Rot"], ["#4bc6d8", "Türkis"],
   ["#f08a5b", "Orange"], ["#8b97a8", "Grau"],
 ];
