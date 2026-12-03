@@ -274,7 +274,7 @@ export const PUNKTE_ANZEIGEN = [
   { id: "genau", name: "Genau" },
 ];
 
-/** Was neben der Zahl eines Fachs steht: → { haupt, neben } (neben kann null sein). */
+/** Was neben der Zahl eines Fachs (oder Schnitts) steht: → { haupt, neben }. */
 export function punkteAnzeige(stand, art = "beide") {
   if (!stand || stand.punkte === null) return { haupt: null, neben: null };
   if (art === "genau") return { haupt: stand.genau, neben: null };
@@ -305,10 +305,13 @@ export function klammerWirkung(faecherDesHalbjahres, fach) {
   return { ohne, mit, differenz: ohne !== null && mit !== null ? mit - ohne : null };
 }
 
-export function halbjahrSchnitt(faecher) {
+/* `genau`: aus den genauen Fachschnitten statt aus den Zeugnispunkten —
+   nur zum Ansehen (Anzeige „Genau“/„Beides“); Ziele und Abi rechnen mit
+   den Zeugnispunkten. */
+export function halbjahrSchnitt(faecher, { genau = false } = {}) {
   const werte = (faecher || [])
     .filter(zaehltMit)
-    .map((f) => fachPunkte(f).punkte)
+    .map((f) => fachPunkte(f)[genau ? "genau" : "punkte"])
     .filter((p) => p !== null);
   if (!werte.length) return null;
   return werte.reduce((a, b) => a + b, 0) / werte.length;
@@ -321,10 +324,10 @@ export function halbjahrSchnitt(faecher) {
  * Halbjahresschnitte: Ein Halbjahr mit drei Fächern und eines mit zehn dürfen
  * nicht gleich schwer wiegen.
  */
-export function gesamtSchnitt(alleFaecher) {
+export function gesamtSchnitt(alleFaecher, { genau = false } = {}) {
   const werte = (alleFaecher || [])
     .filter((f) => zaehltMit(f) && istHalbjahr(f.halbjahr))
-    .map((f) => fachPunkte(f).punkte)
+    .map((f) => fachPunkte(f)[genau ? "genau" : "punkte"])
     .filter((p) => p !== null);
   if (!werte.length) return null;
   return {
@@ -353,6 +356,12 @@ export function alsNote(punkte) {
 export function noteText(punkte) {
   const n = alsNote(punkte);
   return n === null ? "—" : n.toFixed(1).replace(".", ",");
+}
+
+/** Der genaue Wert: bis zu zwei Stellen („11,25“, „12,5“, „12,33“). */
+export function genauText(punkte) {
+  if (punkte === null || punkte === undefined) return "—";
+  return String(Math.round(punkte * 100) / 100).replace(".", ",");
 }
 
 export function punkteText(punkte) {
@@ -456,9 +465,12 @@ export function uebersicht(alle) {
       faecher,
       anzahl: faecher.length,
       schnitt: halbjahrSchnitt(faecher),
+      schnittGenau: halbjahrSchnitt(faecher, { genau: true }),
     };
   });
-  return { halbjahre, gesamt: gesamtSchnitt(alle) };
+  const gesamt = gesamtSchnitt(alle);
+  const genau = gesamtSchnitt(alle, { genau: true });
+  return { halbjahre, gesamt: gesamt && { ...gesamt, genau: genau?.punkte ?? null } };
 }
 
 /* ===================================================================== */

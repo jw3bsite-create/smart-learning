@@ -39,3 +39,16 @@ abgeglichen. Der Hinweis dazu steht oben auf der Punkte-Seite.
   Leistung kann beim Mischen vom anderen Gerät zurückkommen.
 - Beide Geräte brauchen die neue Fassung, sonst überschreibt das alte nach
   der alten Regel.
+
+## Nachtrag: Schnitte auch genau
+
+Wunsch: „Dass der Schnitt über alles sich, wenn ich ‚genau‘ anhabe, daran
+anpasst.“ Jetzt folgen „Schnitt über alles“, „Umgerechnet“, der Schnitt des
+Halbjahres und die Zahlen an den Halbjahresknöpfen der Wahl:
+
+- Beides: 11,5 P · genau 11,25
+- Gerundet: 11,5 P (aus Zeugnispunkten)
+- Genau: 11,25 P (aus den ungerundeten Fachschnitten)
+
+Genaue Werte stehen mit zwei Stellen da. Abi-Hochrechnung und Ziele rechnen
+weiter mit den Zeugnispunkten, weil es so zählt.

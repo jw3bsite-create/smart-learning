@@ -480,3 +480,15 @@ test("die Schnitte rechnen mit Zeugnispunkten, die Anzeige kann beides", () => {
   assert.deepEqual(punkteAnzeige(fachPunkte(b), "beide"), { haupt: 10, neben: null }, "gleich: nichts daneben");
   assert.equal(fachPunkte({ ...a, endpunkte: 12 }).punkte, 12, "von Hand gesetzt sticht");
 });
+
+test("Schnitte auch genau: aus den ungerundeten Fachschnitten", () => {
+  const a = fach("12.1", "Deutsch", [{ art: "schriftlich", punkte: 12 }, { art: "schriftlich", punkte: 13 }]);
+  const b = fach("12.1", "Mathe", [{ art: "schriftlich", punkte: 10 }]);
+  assert.equal(halbjahrSchnitt([a, b]), 11.5);
+  assert.equal(halbjahrSchnitt([a, b], { genau: true }), 11.25);
+  const u = uebersicht([a, b]);
+  assert.equal(u.gesamt.punkte, 11.5);
+  assert.equal(u.gesamt.genau, 11.25);
+  assert.equal(u.halbjahre.find((h) => h.id === "12.1").schnittGenau, 11.25);
+  assert.deepEqual(punkteAnzeige({ punkte: 11.5, genau: 11.25 }, "beide"), { haupt: 11.5, neben: 11.25 });
+});
