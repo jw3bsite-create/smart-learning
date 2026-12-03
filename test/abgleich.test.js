@@ -129,3 +129,53 @@ test("mehrere Stände derselben Aufnahme droben: der jüngste bleibt", () => {
   assert.equal(plan.hoch.length, 0, "hier ist derselbe Stand");
   assert.deepEqual(plan.weg.sort(), ["ton_k1_d@1000", "ton_k1_d@2000"]);
 });
+
+/* ---------------------------- Noten mischen ---------------------------- */
+
+import { notenMischen, notenGeaendert } from "../src/core/abgleich.js";
+
+const nf = (updatedAt, leistungen, extra = {}) => ({
+  id: "n1", halbjahr: "12.1", fach: "Mathe", updatedAt, leistungen, ...extra,
+});
+const L = (id, punkte, zeit, geaendert) => ({ id, art: "schriftlich", punkte, zeit, ...(geaendert ? { geaendert } : {}) });
+
+test("Noten: eine am Handy eingetragene Note übersteht eine spätere Änderung am PC", () => {
+  // Beide hatten Leistung a. Das Handy trägt b ein (t=200), der PC ändert danach das Gewicht (t=300).
+  const handy = nf(200, [L("a", 10, 100), L("b", 13, 200, 200)]);
+  const pc = nf(300, [L("a", 10, 100)], { artGewicht: { schriftlich: 2 } });
+  // Das Handy holt den Stand des PCs:
+  const aufHandy = notenMischen(handy, pc, 400);
+  assert.deepEqual(aufHandy.leistungen.map((l) => l.id), ["a", "b"], "b bleibt");
+  assert.equal(aufHandy.artGewicht.schriftlich, 2, "das Gewicht vom jüngeren Stand");
+  assert.ok(aufHandy.updatedAt > pc.updatedAt, "neu gestempelt, damit es hinausgeht und droben gewinnt");
+  // Der PC holt danach das Gemischte: übernimmt es ohne neuen Stempel.
+  const aufPc = notenMischen(pc, aufHandy, 500);
+  assert.deepEqual(aufPc.leistungen.map((l) => l.id), ["a", "b"]);
+  assert.equal(aufPc.updatedAt, aufHandy.updatedAt);
+});
+
+test("Noten: dieselbe Leistung nimmt den jüngeren Stand, gelöschte bleiben weg", () => {
+  const hier = nf(300, [L("a", 9, 100, 300)]);
+  const droben = nf(200, [L("a", 11, 100, 200), L("c", 7, 150, 150)]);
+  const m = notenMischen(hier, droben, 400);
+  assert.equal(m.leistungen.find((l) => l.id === "a").punkte, 9);
+  assert.ok(m.leistungen.some((l) => l.id === "c"));
+  // c wird hier gelöscht (t=500), droben steht c noch.
+  const geloescht = nf(500, [L("a", 9, 100, 300)], { entfernt: { c: 500 } });
+  const m2 = notenMischen(geloescht, droben, 600);
+  assert.ok(!m2.leistungen.some((l) => l.id === "c"), "nicht wieder da");
+  assert.equal(m2.entfernt.c, 500);
+  // Nach dem Löschen wieder geändert (anderes Gerät, später): bleibt.
+  const spaeter = nf(700, [L("c", 8, 150, 700)]);
+  assert.ok(notenMischen(geloescht, spaeter, 800).leistungen.some((l) => l.id === "c"));
+});
+
+test("Noten: Gleiches ändert nichts, Neues wird übernommen", () => {
+  const a = nf(200, [L("a", 10, 100)]);
+  assert.equal(notenGeaendert(a, notenMischen(a, { ...a }, 900)), false, "kein unnötiges Schreiben");
+  assert.equal(notenMischen(undefined, a, 900), a);
+  assert.equal(notenGeaendert(undefined, a), true);
+  const alt = nf(100, [L("a", 10, 100)]);
+  const m = notenMischen(alt, a, 900);
+  assert.equal(m.updatedAt, 200, "nur das Geholte, kein neuer Stempel");
+});

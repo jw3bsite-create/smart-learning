@@ -19,7 +19,7 @@ import * as db from "./db.js";
 import { STANDARD_GESTALTUNG } from "./gestaltung.js";
 import { tonSchluessel, tonTeile } from "./ton.js";
 import { bilderDerKarte } from "./verpixeln.js";
-import { UEBERLAPPUNG, zuUebernehmen, neueMarke, medienPlan } from "./abgleich.js";
+import { UEBERLAPPUNG, zuUebernehmen, neueMarke, medienPlan, notenMischen, notenGeaendert } from "./abgleich.js";
 import { KONTO_SCHLUESSEL, kontoLage, kontoName } from "./konto.js";
 
 const TABELLE = "karteikasten";
@@ -675,6 +675,8 @@ export async function abgleichen(melde = () => {}) {
   const standHier = Object.fromEntries(Object.entries(hier)
     .map(([ablage, liste]) => [ablage, new Map(liste.map((r) => [r.id, r.updatedAt || 0]))]));
 
+  const notenHier = new Map((hier.noten || []).map((r) => [r.id, r]));
+
   /* --- Holen --- */
   melde("Hole Änderungen …");
   const seiten = 1000;
@@ -695,6 +697,21 @@ export async function abgleichen(melde = () => {}) {
       schreiben[ablage].push(nachInnen(zeile));
     }
     for (const [ablage, eintraege] of Object.entries(schreiben)) {
+      /* Noten werden je Leistung zusammengeführt, nicht als Ganzes ersetzt
+         (notenMischen in core/abgleich.js). */
+      if (ablage === "noten") {
+        const neue = [];
+        for (const e of eintraege) {
+          const gemischt = notenMischen(notenHier.get(e.id), e);
+          if (!notenGeaendert(notenHier.get(e.id), gemischt)) continue;
+          notenHier.set(e.id, gemischt);
+          standHier.noten?.set(e.id, gemischt.updatedAt);
+          neue.push(gemischt);
+        }
+        schreiben[ablage] = neue;
+        geholt += neue.length;
+        continue;
+      }
       const neue = zuUebernehmen(standHier[ablage] || new Map(), eintraege);
       schreiben[ablage] = neue;
       for (const e of neue) standHier[ablage]?.set(e.id, e.updatedAt);
