@@ -236,16 +236,50 @@ export function fachPunkte(notenfach) {
   const vonHand = notenfach?.endpunkte === null || notenfach?.endpunkte === undefined
     ? null : begrenze(notenfach.endpunkte);
 
-  const punkte = vonHand !== null ? vonHand : gerechnet;
+  const genau = vonHand !== null ? vonHand : gerechnet;
+  /* Auf dem Zeugnis stehen ganze Punkte, und ab ,5 wird aufgerundet: Wer auf
+     12,5 steht, hat 13 (Wunsch des Nutzers, 3.12.2026). Mit diesen Punkten
+     rechnen Halbjahr, Abi, Ziele und Bedarf — so zählt es auch wirklich.
+     Der genaue Schnitt bleibt als `genau` daneben, für die Anzeige. */
+  const punkte = vonHand !== null ? vonHand : zeugnisPunkte(gerechnet);
   return {
     proArt,
     gerechnet,
     vonHand,
     punkte,
+    genau,
     anzahl: leistungen.filter(hatPunkte).length,
-    // Auf dem Zeugnis stehen ganze Punkte.
-    gerundet: punkte === null ? null : Math.round(punkte),
+    gerundet: punkte,
   };
+}
+
+/**
+ * Ganze Zeugnispunkte: ab ,5 aufgerundet. Die kleine Zugabe fängt
+ * Rechenreste ab — 12,4999999 aus drei Dritteln ist eigentlich 12,5.
+ */
+export function zeugnisPunkte(x) {
+  if (x === null || x === undefined || !Number.isFinite(x)) return null;
+  return Math.min(PUNKTE_MAX, Math.max(PUNKTE_MIN, Math.floor(x + 0.5 + 1e-9)));
+}
+
+/*
+ * Wie die Fachpunkte angezeigt werden (`einstellungen.punkteAnzeige`):
+ * "gerundet" nur die Zeugnispunkte, "genau" nur der Schnitt, "beide" die
+ * Zeugnispunkte und klein daneben der genaue Schnitt, wenn er abweicht.
+ * Gerechnet wird in allen dreien mit den Zeugnispunkten.
+ */
+export const PUNKTE_ANZEIGEN = [
+  { id: "beide", name: "Beides" },
+  { id: "gerundet", name: "Gerundet" },
+  { id: "genau", name: "Genau" },
+];
+
+/** Was neben der Zahl eines Fachs steht: → { haupt, neben } (neben kann null sein). */
+export function punkteAnzeige(stand, art = "beide") {
+  if (!stand || stand.punkte === null) return { haupt: null, neben: null };
+  if (art === "genau") return { haupt: stand.genau, neben: null };
+  const weicht = stand.genau !== null && Math.abs(stand.genau - stand.punkte) > 1e-9;
+  return { haupt: stand.punkte, neben: art === "beide" && weicht ? stand.genau : null };
 }
 
 /**
@@ -408,7 +442,8 @@ export function verlaufVon(alle, fachname) {
     const treffer = (alle || []).find((f) =>
       f && !f.deleted && f.halbjahr === hj
       && (f.fach || "").trim().toLowerCase() === String(fachname).trim().toLowerCase());
-    return { halbjahr: hj, punkte: treffer ? fachPunkte(treffer).punkte : null };
+    const stand = treffer ? fachPunkte(treffer) : null;
+    return { halbjahr: hj, punkte: stand ? stand.punkte : null, genau: stand ? stand.genau : null };
   });
 }
 

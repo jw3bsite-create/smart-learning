@@ -198,6 +198,7 @@ export const FRAGEN = [
       "Innerhalb einer Art (schriftlich, mündlich, praktisch) zählt jede Leistung mit dem Gewicht ihrer Sorte: Klassenarbeit 1 und Test 0,5 heißt, zwei Tests zählen so viel wie eine Klassenarbeit.",
       "Dann werden die Arten nach ihrem Gewicht zusammengefasst. Eine Art ohne Leistung zählt nicht mit, statt den Schnitt mit null zu drücken. Eine Leistung ohne Punkte („offen“) ebenso.",
       "Stehen Zeugnispunkte da, gelten sie statt der Rechnung.",
+      "Für jedes Fach wird daraus eine ganze Zahl wie auf dem Zeugnis: ab ,5 aufgerundet, 12,5 sind also 13 Punkte. Halbjahresschnitt, Abi, Ziele und „nächste Arbeit“ rechnen mit dieser Zahl. Den genauen Schnitt zeigt die Seite daneben, wenn „Beides“ oder „Genau“ gewählt ist.",
       "Der Halbjahresschnitt ist der Durchschnitt aller Fächer mit Punkten, jedes zählt einmal. Der Schnitt über alles mittelt alle Halbjahresleistungen, nicht die vier Halbjahresschnitte.",
       "Umgerechnet wird mit Note = (17 − Punkte) / 3. Das ist nicht die Abiturnote: Die entsteht aus Block I und Block II mit Einbringungspflichten, und die kennt Anchor nicht.",
     ],

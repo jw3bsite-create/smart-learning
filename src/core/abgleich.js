@@ -109,3 +109,78 @@ export function medienPlan({ lokal, droben, gebraucht }) {
   }
   return { hoch, runter, weg: [...new Set(weg)] };
 }
+
+/* -------------------------------- Noten -------------------------------- */
+
+/*
+ * Noten zusammenführen statt überschreiben (3.12.2026, Nutzer: am Handy
+ * eingetragene Noten kamen am PC nicht an).
+ *
+ * Ein Fach eines Halbjahres ist **ein** Datensatz mit allen Leistungen darin.
+ * Nach der allgemeinen Regel gewinnt der jüngere Datensatz als Ganzes — trug
+ * man am Handy eine Note ein und änderte am PC danach irgendetwas am selben
+ * Fach (oder schickte das Handy seine Änderung erst später, weil iOS die App
+ * beim Schließen sofort anhält), war die Note vom Handy weg.
+ *
+ * Darum hier je Leistung: Jede trägt `geaendert` (fehlt es, gilt `zeit`),
+ * gelöschte stehen mit Zeit in `entfernt` am Fach. Von beiden Seiten wird
+ * vereinigt; dieselbe Leistung nimmt den jüngeren Stand, eine entfernte
+ * bleibt weg, solange sie danach nicht wieder geändert wurde. Die übrigen
+ * Felder (Gewichte, Sorten, Zeugnispunkte …) kommen vom jüngeren Datensatz.
+ */
+
+const leistungsStand = (l) => Number(l?.geaendert ?? l?.zeit ?? 0) || 0;
+
+/** Schlüssel sortiert — damit gleicher Inhalt gleichen Text ergibt. */
+function geordnet(wert) {
+  if (Array.isArray(wert)) return wert.map(geordnet);
+  if (wert && typeof wert === "object")
+    return Object.fromEntries(Object.keys(wert).sort().map((k) => [k, geordnet(wert[k])]));
+  return wert;
+}
+const inhalt = (rec) => {
+  if (!rec) return "";
+  const rest = { ...rec };
+  delete rest.updatedAt;
+  return JSON.stringify(geordnet(rest));
+};
+
+/**
+ * Führt den Stand hier und den geholten zusammen. `jetzt` stempelt das
+ * Ergebnis, wenn es vom geholten abweicht — so geht es beim Schicken hinaus
+ * und gewinnt droben. → der Datensatz, der hier gespeichert wird.
+ */
+export function notenMischen(hier, droben, jetzt = Date.now()) {
+  if (!hier) return droben;
+  if (!droben) return hier;
+  const neuer = (droben.updatedAt || 0) >= (hier.updatedAt || 0) ? droben : hier;
+  const aelter = neuer === droben ? hier : droben;
+
+  const entfernt = { ...(aelter.entfernt || {}) };
+  for (const [id, t] of Object.entries(neuer.entfernt || {})) entfernt[id] = Math.max(entfernt[id] || 0, t);
+
+  const je = new Map();
+  for (const l of [...(aelter.leistungen || []), ...(neuer.leistungen || [])]) {
+    if (!l?.id) continue;
+    const alt = je.get(l.id);
+    if (!alt || leistungsStand(l) >= leistungsStand(alt)) je.set(l.id, l);
+  }
+  const leistungen = [...je.values()]
+    .filter((l) => !(entfernt[l.id] >= leistungsStand(l)))
+    .sort((a, b) => (Number(a.zeit) || 0) - (Number(b.zeit) || 0) || String(a.id).localeCompare(String(b.id)));
+
+  const ergebnis = {
+    ...neuer,
+    leistungen,
+    ...(Object.keys(entfernt).length ? { entfernt } : {}),
+  };
+  if (inhalt(ergebnis) === inhalt(droben)) return { ...ergebnis, updatedAt: droben.updatedAt };
+  return {
+    ...ergebnis,
+    updatedAt: Math.max(jetzt, hier.updatedAt || 0, (droben.updatedAt || 0) + 1),
+  };
+}
+
+/** Ist nach dem Mischen hier etwas zu schreiben? */
+export const notenGeaendert = (hier, gemischt) => !hier || inhalt(hier) !== inhalt(gemischt)
+  || (hier.updatedAt || 0) !== (gemischt.updatedAt || 0);

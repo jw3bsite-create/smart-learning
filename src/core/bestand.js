@@ -59,6 +59,7 @@ export const STANDARD_EINSTELLUNGEN = {
   sitzungsUmfang: 30,            // früher: Aufgaben je Abrufsitzung (seit 25.11.2026 jedes Mal gewählt)
   stapelOben: "abrufen",
   startseiteModus: "abrufen",
+  punkteAnzeige: "beide",            // Fachpunkte: "beide" (Zeugnis + genau) | "gerundet" | "genau"
   bewertungKnoepfe: "automatisch",     // "automatisch" (Handy übereinander, PC nebeneinander) | "uebereinander" | "nebeneinander"
   tippSchutz: "normal",               // Tipps nach Zustandswechsel ignorieren: "aus" | "kurz" | "normal" | "lang" (ui/bedienung.js)    // was auf der Startseite steht: "abrufen" | "karteikarten" (26.11.2026)
   verlaufPfeile: "unten",
@@ -901,19 +902,24 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
     aendereIn("notenfaecher", "noten", kennung, (n) => ({ ...n, ...aenderung }));
   const notenfachLoeschen = (kennung) => entferneAus("notenfaecher", "noten", kennung);
 
+  /* Jede Leistung trägt ihren eigenen Stand (`geaendert`), gelöschte stehen
+     in `entfernt` — damit der Abgleich zwei Geräte je Leistung
+     zusammenführen kann (notenMischen in core/abgleich.js). */
   async function leistungAnlegen(fachId, angaben) {
-    const l = noten.neueLeistung(angaben);
+    const l = { ...noten.neueLeistung(angaben), geaendert: jetzt() };
     await aendereIn("notenfaecher", "noten", fachId,
       (n) => ({ ...n, leistungen: [...(n.leistungen || []), l] }));
     return l;
   }
   const leistungAendern = (fachId, leistungId, aenderung) =>
     aendereIn("notenfaecher", "noten", fachId, (n) => ({
-      ...n, leistungen: (n.leistungen || []).map((l) => (l.id === leistungId ? { ...l, ...aenderung } : l)),
+      ...n, leistungen: (n.leistungen || []).map((l) => (l.id === leistungId
+        ? { ...l, ...aenderung, geaendert: jetzt() } : l)),
     }));
   const leistungLoeschen = (fachId, leistungId) =>
     aendereIn("notenfaecher", "noten", fachId, (n) => ({
       ...n, leistungen: (n.leistungen || []).filter((l) => l.id !== leistungId),
+      entfernt: { ...(n.entfernt || {}), [leistungId]: jetzt() },
     }));
 
   /* ------------------------------- Fächer ------------------------------- */

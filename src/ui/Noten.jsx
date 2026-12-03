@@ -20,6 +20,7 @@ import {
   fachPunkte, halbjahrSchnitt, uebersicht, verlaufVon,
   faecherIm, punkteText, noteText, punkteStufe,
   sortenVon, neueSorte, gewichtVon, leistungsName, naechsteArbeit, halbjahrBedarf, halbjahrZiel, ausstehendVon, zahlZeigen, uebernahmeVorschlaege, klammerWirkung, zaehltMit,
+  punkteAnzeige, PUNKTE_ANZEIGEN,
 } from "../core/noten.js";
 import { SymbolKnopf, Knopf, Leer, Dialog, Rueckfrage, HilfeLink } from "./basis.jsx";
 import ZahlFeld from "./ZahlFeld.jsx";
@@ -37,20 +38,28 @@ const STUFEN_FARBE = {
   leer: "var(--schrift-blass)",
 };
 
-/** Eine Punktzahl, in der Farbe ihrer Lage. */
-function Punkte({ wert, gross = false }) {
+/** Eine Punktzahl, in der Farbe ihrer Lage; `genau` klein daneben. */
+function Punkte({ wert, gross = false, genau = null }) {
   const farbe = STUFEN_FARBE[punkteStufe(wert)];
   return (
     <span style={{
       color: farbe, fontFamily: "var(--schrift-karten)",
-      fontSize: gross ? 26 : 17, fontWeight: 600,
+      fontSize: gross ? 26 : 17, fontWeight: 600, whiteSpace: "nowrap",
     }}>
       {punkteText(wert)}
       <span className="klein blass" style={{ fontWeight: 400 }}>
         {wert === null ? "" : " P"}
+        {genau !== null && wert !== null && " · genau " + punkteText(genau)}
       </span>
     </span>
   );
+}
+
+/** Die Punkte eines Fachs, so wie eingestellt (Zeugnis, genau oder beides). */
+function FachPunkte({ stand, gross = false }) {
+  const { einstellungen } = useDaten();
+  const { haupt, neben } = punkteAnzeige(stand, einstellungen.punkteAnzeige || "beide");
+  return <Punkte wert={haupt} genau={neben} gross={gross} />;
 }
 
 /** Ein Balken von null bis fünfzehn Punkten. */
@@ -110,7 +119,7 @@ function FachZeile({ notenfach, aufOeffnen, ziel = null, offeneBrauchen = null, 
           </span>
         )}
         {klammer && <span className="marke lila" title="Zählt in keinem Schnitt mit">eingeklammert</span>}
-        <span className={klammer ? "punkte-klammer" : undefined}><Punkte wert={stand.punkte} /></span>
+        <span className={klammer ? "punkte-klammer" : undefined}><FachPunkte stand={stand} /></span>
       </div>
       {/* Was es mitgezählt bewirkte (eingeklammert, 1.12.2026). */}
       {wirkung && wirkung.differenz !== null && (
@@ -337,7 +346,7 @@ function FachAnsicht({ notenfach, aufSchliessen }) {
           <h1 className="unten-4">{notenfach.fach}</h1>
           <div className="klein matt">{halbjahr?.name}</div>
         </div>
-        <Punkte wert={stand.punkte} gross />
+        <FachPunkte stand={stand} gross />
       </div>
 
       <ProbeHinweis />
@@ -366,7 +375,7 @@ function FachAnsicht({ notenfach, aufSchliessen }) {
             {verlauf.map((v) => (
               <div key={v.halbjahr} style={{ minWidth: 74 }}>
                 <div className="klein blass">{v.halbjahr}</div>
-                <Punkte wert={v.punkte} />
+                <FachPunkte stand={v} />
               </div>
             ))}
           </div>
@@ -668,6 +677,22 @@ function NotenSeite() {
           ))}
         </div>
       )}
+
+      {/* ---------------- Wie die Fachpunkte erscheinen (3.12.2026) -------- */}
+      <div className="oben-24">
+        <div className="klein matt unten-8">Fachpunkte anzeigen</div>
+        <div className="reihe umbruch" style={{ gap: 8 }} role="group" aria-label="Fachpunkte anzeigen">
+          {PUNKTE_ANZEIGEN.map((a) => (
+            <button key={a.id} type="button" aria-pressed={(einstellungen.punkteAnzeige || "beide") === a.id}
+              className={"knopf klein" + ((einstellungen.punkteAnzeige || "beide") === a.id ? " voll" : "")}
+              onClick={() => setzeEinstellung("punkteAnzeige", a.id)}>{a.name}</button>
+          ))}
+        </div>
+        <p className="klein blass oben-8 erklaerung">
+          Gerundet heißt wie auf dem Zeugnis: ab ,5 aufgerundet, 12,5 sind 13 Punkte. Halbjahr, Abi und
+          Ziele rechnen immer mit diesen Zeugnispunkten; „genau“ zeigt nur den Schnitt dahinter.
+        </p>
+      </div>
 
       {/* ---------------------------- Der Hinweis ------------------------- */}
       <p className="klein blass" style={{ marginTop: 28 }}>

@@ -27,7 +27,7 @@ Sprache, soweit sie die Sache benennen (`karten`, `zustaende`, `abrufVerbuchen`)
 ```
 npm install
 npm run dev      # http://localhost:5180
-npm test         # 719 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
+npm test         # 724 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
 npm run test:oberflaeche   # die gebaute App in Edge, am Handymaß (playwright-core)
                  # in der Cloud: BROWSER_PFAD=/opt/pw-browsers/chromium davor
 node werkzeug/auswertung.mjs <sicherung.json> [--planer]
@@ -98,7 +98,7 @@ prompts/      Die Systemanweisungen als eigene Dateien, versioniert
 src/modes/    Abrufen, Fragen, Feynman, Pretest, Tutor, Pruefung + die sieben
               Übungsmodi
 src/ui/       Bildschirme und Bausteine
-test/         719 Prüfungen (npm test), darunter der ganze Weg der Daten
+test/         724 Prüfungen (npm test), darunter der ganze Weg der Daten
               gegen einen Testspeicher (fake-indexeddb)
 werkzeug/     Erzeugt die Symbole aus dem Logo (Python: pymupdf, pillow)
 ```
@@ -1082,6 +1082,22 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
     halbe Antwort da). Neue Aufgaben, etwa aus einem geschickten Pool
     (Prompt in `notizen/Skripte/`), prüft `aufgabePruefen`; der Test ruft
     es für jede Aufgabe in `AUFGABEN`.
+148. **Noten werden beim Abgleich je Leistung gemischt** (`notenMischen` in
+    `core/abgleich.js`, 3.12.2026, Nutzer: am Handy eingetragene Noten
+    fehlten am PC). Ein Fach eines Halbjahres ist ein Datensatz; nach der
+    allgemeinen Regel ersetzte der jüngere den älteren ganz — samt der Noten
+    des anderen Geräts. Jetzt trägt jede Leistung `geaendert`, gelöschte
+    stehen in `notenfach.entfernt` (Kennung → Zeit), und `cloud.js` mischt
+    die Ablage `noten` statt `zuUebernehmen`. Weicht das Gemischte vom
+    Geholten ab, bekommt es einen neuen Stempel und geht wieder hinaus.
+    Leistungen werden **nur** über `leistungAnlegen/-Aendern/-Loeschen` in
+    `bestand.js` geändert, sonst fehlt der Stempel.
+149. **Fachpunkte wie auf dem Zeugnis** (`zeugnisPunkte`, 3.12.2026): ab ,5
+    aufgerundet (mit kleiner Zugabe gegen Rechenreste). `fachPunkte().punkte`
+    ist diese ganze Zahl, `genau` der Schnitt dahinter. Alle Schnitte, Ziele,
+    Bestfall und „nächste Arbeit“ rechnen mit den Zeugnispunkten. Die Anzeige
+    folgt `einstellungen.punkteAnzeige` (beide | gerundet | genau, Wahl unten
+    auf der Punkte-Seite, `punkteAnzeige()`); „genau“ ändert nur die Anzeige.
 
 ## Notizen (`notizen/`)
 

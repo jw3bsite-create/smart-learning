@@ -94,7 +94,9 @@ test("das Gewicht der Arten wirkt", () => {
     { art: "schriftlich", punkte: 12 },
     { art: "muendlich", punkte: 6 },
   ], { artGewicht: { schriftlich: 3, muendlich: 1, praktisch: 1 } });
-  assert.equal(fachPunkte(f).punkte, 10.5);
+  // (3 · 12 + 6) / 4 = 10,5 — auf dem Zeugnis 11 (ab ,5 aufgerundet)
+  assert.equal(fachPunkte(f).genau, 10.5);
+  assert.equal(fachPunkte(f).punkte, 11);
 });
 
 test("ein Gewicht von null lässt eine Leistung außen vor, ohne sie zu löschen", () => {
@@ -385,8 +387,8 @@ test("Fächer ohne Note gleichen aus, was die anderen unter dem Ziel liegen", ()
 
 test("die nächste Klassenarbeit: welche Punktzahl bringt das Fach aufs Ziel", () => {
   const f = fach("12.1", "Deutsch", [{ art: "schriftlich", punkte: 9, sorte: "klassenarbeit" }]);
-  // (9 + x) / 2 ≥ 12 → x = 15
-  assert.deepEqual(naechsteArbeit(f, 12), { punkte: 15, name: "Klassenarbeit", anzahl: 1 });
+  // (9 + x) / 2 ≥ 11,5 (ab ,5 sind es 12 Zeugnispunkte) → x = 14
+  assert.deepEqual(naechsteArbeit(f, 12), { punkte: 14, name: "Klassenarbeit", anzahl: 1 });
   assert.equal(naechsteArbeit(f, 13).unerreichbar, true);
   assert.equal(naechsteArbeit(f, 4).sicher, true);
   assert.equal(naechsteArbeit(fach("12.1", "Leer"), 12), null, "ohne Punkte zählt der Ausgleich im Halbjahr");
@@ -448,8 +450,33 @@ test("ausstehende Leistungen: das Beste, was noch geht, und was jede braucht", (
   const mit = { ...f, ausstehend: { anzahl: 2, sorte: "klassenarbeit" } };
   assert.equal(fachBestfall(mit), 13, "(9 + 15 + 15) / 3");
   assert.equal(halbjahrVerschenkt([mit]), 2, "nur noch 2 Punkte sicher verschenkt");
-  // Ziel 12: (9 + 2x) / 3 ≥ 12 → x ≥ 13,5 → 14 je Arbeit
-  assert.deepEqual(naechsteArbeit(mit, 12), { punkte: 14, name: "Klassenarbeit", anzahl: 2 });
+  // Ziel 12: (9 + 2x) / 3 ≥ 11,5 (gerundet 12) → x ≥ 12,75 → 13 je Arbeit
+  assert.deepEqual(naechsteArbeit(mit, 12), { punkte: 13, name: "Klassenarbeit", anzahl: 2 });
   assert.equal(ausstehendVon({ ausstehend: { anzahl: 99 } }).anzahl, 20, "begrenzt");
 });
 
+
+import { zeugnisPunkte, punkteAnzeige } from "../src/core/noten.js";
+
+test("Zeugnispunkte: ab ,5 aufgerundet, auch bei Rechenresten", () => {
+  assert.equal(zeugnisPunkte(12.5), 13);
+  assert.equal(zeugnisPunkte(12.49), 12);
+  assert.equal(zeugnisPunkte((12 + 12 + 13.5) / 3), 13, "12,5 aus einer Rechnung");
+  assert.equal(zeugnisPunkte(37.5 / 3), 13, "12,4999… zählt als 12,5");
+  assert.equal(zeugnisPunkte(null), null);
+  assert.equal(zeugnisPunkte(15.4), 15);
+});
+
+test("die Schnitte rechnen mit Zeugnispunkten, die Anzeige kann beides", () => {
+  const a = fach("12.1", "Deutsch", [{ art: "schriftlich", punkte: 12 }, { art: "schriftlich", punkte: 13 }]);
+  const b = fach("12.1", "Mathe", [{ art: "schriftlich", punkte: 10 }]);
+  assert.equal(fachPunkte(a).punkte, 13);
+  assert.equal(fachPunkte(a).genau, 12.5);
+  assert.equal(halbjahrSchnitt([a, b]), 11.5, "(13 + 10) / 2, nicht (12,5 + 10) / 2");
+  const stand = fachPunkte(a);
+  assert.deepEqual(punkteAnzeige(stand, "beide"), { haupt: 13, neben: 12.5 });
+  assert.deepEqual(punkteAnzeige(stand, "gerundet"), { haupt: 13, neben: null });
+  assert.deepEqual(punkteAnzeige(stand, "genau"), { haupt: 12.5, neben: null });
+  assert.deepEqual(punkteAnzeige(fachPunkte(b), "beide"), { haupt: 10, neben: null }, "gleich: nichts daneben");
+  assert.equal(fachPunkte({ ...a, endpunkte: 12 }).punkte, 12, "von Hand gesetzt sticht");
+});
