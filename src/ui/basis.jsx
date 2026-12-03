@@ -8,6 +8,7 @@
  */
 
 import React, { useEffect, useRef, useState, useCallback, useId, useContext } from "react";
+import { createPortal } from "react-dom";
 import { NurAnsehen, nurImKopf } from "./korbprobe.js";
 import { bildUrl } from "../core/media.js";
 import { useMaskenVerzeichnis } from "../core/store.jsx";
@@ -248,7 +249,12 @@ export function Dialog({ titel, kinder, children, fuss, aufSchliessen, weit = fa
     };
   }, [vorher]);
 
-  return (
+  /* Direkt an die Seite gehängt, nicht dort, wo der Dialog im Baum steht
+     (3.12.2026): Im Abrufen liegt „Karte bearbeiten“ im Frageblock, und der
+     bildet wegen des Seitenübergangs (view-transition-name) eine eigene
+     Ebene — die Knopfzone lag dann über dem Dialog. React-Ereignisse und
+     -Kontexte gehen durch das Portal wie zuvor. */
+  return createPortal(
     <div className={"schleier" + (oben ? " oben" : "") + (klasse ? " " + klasse : "")}
       onMouseDown={(e) => { if (e.target === e.currentTarget) aufSchliessen?.(); }}>
       <div ref={kasten} className={"dialog" + (weit ? " weit" : "")} role="dialog" aria-modal="true"
@@ -260,7 +266,8 @@ export function Dialog({ titel, kinder, children, fuss, aufSchliessen, weit = fa
         <div className="dialog-inhalt">{children || kinder}</div>
         {fuss && <div className="dialog-fuss">{fuss}</div>}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

@@ -35,3 +35,11 @@ Zone direkt unter der Lösung, Rundenende mit Taste 3 → Groß, Enter → 1 / 2
 
 - Den Pool, wenn er da ist, prüfen und in `AUFGABEN` übernehmen. Danach
   überlegen, ob `thema`/`stufe` die Auswahl steuern sollen.
+
+## Nachtrag: Bewertung lag über „Karte bearbeiten“
+
+Gemeldet mit Bildschirmfoto: Am PC lag die Bewertungsleiste mitten über dem
+Dialog „Karte bearbeiten“. Ursache: Der Dialog steht im Frageblock, und der
+bildet wegen des Seitenübergangs eine eigene Ebene. Behoben, indem jeder
+Dialog direkt an die Seite gehängt wird (Portal, CLAUDE.md 150). Am PC-Maß
+geprüft: In der Mitte der Leiste liegt jetzt der Dialog.
