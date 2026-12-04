@@ -49,6 +49,8 @@ export function zerlege(formel) {
   const getrennt = ladungAbtrennen(text);
   const ladung = getrennt.ladung;
   text = getrennt.rumpf;
+  // Elektronen in Teilgleichungen („e-“, „e^-“): keine Atome, nur Ladung.
+  if (text === "e") return ladung === -1 ? { atome: {}, ladung } : null;
   const atome = {};
   const teile = text.split(/[·*.]/);
   for (const teil of teile) {
@@ -184,6 +186,8 @@ export function pruefeGleichung(links, rechts, koeff) {
  * geprüft wird an der Bilanz. `titel` sagt, um welche Reaktion es geht,
  * `namen` (erst links, dann rechts) was reagiert und was entsteht. Der Name
  * des fehlenden Teilchens bleibt verdeckt, bis gelöst oder aufgegeben ist.
+ * Aus dem Pool vom 3.12.2026 kommen dazu, wo vorhanden, `hinweis` (erster
+ * Hinweis) und `erklaerung` (nach dem Lösen, über dem Lösungsweg).
  */
 import { AUFGABEN } from "./reaktionen-vorrat.js";
 export { AUFGABEN };
@@ -243,6 +247,8 @@ export function aufgabePruefen(a) {
     m.push("namen hat nicht " + alle.length + " Einträge");
   if (!a.titel || typeof a.titel !== "string") m.push("titel fehlt");
   if (a.stufe !== undefined && ![1, 2, 3].includes(a.stufe)) m.push("stufe ist nicht 1, 2 oder 3");
+  for (const feld of ["hinweis", "erklaerung"])
+    if (a[feld] !== undefined && (typeof a[feld] !== "string" || !a[feld].trim())) m.push(feld + " ist kein Text");
   return m;
 }
 
@@ -284,6 +290,9 @@ export function hinweise(aufgabe) {
     liste.push("Das fehlende Teilchen besteht aus " + elemente.join(" und ") + "."
       + (fehlt?.ladung ? " Es ist geladen." : ""));
   }
+  // Ein Hinweis aus dem Aufgabenpool, von Hand geschrieben, geht dem
+  // gerechneten voran: Er sagt etwas über die Chemie, nicht nur übers Zählen.
+  if (aufgabe.hinweis) liste.push(aufgabe.hinweis);
   liste.push("Zähle jede Atomsorte links und rechts. Ändern darfst du nur die großen Zahlen davor, nie die kleinen in den Formeln.");
   // Mit dem Element anfangen, das in den wenigsten Stoffen steckt (O und H zuletzt).
   const vorkommen = {};
@@ -294,7 +303,9 @@ export function hinweise(aufgabe) {
   const start = Object.keys(vorkommen)
     .sort((a, b) => (VORRANG_HINTEN.has(a) - VORRANG_HINTEN.has(b)) || vorkommen[a] - vorkommen[b])[0];
   if (start) liste.push("Fang mit " + start + " an: Es steckt in den wenigsten Stoffen. Sauerstoff und Wasserstoff kommen zuletzt.");
-  if (formeln.some((f) => f?.ladung)) liste.push("Hier sind Ionen dabei: Auch die Ladung muss links und rechts gleich sein.");
+  if (formeln.some((f) => f && !Object.keys(f.atome).length))
+    liste.push("Eine Teilgleichung: Die Elektronen gleichen die Ladung aus. Zähle sie wie Ionen mit der Ladung −1.");
+  else if (formeln.some((f) => f?.ladung)) liste.push("Hier sind Ionen dabei: Auch die Ladung muss links und rechts gleich sein.");
   // Eine Zahl verraten: die größte, sie ist am schwersten zu finden.
   const i = aufgabe.loesung.indexOf(Math.max(...aufgabe.loesung));
   liste.push("Vor " + (i === aufgabe.links.length + (aufgabe.fehlt ?? -99) ? "das fehlende Teilchen" : alle[i])

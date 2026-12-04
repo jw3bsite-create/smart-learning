@@ -27,7 +27,7 @@ Sprache, soweit sie die Sache benennen (`karten`, `zustaende`, `abrufVerbuchen`)
 ```
 npm install
 npm run dev      # http://localhost:5180
-npm test         # 733 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
+npm test         # 736 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
 npm run test:oberflaeche   # die gebaute App in Edge, am Handymaß (playwright-core)
                  # in der Cloud: BROWSER_PFAD=/opt/pw-browsers/chromium davor
 node werkzeug/auswertung.mjs <sicherung.json> [--planer]
@@ -99,7 +99,7 @@ prompts/      Die Systemanweisungen als eigene Dateien, versioniert
 src/modes/    Abrufen, Fragen, Feynman, Pretest, Tutor, Pruefung + die sieben
               Übungsmodi
 src/ui/       Bildschirme und Bausteine
-test/         733 Prüfungen (npm test), darunter der ganze Weg der Daten
+test/         736 Prüfungen (npm test), darunter der ganze Weg der Daten
               gegen einen Testspeicher (fake-indexeddb)
 werkzeug/     Erzeugt die Symbole aus dem Logo (Python: pymupdf, pillow)
 ```
@@ -1126,6 +1126,15 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
     <pool.json> [--schreiben]` geprüft und geschrieben: die elf ersten
     Aufgaben bleiben, Dubletten zu ihnen (gleiche Stoffe, `gleicheReaktion`)
     und im Pool fallen heraus, `thema` wird nicht übernommen.
+    Seit dem 4.12.2026 steht der Pool des Nutzers darin (151 Aufgaben: die
+    elf und 140 aus dem Pool; `zink` und `permanganat-oxalsaeure` sind
+    dabei entfallen). Das Werkzeug versteht auch dessen Form (`aufgabe`
+    statt `titel`, Formeln als `{ k, formel }`, ohne Namen): Namen kommen
+    aus `werkzeug/stoffnamen.json`, ein unbekannter Stoff macht die Aufgabe
+    mangelhaft, statt dass ein Name geraten wird. `hinweis` steht vor den
+    gerechneten Hinweisen, `erklaerung` nach dem Lösen über dem Lösungsweg;
+    die elf bekommen beides von ihrer Dublette im Pool. Teilgleichungen mit
+    Elektronen (`e^-`: keine Atome, Ladung −1) sind erlaubt.
 152. **Der Abgleich holt auch von sich aus** (`core/abgleichtakt.js`,
     4.12.2026). Vorher lief er nur beim Start, 20 s nach einer Änderung und
     beim Verlassen — eine offene App (PC, iPhone aus dem Hintergrund) holte

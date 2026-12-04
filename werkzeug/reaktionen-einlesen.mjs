@@ -10,6 +10,12 @@
  * was `aufgabePruefen` nicht besteht. Alle übrigen bisherigen Aufgaben werden
  * ersetzt; welche davon im Pool fehlen, wird genannt.
  *
+ * Zwei Formen des Pools werden verstanden: die aus dem Prompt
+ * (`reaktionenPrompt.js`: titel, links/rechts als Texte, namen) und die des
+ * Pools vom 3.12.2026 (aufgabe, links/rechts als { k, formel }, hinweis,
+ * erklaerung, ohne namen). Fehlende Namen kommen aus `stoffnamen.json`; der
+ * Titel ist dann der Aufgabensatz.
+ *
  * Ohne --schreiben nur der Bericht; mit --schreiben wird
  * src/core/reaktionen-vorrat.js neu geschrieben, im Format der elf.
  */
@@ -21,7 +27,30 @@ import { AUFGABEN, aufgabePruefen, gleicheFormel } from "../src/core/reaktionen.
 
 const ELF = ["knallgas", "rost", "methan", "propan", "aluminium", "haber", "natrium",
   "neutralisation", "ethanol", "hochofen", "silber"];
-const FELDER = ["id", "stufe", "titel", "links", "rechts", "loesung", "fehlt", "namen"];
+const FELDER = ["id", "stufe", "titel", "links", "rechts", "loesung", "fehlt", "namen", "hinweis", "erklaerung"];
+const STOFFNAMEN = JSON.parse(fs.readFileSync(new URL("./stoffnamen.json", import.meta.url), "utf8"));
+
+/* Unicode-Ziffern und -Ladungen der Anzeige zurück in die Schreibweise der App. */
+const HOCH = { "⁰": "0", "¹": "1", "²": "2", "³": "3", "⁴": "4", "⁵": "5", "⁶": "6", "⁷": "7", "⁸": "8", "⁹": "9", "⁺": "+", "⁻": "-" };
+const formelText = (f) => String(f).replace(/[₀-₉]/g, (z) => String(z.charCodeAt(0) - 0x2080))
+  .replace(/[⁰-⁹⁺⁻¹²³]+$/, (m) => "^" + [...m].map((z) => HOCH[z]).join(""));
+
+/** Eine Aufgabe aus dem Pool in die Form des Vorrats bringen. */
+export function poolAufgabe(roh) {
+  if (!roh || typeof roh !== "object") return roh;
+  const seite = (liste) => Array.isArray(liste) ? liste.map((t) => formelText(typeof t === "object" && t ? t.formel : t)) : liste;
+  const links = seite(roh.links), rechts = seite(roh.rechts);
+  const zahlen = (liste) => (liste || []).map((t) => (typeof t === "object" && t ? t.k : undefined));
+  const ausK = [...zahlen(roh.links), ...zahlen(roh.rechts)];
+  const loesung = Array.isArray(roh.loesung) ? roh.loesung
+    : Array.isArray(roh.koeffizienten) ? roh.koeffizienten
+      : ausK.every((k) => Number.isInteger(k)) ? ausK : undefined;
+  const alle = [...(links || []), ...(rechts || [])];
+  const namen = Array.isArray(roh.namen) ? roh.namen
+    : alle.every((f) => STOFFNAMEN[f]) ? alle.map((f) => STOFFNAMEN[f]) : undefined;
+  const titel = roh.titel || (typeof roh.aufgabe === "string" ? roh.aufgabe.trim().replace(/\.$/, "") : undefined);
+  return { ...roh, links, rechts, loesung, namen, titel };
+}
 
 /* Gleiche Seite: dieselben Stoffe in beliebiger Reihenfolge. */
 function gleicheSeite(a, b) {
@@ -38,16 +67,23 @@ export const gleicheReaktion = (a, b) => gleicheSeite(a.links, b.links) && gleic
 
 /** Rechnet den neuen Vorrat aus. → { vorrat, doppeltZuElf, doppeltImPool, mangelhaft, ersetzt } */
 export function vorratAusPool(pool, bisher = AUFGABEN) {
-  const elf = ELF.map((id) => bisher.find((a) => a.id === id)).filter(Boolean);
+  const elf = ELF.map((id) => bisher.find((a) => a.id === id)).filter(Boolean).map((a) => ({ ...a }));
   const vorrat = [...elf];
   const doppeltZuElf = [], doppeltImPool = [], mangelhaft = [];
-  for (const roh of pool) {
+  for (const eintrag of pool) {
+    const roh = poolAufgabe(eintrag);
     const a = Object.fromEntries(FELDER.filter((k) => roh?.[k] !== undefined).map((k) => [k, roh[k]]));
     const maengel = aufgabePruefen(a);
     if (a.stufe === undefined) maengel.push("stufe fehlt");
     if (maengel.length) { mangelhaft.push({ id: roh?.id, maengel }); continue; }
     const alt = elf.find((e) => gleicheReaktion(e, a));
-    if (alt) { doppeltZuElf.push({ id: a.id, wie: alt.id }); continue; }
+    if (alt) {
+      // Die elf bleiben, wie sie sind; nur Hinweis und Erklärung aus dem Pool
+      // kommen dazu, wenn sie noch keine haben.
+      for (const feld of ["hinweis", "erklaerung"]) if (a[feld] && !alt[feld]) alt[feld] = a[feld];
+      doppeltZuElf.push({ id: a.id, wie: alt.id });
+      continue;
+    }
     const schon = vorrat.find((e) => e.id === a.id || gleicheReaktion(e, a));
     if (schon) { doppeltImPool.push({ id: a.id, wie: schon.id }); continue; }
     vorrat.push(a);
@@ -63,7 +99,10 @@ function zeile(a) {
   const teile = ["id: " + JSON.stringify(a.id), "stufe: " + a.stufe, "titel: " + JSON.stringify(a.titel),
     "links: " + js(a.links), "rechts: " + js(a.rechts), "loesung: " + js(a.loesung)];
   if (a.fehlt !== undefined) teile.push("fehlt: " + a.fehlt);
-  return "  { " + teile.join(", ") + ",\n    namen: " + js(a.namen) + " },";
+  let text = "  { " + teile.join(", ") + ",\n    namen: " + js(a.namen);
+  if (a.hinweis) text += ",\n    hinweis: " + JSON.stringify(a.hinweis);
+  if (a.erklaerung) text += ",\n    erklaerung: " + JSON.stringify(a.erklaerung);
+  return text + " },";
 }
 
 export function vorratDatei(vorrat) {
