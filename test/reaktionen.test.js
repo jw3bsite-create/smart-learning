@@ -4,7 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  zerlege, gleicheFormel, anzeigeTeile, koeffizientenLesen, pruefeGleichung,
+  zerlege, gleicheFormel, anzeigeTeile, koeffizientenLesen, pruefeGleichung, hinweise,
   AUFGABEN, aufgabeDesTages, chemieFach, namenZeigen, aufgabePruefen, STUFEN, vorratFuer,
 } from "../src/core/reaktionen.js";
 import { reaktionenPrompt } from "../src/core/reaktionenPrompt.js";
@@ -85,11 +85,12 @@ test("nur mit einem Fach Chemie", () => {
 });
 
 test("Hinweise: gestuft, aus der Aufgabe gerechnet, der letzte verrät eine Zahl", async () => {
-  const { hinweise, loesungsweg } = await import("../src/core/reaktionen.js");
+  const { loesungsweg } = await import("../src/core/reaktionen.js");
   const rost = AUFGABEN.find((a) => a.id === "rost");
   const h = hinweise(rost);
-  assert.match(h[0], /Atomsorte/);
-  assert.match(h[1], /Fang mit Fe an/);
+  assert.equal(h[0], rost.hinweis);                          // der von Hand geschriebene zuerst
+  assert.match(h[1], /Atomsorte/);
+  assert.match(h[2], /Fang mit Fe an/);
   assert.match(h.at(-1), /Vor Fe gehört eine 4\./);
   const methan = AUFGABEN.find((a) => a.id === "methan");    // fehlt: H2O
   assert.match(hinweise(methan)[0], /besteht aus H und O/);
@@ -180,9 +181,54 @@ test("Pool einlesen: die elf bleiben, Dubletten und Mängel fallen heraus, Forma
   assert.deepEqual(e.doppeltImPool, [{ id: "butan-2", wie: "butan" }]);
   assert.equal(e.mangelhaft[0].id, "falsch");
   assert.equal(e.vorrat.find((a) => a.id === "butan").thema, undefined);   // Format der elf: ohne thema
-  assert.ok(e.ersetzt.includes("oktan"));
+  assert.ok(e.ersetzt.includes("rg-002"));
   // Die geschriebene Datei ist gültiges JavaScript mit denselben Aufgaben.
   const text = vorratDatei(e.vorrat).replace("export const AUFGABEN =", "return");
   const zurueck = new Function(text)();
   assert.deepEqual(zurueck, [...e.vorrat].sort((a, b) => a.stufe - b.stufe));
+});
+
+test("Pool im Format vom 3.12.2026: Formeln als { k, formel }, Namen aus der Liste, Hinweis zu den elf", async () => {
+  const { vorratAusPool, poolAufgabe } = await import("../werkzeug/reaktionen-einlesen.mjs");
+  const roh = {
+    id: "rg-x", nr: 1, thema: "Redoxreaktionen", stufe: 1, aufgabe: "Zink in Kupfer(II)-sulfat-Lösung.",
+    hinweis: "Zink ist unedler.", erklaerung: "Zwei Elektronen wandern.", koeffizienten: [1, 1, 1, 1],
+    links: [{ k: 1, formel: "Zn" }, { k: 1, formel: "Cu^2+" }], rechts: [{ k: 1, formel: "Zn^2+" }, { k: 1, formel: "Cu" }],
+  };
+  const a = poolAufgabe(roh);
+  assert.deepEqual(a.links, ["Zn", "Cu^2+"]);
+  assert.deepEqual(a.namen, ["Zink", "Kupfer(II)-Ion", "Zink-Ion", "Kupfer"]);
+  assert.equal(a.titel, "Zink in Kupfer(II)-sulfat-Lösung");
+  const knall = { id: "rg-1", stufe: 1, aufgabe: "Knallgas.", hinweis: "O₂ ist zweiatomig.", erklaerung: "Zwei Wasser.",
+    links: [{ k: 2, formel: "H2" }, { k: 1, formel: "O2" }], rechts: [{ k: 2, formel: "H2O" }] };
+  const ohne = AUFGABEN.map(({ hinweis, erklaerung, ...rest }) => rest);   // eslint-disable-line no-unused-vars
+  const e = vorratAusPool([roh, knall], ohne);
+  assert.deepEqual(e.mangelhaft, []);
+  const neu = e.vorrat.find((x) => x.id === "rg-x");
+  assert.equal(neu.hinweis, "Zink ist unedler.");
+  assert.equal(neu.thema, undefined);
+  // Die elf bleiben, bekommen aber Hinweis und Erklärung aus dem Pool.
+  const k = e.vorrat.find((x) => x.id === "knallgas");
+  assert.equal(k.titel, "Knallgasreaktion");
+  assert.equal(k.hinweis, "O₂ ist zweiatomig.");
+  // Unbekannter Stoff ohne Namen: mangelhaft statt geraten.
+  const fremd = vorratAusPool([{ ...roh, id: "rg-y", links: [{ k: 1, formel: "Xe" }], rechts: [{ k: 1, formel: "Xe" }] }]);
+  assert.ok(fremd.mangelhaft[0].maengel.some((m) => m.startsWith("namen")));
+});
+
+test("Teilgleichungen: Elektronen tragen nur Ladung", () => {
+  assert.deepEqual(zerlege("e^-"), { atome: {}, ladung: -1 });
+  assert.deepEqual(zerlege("e-"), { atome: {}, ladung: -1 });
+  assert.equal(zerlege("e+"), null);
+  assert.equal(zerlege("e"), null);
+  assert.equal(pruefeGleichung(["Fe"], ["Fe^3+", "e^-"], [1, 1, 3]).status, "ausgeglichen");
+  assert.equal(pruefeGleichung(["Fe"], ["Fe^3+", "e^-"], [1, 1, 2]).status, "ungleich");
+  const t = hinweise({ links: ["Fe"], rechts: ["Fe^3+", "e^-"], loesung: [1, 1, 3], hinweis: "Elektronen rechts." });
+  assert.equal(t[0], "Elektronen rechts.");
+  assert.ok(t.some((x) => x.startsWith("Eine Teilgleichung")));
+});
+
+test("Vorrat: jede Stufe gut gefüllt, Kennungen eindeutig", () => {
+  for (const s of [1, 2, 3]) assert.ok(AUFGABEN.filter((a) => a.stufe === s).length >= 30, "Stufe " + s);
+  assert.equal(new Set(AUFGABEN.map((a) => a.id)).size, AUFGABEN.length);
 });

@@ -219,6 +219,7 @@ function Reaktion({ schwierigkeit, waehlen }) {
         </ol>
         {(fertig || loesungZeigen) && (
           <div className="oben-8">
+            {aufgabe.erklaerung && <p className="klein unten-8">{aufgabe.erklaerung}</p>}
             <div className="klein matt unten-4">So geht diese Gleichung auf:</div>
             <table className="reaktion-weg klein">
               <tbody>
