@@ -36,7 +36,7 @@ import { datumKurz, tagesSchluessel } from "../core/util.js";
 import { MASSNAHMEN, aktiv as massnahmeAktiv, umschalten as massnahmeUmschalten } from "../core/massnahmen.js";
 import { Symbol, Knopf, SymbolKnopf, Dialog, Sinnbild, HilfeLink } from "./basis.jsx";
 import { gehe, zurueck } from "../App.jsx";
-import { bestaetigen, hinweisen } from "./Rueckfragen.jsx";
+import { bestaetigen, erfragen, hinweisen } from "./Rueckfragen.jsx";
 import { useInstallLage, installieren } from "./installieren.js";
 import Gestaltung from "./Gestaltung.jsx";
 import Kalenderausfuhr from "./Kalenderausfuhr.jsx";
@@ -101,6 +101,24 @@ function Wolkenteil({ aufAbgleich }) {
     if (wolke.zugangUebernahmeAbholen())
       setHinweis("Adresse und Schlüssel sind übernommen. Melde dich jetzt mit deiner "
         + "Kennung an, dann gleicht sich dieses Gerät mit den anderen ab.");
+    /* Ein Link will eine schon eingetragene Adresse ersetzen: erst fragen. */
+    (async () => {
+      const z = await wolke.zugangAusstehend();
+      if (!z) return;
+      const host = (u) => { try { return new URL(u).host; } catch { return u; } };
+      const ja = await bestaetigen({
+        titel: "Cloud-Adresse ersetzen?",
+        text: "Ein Verweis will die Cloud auf " + host(z.url) + " umstellen. Eingetragen ist "
+          + host(z.bisher) + ". Nur übernehmen, wenn der Verweis von dir selbst oder von "
+          + "jemandem stammt, dem du deine Daten anvertraust.",
+        ja: "Umstellen", nein: "Bisherige behalten", gefahr: true,
+      });
+      if (await wolke.zugangAusstehendErledigen(ja)) {
+        setZugang(await wolke.zugangLesen());
+        setSitz(await wolke.sitzung().catch(() => null));
+        setHinweis("Die neue Adresse ist eingetragen. Melde dich dort mit deiner Kennung an.");
+      }
+    })();
   }, []);
 
   /* Rueckkehr aus einer Mail von Supabase. Abgeholt wird beim Oeffnen der
@@ -215,6 +233,31 @@ function Wolkenteil({ aufAbgleich }) {
     } catch (f) { setFehler(f.message); }
   };
 
+  /* Konto samt Cloud-Daten löschen (4.12.2026; ein App Store verlangt es,
+     und jeder soll seine Daten selbst entfernen können). Was auf diesem Gerät
+     liegt, bleibt — darum sagt es die Rückfrage, und darum wird vorher noch
+     abgeglichen: Nichts, was nur in der Cloud stand, geht dabei verloren. */
+  const kontoLoeschen = async () => {
+    setFehler(""); setHinweis("");
+    const wort = await erfragen({
+      titel: "Konto löschen?",
+      text: "Dein Konto und alles, was davon in der Cloud liegt (Karten, Lernstand, Punkte, "
+        + "Bilder), wird endgültig gelöscht. Auf diesem Gerät bleibt alles erhalten; auf "
+        + "anderen Geräten ebenfalls, sie gleichen nur nicht mehr ab. Zum Bestätigen "
+        + "„löschen“ eintippen.",
+      platzhalter: "löschen", ja: "Endgültig löschen",
+    });
+    if (wort === null) return;
+    if (wort.trim().toLowerCase() !== "löschen") { setFehler("Nicht gelöscht: Das Wort stimmte nicht."); return; }
+    setLaeuft(true);
+    try {
+      await wolke.abgleichen().catch(() => {});
+      await wolke.kontoLoeschen();
+      setSitz(null);
+      setHinweis("Dein Konto ist gelöscht. Deine Karten liegen weiter auf diesem Gerät.");
+    } catch (f) { setFehler(f.message); } finally { setLaeuft(false); }
+  };
+
   function oeffnePasswort(art) {
     setPwArt(art); setPwBisher(""); setPwNeu(""); setPwWieder("");
     setAndereAbmelden(false); setPwFehler("");
@@ -304,6 +347,10 @@ function Wolkenteil({ aufAbgleich }) {
               {wolkeStand.text}
             </div>
           )}
+          <Einladungen key={sitz.user?.id} />
+          <div className="oben-16">
+            <Knopf art="klein leer" disabled={laeuft} onClick={kontoLoeschen}>Konto löschen</Knopf>
+          </div>
         </div>
       ) : (
         <>
@@ -473,15 +520,16 @@ function Wolkenteil({ aufAbgleich }) {
               Schlüssel musst du dafür nur einmal eintragen: Danach erzeugt der Knopf
               <em> Auf anderes Gerät übertragen</em> einen Link, den du auf iPad und Handy
               öffnest.</li>
-            <li>Danach unter <em>Authentication → Sign In / Providers</em> die Option
-              <em> Allow new users to sign up</em> abschalten. Sonst kann sich jeder, der Adresse
-              und Schlüssel kennt, ein eigenes Konto in deinem Projekt anlegen. Deine Daten sähe
-              er nicht, aber er könnte dein kostenloses Kontingent füllen.</li>
+            <li>Fremde kommen nicht hinein: Ein Konto anlegen kann nur, wer eingeladen ist
+              (ab <code>wolke.sql</code> Fassung 7). Das erste Konto im Projekt verwaltet die
+              Einladungen; sie stehen nach dem Anmelden hier unter <em>Einladungen</em>. Unter
+              <em> Authentication → Sign In / Providers → Email</em> sollte <em>Confirm email</em>
+              an sein, damit niemand eine fremde Adresse benutzt.</li>
           </ol>
           <p className="klein matt">
             Der öffentliche Schlüssel darf im Browser stehen; die Zeilenrechte („row level
             security“) sorgen dafür, dass jede Kennung nur die eigenen Daten sieht. Abgeglichen
-            wird beim Start, nach Änderungen und wenn du das Fenster verlässt. Bei Streit
+            wird beim Start, nach Änderungen, beim Zurückkehren, alle paar Minuten und wenn du das Fenster verlässt. Bei Streit
             gewinnt die jüngere Änderung.
           </p>
         </Dialog>
@@ -491,6 +539,85 @@ function Wolkenteil({ aufAbgleich }) {
 }
 
 /* ---------------------------- Sprachmodell ----------------------------- */
+
+/*
+ * Einladungen (Fassung 7 von wolke.sql, 4.12.2026, Wunsch des Nutzers: „erst
+ * mal nur ich lege Zugänge an“). Sichtbar nur für den, der das Projekt
+ * verwaltet; die Datenbank prüft es ohnehin selbst. Eingeladen wird eine
+ * Adresse; die Person legt ihr Konto dann ganz normal an und bestätigt es
+ * über die Mail.
+ */
+function Einladungen() {
+  const [verwalter, setVerwalter] = useState(false);
+  const [liste, setListe] = useState([]);
+  const [adresse, setAdresse] = useState("");
+  const [fehler, setFehler] = useState("");
+  const [laeuft, setLaeuft] = useState(false);
+
+  const laden = async () => {
+    try { setListe(await wolke.einladungen()); } catch (f) { setFehler(f.message); }
+  };
+  useEffect(() => {
+    let aktiv = true;
+    wolke.binVerwalter().then((ja) => {
+      if (!aktiv) return;
+      setVerwalter(ja);
+      if (ja) laden();
+    });
+    return () => { aktiv = false; };
+  }, []);
+
+  if (!verwalter) return null;
+
+  const einladen = async (e) => {
+    e.preventDefault();
+    setFehler("");
+    if (!adresse.trim()) return;
+    setLaeuft(true);
+    try {
+      await wolke.einladen(adresse);
+      setAdresse("");
+      await laden();
+    } catch (f) { setFehler(f.message); } finally { setLaeuft(false); }
+  };
+
+  const entfernen = async (email) => {
+    if (!(await bestaetigen({ titel: "Einladung zurücknehmen?",
+      text: email + " kann dann kein Konto mehr anlegen. Ein schon angelegtes Konto bleibt.",
+      ja: "Zurücknehmen" }))) return;
+    try { await wolke.einladungEntfernen(email); await laden(); } catch (f) { setFehler(f.message); }
+  };
+
+  return (
+    <div className="oben-16">
+      <div><strong>Einladungen</strong></div>
+      <p className="klein matt oben-4 unten-8 erklaerung">
+        Du verwaltest dieses Projekt. Ein Konto anlegen kann nur, wessen Adresse hier steht.
+        Gib danach Adresse und Schlüssel weiter („Auf anderes Gerät übertragen“); die Person
+        legt ihr Konto selbst an und bestätigt es über die Mail.
+      </p>
+      <form className="reihe umbruch" onSubmit={einladen}>
+        <input className="feld dehnen" type="email" inputMode="email" autoComplete="off"
+          placeholder="E-Mail-Adresse" value={adresse} style={{ minWidth: 180 }}
+          onChange={(e) => setAdresse(e.target.value)} />
+        <Knopf type="submit" art="klein" disabled={laeuft || !adresse.trim()}>Einladen</Knopf>
+      </form>
+      {fehler && <div className="rueckmeldung schlecht klein oben-8">{fehler}</div>}
+      {liste.length > 0 && (
+        <ul className="einladungen klein oben-8">
+          {liste.map((e) => (
+            <li key={e.email} className="reihe">
+              <span className="dehnen">{e.email}</span>
+              <span className="matt">{e.eingeloest ? "hat ein Konto" : "eingeladen"}</span>
+              <SymbolKnopf symbol="kreuz" titel={"Einladung für " + e.email + " zurücknehmen"}
+                onClick={() => entfernen(e.email)} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
 
 function Sprachmodellteil() {
   const [zugang, setZugang] = useState(null);

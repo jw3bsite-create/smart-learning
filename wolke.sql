@@ -4,15 +4,14 @@
 -- Danach in den Einstellungen der App Adresse und öffentlichen Schlüssel
 -- (Project URL und anon key) eintragen und anmelden.
 --
--- Fassung 6 (November 2026). Wer eine frühere Fassung schon ausgeführt
+-- Fassung 7 (Dezember 2026). Wer eine frühere Fassung schon ausgeführt
 -- hat, führt diese einfach noch einmal aus; jeder Schritt verträgt das.
 -- Daten gehen dabei nicht verloren.
 --
--- Nach dem Anlegen der eigenen Kennung: Authentication → Sign In / Providers
--- → "Allow new users to sign up" abschalten. Sonst kann sich jeder, der
--- Adresse und öffentlichen Schlüssel kennt, ein eigenes Konto anlegen. Deine
--- Daten sähe er nicht (dafür sorgen die Zeilenregeln), aber er könnte dein
--- kostenloses Kontingent füllen.
+-- Seit Fassung 7 kommt nur hinein, wer eingeladen ist (ganz unten). Das
+-- älteste Konto im Projekt verwaltet die Einladungen, in der App unter
+-- Einstellungen → Cloud. "Allow new users to sign up" bleibt dafür an;
+-- "Confirm email" ebenso, damit niemand eine fremde Adresse benutzt.
 
 create table if not exists public.karteikasten (
   user_id    uuid    not null references auth.users (id) on delete cascade,
@@ -309,6 +308,151 @@ $$;
 
 revoke all on function public.anchor_heute(text, text) from public;
 grant execute on function public.anchor_heute(text, text) to anon, authenticated;
+
+-- ---------------------------------------------------------------------
+-- Einladungen, Konto löschen, Grenzen (Fassung 7, Dezember 2026).
+--
+-- Die App soll an die Klasse gehen. Bisher konnte sich jeder, der Adresse
+-- und öffentlichen Schlüssel kannte, ein Konto anlegen und das kostenlose
+-- Kontingent füllen. Jetzt prüft die Datenbank bei jeder Anmeldung, ob die
+-- Adresse eingeladen ist. Einladen darf nur, wer in anchor_verwalter steht;
+-- das ist das älteste Konto des Projekts, also wer es angelegt hat.
+--
+-- Hat das Projekt noch kein einziges Konto, darf das erste ohne Einladung
+-- entstehen und wird Verwalter. Fehlt später ein Verwalter (Konto gelöscht),
+-- macht ein erneutes Ausführen dieser Datei wieder das älteste dazu.
+--
+-- Beide Tabellen haben keine Zeilenregeln für die App: Niemand liest sie
+-- direkt, alles geht über die Funktionen darunter, und die prüfen selbst.
+-- ---------------------------------------------------------------------
+
+create table if not exists public.anchor_verwalter (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  seit    timestamptz not null default now()
+);
+
+create table if not exists public.anchor_einladung (
+  email          text primary key check (email = lower(email)),
+  eingeladen_von uuid references auth.users (id) on delete set null,
+  angelegt       timestamptz not null default now(),
+  eingeloest     timestamptz
+);
+
+alter table public.anchor_verwalter enable row level security;
+alter table public.anchor_einladung enable row level security;
+revoke all on public.anchor_verwalter, public.anchor_einladung from anon, authenticated;
+
+insert into public.anchor_verwalter (user_id)
+  select id from auth.users
+   where not exists (select 1 from public.anchor_verwalter)
+   order by created_at limit 1
+  on conflict do nothing;
+
+-- Vor jedem neuen Konto: eingeladen? Sonst bricht die Anmeldung ab; die App
+-- übersetzt Supabases Meldung "Database error saving new user".
+create or replace function public.anchor_anmeldung_pruefen() returns trigger
+  language plpgsql security definer set search_path = public as $$
+begin
+  if not exists (select 1 from auth.users) then
+    return new;
+  end if;
+  if exists (select 1 from public.anchor_einladung where email = lower(new.email)) then
+    update public.anchor_einladung set eingeloest = now() where email = lower(new.email);
+    return new;
+  end if;
+  raise exception 'ANCHOR_NICHT_EINGELADEN';
+end $$;
+
+drop trigger if exists anchor_anmeldung_pruefen on auth.users;
+create trigger anchor_anmeldung_pruefen before insert on auth.users
+  for each row execute function public.anchor_anmeldung_pruefen();
+
+-- Das erste Konto eines leeren Projekts wird Verwalter.
+create or replace function public.anchor_erster_verwalter() returns trigger
+  language plpgsql security definer set search_path = public as $$
+begin
+  insert into public.anchor_verwalter (user_id)
+    select new.id where not exists (select 1 from public.anchor_verwalter)
+    on conflict do nothing;
+  return new;
+end $$;
+
+drop trigger if exists anchor_erster_verwalter on auth.users;
+create trigger anchor_erster_verwalter after insert on auth.users
+  for each row execute function public.anchor_erster_verwalter();
+
+create or replace function public.anchor_bin_verwalter() returns boolean
+  language sql stable security definer set search_path = public as $$
+  select exists (select 1 from public.anchor_verwalter where user_id = auth.uid());
+$$;
+
+create or replace function public.anchor_einladen(adresse text) returns void
+  language plpgsql security definer set search_path = public as $$
+declare
+  a text := lower(trim(coalesce(adresse, '')));
+begin
+  if not exists (select 1 from public.anchor_verwalter where user_id = auth.uid()) then
+    raise exception 'ANCHOR_KEIN_VERWALTER';
+  end if;
+  if a !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' or length(a) > 254 then
+    raise exception 'ANCHOR_ADRESSE_UNGUELTIG';
+  end if;
+  insert into public.anchor_einladung (email, eingeladen_von) values (a, auth.uid())
+    on conflict (email) do nothing;
+end $$;
+
+create or replace function public.anchor_einladung_entfernen(adresse text) returns void
+  language plpgsql security definer set search_path = public as $$
+begin
+  if not exists (select 1 from public.anchor_verwalter where user_id = auth.uid()) then
+    raise exception 'ANCHOR_KEIN_VERWALTER';
+  end if;
+  delete from public.anchor_einladung where email = lower(trim(adresse));
+end $$;
+
+create or replace function public.anchor_einladungen()
+  returns table (email text, angelegt timestamptz, eingeloest timestamptz)
+  language plpgsql stable security definer set search_path = public as $$
+begin
+  if not exists (select 1 from public.anchor_verwalter where user_id = auth.uid()) then
+    raise exception 'ANCHOR_KEIN_VERWALTER';
+  end if;
+  return query select e.email, e.angelegt, e.eingeloest
+    from public.anchor_einladung e order by e.angelegt desc;
+end $$;
+
+-- Das eigene Konto mit allen Daten in der Cloud löschen. Die Dateien im
+-- Speicher löscht die App vorher selbst (Supabase erlaubt das nur über die
+-- Schnittstelle des Speichers); die Tabellen folgen über "on delete cascade".
+-- Der letzte Verwalter eines Projekts mit weiteren Konten darf das nicht:
+-- Sonst könnte niemand mehr einladen. Mit nur_pruefen fragt die App das
+-- vorher ab, ehe sie die Dateien löscht.
+create or replace function public.anchor_konto_loeschen(nur_pruefen boolean default false) returns void
+  language plpgsql security definer set search_path = public as $$
+declare
+  ich uuid := auth.uid();
+begin
+  if ich is null then raise exception 'ANCHOR_NICHT_ANGEMELDET'; end if;
+  if exists (select 1 from public.anchor_verwalter where user_id = ich)
+     and not exists (select 1 from public.anchor_verwalter where user_id <> ich)
+     and exists (select 1 from auth.users where id <> ich) then
+    raise exception 'ANCHOR_LETZTER_VERWALTER';
+  end if;
+  if nur_pruefen then return; end if;
+  delete from public.anchor_einladung where email = (select lower(email) from auth.users where id = ich);
+  delete from auth.users where id = ich;
+end $$;
+
+revoke all on function public.anchor_anmeldung_pruefen(), public.anchor_erster_verwalter(),
+  public.anchor_bin_verwalter(), public.anchor_einladen(text), public.anchor_einladung_entfernen(text),
+  public.anchor_einladungen(), public.anchor_konto_loeschen(boolean) from public, anon;
+grant execute on function public.anchor_bin_verwalter(), public.anchor_einladen(text),
+  public.anchor_einladung_entfernen(text), public.anchor_einladungen(),
+  public.anchor_konto_loeschen(boolean) to authenticated;
+
+-- Grenze für eine einzelne Datei im Speicher: Bilder und Sprachaufnahmen
+-- bleiben weit darunter, ein voller Speicher durch eine Riesendatei nicht.
+update storage.buckets set file_size_limit = 26214400 where id = 'bilder';
 
 -- Den Zwischenspeicher der Schnittstelle neu einlesen. Ohne diese Zeile kann
 -- es einen Moment dauern, bis die neue Tabelle gefunden wird; die Meldung

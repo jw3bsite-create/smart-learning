@@ -79,7 +79,20 @@ document.addEventListener("pointerup", () => {
 }, true);
 document.addEventListener("pointercancel", () => { if (druck) druck.ziel.classList.remove("druck-weg"); druck = null; }, true);
 
-createRoot(document.getElementById("wurzel")).render(
+/*
+ * Nicht in fremden Seiten laufen (4.12.2026). Eine fremde Seite könnte Anchor
+ * sonst unsichtbar einbetten und Tipps darauf lenken („Konto löschen“,
+ * „Umstellen“). Ein Server würde das mit frame-ancestors verbieten; GitHub
+ * Pages setzt keine Kopfzeilen, und im Meta-Tag gilt die Angabe nicht.
+ */
+let eingebettet = false;
+try { eingebettet = window.top !== window.self; } catch { eingebettet = true; }
+
+if (eingebettet) {
+  const wurzel = document.getElementById("wurzel");
+  wurzel.textContent = "Anchor läuft nur in einem eigenen Fenster. Öffne die Adresse direkt.";
+  wurzel.style.padding = "24px";
+} else createRoot(document.getElementById("wurzel")).render(
   <React.StrictMode>
     <Auffanglinie>
       <DatenSpeicher>

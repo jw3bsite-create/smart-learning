@@ -290,13 +290,49 @@ const UEBERNOMMEN = "wolke-zugang-uebernommen";
  * er soll nicht im Verlauf des Browsers stehen bleiben.
  */
 export async function zugangUebernehmen(zugang) {
-  await zugangSchreiben(zugang);
-  try { window.sessionStorage.setItem(UEBERNOMMEN, "1"); } catch (e) { /* egal */ }
+  /*
+   * Steht schon eine andere Adresse da, wird nicht still umgestellt
+   * (4.12.2026): Ein untergeschobener Link könnte die App sonst auf ein
+   * fremdes Projekt lenken, und was man danach anlegt, läge dort. Die
+   * Einstellungen fragen nach (`zugangAusstehend`).
+   */
+  const bisher = await zugangLesen().catch(() => null);
+  const andere = bisher?.url && normalisiereUrl(bisher.url) !== zugang.url;
+  try {
+    if (andere) window.sessionStorage.setItem(AUSSTEHEND, JSON.stringify(zugang));
+    else {
+      await zugangSchreiben(zugang);
+      window.sessionStorage.setItem(UEBERNOMMEN, "1");
+    }
+  } catch (e) { /* egal */ }
   if (typeof window !== "undefined") {
     const ziel = window.location.pathname + "#/einstellungen/cloud";
     window.history.replaceState(window.history.state, "", ziel);
     window.dispatchEvent(new HashChangeEvent("hashchange"));
   }
+}
+
+const AUSSTEHEND = "wolke-zugang-ausstehend";
+
+/** Ein Zugang aus einem Link, der eine andere Adresse ersetzen würde. → { url, key, bisher } | null */
+export async function zugangAusstehend() {
+  try {
+    const roh = window.sessionStorage.getItem(AUSSTEHEND);
+    if (!roh) return null;
+    const z = JSON.parse(roh);
+    const bisher = await zugangLesen().catch(() => null);
+    return { url: z.url, key: z.key, bisher: bisher?.url || "" };
+  } catch (e) {
+    return null;
+  }
+}
+
+/** Die Rückfrage ist beantwortet: übernehmen oder verwerfen. */
+export async function zugangAusstehendErledigen(annehmen) {
+  const z = await zugangAusstehend();
+  try { window.sessionStorage.removeItem(AUSSTEHEND); } catch (e) { /* egal */ }
+  if (annehmen && z) await zugangSchreiben({ url: z.url, key: z.key });
+  return Boolean(annehmen && z);
 }
 
 /** Wurde gerade ein Zugang übernommen? Gibt das einmal heraus. */
@@ -367,6 +403,69 @@ export async function abmelden({ ueberall = false } = {}) {
   if (!k) return;
   const { error } = await k.auth.signOut({ scope: ueberall ? "global" : "local" });
   if (error) throw new Error(uebersetze(error.message));
+}
+
+/* ------------------------- Einladungen, Konto -------------------------- */
+
+/*
+ * Einladungen (Fassung 7 von wolke.sql, 4.12.2026): Nur wer eingeladen ist,
+ * kann ein Konto anlegen; einladen darf nur, wer das Projekt verwaltet. Die
+ * Datenbank prüft das selbst — die App zeigt nur an.
+ */
+const FASSUNG_7 = "Dafür braucht dein Supabase-Projekt Fassung 7 von wolke.sql. Öffne dort "
+  + "den SQL Editor, füge den Inhalt der Datei ein und drücke Run. Deine Daten bleiben erhalten.";
+const fehltFunktion = (fehler) => /PGRST202|could not find the function/i.test(String(fehler?.message || ""));
+
+async function rpc(name, argumente) {
+  const k = await verbinde();
+  if (!k) throw new Error("Keine Zugangsdaten hinterlegt.");
+  const { data, error } = await k.rpc(name, argumente);
+  if (error) throw new Error(fehltFunktion(error) ? FASSUNG_7 : uebersetze(error.message));
+  return data;
+}
+
+/** Darf dieses Konto einladen? Ohne Fassung 7 oder ohne Netz: nein. */
+export async function binVerwalter() {
+  try { return Boolean(await rpc("anchor_bin_verwalter")); } catch { return false; }
+}
+
+/** → [{ email, angelegt, eingeloest }] */
+export async function einladungen() {
+  return (await rpc("anchor_einladungen")) || [];
+}
+
+export async function einladen(adresse) {
+  await rpc("anchor_einladen", { adresse: String(adresse || "").trim() });
+}
+
+export async function einladungEntfernen(adresse) {
+  await rpc("anchor_einladung_entfernen", { adresse });
+}
+
+/**
+ * Das eigene Konto samt allen Daten in der Cloud löschen. Erst die Dateien
+ * (Supabase lässt sie nur über den Speicher löschen, nicht per SQL), dann
+ * Konto und Tabellenzeilen in einem Aufruf, dann hier abmelden. Was auf
+ * diesem Gerät liegt, bleibt; das sagt die Rückfrage vorher.
+ */
+export async function kontoLoeschen() {
+  const k = await verbinde();
+  if (!k) throw new Error("Keine Zugangsdaten hinterlegt.");
+  const { data } = await k.auth.getSession();
+  const benutzer = data?.session?.user?.id;
+  if (!benutzer) throw new Error("Du bist nicht angemeldet.");
+  // Vorher fragen, ob das Konto gelöscht werden darf (letzter Verwalter) —
+  // sonst wären die Dateien schon weg, wenn die Datenbank ablehnt.
+  await rpc("anchor_konto_loeschen", { nur_pruefen: true });
+  for (let runde = 0; runde < 50; runde++) {
+    const { data: dateien, error } = await k.storage.from(EIMER).list(benutzer, { limit: 1000 });
+    if (error) throw new Error(uebersetze(error.message));
+    if (!dateien?.length) break;
+    const { error: weg } = await k.storage.from(EIMER).remove(dateien.map((d) => benutzer + "/" + d.name));
+    if (weg) throw new Error(uebersetze(weg.message));
+  }
+  await rpc("anchor_konto_loeschen", { nur_pruefen: false });
+  await k.auth.signOut({ scope: "local" }).catch(() => {});
 }
 
 /* ------------------------------ Passwort ------------------------------- */
@@ -571,10 +670,19 @@ export function uebersetze(text) {
   if (/keine_sitzung/i.test(t))
     return "Der Verweis hat keine Anmeldung mitgebracht. Fordere einen neuen an.";
   if (/email not confirmed/i.test(t))
-    return "Die Kennung ist noch nicht bestätigt. Supabase verschickt in der "
-      + "kostenlosen Fassung nur wenige Mails am Tag, oft kommt keine an. Du "
-      + "kannst die Bestätigung im eigenen Projekt abschalten: Authentication "
-      + "→ Sign In / Providers → Email → Confirm email abschalten.";
+    return "Die Kennung ist noch nicht bestätigt. Öffne den Verweis in der Mail von "
+      + "Supabase; sieh auch im Spam nach. Supabase verschickt in der kostenlosen "
+      + "Fassung nur wenige Mails je Stunde.";
+  /* Fassung 7 von wolke.sql: Nur Eingeladene kommen hinein. Supabase reicht
+     die Meldung der Datenbank nicht durch, sondern sagt nur dies. */
+  if (/ANCHOR_NICHT_EINGELADEN|database error saving new user/i.test(t))
+    return "Für diese Adresse gibt es keine Einladung. Wer dir Anchor gegeben hat, "
+      + "kann dich unter Einstellungen → Cloud einladen.";
+  if (/ANCHOR_KEIN_VERWALTER/.test(t)) return "Einladen kann nur, wer das Projekt verwaltet.";
+  if (/ANCHOR_ADRESSE_UNGUELTIG/.test(t)) return "Das ist keine gültige E-Mail-Adresse.";
+  if (/ANCHOR_LETZTER_VERWALTER/.test(t))
+    return "Du verwaltest dieses Projekt, und es gibt noch andere Konten darin. Ohne dich "
+      + "könnte niemand mehr einladen; darum lässt sich dein Konto so nicht löschen.";
   if (/already registered/i.test(t)) return "Diese Kennung gibt es bereits.";
   if (/password/i.test(t) && /least/i.test(t)) return "Das Passwort ist zu kurz (mindestens sechs Zeichen).";
   /* PostgREST meldet eine fehlende Tabelle als "Could not find the table

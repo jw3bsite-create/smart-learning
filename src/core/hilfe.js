@@ -282,6 +282,17 @@ export const FRAGEN = [
       "Wer das nicht will, legt ein eigenes kostenloses Projekt an (Anleitung unter Einstellungen → Cloud) oder bleibt ohne Cloud und sichert ab und zu als Datei.",
       "Ein Sprachmodell bekommt nur, was du ihm ausdrücklich schickst, und nur, wenn du eines eingerichtet hast. Schlüssel für Sprachmodell und Cloud stehen weder in Sicherungsdateien noch im Abgleich.",
       "Gib Sicherungsdateien nicht weiter: Sie enthalten alle Karten, die ganze Lerngeschichte und die Punkte.",
+      "Dein Konto löschst du selbst unter Einstellungen → Cloud → Konto löschen. Dann ist alles weg, was davon in der Cloud lag; auf deinen Geräten bleibt es, bis du dort die Daten löschst.",
+    ],
+  },
+  {
+    id: "einladen", gruppe: "geraete",
+    frage: "Wie gebe ich Anchor an jemanden aus der Klasse weiter?",
+    antwort: [
+      "Ohne Cloud: Schick einfach die Adresse der App. Jeder lernt dann auf seinem eigenen Gerät, und niemand sieht etwas vom anderen.",
+      "Mit deiner Cloud: Ein Konto anlegen kann nur, wer eingeladen ist. Trag unter Einstellungen → Cloud bei „Einladungen“ die E-Mail-Adresse ein. Dann „Auf anderes Gerät übertragen“: Den Verweis bekommt die Person, öffnet ihn, legt mit genau dieser Adresse ihr Konto an und bestätigt es über die Mail.",
+      "Bedenke: Als Besitzer des Projekts könntest du in der Verwaltung von Supabase ihre Daten sehen. Sag das dazu. Wer das nicht möchte, legt ein eigenes Projekt an oder bleibt ohne Cloud.",
+      "„Einladungen“ erscheint nur bei dem, der das Projekt verwaltet, und erst, wenn dort wolke.sql in Fassung 7 ausgeführt ist.",
     ],
   },
   {
