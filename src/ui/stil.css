@@ -1753,6 +1753,8 @@ html.zieht { cursor: grabbing; }
 .reaktion-gleichung { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px;
   font-family: var(--schrift-karten); font-size: 1.25rem; }
 .reaktion-titel { font-size: 0.92rem; }
+.einladungen { list-style: none; padding: 0; margin: 0; display: grid; gap: 4px; }
+.einladungen li { gap: 8px; min-width: 0; overflow-wrap: anywhere; }
 .reaktion-stufen { display: flex; flex-wrap: wrap; gap: 6px; }
 .reaktion-namen { line-height: 1.4; }
 .reaktion-teil { display: inline-flex; align-items: center; gap: 4px; }

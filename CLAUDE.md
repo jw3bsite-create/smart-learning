@@ -27,7 +27,7 @@ Sprache, soweit sie die Sache benennen (`karten`, `zustaende`, `abrufVerbuchen`)
 ```
 npm install
 npm run dev      # http://localhost:5180
-npm test         # 736 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
+npm test         # 744 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
 npm run test:oberflaeche   # die gebaute App in Edge, am Handymaß (playwright-core)
                  # in der Cloud: BROWSER_PFAD=/opt/pw-browsers/chromium davor
 node werkzeug/auswertung.mjs <sicherung.json> [--planer]
@@ -99,7 +99,7 @@ prompts/      Die Systemanweisungen als eigene Dateien, versioniert
 src/modes/    Abrufen, Fragen, Feynman, Pretest, Tutor, Pruefung + die sieben
               Übungsmodi
 src/ui/       Bildschirme und Bausteine
-test/         736 Prüfungen (npm test), darunter der ganze Weg der Daten
+test/         744 Prüfungen (npm test), darunter der ganze Weg der Daten
               gegen einen Testspeicher (fake-indexeddb)
 werkzeug/     Erzeugt die Symbole aus dem Logo (Python: pymupdf, pillow)
 ```
@@ -1161,6 +1161,40 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
     liegen nur in eigenen Einträgen von `settings` und gehören nie in
     `einstellungen` — die stehen in jeder Sicherungsdatei. „Wer kann meine
     Daten sehen?“ steht in `core/hilfe.js` (`datenschutz`).
+
+155. **Nur Eingeladene kommen in die Cloud** (`wolke.sql` Fassung 7,
+    4.12.2026, Wunsch des Nutzers: „erst mal nur ich lege Zugänge an, aber
+    nicht zu kompliziert“). Ein Auslöser vor jedem neuen Konto
+    (`anchor_anmeldung_pruefen`) lässt nur Adressen aus `anchor_einladung`
+    durch; ein leeres Projekt nimmt das erste Konto, und das wird Verwalter
+    (`anchor_verwalter`; beim Ausführen der Datei das älteste Konto, falls
+    keiner da ist). Beide Tabellen sind für die App gesperrt, alles geht über
+    Funktionen, die selbst prüfen. Supabase meldet einen abgelehnten Versuch
+    nur als „Database error saving new user“; `uebersetze` macht daraus die
+    Einladungsmeldung. In der App: `Einladungen` in Einstellungen → Cloud,
+    nur beim Verwalter sichtbar. „Allow new users to sign up“ bleibt an,
+    „Confirm email“ auch. `test/wolke.test.js` prüft, dass jede
+    `rpc("…")` der App in wolke.sql steht. Geprüft wurde die Datei zudem an
+    einem echten Postgres mit nachgebautem `auth`-Schema.
+156. **Konto löschen** (`kontoLoeschen` in `cloud.js`, `anchor_konto_loeschen`):
+    erst die Vorprüfung (`nur_pruefen`; der letzte Verwalter eines Projekts
+    mit weiteren Konten darf nicht), dann die Dateien über die
+    Speicher-Schnittstelle (SQL darf `storage.objects` nicht löschen), dann
+    Konto und Zeilen per `on delete cascade`. Vorher wird abgeglichen; die
+    Daten im Gerät bleiben. Bestätigt wird durch Eintippen von „löschen“.
+157. **Kein stilles Umstellen der Cloud per Link** (`zugangUebernehmen`):
+    Steht schon eine andere Adresse da, liegt der neue Zugang in
+    `sessionStorage`, und die Einstellungen fragen mit beiden Adressen nach.
+    `test/zugang.test.js`.
+158. **Anchor läuft nicht eingebettet** (`main.jsx`): In einem fremden Rahmen
+    steht nur ein Satz da. `frame-ancestors` ginge nur als Kopfzeile, und die
+    setzt GitHub Pages nicht.
+159. **Der Wächter** (`test/repo-datenschutz.test.js`) liest jede verfolgte
+    Datei: keine Sicherungen oder `.env`, keine Adressen außer `x.de`,
+    `example.*`, Absendern von Anthropic und GitHub, keine Tokens oder
+    Schlüssel. Beispiele in Prüfungen darum mit kurzen, offensichtlich
+    falschen Schlüsseln (`eyJ….abc-_.def`). Schlägt er an: nicht die Regel
+    lockern, sondern die Datei.
 
 ## Notizen (`notizen/`)
 

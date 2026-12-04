@@ -431,3 +431,17 @@ test("ohne Zugang gibt es keinen Link", () => {
   assert.equal(zugangAlsLink({ url: "", key: "" }, "https://x/"), "");
   assert.equal(zugangAlsLink(null, "https://x/"), "");
 });
+
+test("wolke.sql kennt jede Funktion, die die App aufruft (Fassung 7: Einladungen, Konto löschen)", async () => {
+  const fs = await import("node:fs");
+  const sql = fs.readFileSync(new URL("../wolke.sql", import.meta.url), "utf8");
+  const code = ["../src/core/cloud.js", "../src/core/push.js", "../src/core/kurzbefehl.js"]
+    .map((d) => fs.readFileSync(new URL(d, import.meta.url), "utf8")).join("\n");
+  const namen = [...code.matchAll(/rpc\(\s*"([a-z_]+)"/g)].map((m) => m[1]);
+  assert.ok(namen.includes("anchor_einladen") && namen.includes("anchor_konto_loeschen"));
+  for (const n of new Set(namen)) assert.match(sql, new RegExp("function public\\." + n + "\\("), n);
+  // Einladen und Löschen nie für anon, und der Wächter vor jedem neuen Konto.
+  assert.match(sql, /before insert on auth\.users/);
+  assert.match(sql, /grant execute on function public\.anchor_bin_verwalter\(\)[^;]*to authenticated;/);
+  assert.doesNotMatch(sql, /anchor_einladen\(text\)[^;]*to anon/);
+});
