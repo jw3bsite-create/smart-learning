@@ -274,6 +274,17 @@ export const FRAGEN = [
     ],
   },
   {
+    id: "datenschutz", gruppe: "geraete",
+    frage: "Wer kann meine Karten und Punkte sehen?",
+    antwort: [
+      "Ohne Cloud niemand außer dir: Alles liegt nur im Browser dieses Geräts. Die App selbst schickt nichts irgendwohin.",
+      "Mit Cloud liegen deine Daten im Supabase-Projekt, dessen Adresse du eingetragen hast. Andere Konten im selben Projekt sehen sie nicht, das regeln die Zeilenregeln der Datenbank. Wer das Projekt angelegt hat, kann aber in dessen Verwaltung alles lesen, auch deine Punkte. Wenn dir jemand aus der Klasse seine Adresse gibt, gilt das für ihn.",
+      "Wer das nicht will, legt ein eigenes kostenloses Projekt an (Anleitung unter Einstellungen → Cloud) oder bleibt ohne Cloud und sichert ab und zu als Datei.",
+      "Ein Sprachmodell bekommt nur, was du ihm ausdrücklich schickst, und nur, wenn du eines eingerichtet hast. Schlüssel für Sprachmodell und Cloud stehen weder in Sicherungsdateien noch im Abgleich.",
+      "Gib Sicherungsdateien nicht weiter: Sie enthalten alle Karten, die ganze Lerngeschichte und die Punkte.",
+    ],
+  },
+  {
     id: "minimal", gruppe: "geraete",
     frage: "Wo sind die Erklärtexte hin?",
     antwort: [

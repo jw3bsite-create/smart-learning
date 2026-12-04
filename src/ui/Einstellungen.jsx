@@ -34,7 +34,7 @@ import { sicherungen as kopienLesen, kopieAlsSicherung } from "../core/db.js";
 import * as beispiel from "../core/beispiel.js";
 import { datumKurz, tagesSchluessel } from "../core/util.js";
 import { MASSNAHMEN, aktiv as massnahmeAktiv, umschalten as massnahmeUmschalten } from "../core/massnahmen.js";
-import { Symbol, Knopf, SymbolKnopf, Dialog, Sinnbild } from "./basis.jsx";
+import { Symbol, Knopf, SymbolKnopf, Dialog, Sinnbild, HilfeLink } from "./basis.jsx";
 import { gehe, zurueck } from "../App.jsx";
 import { bestaetigen, hinweisen } from "./Rueckfragen.jsx";
 import { useInstallLage, installieren } from "./installieren.js";
@@ -307,6 +307,13 @@ function Wolkenteil({ aufAbgleich }) {
         </div>
       ) : (
         <>
+          {/* Wer die Daten sehen kann, bevor man eine fremde Adresse einträgt
+              (4.12.2026, die App soll auch an die Klasse gehen). */}
+          <p className="klein matt unten-12">
+            Wer das Projekt angelegt hat, kann darin alles lesen, auch deine Punkte.
+            Eine fremde Adresse nur eintragen, wenn das für dich in Ordnung ist.{" "}
+            <HilfeLink frage="datenschutz" titel="Wer kann meine Daten sehen?" />
+          </p>
           <div className="antwort-gitter">
             <div>
               <label className="beschriftung">Adresse des Projekts (Project URL)</label>

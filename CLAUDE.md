@@ -1136,6 +1136,22 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
     Änderung vor dem Verlassen erst beim nächsten Öffnen hinaus. Neu geladen
     wird nur, wenn etwas kam (`neuLadenNoetig`) — sonst zeichnete der Takt
     alle fünf Minuten die ganze App neu.
+153. **Sicherheitsregel im Bau** (`sicherheitsregel` in `vite.config.js`,
+    4.12.2026, die App soll an die Klasse gehen): Content-Security-Policy als
+    Meta im gebauten `index.html` — Skripte nur von der eigenen Adresse, kein
+    eval, keine Plugins, kein fremdes `<base>`. Der Bau braucht kein eval;
+    wer eine Bibliothek dazunimmt, die eines braucht, sieht es im
+    Oberflächentest als Konsolenfehler. Nur im Bau, der Entwicklungsserver
+    braucht ein eingebettetes Skript. HTML aus Karten geht nur durch KaTeX
+    (ohne `trust`); kein weiteres `dangerouslySetInnerHTML`.
+154. **Nie Daten ins Repo.** Das Projekt ist öffentlich. Am 4.12.2026 lag dort
+    seit September eine Sicherung der ganzen Supabase-Datenbank (Konto,
+    Passwort-Hash, Refresh-Token). `.gitignore` schließt Datenbank- und
+    Sicherungsdateien jetzt aus; vor jedem Commit mit neuen Dateien
+    `git status` lesen. Schlüssel (Cloud, Sprachmodell, Kurzbefehl, Push)
+    liegen nur in eigenen Einträgen von `settings` und gehören nie in
+    `einstellungen` — die stehen in jeder Sicherungsdatei. „Wer kann meine
+    Daten sehen?“ steht in `core/hilfe.js` (`datenschutz`).
 
 ## Notizen (`notizen/`)
 
