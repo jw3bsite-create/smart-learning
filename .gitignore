@@ -12,3 +12,14 @@ Sicherungen
 Deep Dive Logo.*
 A Logo.*
 Logo/
+# Nie ins öffentliche Projekt: Datenbank-Sicherungen, Datenexporte, Schlüssel (4.12.2026)
+Supabase/
+*.backup
+*.backup.gz
+*.sql.gz
+*.dump
+anchor-sicherung*.json
+anchor-*.json
+smart-learning-*.json
+.env
+.env.*

@@ -51,8 +51,51 @@ function dienstArbeiter() {
   };
 }
 
+/**
+ * Sicherheitsregel für den Browser (Content-Security-Policy, 4.12.2026).
+ *
+ * Wenn andere die App benutzen, kommen fremde Inhalte herein: Stapeldateien,
+ * Quizlet-Seiten, Karten aus dem Abgleich. Sollte je ein Weg entstehen, auf
+ * dem daraus HTML ins Dokument gelangt, verhindert diese Regel, dass darin
+ * Skripte laufen — Skripte nur von der eigenen Adresse, keine eingebetteten,
+ * kein eval (der Bau braucht keines), keine Plugins, kein fremdes <base>.
+ * Die Anmeldung bei der Cloud liegt im Browser; ein eingeschleustes Skript
+ * könnte sie sonst samt allen Karten und Noten mitnehmen.
+ *
+ * Verbindungen bleiben offen (https, http, ws): Die Cloud-Adresse trägt jeder
+ * selbst ein, LM Studio läuft im eigenen Netz. Stile dürfen eingebettet sein,
+ * weil KaTeX und MathLive sie so setzen. Nur im Bau: Der Entwicklungsserver
+ * braucht ein eingebettetes Skript für das Neuladen.
+ */
+export const SICHERHEITSREGEL = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https:",
+  "media-src 'self' data: blob:",
+  "font-src 'self' data:",
+  "connect-src 'self' https: http: ws: wss:",
+  "worker-src 'self' blob:",
+  "manifest-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+].join("; ");
+
+function sicherheitsregel() {
+  return {
+    name: "sicherheitsregel",
+    apply: "build",
+    transformIndexHtml(html) {
+      return html.replace('<meta charset="utf-8" />',
+        '<meta charset="utf-8" />\n    <meta http-equiv="Content-Security-Policy" content="' + SICHERHEITSREGEL + '" />'
+        + '\n    <meta name="referrer" content="strict-origin-when-cross-origin" />');
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), dienstArbeiter()],
+  plugins: [react(), dienstArbeiter(), sicherheitsregel()],
   /*
    * Alle Verweise relativ zur Seite, nicht zur Wurzel des Rechners.
    *
