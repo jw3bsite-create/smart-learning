@@ -6,6 +6,7 @@
 import React, { useEffect, useState, useCallback, useRef, lazy, Suspense } from "react";
 import { useDaten } from "./core/store.jsx";
 import * as wolke from "./core/cloud.js";
+import { sollAbgleichen, neuLadenNoetig } from "./core/abgleichtakt.js";
 import * as erinnerung from "./core/erinnerung.js";
 import { lageSchreiben } from "./core/push.js";
 import * as tagessicherung from "./core/tagessicherung.js";
@@ -232,6 +233,8 @@ export default function App() {
   const weg = useWeg();
   const [leisteOffen, setLeisteOffen] = useState(false);
   const abgleichLaeuft = useRef(false);
+  const abgleichZuletzt = useRef(0);      // Beginn des letzten Abgleichs (core/abgleichtakt.js)
+  const abgleichNochmal = useRef(false);  // während eines Laufs verlangt → gleich danach noch einmal
   // Der jüngste Stand für den stündlichen Takt — sonst prüfte er mit Zahlen vom Start.
   const aktuell = useRef(daten);
   aktuell.current = daten;
@@ -309,17 +312,23 @@ export default function App() {
   }, [setWolkeStand]);
 
   const abgleichen = useCallback(async (still = true) => {
-    if (abgleichLaeuft.current) return;
+    if (abgleichLaeuft.current) { abgleichNochmal.current = true; return; }
     const zugang = await wolke.zugangLesen();
     if (!wolke.eingerichtet(zugang)) return;
     const sitz = await wolke.sitzung().catch(() => null);
     if (!sitz) return;
+    if (abgleichLaeuft.current) { abgleichNochmal.current = true; return; }
     abgleichLaeuft.current = true;
+    abgleichNochmal.current = false;
+    abgleichZuletzt.current = Date.now();
+    let nochmal = false;
     setWolkeStand({ zustand: "arbeitet", zeit: Date.now(), text: "Gleiche ab …" });
     try {
       const ergebnis = await wolke.abgleichen((text) =>
         setWolkeStand({ zustand: "arbeitet", zeit: Date.now(), text }));
-      await neuLaden();
+      // Neu geladen wird nur, wenn etwas kam: Der Takt gleicht jetzt auch
+      // ohne Änderung ab, und ein Neuladen zeichnet die ganze App neu.
+      if (neuLadenNoetig(ergebnis)) await neuLaden();
       // Einmal am Tag eine Sicherung in die Wolke (core/tagessicherung.js).
       // Scheitert sie, leidet der Abgleich nicht darunter.
       tagessicherung.wolkeSichern(aktuell.current.alsSicherung).catch(() => {});
@@ -338,8 +347,14 @@ export default function App() {
       } else if (!still) hinweisen({ titel: "Abgleich misslungen", text: fehler.message });
     } finally {
       abgleichLaeuft.current = false;
+      nochmal = abgleichNochmal.current;
+      abgleichNochmal.current = false;
     }
+    // Was während des Laufs geändert wurde, geht gleich hinterher hinaus.
+    if (nochmal) abgleichenSelbst.current?.(true);
   }, [neuLaden, setWolkeStand, kontoKlaeren]);
+  const abgleichenSelbst = useRef(null);
+  abgleichenSelbst.current = abgleichen;
   nochmalAbgleichen.current = () => abgleichen(false);
 
   useEffect(() => {
@@ -351,10 +366,20 @@ export default function App() {
       clearTimeout(anstoss.current);
       anstoss.current = setTimeout(() => abgleichen(true), 20000);
     });
-    const beimVerlassen = () => { if (document.visibilityState === "hidden") abgleichen(true); };
-    document.addEventListener("visibilitychange", beimVerlassen);
+    /* Beim Verlassen schicken, beim Zurückkehren und im Takt holen
+       (core/abgleichtakt.js) — vorher holte eine offene App nie. */
+    const beimWechsel = () => {
+      if (document.visibilityState === "hidden") { clearTimeout(anstoss.current); abgleichen(true); return; }
+      if (sollAbgleichen({ anlass: "sichtbar", zuletzt: abgleichZuletzt.current })) abgleichen(true);
+    };
+    const takt = setInterval(() => {
+      if (sollAbgleichen({ anlass: "takt", zuletzt: abgleichZuletzt.current,
+        sichtbar: document.visibilityState === "visible" })) abgleichen(true);
+    }, 60000);
+    document.addEventListener("visibilitychange", beimWechsel);
     return () => {
-      document.removeEventListener("visibilitychange", beimVerlassen);
+      clearInterval(takt);
+      document.removeEventListener("visibilitychange", beimWechsel);
       clearTimeout(anstoss.current);
       setAenderungsMelder(null);
     };

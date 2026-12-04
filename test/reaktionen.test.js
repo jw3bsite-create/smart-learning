@@ -159,3 +159,30 @@ test("Prompt für den Aufgabenpool: alle vorhandenen Kennungen, Stufe und Themen
   const pool = JSON.parse(json);
   for (const a of pool.aufgaben) assert.deepEqual(aufgabePruefen(a), [], a.id);
 });
+
+test("Pool einlesen: die elf bleiben, Dubletten und Mängel fallen heraus, Format bleibt lesbar", async () => {
+  const { vorratAusPool, vorratDatei } = await import("../werkzeug/reaktionen-einlesen.mjs");
+  const pool = [
+    // dieselbe Reaktion wie „methan“, anders geordnet und geschrieben
+    { id: "erdgas", stufe: 1, thema: "Verbrennung", titel: "Erdgas", links: ["O2", "CH4"], rechts: ["OH2", "CO2"],
+      loesung: [2, 1, 2, 1], namen: ["Sauerstoff", "Methan", "Wasser", "Kohlenstoffdioxid"] },
+    { id: "butan", stufe: 2, thema: "Verbrennung", titel: "Verbrennung von Butan", links: ["C4H10", "O2"],
+      rechts: ["CO2", "H2O"], loesung: [2, 13, 8, 10], fehlt: 1,
+      namen: ["Butan", "Sauerstoff", "Kohlenstoffdioxid", "Wasser"] },
+    { id: "butan-2", stufe: 2, titel: "Butan noch einmal", links: ["C4H10", "O2"], rechts: ["CO2", "H2O"],
+      loesung: [2, 13, 8, 10], namen: ["Butan", "Sauerstoff", "Kohlenstoffdioxid", "Wasser"] },
+    { id: "falsch", stufe: 1, titel: "Falsch", links: ["H2", "O2"], rechts: ["H2O2"], loesung: [2, 1, 2],
+      namen: ["a", "b", "c"] },
+  ];
+  const e = vorratAusPool(pool);
+  assert.equal(e.vorrat.length, 12);
+  assert.deepEqual(e.doppeltZuElf, [{ id: "erdgas", wie: "methan" }]);
+  assert.deepEqual(e.doppeltImPool, [{ id: "butan-2", wie: "butan" }]);
+  assert.equal(e.mangelhaft[0].id, "falsch");
+  assert.equal(e.vorrat.find((a) => a.id === "butan").thema, undefined);   // Format der elf: ohne thema
+  assert.ok(e.ersetzt.includes("oktan"));
+  // Die geschriebene Datei ist gültiges JavaScript mit denselben Aufgaben.
+  const text = vorratDatei(e.vorrat).replace("export const AUFGABEN =", "return");
+  const zurueck = new Function(text)();
+  assert.deepEqual(zurueck, [...e.vorrat].sort((a, b) => a.stufe - b.stufe));
+});

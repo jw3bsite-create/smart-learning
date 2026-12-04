@@ -27,7 +27,7 @@ Sprache, soweit sie die Sache benennen (`karten`, `zustaende`, `abrufVerbuchen`)
 ```
 npm install
 npm run dev      # http://localhost:5180
-npm test         # 729 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
+npm test         # 733 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
 npm run test:oberflaeche   # die gebaute App in Edge, am Handymaß (playwright-core)
                  # in der Cloud: BROWSER_PFAD=/opt/pw-browsers/chromium davor
 node werkzeug/auswertung.mjs <sicherung.json> [--planer]
@@ -85,6 +85,7 @@ src/core/     Rechnender Kern, ohne React, ohne Browserfenster, vollständig pr�
   mischen.js     Der Fragemodus: Gewichtung nach Termin, Punkten, Dringlichkeit
   cloud.js       Abgleich mit Supabase (Verbindung, Anmeldung, Ablauf)
   abgleich.js    Die Regeln des Abgleichs als reine Rechnung
+  abgleichtakt.js  Wann der Abgleich von sich aus läuft
   bestand.js     **Alle Daten und jede Änderung daran** — ohne React
   migrationen.js Nummerierte Umstellungen am Datenbestand, mit Kopie davor
   sicherung.js   Sicherungsdatei: Format, Prüfung, Zusammenführen
@@ -98,7 +99,7 @@ prompts/      Die Systemanweisungen als eigene Dateien, versioniert
 src/modes/    Abrufen, Fragen, Feynman, Pretest, Tutor, Pruefung + die sieben
               Übungsmodi
 src/ui/       Bildschirme und Bausteine
-test/         729 Prüfungen (npm test), darunter der ganze Weg der Daten
+test/         733 Prüfungen (npm test), darunter der ganze Weg der Daten
               gegen einen Testspeicher (fake-indexeddb)
 werkzeug/     Erzeugt die Symbole aus dem Logo (Python: pymupdf, pillow)
 ```
@@ -1120,6 +1121,21 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
     Die Liste vorhandener Kennungen kommt aus `AUFGABEN`, Stufe und Themen
     aus der Wahl. Kopieren unter Einstellungen → Lernen; die Datei kommt
     weiter über den Chat herein (kein offenes Fenster, Regel 5).
+    Die Aufgaben selbst stehen als reine Daten in `core/reaktionen-vorrat.js`;
+    ein geschickter Pool wird mit `node werkzeug/reaktionen-einlesen.mjs
+    <pool.json> [--schreiben]` geprüft und geschrieben: die elf ersten
+    Aufgaben bleiben, Dubletten zu ihnen (gleiche Stoffe, `gleicheReaktion`)
+    und im Pool fallen heraus, `thema` wird nicht übernommen.
+152. **Der Abgleich holt auch von sich aus** (`core/abgleichtakt.js`,
+    4.12.2026). Vorher lief er nur beim Start, 20 s nach einer Änderung und
+    beim Verlassen — eine offene App (PC, iPhone aus dem Hintergrund) holte
+    nie, was andere Geräte geändert hatten. Jetzt auch beim Zurückkehren
+    (ab `ZURUECK_NACH`, 30 s nach dem letzten) und alle `TAKT` (5 min),
+    solange sichtbar. Wird während eines Laufs einer verlangt, folgt er
+    gleich danach (`abgleichNochmal` in `App.jsx`), sonst ging die letzte
+    Änderung vor dem Verlassen erst beim nächsten Öffnen hinaus. Neu geladen
+    wird nur, wenn etwas kam (`neuLadenNoetig`) — sonst zeichnete der Takt
+    alle fünf Minuten die ganze App neu.
 
 ## Notizen (`notizen/`)
 
