@@ -76,7 +76,9 @@ test("Wächter erkennt, wofür er da ist", () => {
   assert.ok(VERBOTENE_NAMEN.some((m) => m.test("anchor-sicherung-2026-12-04.json")));
   assert.ok(VERBOTENE_NAMEN.some((m) => m.test(".env.local")));
   assert.ok(!VERBOTENE_NAMEN.some((m) => m.test("src/core/sicherung.js")));
-  assert.ok(SCHLUESSEL[0].muster.test("eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlhdCI6MTcwMDAwMDAwMH0.c2lnbmF0dXJlc2lnbmF0dXJlc2ln"));
+  // Zur Laufzeit zusammengesetzt, sonst fände der Wächter es in dieser Datei.
+  const token = ["eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9", "x".repeat(30), "y".repeat(30)].join(".");
+  assert.ok(SCHLUESSEL[0].muster.test(token));
   assert.ok(!SCHLUESSEL[0].muster.test("eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.abc-_.def"));
   assert.ok(!ERLAUBTE_DOMAINS.test("gmail.com"));
 });
