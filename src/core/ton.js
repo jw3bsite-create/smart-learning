@@ -100,6 +100,25 @@ export function seitenFuerRichtung(richtung) {
  * Seite danach zu fragen, wäre zudringlich und würde im Browser ohnehin
  * abgelehnt.
  */
+/**
+ * Lautstärke eines Augenblicks für die Tonwelle beim Sprechen, 0 bis 1.
+ * `bytes` sind Abtastwerte aus `AnalyserNode.getByteTimeDomainData`
+ * (128 = Stille). Sprache liegt im Effektivwert meist bei 0,02 bis 0,3;
+ * die Wurzel hebt leises Sprechen an, damit die Welle sichtbar ausschlägt,
+ * und ein kleiner Sockel zieht Rauschen ab, damit sie bei Stille ruht.
+ */
+export function pegel(bytes) {
+  if (!bytes || !bytes.length) return 0;
+  let summe = 0;
+  for (let i = 0; i < bytes.length; i++) {
+    const x = (bytes[i] - 128) / 128;
+    summe += x * x;
+  }
+  const effektiv = Math.sqrt(summe / bytes.length);
+  const ohneRauschen = Math.max(0, effektiv - 0.01);
+  return Math.min(1, Math.sqrt(ohneRauschen * 4));
+}
+
 export class Tonband {
   constructor({ hoechstdauer = HOECHSTDAUER } = {}) {
     this.hoechstdauer = hoechstdauer;

@@ -27,7 +27,7 @@ Sprache, soweit sie die Sache benennen (`karten`, `zustaende`, `abrufVerbuchen`)
 ```
 npm install
 npm run dev      # http://localhost:5180
-npm test         # 762 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
+npm test         # 763 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
 npm run test:oberflaeche   # die gebaute App in Edge, am Handymaß (playwright-core)
                  # in der Cloud: BROWSER_PFAD=/opt/pw-browsers/chromium davor
 node werkzeug/auswertung.mjs <sicherung.json> [--planer]
@@ -99,7 +99,7 @@ prompts/      Die Systemanweisungen als eigene Dateien, versioniert
 src/modes/    Abrufen, Fragen, Feynman, Pretest, Tutor, Pruefung + die sieben
               Übungsmodi
 src/ui/       Bildschirme und Bausteine
-test/         762 Prüfungen (npm test), darunter der ganze Weg der Daten
+test/         763 Prüfungen (npm test), darunter der ganze Weg der Daten
               gegen einen Testspeicher (fake-indexeddb)
 werkzeug/     Erzeugt die Symbole aus dem Logo (Python: pymupdf, pillow)
 ```
@@ -1238,6 +1238,15 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
     Urteil als Marke, darunter mit/ohne als zwei gleich breite Spalten
     (`.wirk-*`). Auch die Tageslast hat diese Gestalt. Vorher floss alles in
     eine Zeile und brach am Telefon mitten in den Zahlen um.
+165. **Tonwelle beim Sprechen** (`ui/Tonwelle.jsx`, `pegel` in `core/ton.js`,
+    6.12.2026, Wunsch des Nutzers): Während einer Aufnahme bleibt der Knopf
+    „Selbst sprechen“ an seiner Stelle und in seiner Breite, behält das
+    Mikrofon (rot) und zeigt statt des Textes eine kleine Welle und die Zeit;
+    ein Tipp beendet. Die Balken bekommen ihre Höhe direkt ans Element (kein
+    React-Zustand je Bild). Der AudioContext entsteht **im Tipp**, sonst
+    bleibt er am iPhone stumm; die Analyse hängt nicht am Ausgang (sonst
+    hörte man sich selbst). Die Aufnahmeuhr rechnet aus `Date.now()` und
+    beendet außerhalb des Zustandsaktualisierers (Fallstrick 2).
 
 ## Notizen (`notizen/`)
 
