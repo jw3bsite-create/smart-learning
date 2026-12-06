@@ -15,13 +15,14 @@ import { useDaten } from "../core/store.jsx";
 import * as ki from "../core/ki.js";
 import { pruefeVorschlaege, alsEntwuerfe, inHaeppchen } from "../core/generator.js";
 import { erkenne } from "../core/ocr.js";
+import { textAusDatei, DATEI_ANNAHME } from "../core/dateitext.js";
 import { anzahl } from "../core/util.js";
 import { gehe } from "../App.jsx";
 import { Dialog, Knopf, Symbol, SymbolKnopf } from "./basis.jsx";
 
-export default function KiGenerator({ setId, aufSchliessen }) {
+export default function KiGenerator({ setId, anfang = "", aufSchliessen }) {
   const { kartenVon, entwuerfeAnlegen, einstellungen } = useDaten();
-  const [vorlage, setVorlage] = useState("");
+  const [vorlage, setVorlage] = useState(anfang);
   const [wieViele, setWieViele] = useState(10);
   const [zugang, setZugang] = useState(null);
   const [stand, setStand] = useState(null);         // Erreichbarkeit
@@ -31,6 +32,7 @@ export default function KiGenerator({ setId, aufSchliessen }) {
   const [bericht, setBericht] = useState(null);
   const [zeigeVorschau, setZeigeVorschau] = useState(false);
   const waehler = useRef(null);
+  const dateiWaehler = useRef(null);
 
   useEffect(() => {
     (async () => {
@@ -54,6 +56,23 @@ export default function KiGenerator({ setId, aufSchliessen }) {
     } catch (e) {
       setFehler("Die Texterkennung ist gescheitert: " + (e?.message || e));
     } finally { setLaeuft(false); }
+  };
+
+  /* Ein Skript, eine Mitschrift, Folien (core/dateitext.js). */
+  const dateiLesen = async (datei) => {
+    if (!datei) return;
+    setLaeuft(true); setMeldung("Lese die Datei …"); setFehler("");
+    try {
+      const e = await textAusDatei(datei);
+      if (e.hinweis || !e.text) setFehler(e.hinweis || "In der Datei steht kein Text.");
+      else { setVorlage((alt) => (alt ? alt + "\n\n" : "") + e.text); setBericht(null); }
+      setMeldung("");
+    } catch (e) {
+      setFehler("Die Datei ließ sich nicht lesen: " + (e?.message || e));
+    } finally {
+      setLaeuft(false);
+      if (dateiWaehler.current) dateiWaehler.current.value = "";
+    }
   };
 
   const erzeugen = async () => {
@@ -122,7 +141,8 @@ export default function KiGenerator({ setId, aufSchliessen }) {
       ) : (
         <>
           <p className="klein matt oben-0">
-            Füge einen Abschnitt aus dem Buch, dem Heft oder deinen Notizen ein.
+            Füge einen Abschnitt aus dem Buch, dem Heft oder deinen Notizen ein,
+            oder lies ihn aus einer Datei (PDF, Word, PowerPoint …).
             Heraus kommen <strong>Vorderseiten</strong> mit der Stelle, auf die
             sie sich stützen. Die Rückseiten schreibst du selbst, das ist der
             Teil, bei dem man lernt.
@@ -137,6 +157,11 @@ export default function KiGenerator({ setId, aufSchliessen }) {
               onChange={(e) => bildLesen(e.target.files[0])} />
             <Knopf art="klein" symbol="kamera" onClick={() => waehler.current?.click()}>
               Aus einem Foto lesen
+            </Knopf>
+            <input ref={dateiWaehler} type="file" accept={DATEI_ANNAHME} style={{ display: "none" }}
+              onChange={(e) => dateiLesen(e.target.files[0])} />
+            <Knopf art="klein" symbol="hinauf" onClick={() => dateiWaehler.current?.click()}>
+              Aus einer Datei lesen
             </Knopf>
             <label className="reihe klein matt" style={{ gap: 6 }}>
               Höchstens

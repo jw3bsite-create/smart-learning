@@ -159,7 +159,7 @@ export const FRAGEN = [
     frage: "Wie lege ich etwas Neues an?",
     antwort: [
       "Über den runden +-Knopf unten rechts (auf Start, Fächer und Stapel).",
-      "Dort: ein neuer Stapel (selbst geschrieben, aus Bild, Text oder Quizlet), ein Ordner mit seinem Fach, eine Klausur oder ein Fach. Stehst du gerade in einem Fach, gehört das Neue gleich dazu. Fächer ordnest du auf der Fächerseite um: am PC mit der Maus ziehen, am Telefon kurz halten und ziehen.",
+      "Dort: ein neuer Stapel (selbst geschrieben, aus einer Datei, aus Bild, Text oder Quizlet), ein Ordner mit seinem Fach, eine Klausur oder ein Fach. Stehst du gerade in einem Fach, gehört das Neue gleich dazu. Fächer ordnest du auf der Fächerseite um: am PC mit der Maus ziehen, am Telefon kurz halten und ziehen.",
     ],
   },
   {
@@ -168,6 +168,16 @@ export const FRAGEN = [
     antwort: [
       "Auf jeder Seite, in die du hineingegangen bist, steht oben links der runde Zurück-Knopf — auch im Abrufen und in den Übungen. Er führt dorthin, wo du herkamst.",
       "Dazu gibt es die Pfeile zurück und vor (unten in der Mitte oder unter dem Logo, einstellbar unter Aussehen). Zurück endet an der Startseite.",
+    ],
+  },
+  {
+    id: "datei", gruppe: "karten",
+    frage: "Wie mache ich aus einer Datei Karten?",
+    antwort: [
+      "Über + → Neuer Stapel → Aus Datei. Anchor liest PDF, Word, PowerPoint, Excel, OpenDocument (LibreOffice), Text und Markdown. Pages und Keynote vorher als Word oder PDF exportieren; eingescannte Blätter gehen über „Aus Bild“.",
+      "Danach wählst du, was daraus wird. Als Liste: je Zeile eine Karte, etwa aus einer Vokabeltabelle. Überschriften als Fragen: jede Überschrift ein Entwurf mit dem Text darunter als Auszug, die Rückseite schreibst du selbst. Mit Sprachmodell: Es schlägt Vorderseiten vor, die Rückseiten schreibst du ebenfalls selbst.",
+      "Fertige Karten aus einem Fließtext gibt es mit Absicht nicht. Beim Formulieren der Rückseite lernst du schon, beim Übernehmen nicht.",
+      "Die Datei bleibt auf dem Gerät. Nur wenn du ein Sprachmodell eines Anbieters eingerichtet hast und diesen Weg wählst, geht der Text dorthin; vorher siehst du genau, was gesendet wird.",
     ],
   },
   {

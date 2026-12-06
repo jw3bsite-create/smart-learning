@@ -2113,3 +2113,11 @@ html.zieht { cursor: grabbing; }
 .aufgabe-blatt { text-align: left; }
 .aufgabe-uhr { font-size: 15px; }
 .aufgabe-uhr.ueber { color: var(--rot); }
+
+/* Stapel aus einer Datei: Überschriften zur Wahl (ui/DateiEinfuhr.jsx). */
+.datei-abschnitt { align-items: flex-start; cursor: pointer; }
+.datei-abschnitt input { margin-top: 4px; }
+.datei-auszug {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  overflow: hidden; overflow-wrap: anywhere; white-space: normal;
+}
