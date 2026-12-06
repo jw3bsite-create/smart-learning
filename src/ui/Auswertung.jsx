@@ -20,38 +20,50 @@ import { datumKurz } from "../core/util.js";
 const prozent = (x) => (x === null || x === undefined ? "—" : Math.round(x * 100) + " %");
 const komma = (x, n = 1) => (x === null || x === undefined ? "—" : x.toFixed(n).replace(".", ","));
 
-const URTEIL_FARBE = {
-  besser: "var(--gruen)", schlechter: "var(--rot)", gleich: "var(--gelb)", "zu-wenig": undefined,
-};
+/* Ein Urteil als Marke, damit es nicht mit den Zahlen in eine Zeile fließt. */
+const URTEIL_MARKE = { besser: "gruen", schlechter: "rot", gleich: "gelb", "zu-wenig": "" };
 
-function Quote({ q }) {
-  if (!q || !q.n) return <span className="blass">—</span>;
+/* Eine Seite des Vergleichs: groß der Anteil, klein woraus er stammt. */
+function Wert({ titel, haupt, neben }) {
   return (
-    <span>
-      <span className="mono">{prozent(q.anteil)}</span>
-      <span className="klein blass"> · {q.k}/{q.n}</span>
-    </span>
+    <div className="wirk-wert">
+      <div className="klein matt">{titel}</div>
+      <div className="wirk-zahl mono">{haupt}</div>
+      {neben && <div className="klein blass">{neben}</div>}
+    </div>
   );
 }
 
 function Zeile({ z }) {
+  const seite = (q) => (q && q.n ? { haupt: prozent(q.anteil), neben: q.k + " von " + q.n } : { haupt: "—", neben: "noch keine" });
   return (
-    <div className="unten-12">
-      <div className="reihe klein unten-4" style={{ gap: 8 }}>
-        <span className="matt dehnen">{z.name}</span>
-        <span style={{ color: URTEIL_FARBE[z.urteil] }}>{URTEIL_TEXT[z.urteil]}</span>
+    <div className="wirk-zeile">
+      <div className="wirk-kopf">
+        <span className="dehnen">{z.name}</span>
+        <span className={"marke " + (URTEIL_MARKE[z.urteil] || "")}>{URTEIL_TEXT[z.urteil]}</span>
       </div>
-      <div className="reihe umbruch" style={{ gap: 16 }}>
-        <span><span className="klein matt">mit </span><Quote q={z.mit} /></span>
-        <span><span className="klein matt">ohne </span><Quote q={z.ohne} /></span>
+      <div className="wirk-paar">
+        <Wert titel="mit" {...seite(z.mit)} />
+        <Wert titel="ohne" {...seite(z.ohne)} />
       </div>
     </div>
   );
 }
 
-function Tageslast({ t }) {
-  if (!t || t.schnitt === null) return <span className="blass">—</span>;
-  return <span className="mono">{komma(t.schnitt)} je Tag · Schwankung {komma(t.schwankung, 2)}</span>;
+/* Echte Abrufe je Tag: dieselbe Gestalt wie die Quoten darüber. */
+function Tageslast({ titel = "Echte Abrufe je Tag", mit, ohne }) {
+  const seite = (t) => (t && t.schnitt !== null && t.schnitt !== undefined
+    ? { haupt: komma(t.schnitt), neben: "Schwankung " + komma(t.schwankung, 2) }
+    : { haupt: "—", neben: "noch keine" });
+  return (
+    <div className="wirk-zeile">
+      <div className="wirk-kopf"><span className="dehnen">{titel}</span></div>
+      <div className="wirk-paar">
+        <Wert titel="mit" {...seite(mit)} />
+        <Wert titel="ohne" {...seite(ohne)} />
+      </div>
+    </div>
+  );
 }
 
 function Wirkung() {
@@ -71,14 +83,13 @@ function Wirkung() {
       <div className="zahl-kachel unten-16">
         <h3 className="unten-8">Alle Maßnahmen zusammen</h3>
         {a.gesamt.zeilen.map((z) => <Zeile key={z.name} z={z} />)}
-        <div className="klein unten-4"><span className="matt">Echte Abrufe mit Maßnahmen: </span><Tageslast t={a.gesamt.tag.mit} /></div>
-        <div className="klein"><span className="matt">ohne: </span><Tageslast t={a.gesamt.tag.ohne} /></div>
+        <Tageslast mit={a.gesamt.tag.mit} ohne={a.gesamt.tag.ohne} />
       </div>
 
       {a.massnahmen.map((m) => (
         <div key={m.id} className="zahl-kachel unten-12">
-          <div className="reihe unten-8" style={{ gap: 8 }}>
-            <h3 className="dehnen" style={{ margin: 0 }}>{m.titel}</h3>
+          <div className="wirk-titel unten-8">
+            <h3>{m.titel}</h3>
             <span className="klein blass">{m.seit ? "seit " + datumKurz(m.seit) : "aus"}</span>
           </div>
           {m.zeilen.map((z) => <Zeile key={z.name} z={z} />)}
@@ -97,10 +108,7 @@ function Wirkung() {
             </div>
           )}
           {m.zusatz?.tag && (
-            <div className="klein unten-8">
-              <div><span className="matt">Tageslast mit: </span><Tageslast t={m.zusatz.tag.mit} /></div>
-              <div><span className="matt">ohne: </span><Tageslast t={m.zusatz.tag.ohne} /></div>
-            </div>
+            <Tageslast titel="Tageslast" mit={m.zusatz.tag.mit} ohne={m.zusatz.tag.ohne} />
           )}
           {m.hinweis && <p className="klein matt erklaerung oben-4" style={{ marginBottom: 0 }}>{m.hinweis}</p>}
         </div>

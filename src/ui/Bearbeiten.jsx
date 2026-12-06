@@ -12,10 +12,10 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useDaten } from "../core/store.jsx";
 import { bildAufnehmen, bildLoeschen, dateiAusEreignis } from "../core/media.js";
 import { anzahl } from "../core/util.js";
-import { kartenArt, KARTENARTEN } from "../core/model.js";
+import { kartenArt, KARTENARTEN, clozeTeile, lueckeSetzen } from "../core/model.js";
 import { gehe, zurueckZu } from "../App.jsx";
 import {
-  Symbol, SymbolKnopf, Knopf, Menue, MenuePunkt, Bild, Stern, Leer, Dialog, useMerker,
+  Symbol, SymbolKnopf, Knopf, Menue, MenuePunkt, Bild, Stern, Leer, Dialog, useMerker, HilfeLink,
 } from "./basis.jsx";
 import { TextEinfuhr, BildEinfuhr, QuizletEinfuhr } from "./Einfuhr.jsx";
 import Tonaufnahme from "./Tonaufnahme.jsx";
@@ -48,6 +48,48 @@ import { maskenFuer, maskenSetzen, maskenOhneBild } from "../core/masken.js";
 /* Der „+“ auf der Kante über einer Zeile: eine Karte genau hier. Er liegt
    frei über der Zeile, damit er beim Ziehen mitwandert und keinen eigenen
    Platz in der Liste braucht. */
+/*
+ * Lückentext anlegen (6.12.2026, Nutzer: „noch nicht eindeutig zu
+ * bedienen“). Ein Wort markieren, „Lücke“ tippen — daraus wird {{Wort}}.
+ * Darunter steht der Satz so, wie er abgefragt wird, mit nummerierten
+ * Lücken; jede ist eine eigene Abfrage (`richtungenFuer`). Der Knopf hält
+ * den Fokus im Feld (pointerdown), sonst ginge am Telefon die Markierung
+ * verloren.
+ */
+function LueckenHilfe({ text, feld, aufAendern }) {
+  const teile = clozeTeile(text);
+  const luecken = teile.filter((t) => t.art === "luecke").length;
+  const setzen = () => {
+    const el = feld.current;
+    const ende = String(text || "").length;
+    const r = lueckeSetzen(text, el?.selectionStart ?? ende, el?.selectionEnd ?? ende);
+    aufAendern(r.text);
+    requestAnimationFrame(() => { el?.focus(); el?.setSelectionRange?.(r.von, r.bis); });
+  };
+  return (
+    <div className="luecken-hilfe oben-8">
+      <div className="reihe umbruch" style={{ gap: 8 }}>
+        <button type="button" className="knopf klein" onPointerDown={(e) => e.preventDefault()}
+          onMouseDown={(e) => e.preventDefault()} onClick={setzen}>
+          <Symbol name="raster" groesse={14} /> Lücke
+        </button>
+        <span className={"klein " + (luecken ? "matt" : "gelb-text")}>
+          {luecken ? anzahl(luecken, "Lücke", "Lücken") + ", jede wird einzeln abgefragt"
+            : "Noch keine Lücke: ein Wort markieren und auf Lücke tippen"}
+        </span>
+        <HilfeLink frage="lueckentext" titel="Wie lege ich einen Lückentext an?" />
+      </div>
+      {luecken > 0 && (
+        <div className="luecken-vorschau klein oben-8" aria-label="So wird gefragt">
+          {teile.map((t, i) => (t.art === "luecke"
+            ? <span key={i} className="luecke-marke"><b>{t.nummer}</b> <Formel text={t.text} /></span>
+            : <Formel key={i} text={t.text} />))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function HierEinfuegen({ aufKlick }) {
   return (
     <button type="button" className="hier-einfuegen" onClick={aufKlick}
@@ -199,6 +241,10 @@ function Zeile({
           if (datei) { e.preventDefault(); bildWaehlen(welche === "vorn" ? "termImage" : "defImage", datei); }
         }}
       />
+      {welche === "vorn" && kartenArt(karte) === "cloze" && (
+        <LueckenHilfe text={wert} feld={vorderesFeld}
+          aufAendern={(neu) => { setWert(neu); sofort({ [feldName]: neu }); }} />
+      )}
       {/* Enthaelt das Feld eine Formel, steht darunter, wie sie aussehen wird —
           im Feld selbst sieht man ja nur die Schreibweise. */}
       {hatFormel(wert) && (
@@ -344,7 +390,9 @@ function Zeile({
           onClick={() => karteMitRueckfrageLoeschen(karte, loeschen)} />
       </div>
       {seite("vorn", term, setTerm, "term", kartenArt(karte) === "aufgabe"
-        ? "Material und Aufgabenstellung" : "Vorderseite: Begriff, Frage, Vokabel")}
+        ? "Material und Aufgabenstellung"
+        : kartenArt(karte) === "cloze" ? "Satz mit Lücken, etwa: Wasser zerfällt in {{Wasserstoff}} und Sauerstoff"
+          : "Vorderseite: Begriff, Frage, Vokabel")}
       {istMehrschritt ? (
         <div className="seite">
           <label className="beschriftung">Rechenweg, ein Schritt je Zeile</label>
@@ -372,7 +420,8 @@ function Zeile({
       ) : (
         seite("hinten", definition, setDefinition, "definition", kartenArt(karte) === "aufgabe"
           ? "Erwartungshorizont: je Punkt eine Zeile mit •, Punkte in Klammern, etwa • (3) nennt zwei Gründe"
-          : "Rückseite: Erklärung, Antwort, Übersetzung")
+          : kartenArt(karte) === "cloze" ? "Zusatz nach dem Aufdecken (freiwillig)"
+            : "Rückseite: Erklärung, Antwort, Übersetzung")
       )}
       <div style={{ gridColumn: "1 / -1" }} className="zeile-zusatz">
         {/* Aufgabe (M9): Operator und Zeitvorgabe. */}

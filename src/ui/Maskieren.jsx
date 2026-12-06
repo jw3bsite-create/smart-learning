@@ -5,20 +5,33 @@
  * verschiebt sie, ein Tipp wählt sie aus (dann „Entfernen“ oder die Taste
  * Entf). Das Bild selbst bleibt unverändert; gespeichert werden nur die
  * Rechtecke an der Karte.
+ *
+ * Am Telefon (6.12.2026, Nutzer: „dafür ist das Bild einfach zu klein“):
+ * Der Dialog nimmt den ganzen Bildschirm, und das Bild lässt sich bis 4×
+ * vergrößern. Vergrößert gibt es zwei Arten zu ziehen — Masken setzen oder
+ * das Bild verschieben —, denn derselbe Finger kann nicht beides heißen.
  */
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { bildUrl } from "../core/media.js";
 import { rechteckAusZug, verschieben, maskeBei } from "../core/masken.js";
 import { Dialog, Knopf } from "./basis.jsx";
 
 const RUECK_HOECHSTENS = 30;
+const STUFEN = [1, 2, 3, 4];
 
 export default function Maskieren({ kennung, anfang = [], aufFertig, aufSchliessen }) {
   const buehne = useRef(null);
+  const flaeche = useRef(null);
+  const mitte = useRef(null);
+  const [zoom, setZoom] = useState(1);
+  const [schieben, setSchieben] = useState(false);   // vergrößert: Bild verschieben statt zeichnen
   const zug = useRef(null);
   const rueck = useRef([]);
   const [url, setUrl] = useState(null);
+  /* Seitenverhältnis des Bildes: Am Telefon füllt es damit die Fläche, ohne
+     sich zu verzerren (sonst lägen die Masken daneben). */
+  const [verh, setVerh] = useState(null);
   const [fehler, setFehler] = useState("");
   const [masken, setMasken] = useState(anfang);
   const [entwurf, setEntwurf] = useState(null);
@@ -35,6 +48,26 @@ export default function Maskieren({ kennung, anfang = [], aufFertig, aufSchliess
     return () => { lebt = false; };
   }, [kennung]);
 
+  /* Beim Vergrößern bleibt die Mitte des Ausschnitts, wo sie war. */
+  const zoomen = (neu) => {
+    const f = flaeche.current;
+    if (f) {
+      mitte.current = {
+        x: (f.scrollLeft + f.clientWidth / 2) / Math.max(1, f.scrollWidth),
+        y: (f.scrollTop + f.clientHeight / 2) / Math.max(1, f.scrollHeight),
+      };
+    }
+    setZoom(neu);
+    if (neu === 1) setSchieben(false);
+  };
+  useLayoutEffect(() => {
+    const f = flaeche.current, m = mitte.current;
+    if (!f || !m) return;
+    f.scrollLeft = m.x * f.scrollWidth - f.clientWidth / 2;
+    f.scrollTop = m.y * f.scrollHeight - f.clientHeight / 2;
+    mitte.current = null;
+  }, [zoom]);
+
   /* Jede Änderung merkt den Stand davor — für „Rückgängig“. */
   const aendern = (neu) => {
     rueck.current.push(masken);
@@ -50,7 +83,7 @@ export default function Maskieren({ kennung, anfang = [], aufFertig, aufSchliess
   };
 
   const runter = (e) => {
-    if (!url) return;
+    if (!url || schieben) return;
     e.preventDefault();
     e.stopPropagation();   // die Kartenzeile lässt sich ziehen (ui/ziehen.js)
     buehne.current.setPointerCapture?.(e.pointerId);
@@ -115,7 +148,7 @@ export default function Maskieren({ kennung, anfang = [], aufFertig, aufSchliess
     : masken;
 
   return (
-    <Dialog titel="Bildmasken" weit aufSchliessen={aufSchliessen}
+    <Dialog titel="Bildmasken" weit klasse="masken-schleier" aufSchliessen={aufSchliessen}
       fuss={<>
         <Knopf onClick={aufSchliessen}>Abbrechen</Knopf>
         <Knopf art="voll" disabled={!url || !geaendert} onClick={() => aufFertig(masken)}>Speichern</Knopf>
@@ -125,12 +158,14 @@ export default function Maskieren({ kennung, anfang = [], aufFertig, aufSchliess
         die Maske, und die Lösung im Bild wird sichtbar. Das Bild selbst bleibt, wie es ist.
       </p>
       {fehler && <div className="rueckmeldung schlecht klein unten-8">{fehler}</div>}
-      <div className="masken-flaeche" tabIndex={0} onKeyDown={tasten}>
+      <div ref={flaeche} className={"masken-flaeche" + (zoom > 1 ? " gezoomt" : "")} tabIndex={0} onKeyDown={tasten}>
         {url ? (
-          <div ref={buehne} className="masken-buehne"
+          <div ref={buehne} className={"masken-buehne" + (schieben ? " schieben" : "")}
+            style={zoom > 1 ? { width: zoom * 100 + "%" } : verh ? { "--verh": verh } : undefined}
             onPointerDown={runter} onPointerMove={bewegen} onPointerUp={hoch} onPointerCancel={abbruch}
             onMouseDown={(e) => e.stopPropagation()} onTouchStart={(e) => e.stopPropagation()}>
-            <img src={url} alt="" draggable={false} />
+            <img src={url} alt="" draggable={false}
+              onLoad={(e) => { const i = e.currentTarget; if (i.naturalWidth && i.naturalHeight) setVerh(i.naturalWidth / i.naturalHeight); }} />
             {sichtbar.map((m, i) => (
               <span key={m.id} className={"maske" + (m.id === gewaehlt ? " gewaehlt" : "")}
                 style={{ left: m.x * 100 + "%", top: m.y * 100 + "%", width: m.b * 100 + "%", height: m.h * 100 + "%" }}>
@@ -143,6 +178,22 @@ export default function Maskieren({ kennung, anfang = [], aufFertig, aufSchliess
             )}
           </div>
         ) : !fehler && <div className="matt klein">Lade das Bild …</div>}
+      </div>
+      <div className="reihe umbruch oben-8 masken-zoom" style={{ gap: 8 }}>
+        <div className="reihe" role="group" aria-label="Vergrößerung" style={{ gap: 4 }}>
+          {STUFEN.map((s) => (
+            <button key={s} type="button" aria-pressed={zoom === s}
+              className={"knopf klein" + (zoom === s ? " voll" : "")} onClick={() => zoomen(s)}>{s}×</button>
+          ))}
+        </div>
+        {zoom > 1 && (
+          <div className="reihe" role="radiogroup" aria-label="Ziehen heißt" style={{ gap: 4 }}>
+            <button type="button" role="radio" aria-checked={!schieben}
+              className={"knopf klein" + (!schieben ? " voll" : "")} onClick={() => setSchieben(false)}>Masken</button>
+            <button type="button" role="radio" aria-checked={schieben}
+              className={"knopf klein" + (schieben ? " voll" : "")} onClick={() => setSchieben(true)}>Verschieben</button>
+          </div>
+        )}
       </div>
       <div className="reihe umbruch oben-8" style={{ gap: 8 }}>
         <Knopf art="klein" symbol="zurueck" disabled={!schritte} onClick={zuruecknehmen}>Rückgängig</Knopf>

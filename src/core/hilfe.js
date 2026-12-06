@@ -171,6 +171,16 @@ export const FRAGEN = [
     ],
   },
   {
+    id: "lueckentext", gruppe: "karten",
+    frage: "Wie lege ich einen Lückentext an?",
+    antwort: [
+      "Im Editor bei der Karte „Lückentext“ wählen. Dann den ganzen Satz vorn eintippen, das Wort markieren, das fehlen soll, und auf „Lücke“ tippen. Es steht dann in doppelten geschweiften Klammern: Wasser zerfällt in {{Wasserstoff}} und Sauerstoff. Am PC kannst du die Klammern auch selbst tippen.",
+      "Ein Satz darf mehrere Lücken haben. Jede wird einzeln abgefragt und einzeln geplant; die anderen bleiben dabei sichtbar. Unter dem Feld siehst du den Satz mit nummerierten Lücken.",
+      "Noch einmal auf „Lücke“ tippen, während der Zeiger in einer Lücke steht, macht sie wieder zu gewöhnlichem Text.",
+      "Das Feld hinten ist beim Lückentext freiwillig: Was dort steht, erscheint nach dem Aufdecken als Zusatz.",
+    ],
+  },
+  {
     id: "datei", gruppe: "karten",
     frage: "Wie mache ich aus einer Datei Karten?",
     antwort: [

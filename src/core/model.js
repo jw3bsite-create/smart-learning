@@ -255,6 +255,32 @@ export function clozeTeile(text) {
   return stuecke;
 }
 
+/**
+ * Eine Lücke setzen (Editor, 6.12.2026): die Markierung `von`–`bis` in
+ * {{…}} fassen. Leerraum am Rand der Markierung bleibt draußen. Ohne
+ * Markierung kommt ein leeres Paar, der Zeiger steht darin. Liegt die
+ * Markierung schon in einer Lücke, wird diese aufgelöst.
+ * Zurück: { text, von, bis } — die neue Markierung.
+ */
+export function lueckeSetzen(text, von, bis) {
+  const s = String(text || "");
+  let a = Math.max(0, Math.min(von, bis, s.length)), b = Math.min(s.length, Math.max(von, bis));
+  // Schon in einer Lücke? Dann auflösen.
+  for (const m of s.matchAll(/\{\{(.*?)\}\}/g)) {
+    const anfang = m.index, ende = m.index + m[0].length;
+    if (a >= anfang && b <= ende && (a < ende || a === b)) {
+      if (a === b && (a === anfang || a === ende)) continue;
+      const neu = s.slice(0, anfang) + m[1] + s.slice(ende);
+      return { text: neu, von: anfang, bis: anfang + m[1].length };
+    }
+  }
+  while (a < b && /\s/.test(s[a])) a += 1;
+  while (b > a && /\s/.test(s[b - 1])) b -= 1;
+  if (a === b) return { text: s.slice(0, a) + "{{}}" + s.slice(a), von: a + 2, bis: a + 2 };
+  const neu = s.slice(0, a) + "{{" + s.slice(a, b) + "}}" + s.slice(b);
+  return { text: neu, von: a + 2, bis: b + 2 };
+}
+
 export function clozeAnzahl(text) {
   return clozeTeile(text).filter((s) => s.art === "luecke").length;
 }

@@ -27,7 +27,7 @@ Sprache, soweit sie die Sache benennen (`karten`, `zustaende`, `abrufVerbuchen`)
 ```
 npm install
 npm run dev      # http://localhost:5180
-npm test         # 758 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
+npm test         # 762 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
 npm run test:oberflaeche   # die gebaute App in Edge, am Handymaß (playwright-core)
                  # in der Cloud: BROWSER_PFAD=/opt/pw-browsers/chromium davor
 node werkzeug/auswertung.mjs <sicherung.json> [--planer]
@@ -99,7 +99,7 @@ prompts/      Die Systemanweisungen als eigene Dateien, versioniert
 src/modes/    Abrufen, Fragen, Feynman, Pretest, Tutor, Pruefung + die sieben
               Übungsmodi
 src/ui/       Bildschirme und Bausteine
-test/         758 Prüfungen (npm test), darunter der ganze Weg der Daten
+test/         762 Prüfungen (npm test), darunter der ganze Weg der Daten
               gegen einen Testspeicher (fake-indexeddb)
 werkzeug/     Erzeugt die Symbole aus dem Logo (Python: pymupdf, pillow)
 ```
@@ -1214,6 +1214,30 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
     eines Fehlers. Der Dialog lädt lazy (er bringt den Generator mit).
     „Aus Text“ und der Generator können ebenfalls eine Datei lesen.
     `test/dateitext.test.js` baut die Office-Dateien selbst.
+
+161. **Bildmasken am Telefon** (`ui/Maskieren.jsx`, 6.12.2026, Nutzer: Bild
+    zu klein): Der Dialog füllt am Telefon den ganzen Schirm
+    (`.masken-schleier`), das Bild wächst bis zur Fläche (Container-Einheiten
+    und `--verh`, das Seitenverhältnis aus `naturalWidth/-Height`; nie
+    verzerren, sonst lägen die Masken daneben). Zoom 1×–4× mit Scrollen;
+    vergrößert gibt es „Masken“ und „Verschieben“, weil ein Finger sonst nicht
+    zwischen Zeichnen und Scrollen unterscheiden kann. Beim Zoomen bleibt die
+    Mitte des Ausschnitts stehen.
+162. **Bei offener Tastatur keine festen Leisten** (`ui/tastatur.js`,
+    `html.tastatur-offen`): Safari am iPhone hängt feste Elemente an den
+    Layout-Ausschnitt; beim Tippen schwamm die Navigierleiste mitten im Bild.
+    Nur bei grobem Zeiger, nur für Tippfelder (nicht Schalter, Knöpfe,
+    Auswahl); Fußleiste, +-Knopf und Rundenleiste treten beiseite.
+163. **Lückentext anlegen** (`LueckenHilfe` in `ui/Bearbeiten.jsx`,
+    `lueckeSetzen` in `core/model.js`, Hilfe-Frage `lueckentext`): Wort
+    markieren, „Lücke“ tippen → `{{…}}`; noch einmal in der Lücke hebt sie
+    auf. Darunter Zahl der Lücken und eine Vorschau mit Nummern. Der Knopf
+    hält den Fokus (pointerdown/mousedown abfangen), sonst ginge die
+    Markierung verloren. `test/luecke.test.js`.
+164. **Auswertung** (`ui/Auswertung.jsx`): je Kennzahl ein Kopf mit dem
+    Urteil als Marke, darunter mit/ohne als zwei gleich breite Spalten
+    (`.wirk-*`). Auch die Tageslast hat diese Gestalt. Vorher floss alles in
+    eine Zeile und brach am Telefon mitten in den Zahlen um.
 
 ## Notizen (`notizen/`)
 
