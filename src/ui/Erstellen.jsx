@@ -11,15 +11,22 @@
  * Klausur, Fach. „Neuer Stapel“ fragt danach, woraus — „Selbst schreiben“
  * steht hervorgehoben oben, darunter Bild, Text, Quizlet. Ordner bekommen
  * gleich ein Fach (core/fachordner.js: ein Ordner mit `subjectId`).
+ *
+ * „Aus Datei“ (6.12.2026) legt den Stapel erst beim Anlegen an, benannt
+ * nach der Datei; eine Stapeldatei geht weiter an deren eigenen Dialog.
  */
 
-import React, { useState } from "react";
+import React, { lazy, Suspense, useState } from "react";
 import { useDaten } from "../core/store.jsx";
 import { gehe } from "../App.jsx";
 import { Dialog, Sinnbild, Symbol, FachPunkt, Knopf } from "./basis.jsx";
 import { TextEinfuhr, BildEinfuhr, QuizletEinfuhr } from "./Einfuhr.jsx";
+import StapeldateiEinfuhr from "./Stapeldatei.jsx";
 import { NeuesFach } from "./Faecher.jsx";
 import { KlausurDialog, klausurSpeichern } from "./Klausuren.jsx";
+
+/* Erst bei Bedarf: Der Dialog bringt den Generator und das Lesen der Formate mit. */
+const DateiEinfuhr = lazy(() => import("./DateiEinfuhr.jsx"));
 
 function Zeile({ symbol, ton, titel, text, onClick, hervor = false }) {
   return (
@@ -44,14 +51,17 @@ export default function ErstellenBlatt({ fachId = null, aufSchliessen }) {
   const [einfuhr, setEinfuhr] = useState(null);   // { art, setId }
   const [klausurFach, setKlausurFach] = useState(null);
 
-  const neuerStapel = async () => {
-    const s = await stapelAnlegen("Neuer Stapel", null);
+  const neuerStapel = async (name = "Neuer Stapel") => {
+    const s = await stapelAnlegen(name, null);
     if (fachId) await stapelAendern(s.id, { subjectId: fachId });
     return s;
   };
 
   const leer = async () => { const s = await neuerStapel(); aufSchliessen(); gehe("/stapel/" + s.id + "/bearbeiten"); };
-  const aus = async (art) => { const s = await neuerStapel(); setEinfuhr({ art, setId: s.id }); };
+  const aus = async (art) => {
+    if (art === "datei") { setEinfuhr({ art }); return; }
+    const s = await neuerStapel(); setEinfuhr({ art, setId: s.id });
+  };
   const einfuhrFertig = () => { const id = einfuhr.setId; setEinfuhr(null); aufSchliessen(); gehe("/stapel/" + id); };
 
   /* Ein Ordner im Fach steht auf dessen Seite; ohne Fach im Ordnerbaum. */
@@ -62,6 +72,18 @@ export default function ErstellenBlatt({ fachId = null, aufSchliessen }) {
     gehe(ordnerFach ? "/fach/" + ordnerFach : "/ordner/" + o.id);
   };
 
+  if (einfuhr?.art === "datei") {
+    return (
+      <Suspense fallback={null}>
+        <DateiEinfuhr neuerStapel={neuerStapel} aufSchliessen={aufSchliessen}
+          aufStapeldatei={(anfang) => setEinfuhr({ art: "stapeldatei", anfang })}
+          aufFertig={(id, weg) => { setEinfuhr(null); aufSchliessen(); gehe(weg || "/stapel/" + id); }} />
+      </Suspense>
+    );
+  }
+  if (einfuhr?.art === "stapeldatei") {
+    return <StapeldateiEinfuhr fachId={fachId} anfang={einfuhr.anfang} aufSchliessen={aufSchliessen} />;
+  }
   if (einfuhr) {
     const Teil = { text: TextEinfuhr, bild: BildEinfuhr, quizlet: QuizletEinfuhr }[einfuhr.art];
     return <Teil setId={einfuhr.setId} aufSchliessen={einfuhrFertig} />;
@@ -79,7 +101,7 @@ export default function ErstellenBlatt({ fachId = null, aufSchliessen }) {
     <Dialog titel={fach ? "Erstellen in " + fach.name : "Erstellen"} aufSchliessen={aufSchliessen}>
       {!schritt && (
         <div className="liste">
-          <Zeile symbol="stapel" ton="lila" titel="Neuer Stapel" text="selbst, aus Bild, Text oder Quizlet"
+          <Zeile symbol="stapel" ton="lila" titel="Neuer Stapel" text="selbst, aus Datei, Bild, Text oder Quizlet"
             onClick={() => setSchritt("stapel")} />
           <Zeile symbol="ordner" ton="gruen" titel="Ordner" text={fach ? "in " + fach.name : "einem Fach zuordnen"}
             onClick={() => setSchritt("ordner")} />
@@ -94,6 +116,7 @@ export default function ErstellenBlatt({ fachId = null, aufSchliessen }) {
           <div className="klein matt unten-8">Woraus?</div>
           <div className="liste">
             <Zeile hervor symbol="schreiben" ton="lila" titel="Selbst schreiben" text="leer, Karten von Hand" onClick={leer} />
+            <Zeile symbol="papier" ton="gelb" titel="Aus Datei" text="PDF, Word, PowerPoint, Excel, Text" onClick={() => aus("datei")} />
             <Zeile symbol="kamera" ton="orange" titel="Aus Bild" text="Foto eines Arbeitsblatts" onClick={() => aus("bild")} />
             <Zeile symbol="hinauf" ton="tuerkis" titel="Aus Text oder Liste" text="einfügen, auch aus Word oder einer Tabelle" onClick={() => aus("text")} />
             <Zeile symbol="stapel" ton="blau" titel="Aus Quizlet" onClick={() => aus("quizlet")} />

@@ -13,6 +13,7 @@ import {
 } from "../core/importer.js";
 import { knopfAdresse, uebergabeLesen } from "../core/quizletknopf.js";
 import { dateiLesen } from "../core/quizletdatei.js";
+import { textAusDatei, DATEI_ANNAHME } from "../core/dateitext.js";
 import { erkenne, zuKarten, ausText, OCR_SPRACHEN } from "../core/ocr.js";
 import { anzahl } from "../core/util.js";
 import { Dialog, Knopf, Symbol, SymbolKnopf, useMerker, Leer, Menue, MenuePunkt } from "./basis.jsx";
@@ -398,6 +399,24 @@ export function TextEinfuhr({ setId, aufSchliessen }) {
   const [zeileEigen, setZeileEigen] = useState("");
   const [tauschen, setTauschen] = useState(false);
   const [bearbeitet, setBearbeitet] = useState(null);
+  const [dateiMeldung, setDateiMeldung] = useState("");
+  const dateiWaehler = useRef(null);
+
+  /* Eine Liste aus Word, Excel, PDF … (core/dateitext.js). */
+  const dateiGewaehlt = async (f) => {
+    if (!f) return;
+    setDateiMeldung("");
+    try {
+      const e = await textAusDatei(f);
+      if (e.hinweis || !e.text) { setDateiMeldung(e.hinweis || "In der Datei steht kein Text."); return; }
+      const neu = e.text.replace(/^• /gm, "");
+      setText(neu); setBearbeitet(null); setSpalte(rateTrenner(neu));
+    } catch (fehler) {
+      setDateiMeldung("Die Datei ließ sich nicht lesen (" + (fehler?.message || fehler) + ").");
+    } finally {
+      if (dateiWaehler.current) dateiWaehler.current.value = "";
+    }
+  };
 
   /* Eine Anki-Ausfuhr erkennt man an ihren Kopfzeilen — dann brauchen die
      Trennzeichen unten niemanden mehr zu kümmern. */
@@ -434,6 +453,14 @@ export function TextEinfuhr({ setId, aufSchliessen }) {
         Tabulator, Komma oder Gedankenstrich. So kommen auch Stapel aus Quizlet
         herüber: dort „Exportieren“ wählen und den Text hier einsetzen.
       </p>
+      <div className="reihe umbruch unten-8" style={{ gap: 8 }}>
+        <input ref={dateiWaehler} type="file" accept={DATEI_ANNAHME} style={{ display: "none" }}
+          onChange={(e) => dateiGewaehlt(e.target.files[0])} />
+        <Knopf art="klein" symbol="hinauf" onClick={() => dateiWaehler.current?.click()}>
+          Aus einer Datei
+        </Knopf>
+      </div>
+      {dateiMeldung && <div className="rueckmeldung schlecht klein unten-8">{dateiMeldung}</div>}
       <textarea className="feld" style={{ minHeight: 150, fontFamily: "ui-monospace, monospace" }}
         placeholder={"Haus\tmaison\nBaum\tarbre"}
         value={text}

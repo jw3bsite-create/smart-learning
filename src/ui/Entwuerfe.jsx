@@ -49,7 +49,8 @@ function EntwurfKarte({ entwurf, aufFertig }) {
     // der Vorschlag — gleichgültig, über welchen Knopf es hereinkam.
     const wieVorschlag = entwurf.vorschlag &&
       normalisiere(endgueltig) === normalisiere(entwurf.vorschlag);
-    const herkunft = wieVorschlag ? "ki_uebernommen" : "ki_vorderseite";
+    const herkunft = wieVorschlag ? "ki_uebernommen"
+      : entwurf.herkunft === "datei" ? "selbst" : "ki_vorderseite";
     entwurfUebernehmen({ ...entwurf, term }, endgueltig, herkunft);
     aufFertig?.();
   };
@@ -189,8 +190,8 @@ export default function Entwuerfe({ setId }) {
         <>
           <p className="matt" style={{ marginTop: -6, marginBottom: 18 }}>
             {anzahl(meine.length, "Entwurf wartet", "Entwürfe warten")} auf eine
-            Rückseite. Schreib sie selbst, den Vorschlag kannst du danach zum
-            Vergleich einblenden.
+            Rückseite. Schreib sie selbst
+            {meine.some((e) => e.vorschlag) ? ", den Vorschlag kannst du danach zum Vergleich einblenden." : "."}
           </p>
           <div style={{ display: "grid", gap: 14 }}>
             {meine.map((e) => <EntwurfKarte key={e.id} entwurf={e} />)}

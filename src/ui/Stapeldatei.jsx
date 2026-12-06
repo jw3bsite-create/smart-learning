@@ -47,11 +47,11 @@ function Kartenvorschau({ karten }) {
   );
 }
 
-export default function StapeldateiEinfuhr({ fachId = null, ordnerId = null, aufSchliessen }) {
+export default function StapeldateiEinfuhr({ fachId = null, ordnerId = null, anfang = null, aufSchliessen }) {
   const { faecher, fachAnlegen, stapelAnlegen, stapelAendern, kartenAnlegenViele } = useDaten();
   const datei = useRef(null);
-  const [inhalt, setInhalt] = useState("");
-  const [dateiname, setDateiname] = useState("");
+  const [inhalt, setInhalt] = useState(anfang?.inhalt || "");
+  const [dateiname, setDateiname] = useState(anfang?.dateiname || "");
   const [titel, setTitel] = useState(null);        // null: den aus der Datei nehmen
   const [fachWahl, setFachWahl] = useState(null);  // null: aus Datei bzw. Aufruf ableiten
   const [legtAn, setLegtAn] = useState(false);

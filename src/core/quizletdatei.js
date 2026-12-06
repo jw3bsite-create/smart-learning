@@ -312,7 +312,7 @@ export async function pdfStuecke(bytes, pdfjs) {
 }
 
 /* pdf.js erst laden, wenn wirklich eine PDF kommt — es ist groß. */
-async function pdfjsLaden() {
+export async function pdfjsLaden() {
   const [pdfjs, arbeiter] = await Promise.all([
     import("pdfjs-dist/legacy/build/pdf.mjs"),
     import("pdfjs-dist/legacy/build/pdf.worker.min.mjs?url"),

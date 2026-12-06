@@ -27,7 +27,7 @@ Sprache, soweit sie die Sache benennen (`karten`, `zustaende`, `abrufVerbuchen`)
 ```
 npm install
 npm run dev      # http://localhost:5180
-npm test         # 744 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
+npm test         # 758 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
 npm run test:oberflaeche   # die gebaute App in Edge, am Handymaß (playwright-core)
                  # in der Cloud: BROWSER_PFAD=/opt/pw-browsers/chromium davor
 node werkzeug/auswertung.mjs <sicherung.json> [--planer]
@@ -99,7 +99,7 @@ prompts/      Die Systemanweisungen als eigene Dateien, versioniert
 src/modes/    Abrufen, Fragen, Feynman, Pretest, Tutor, Pruefung + die sieben
               Übungsmodi
 src/ui/       Bildschirme und Bausteine
-test/         744 Prüfungen (npm test), darunter der ganze Weg der Daten
+test/         758 Prüfungen (npm test), darunter der ganze Weg der Daten
               gegen einen Testspeicher (fake-indexeddb)
 werkzeug/     Erzeugt die Symbole aus dem Logo (Python: pymupdf, pillow)
 ```
@@ -1195,6 +1195,25 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
     Schlüssel. Beispiele in Prüfungen darum mit kurzen, offensichtlich
     falschen Schlüsseln (`eyJ….abc-_.def`). Schlägt er an: nicht die Regel
     lockern, sondern die Datei.
+
+160. **Stapel aus einer Datei** (`core/dateitext.js`, `ui/DateiEinfuhr.jsx`,
+    6.12.2026, Wunsch des Nutzers): PDF, Word, PowerPoint, Excel,
+    OpenDocument, Text/Markdown, Webseite. **Ohne neue Abhängigkeit**: ZIP
+    über `DecompressionStream("deflate-raw")` (Safari ab 16.4), XML über
+    Suchmuster, PDF über das vorhandene pdf.js (`pdfjsLaden`, weiter lazy).
+    Alles wird zu Bausteinen (Überschrift, Absatz/Punkt, Tabellenzeile), dann
+    zu Text (Zeile je Absatz, Tabulator zwischen Zellen, Leerzeile zwischen
+    Absätzen) und Abschnitten. Drei Wege, gewählt vom Menschen: **Liste**
+    (Durchsicht wie „Aus Text“), **Überschriften als Fragen** (Entwürfe mit
+    `herkunft: "datei"`, Auszug höchstens 1500 Zeichen; übernommen zählen sie
+    als `selbst`), **Sprachmodell** (`KiGenerator` mit `anfang`). Aus
+    Fließtext entstehen nie fertige Karten — die Rückseite bleibt eigene
+    Arbeit (Leitsatz, M8). Der Stapel entsteht erst beim Anlegen und heißt
+    wie die Datei; eine Stapeldatei (.json) geht an `StapeldateiEinfuhr`
+    (`anfang`). `.doc`/`.ppt` und Pages/Keynote bekommen einen Hinweis statt
+    eines Fehlers. Der Dialog lädt lazy (er bringt den Generator mit).
+    „Aus Text“ und der Generator können ebenfalls eine Datei lesen.
+    `test/dateitext.test.js` baut die Office-Dateien selbst.
 
 ## Notizen (`notizen/`)
 
