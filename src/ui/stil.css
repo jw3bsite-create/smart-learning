@@ -1300,6 +1300,10 @@ html.zieht { cursor: grabbing; }
   /* Platz für die Leiste, damit das Letzte auf der Seite nicht darunter liegt. */
   .mitte { padding-bottom: calc(96px * var(--nav-skala, 1) + 20px + env(safe-area-inset-bottom, 0px)); }
 }
+/* Beim Tippen am Telefon tritt alles Feste unten beiseite (ui/tastatur.js). */
+html.tastatur-offen .fussleiste,
+html.tastatur-offen .plus-knopf,
+html.tastatur-offen .runden-leiste { display: none; }
 /* Die Reiter in einem Raster; der Zeiger gleitet darunter von Reiter zu Reiter. */
 .fuss-raster { position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .fuss-zeiger { position: absolute; left: 0; top: 4px; width: 20%; height: calc(28px * var(--nav-skala, 1));
@@ -2085,6 +2089,24 @@ html.zieht { cursor: grabbing; }
 .masken-buehne img { max-width: 100%; max-height: 60vh; display: block; border-radius: 6px;
   pointer-events: none; -webkit-user-drag: none; }
 .masken-buehne .maske { cursor: move; }
+/* Vergrößert: Die Fläche scrollt, das Bild füllt die Bühne in ganzer Breite. */
+.masken-flaeche.gezoomt { display: block; overflow: auto; max-height: 60vh; overscroll-behavior: contain; }
+.masken-flaeche.gezoomt .masken-buehne img { width: 100%; max-width: none; max-height: none; }
+.masken-buehne.schieben { touch-action: pan-x pan-y; cursor: grab; }
+/* Am Telefon den ganzen Bildschirm; das Bild bekommt, was übrig bleibt. */
+@media (max-width: 640px) {
+  .masken-schleier .dialog { height: 100dvh; max-height: 100dvh; border-radius: 0; }
+  .masken-schleier .dialog-inhalt { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 12px; }
+  .masken-schleier .masken-flaeche { flex: 1; min-height: 0; padding: 4px; }
+  .masken-schleier .masken-flaeche.gezoomt { max-height: none; }
+  .masken-schleier .masken-flaeche:not(.gezoomt) { container-type: size; }
+  /* So groß, wie die Fläche erlaubt: kleine Bilder (etwa eine Flagge mit
+     270 Punkten) wachsen mit, das Seitenverhältnis bleibt. */
+  .masken-schleier .masken-flaeche:not(.gezoomt) .masken-buehne img {
+    width: min(100cqw, 100cqh * var(--verh, 1.5)); max-width: none; max-height: none; height: auto;
+  }
+  .masken-schleier .masken-flaeche.gezoomt .masken-buehne img { max-height: none; }
+}
 .masken-buehne .maske.gewaehlt { outline: 3px solid var(--schrift); outline-offset: 1px; }
 
 /* Kernpunkte (M1): Abhakliste unter der Lösung; die vorbelegte Bewertung
@@ -2121,3 +2143,25 @@ html.zieht { cursor: grabbing; }
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
   overflow: hidden; overflow-wrap: anywhere; white-space: normal;
 }
+
+/* Lückentext im Editor (LueckenHilfe in ui/Bearbeiten.jsx): der Satz, wie
+   er abgefragt wird, jede Lücke nummeriert. */
+.luecken-vorschau { line-height: 1.9; padding: 8px 10px; border-radius: calc(var(--rund) * 0.5);
+  background: var(--grund-3); overflow-wrap: anywhere; }
+.luecke-marke { display: inline; padding: 1px 6px; border-radius: 6px; white-space: normal;
+  background: color-mix(in srgb, var(--akzent) 22%, transparent); color: var(--schrift); }
+.luecke-marke b { font-size: 11px; opacity: 0.75; }
+.gelb-text { color: var(--gelb); }
+
+/* Auswertung: je Kennzahl ein Kopf mit Urteil, darunter mit/ohne als zwei
+   gleich breite Spalten. Vorher floss alles in eine Zeile und brach am
+   Telefon mitten in den Zahlen um. */
+.wirk-zeile { padding: 12px 0; border-top: 1px solid var(--rand); }
+h3 + .wirk-zeile, .wirk-titel + .wirk-zeile { border-top: 0; padding-top: 0; }
+.wirk-kopf { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 8px; font-size: 14px; }
+.wirk-kopf .marke { flex-shrink: 0; white-space: nowrap; }
+.wirk-paar { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.wirk-wert { background: var(--grund-3); border-radius: calc(var(--rund) * 0.6); padding: 8px 12px; min-width: 0; }
+.wirk-zahl { font-size: 22px; line-height: 1.2; }
+.wirk-titel { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.wirk-titel h3 { margin: 0; flex: 1 1 auto; min-width: 0; }
