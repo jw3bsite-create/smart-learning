@@ -29,3 +29,12 @@
   - Tastatur: Die Leiste ist beim Fokus weg und kommt danach zurück.
   - Auswertung: kein Überstand.
 - Nicht am echten iPhone geprüft. Ob Safari die Leiste beim Tippen jetzt ruhig lässt, zeigt erst das Gerät.
+
+## Nachtrag: Leiste verschwand
+
+Nach dem Wechsel Start → Fächer → Start war die Navigierleiste weg. Die
+Startseite setzt den Fokus von sich aus ins Antwortfeld des Lernsnacks; am
+iPhone öffnet sich dabei keine Tastatur, die Erkennung blendete die Leiste
+trotzdem aus. Jetzt muss zusätzlich der sichtbare Ausschnitt
+(`visualViewport`) deutlich kleiner sein als das Fenster, also die Tastatur
+wirklich offen.
