@@ -1228,6 +1228,10 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
     Layout-Ausschnitt; beim Tippen schwamm die Navigierleiste mitten im Bild.
     Nur bei grobem Zeiger, nur für Tippfelder (nicht Schalter, Knöpfe,
     Auswahl); Fußleiste, +-Knopf und Rundenleiste treten beiseite.
+    Fokus allein reicht nicht: Die Startseite setzt ihn von sich aus in den
+    Lernsnack, ohne dass am iPhone eine Tastatur aufgeht — die Leiste war
+    dann nach Start → Fächer → Start weg. Es zählt nur, wenn zugleich der
+    `visualViewport` über 120 Punkte kleiner ist als das Fenster.
 163. **Lückentext anlegen** (`LueckenHilfe` in `ui/Bearbeiten.jsx`,
     `lueckeSetzen` in `core/model.js`, Hilfe-Frage `lueckentext`): Wort
     markieren, „Lücke“ tippen → `{{…}}`; noch einmal in der Lücke hebt sie
