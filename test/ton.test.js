@@ -86,3 +86,18 @@ test("verwaiste Bilder werden weiter erkannt", () => {
     medien);
   assert.deepEqual(verwaist.map((m) => m.id), ["b_alt"]);
 });
+
+/* ---------------------------------------------- Pegel für die Tonwelle */
+
+import { pegel } from "../src/core/ton.js";
+
+test("pegel: Stille ist 0, lautes Sprechen schlägt aus, nie über 1", () => {
+  assert.equal(pegel(new Uint8Array(256).fill(128)), 0);
+  assert.equal(pegel(null), 0);
+  // leises Rauschen (±1) bleibt ruhig
+  assert.equal(pegel(Uint8Array.from({ length: 256 }, (_, i) => (i % 2 ? 129 : 127))), 0);
+  const leise = pegel(Uint8Array.from({ length: 256 }, (_, i) => 128 + Math.round(8 * Math.sin(i / 4))));
+  const laut = pegel(Uint8Array.from({ length: 256 }, (_, i) => 128 + Math.round(60 * Math.sin(i / 4))));
+  assert.ok(leise > 0.2 && leise < laut, `leise ${leise}, laut ${laut}`);
+  assert.ok(pegel(Uint8Array.from({ length: 256 }, (_, i) => (i % 2 ? 255 : 0))) <= 1);
+});
