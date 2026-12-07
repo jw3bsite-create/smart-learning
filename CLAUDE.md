@@ -1272,6 +1272,13 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
     Getippte über seiner Stelle und, nummeriert, als „Deine Antwort“; es
     zählt als Eingabe (`ohneEingabe`, „Leicht“). Bewertet wird weiter vom
     Menschen (Regel 1). Der Stand gilt nur für den Schlüssel seiner Karte.
+169. **Die Karteikarte wächst mit der längeren Seite** (7.12.2026, Nutzer
+    mit Bildschirmfoto): Beide Seiten liegen im selben Rasterfeld
+    (`grid-area: 1 / 1`), nicht mehr absolut in fester Höhe;
+    `--kartenhoehe` ist nur noch die Mindesthöhe. Vorher quoll ein langer
+    Text oben und unten heraus und „Selbst sprechen“ lag auf „Noch üben“ /
+    „Weiß ich“. Am Telefon ist langer Text 19 Punkte groß (die Regel für
+    23 Punkte stand dahinter und hob `.lang` auf).
 
 ## Notizen (`notizen/`)
 
