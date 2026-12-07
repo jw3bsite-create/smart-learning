@@ -51,7 +51,15 @@ function setze(formel) {
  * `aufFormel` macht jede Formel antippbar — im Editor, um sie zu ändern.
  * Gezählt wird nur über die Formeln, nicht über den Text dazwischen.
  */
-export default function Formel({ text, aufFormel = null }) {
+export default function Formel(props) {
+  /* Absätze der Karte bleiben stehen (7.12.2026, Nutzer: im Abrufen fehlten
+     sie). Der Browser faltet Zeilenumbrüche sonst zu Leerzeichen. */
+  const inhalt = <FormelInhalt {...props} />;
+  return typeof props.text === "string" && props.text.includes("\n")
+    ? <span className="absaetze">{inhalt}</span> : inhalt;
+}
+
+function FormelInhalt({ text, aufFormel = null }) {
   const stuecke = useMemo(() => teile(text), [text]);
   const mitFormel = stuecke.some((s) => s.formel);
   const [, setGeladen] = useState(Boolean(katex));
