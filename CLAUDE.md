@@ -27,7 +27,7 @@ Sprache, soweit sie die Sache benennen (`karten`, `zustaende`, `abrufVerbuchen`)
 ```
 npm install
 npm run dev      # http://localhost:5180
-npm test         # 766 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
+npm test         # 767 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
 npm run test:oberflaeche   # die gebaute App in Edge, am Handymaß (playwright-core)
                  # in der Cloud: BROWSER_PFAD=/opt/pw-browsers/chromium davor
 node werkzeug/auswertung.mjs <sicherung.json> [--planer]
@@ -99,7 +99,7 @@ prompts/      Die Systemanweisungen als eigene Dateien, versioniert
 src/modes/    Abrufen, Fragen, Feynman, Pretest, Tutor, Pruefung + die sieben
               Übungsmodi
 src/ui/       Bildschirme und Bausteine
-test/         766 Prüfungen (npm test), darunter der ganze Weg der Daten
+test/         767 Prüfungen (npm test), darunter der ganze Weg der Daten
               gegen einen Testspeicher (fake-indexeddb)
 werkzeug/     Erzeugt die Symbole aus dem Logo (Python: pymupdf, pillow)
 ```
@@ -1265,6 +1265,13 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
     umgedrehte Karte wird **ohne Erinnerungszeit** verbucht (`vonSelbst`),
     sonst stünde die Denkzeit als Messung in der Historie und verschöbe die
     Wiedervorlage. Übungsmodus: keine Terminwirkung.
+168. **Antworten über den Masken** (`maskenAntwort` in `core/masken.js`,
+    7.12.2026, Wunsch des Nutzers): Im Abrufen liegt vor dem Aufdecken über
+    jeder Maske des Fragebilds ein Feld (`eingaben`/`aufEingabe` an `Bild`,
+    nur dort gesetzt, kein anderer Modus bekommt Felder). Danach steht das
+    Getippte über seiner Stelle und, nummeriert, als „Deine Antwort“; es
+    zählt als Eingabe (`ohneEingabe`, „Leicht“). Bewertet wird weiter vom
+    Menschen (Regel 1). Der Stand gilt nur für den Schlüssel seiner Karte.
 
 ## Notizen (`notizen/`)
 
