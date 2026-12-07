@@ -1251,6 +1251,10 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
     bleibt er am iPhone stumm; die Analyse hängt nicht am Ausgang (sonst
     hörte man sich selbst). Die Aufnahmeuhr rechnet aus `Date.now()` und
     beendet außerhalb des Zustandsaktualisierers (Fallstrick 2).
+166. **Absätze im Kartentext** (`Formel`, 7.12.2026, Nutzer: im Abrufen
+    fehlten sie): Enthält ein Text Zeilenumbrüche, legt `Formel` ihn in
+    `.absaetze` (`white-space: pre-line`). Da jeder Kartentext durch `Formel`
+    läuft, gilt das in allen Modi; ohne Umbruch bleibt alles wie vorher.
 
 ## Notizen (`notizen/`)
 

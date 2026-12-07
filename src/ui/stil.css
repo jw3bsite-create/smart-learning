@@ -2173,3 +2173,6 @@ h3 + .wirk-zeile, .wirk-titel + .wirk-zeile { border-top: 0; padding-top: 0; }
 .wirk-zahl { font-size: 22px; line-height: 1.2; }
 .wirk-titel { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
 .wirk-titel h3 { margin: 0; flex: 1 1 auto; min-width: 0; }
+
+/* Kartentext mit Zeilenumbrüchen (ui/Formel.jsx): Absätze bleiben stehen. */
+.absaetze { white-space: pre-line; }
