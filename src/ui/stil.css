@@ -2205,3 +2205,18 @@ h3 + .wirk-zeile, .wirk-titel + .wirk-zeile { border-top: 0; padding-top: 0; }
 .selbstlauf-uhr.lesen i { background: var(--schrift-blass); }
 .selbstlauf-uhr.steht i { animation-play-state: paused; }
 @keyframes selbstlauf-ablauf { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+/* Bild vergrößern (Karteikarten und übrige Übungsmodi): so groß wie die
+   Fläche, nie verzerrt — die Masken liegen in Anteilen des Bildes. */
+.bild-tippbar { display: inline-block; max-width: 100%; line-height: 0; cursor: zoom-in; border-radius: calc(var(--rund) * 0.7); }
+.bild-tippbar:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
+.bild-huelle { display: contents; }
+.bild-schleier .dialog { width: min(96vw, 1200px); max-width: 96vw; }
+.bild-gross { display: grid; place-items: center; cursor: zoom-out; height: 75dvh; container-type: size; }
+.bild-gross .maskiert { max-width: none; }
+.bild-gross-bild { display: block; width: min(100cqw, 100cqh * var(--verh, 1.5)); height: auto; max-width: none; border-radius: 6px; }
+@media (max-width: 640px) {
+  .bild-schleier .dialog { width: 100vw; max-width: 100vw; height: 100dvh; max-height: 100dvh; border-radius: 0; }
+  .bild-schleier .dialog-inhalt { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 8px; }
+  .bild-gross { flex: 1; height: auto; min-height: 0; }
+}
