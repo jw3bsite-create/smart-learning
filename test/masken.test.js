@@ -59,3 +59,13 @@ test("Verzeichnis: gelöschte Karten zählen nicht, Kopien teilen sich die Maske
   assert.equal(maskenVerzeichnis(karten), v, "zwischengespeichert");
   assert.equal(maskenVerzeichnis(undefined).size, 0);
 });
+
+import { maskenAntwort } from "../src/core/masken.js";
+
+test("maskenAntwort fasst das Getippte nummeriert zusammen", () => {
+  const liste = [{ id: "a" }, { id: "b" }, { id: "c" }];
+  assert.equal(maskenAntwort(liste, {}), "");
+  assert.equal(maskenAntwort(liste, { a: " Paris ", c: "Rom" }), "1: Paris · 3: Rom");
+  assert.equal(maskenAntwort([{ id: "a" }], { a: "Paris" }), "Paris");
+  assert.equal(maskenAntwort(liste, { b: "  " }), "");
+});

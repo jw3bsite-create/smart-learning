@@ -398,6 +398,8 @@ export function FachPunkt({ farbe, gross = false }) {
 
 /* --------------------------------- Bild -------------------------------- */
 
+const MASKENFELD = { autoComplete: "off", autoCorrect: "off", autoCapitalize: "off", spellCheck: false };
+
 /**
  * Zeigt ein Bild aus der Ablage anhand seiner Kennung.
  *
@@ -407,7 +409,8 @@ export function FachPunkt({ farbe, gross = false }) {
  * (`useMaskenVerzeichnis`), so decken sie in jedem Modus zu, ohne dass jede
  * Stelle davon wissen muss. `masken` von außen geht vor.
  */
-export function Bild({ kennung, klasse = "karte-bild", stil, alt = "", masken, aufgedeckt = false }) {
+export function Bild({ kennung, klasse = "karte-bild", stil, alt = "", masken, aufgedeckt = false,
+  eingaben, aufEingabe }) {
   const [url, setUrl] = useState(null);
   const verzeichnis = useMaskenVerzeichnis();
   useEffect(() => {
@@ -425,9 +428,25 @@ export function Bild({ kennung, klasse = "karte-bild", stil, alt = "", masken, a
       {liste.map((m, i) => (
         <span key={m.id} className="maske" aria-hidden="true"
           style={{ left: m.x * 100 + "%", top: m.y * 100 + "%", width: m.b * 100 + "%", height: m.h * 100 + "%" }}>
-          {!aufgedeckt && liste.length > 1 && <span className="maske-nummer">{i + 1}</span>}
+          {!aufgedeckt && !aufEingabe && liste.length > 1 && <span className="maske-nummer">{i + 1}</span>}
         </span>
       ))}
+      {/* Antworten über den Masken (Abrufen): vor dem Aufdecken ein Feld je
+          Maske, danach steht das Getippte zum Vergleich darüber. */}
+      {liste.map((m, i) => {
+        const lage = { left: m.x * 100 + "%", top: m.y * 100 + "%", width: m.b * 100 + "%", minHeight: m.h * 100 + "%" };
+        if (aufEingabe && !aufgedeckt) {
+          return (
+            <input key={"e" + m.id} className="maske-feld" style={lage} {...MASKENFELD}
+              aria-label={"Antwort für Stelle " + (i + 1)}
+              placeholder={liste.length > 1 ? String(i + 1) : "?"}
+              value={eingaben?.[m.id] ?? ""} onChange={(e) => aufEingabe(m.id, e.target.value)} />
+          );
+        }
+        const t = (eingaben?.[m.id] || "").trim();
+        return aufgedeckt && t ? <span key={"e" + m.id} className="maske-getippt"
+          style={{ left: lage.left, top: lage.top, maxWidth: "100%" }}>{t}</span> : null;
+      })}
     </span>
   );
 }

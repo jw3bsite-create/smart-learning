@@ -19,7 +19,7 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useDaten } from "../core/store.jsx";
+import { useDaten, useMaskenVerzeichnis } from "../core/store.jsx";
 import { gleichwertig } from "../core/text.js";
 import { fortschrittAnteil } from "../core/fortschritt.js";
 import { clozeTeile, kartenArt, richtungName, schritteVon, schrittBilanz } from "../core/model.js";
@@ -42,6 +42,7 @@ import { useStoppuhr } from "../ui/stoppuhr.js";
 import { uebernehmen, uebergabeErledigt } from "../ui/uebergang.js";
 import { rundeSchnappschuss, rundeGilt, rundeWiederherstellen } from "../core/runde.js";
 import { rundeLaden, rundeSpeichern, rundeLoeschen } from "../ui/runde.js";
+import { maskenAntwort } from "../core/masken.js";
 import { ANTWORTFELD, NOTEN_SINN, useUntereinander, useTippSchutz, erstesMal, useBreit } from "../ui/bedienung.js";
 import { ganzesFach, stapelDerKlausur, gewichtNachKlausur, klausurHoechst } from "../core/klausuren.js";
 import { aktiv } from "../core/massnahmen.js";
@@ -319,6 +320,9 @@ export default function Abrufen({
   const [phase, setPhase] = useState(() => startPhase({ danach }));   // konfidenz | tippen | aufgedeckt
   const [konfidenz, setKonfidenz] = useState(null);
   const [eingabe, setEingabe] = useState("");
+  // Antworten über den Bildmasken, je Karte (gilt nur für ihren Schlüssel).
+  const [maskenText, setMaskenText] = useState({ schluessel: null, werte: {} });
+  const maskenVerzeichnis = useMaskenVerzeichnis();
   /* Abgehakte Kernpunkte (M1). Früh angelegt: Der Schnappschuss der Runde
      liest sie in seinen Abhängigkeiten — weiter unten stand sie zu spät, und
      das Abrufen stürzte beim Öffnen ab (TDZ, 1.12.2026). */
@@ -708,7 +712,10 @@ export default function Abrufen({
     ? kernpunkteVon(teile.loesung) : []), [teile, einstellungen]);
   useEffect(() => { setHaken(hakenWieder.current || []); hakenWieder.current = null; }, [stelle, sitzung?.aufgaben]);
   const vorbelegt = vorbelegung(kp.length, haken.length);
-  const leichtDa = leichtErlaubt(kp.length, !eingabe.trim());
+  const maskenWerte = maskenText.schluessel === aufgabe?.schluessel ? maskenText.werte : {};
+  const maskenListe = teile?.frageBild ? maskenVerzeichnis.get(teile.frageBild) ?? [] : [];
+  const getippt = eingabe.trim() || maskenAntwort(maskenListe, maskenWerte);
+  const leichtDa = leichtErlaubt(kp.length, !getippt);
   const hakenUm = (i) => setHaken((alt) => (alt.includes(i) ? alt.filter((x) => x !== i) : [...alt, i]));
 
   const stimmtGenau = useMemo(() => {
@@ -749,7 +756,7 @@ export default function Abrufen({
     const verbucht = await abrufVerbuchen({
       karte: aufgabe.karte, stapel: aufgabe.stapel, richtung: aufgabe.richtung,
       bewertung: note, konfidenz, antwortzeit, erinnerungszeit: zeitMs,
-      eingabeLeer: !eingabe.trim(), fach: fachVon(aufgabe.fachId),
+      eingabeLeer: !getippt, fach: fachVon(aufgabe.fachId),
       flag, modus: cram ? "endspurt" : "abrufen",
       kernpunkte: kernpunktDaten(kp.length, haken.length, note),
     });
@@ -759,7 +766,7 @@ export default function Abrufen({
       frage: teile.frage || teile.stuecke?.map((s) => s.text).join(" ") || "",
       loesung: teile.loesung,
       /* Für „Bewertungen dieser Runde“: was verbucht wurde und wie. */
-      verbucht, antwortzeit, erinnerungszeit: zeitMs, eingabeLeer: !eingabe.trim(),
+      verbucht, antwortzeit, erinnerungszeit: zeitMs, eingabeLeer: !getippt,
       flag, modus: cram ? "endspurt" : "abrufen", kernpunkte: kernpunktDaten(kp.length, haken.length, note),
     }]);
 
@@ -843,7 +850,7 @@ export default function Abrufen({
    * FSRS wertet es als Erfolg und setzte den Abstand sonst zu lang.
    */
   const bewertenMitHinweis = async (note) => {
-    if (note === NOTEN.SCHWER && konfidenz === KONFIDENZ.KEINE_AHNUNG && !eingabe.trim()
+    if (note === NOTEN.SCHWER && konfidenz === KONFIDENZ.KEINE_AHNUNG && !getippt
       && erstesMal("schwer-ohne-ahnung")) {
       const nochmal = await bestaetigen({
         titel: "„Schwer“ heißt: gewusst, mit Mühe",
@@ -1356,7 +1363,10 @@ export default function Abrufen({
         ) : (
           <>
             {/* Bildmasken (core/masken.js) heben sich beim Aufdecken. */}
-            {teile.frageBild && <Bild kennung={teile.frageBild} aufgedeckt={phase === "aufgedeckt"} />}
+            {teile.frageBild && <Bild kennung={teile.frageBild} aufgedeckt={phase === "aufgedeckt"}
+              eingaben={maskenWerte}
+              aufEingabe={phase === "tippen" && !istMehrschritt ? (id, t) => setMaskenText({
+                schluessel: aufgabe.schluessel, werte: { ...maskenWerte, [id]: t } }) : undefined} />}
             {teile.frage && (
               <div className={"frage-text" + (teile.frage.length > 90 ? " lang" : "")}>
                 <Formel text={teile.frage} />
@@ -1423,7 +1433,7 @@ export default function Abrufen({
       {danach && phase === "konfidenz" && (
         <div className="eigene-antwort">
           <span className="klein matt">Deine Antwort</span>
-          <div>{istMehrschritt ? "Rechenweg abgeschlossen" : eingabe.trim() || <span className="matt">im Kopf</span>}</div>
+          <div>{istMehrschritt ? "Rechenweg abgeschlossen" : getippt || <span className="matt">im Kopf</span>}</div>
         </div>
       )}
 
@@ -1474,7 +1484,7 @@ export default function Abrufen({
               <div className="antwort-gitter" style={{ gap: 14 }}>
                 <div>
                   <div className="klein matt">Deine Antwort</div>
-                  <div style={{ fontSize: 17 }}>{eingabe.trim() ? <Formel text={eingabe} /> : <em className="blass">nichts geschrieben</em>}</div>
+                  <div style={{ fontSize: 17 }}>{getippt ? <Formel text={getippt} /> : <em className="blass">nichts geschrieben</em>}</div>
                 </div>
                 <div>
                   <div className="klein matt">Lösung</div>

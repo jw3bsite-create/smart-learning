@@ -2090,6 +2090,14 @@ html.tastatur-offen .runden-leiste { display: none; }
   transition: background calc(var(--wechsel, 1) * 0.25s) ease; }
 .maskiert.offen .maske { background: transparent; border-style: dashed; }
 .maske-nummer { color: #fff; font-size: 12px; font-weight: 600; }
+/* Antworten über den Masken im Abrufen (16 Punkte, sonst zoomt Safari). */
+.maske-feld { position: absolute; box-sizing: border-box; min-width: 4.5em; z-index: 1;
+  font: inherit; font-size: 16px; line-height: 1.2; padding: 2px 6px; border-radius: 4px;
+  border: 2px solid var(--akzent); background: var(--grund); color: var(--schrift); }
+.maske-feld:focus { outline: 2px solid var(--schrift); outline-offset: 1px; }
+.maske-getippt { position: absolute; box-sizing: border-box; min-width: 4.5em; transform: translateY(-100%);
+  font-size: 14px; line-height: 1.2; padding: 2px 6px; border-radius: 4px; white-space: nowrap;
+  background: var(--akzent); color: #fff; pointer-events: none; }
 .masken-flaeche { display: grid; place-items: center; background: var(--grund-3);
   border-radius: calc(var(--rund) * 0.6); padding: 8px; }
 .masken-buehne { position: relative; display: inline-block; line-height: 0;

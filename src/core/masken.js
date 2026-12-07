@@ -107,3 +107,17 @@ export function maskenVerzeichnis(karten) {
   zwischen.set(karten, v);
   return v;
 }
+
+/*
+ * Antworten über den Masken (7.12.2026, Wunsch des Nutzers): Im Abrufen
+ * steht über jeder Maske ein Feld. Das Getippte zählt als Eingabe der
+ * Antwort — zusammengefasst in Reihenfolge der Masken, nummeriert, sobald
+ * es mehrere sind. Bewertet wird weiter vom Menschen (Regel 1).
+ */
+export function maskenAntwort(liste, werte = {}) {
+  const teile = (liste || []).map((m, i) => [i + 1, (werte[m.id] || "").trim()]);
+  const gefuellt = teile.filter(([, t]) => t);
+  if (!gefuellt.length) return "";
+  if (teile.length === 1) return gefuellt[0][1];
+  return gefuellt.map(([n, t]) => n + ": " + t).join(" · ");
+}
