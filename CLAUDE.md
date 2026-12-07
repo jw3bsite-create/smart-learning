@@ -27,7 +27,7 @@ Sprache, soweit sie die Sache benennen (`karten`, `zustaende`, `abrufVerbuchen`)
 ```
 npm install
 npm run dev      # http://localhost:5180
-npm test         # 763 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
+npm test         # 766 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
 npm run test:oberflaeche   # die gebaute App in Edge, am Handymaß (playwright-core)
                  # in der Cloud: BROWSER_PFAD=/opt/pw-browsers/chromium davor
 node werkzeug/auswertung.mjs <sicherung.json> [--planer]
@@ -99,7 +99,7 @@ prompts/      Die Systemanweisungen als eigene Dateien, versioniert
 src/modes/    Abrufen, Fragen, Feynman, Pretest, Tutor, Pruefung + die sieben
               Übungsmodi
 src/ui/       Bildschirme und Bausteine
-test/         763 Prüfungen (npm test), darunter der ganze Weg der Daten
+test/         766 Prüfungen (npm test), darunter der ganze Weg der Daten
               gegen einen Testspeicher (fake-indexeddb)
 werkzeug/     Erzeugt die Symbole aus dem Logo (Python: pymupdf, pillow)
 ```
@@ -1255,6 +1255,16 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
     fehlten sie): Enthält ein Text Zeilenumbrüche, legt `Formel` ihn in
     `.absaetze` (`white-space: pre-line`). Da jeder Kartentext durch `Formel`
     läuft, gilt das in allen Modi; ohne Umbruch bleibt alles wie vorher.
+167. **Selbstlauf der Karteikarten** (`core/selbstlauf.js`, 7.12.2026, Wunsch
+    des Nutzers: „zwingt schnelles Abrufen“): Denkzeit und Lesezeit richten
+    sich nach der gewichteten Wortzahl der Seite, die aufgedeckt wird
+    (`zeitenFuer`, Grenzen in `WERTE`), Tempo Ruhig/Normal/Zügig je Gerät
+    (`useMerker("selbstlaufTempo")`). Ein Balken über der Karte zeigt die
+    restliche Zeit — nicht auf der Karte, die dreht sich um die Querachse.
+    Steht still, solange die Seite verborgen ist. Eine vom Selbstlauf
+    umgedrehte Karte wird **ohne Erinnerungszeit** verbucht (`vonSelbst`),
+    sonst stünde die Denkzeit als Messung in der Historie und verschöbe die
+    Wiedervorlage. Übungsmodus: keine Terminwirkung.
 
 ## Notizen (`notizen/`)
 

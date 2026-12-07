@@ -2176,3 +2176,18 @@ h3 + .wirk-zeile, .wirk-titel + .wirk-zeile { border-top: 0; padding-top: 0; }
 
 /* Kartentext mit Zeilenumbrüchen (ui/Formel.jsx): Absätze bleiben stehen. */
 .absaetze { white-space: pre-line; }
+
+/* Selbstlauf der Karteikarten (core/selbstlauf.js): Tempo-Wahl über der
+   Karte und darunter ein Balken, der die verbleibende Zeit zeigt —
+   bis zum Aufdecken in Akzentfarbe, danach blass. */
+.selbstlauf-zeile { display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; }
+.selbstlauf-uhr {
+  height: 4px; border-radius: 999px; background: var(--grund-3); overflow: hidden; pointer-events: none;
+}
+.selbstlauf-uhr i {
+  display: block; height: 100%; width: 100%; border-radius: inherit; background: var(--akzent);
+  transform-origin: left center; animation: selbstlauf-ablauf linear forwards;
+}
+.selbstlauf-uhr.lesen i { background: var(--schrift-blass); }
+.selbstlauf-uhr.steht i { animation-play-state: paused; }
+@keyframes selbstlauf-ablauf { from { transform: scaleX(1); } to { transform: scaleX(0); } }
