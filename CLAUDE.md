@@ -27,7 +27,7 @@ Sprache, soweit sie die Sache benennen (`karten`, `zustaende`, `abrufVerbuchen`)
 ```
 npm install
 npm run dev      # http://localhost:5180
-npm test         # 767 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
+npm test         # 769 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
 npm run test:oberflaeche   # die gebaute App in Edge, am Handymaß (playwright-core)
                  # in der Cloud: BROWSER_PFAD=/opt/pw-browsers/chromium davor
 node werkzeug/auswertung.mjs <sicherung.json> [--planer]
@@ -99,7 +99,7 @@ prompts/      Die Systemanweisungen als eigene Dateien, versioniert
 src/modes/    Abrufen, Fragen, Feynman, Pretest, Tutor, Pruefung + die sieben
               Übungsmodi
 src/ui/       Bildschirme und Bausteine
-test/         767 Prüfungen (npm test), darunter der ganze Weg der Daten
+test/         769 Prüfungen (npm test), darunter der ganze Weg der Daten
               gegen einen Testspeicher (fake-indexeddb)
 werkzeug/     Erzeugt die Symbole aus dem Logo (Python: pymupdf, pillow)
 ```
@@ -1289,6 +1289,16 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
     Portal zurück in den Baum: Die Hülle `HALTEN` hält Klicks und Zeiger auf,
     sonst drehte jeder Tipp im Fenster die Karte und ein Zug finge ein Wischen
     an. Im Abrufen nicht eingeschaltet.
+171. **Wiedervorlage auch nach der Uhr** (`zeitlichVorziehen` in
+    `core/wiedervorlage.js`, 7.12.2026, Nutzer: „es dauert zu lange, bis die
+    falschen Dinge wieder abgefragt werden“). Ein falscher Eintrag trägt
+    `faelligAb` und `seit`; nach jeder Bewertung (Abrufen, Karteikarten)
+    holt die Uhr den am längsten fälligen an die nächste Stelle, wenn seine
+    Zeit um ist und genug Karten dazwischen lagen: `ZEIT_FALSCH_MS` 40 s und
+    `ZEIT_MIN_KARTEN` 2, mit M5 60 s und 3. Der Abstand in Karten (Regel 70,
+    M5) bleibt der späteste Zeitpunkt — bei langen Antworten waren acht
+    Karten mehrere Minuten. Nur die Reihenfolge, nie die Termine. Einträge
+    ohne Zeitstempel (Runden von vorher) bleiben, wie sie waren.
 
 ## Notizen (`notizen/`)
 
