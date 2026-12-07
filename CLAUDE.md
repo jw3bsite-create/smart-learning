@@ -27,7 +27,7 @@ Sprache, soweit sie die Sache benennen (`karten`, `zustaende`, `abrufVerbuchen`)
 ```
 npm install
 npm run dev      # http://localhost:5180
-npm test         # 769 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
+npm test         # 772 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
 npm run test:oberflaeche   # die gebaute App in Edge, am Handymaß (playwright-core)
                  # in der Cloud: BROWSER_PFAD=/opt/pw-browsers/chromium davor
 node werkzeug/auswertung.mjs <sicherung.json> [--planer]
@@ -99,7 +99,7 @@ prompts/      Die Systemanweisungen als eigene Dateien, versioniert
 src/modes/    Abrufen, Fragen, Feynman, Pretest, Tutor, Pruefung + die sieben
               Übungsmodi
 src/ui/       Bildschirme und Bausteine
-test/         769 Prüfungen (npm test), darunter der ganze Weg der Daten
+test/         772 Prüfungen (npm test), darunter der ganze Weg der Daten
               gegen einen Testspeicher (fake-indexeddb)
 werkzeug/     Erzeugt die Symbole aus dem Logo (Python: pymupdf, pillow)
 ```
@@ -1299,6 +1299,14 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
     M5) bleibt der späteste Zeitpunkt — bei langen Antworten waren acht
     Karten mehrere Minuten. Nur die Reihenfolge, nie die Termine. Einträge
     ohne Zeitstempel (Runden von vorher) bleiben, wie sie waren.
+172. **Hinweise im Abrufen erst nach zehn Sekunden** (`hinweisFrei`,
+    `HINWEIS_NACH_MS` in `core/ablauf.js`, 7.12.2026, Wunsch des Nutzers):
+    Vor dem Aufdecken erscheint „Hinweis zeigen“ erst nach zehn Sekunden
+    sichtbarer Zeit an der Karte (Zeit im Hintergrund zählt nicht), je
+    Erscheinen neu (Schlüssel und Stelle, also auch bei der Wiedervorlage).
+    Genutzt: `reviews.mitHinweis`, und kein „Leicht“ (`leichtErlaubt(…,
+    mitHinweis)`) — sofort gewusst ist es dann nicht. In den Karteikarten
+    bleibt der Hinweis sofort da (ausdrücklich so gewünscht).
 
 ## Notizen (`notizen/`)
 

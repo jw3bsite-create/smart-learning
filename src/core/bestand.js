@@ -704,7 +704,7 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
   async function abrufVerbuchen({
     karte, stapel, richtung = "td", bewertung, konfidenz = null,
     antwortzeit = 0, eingabeLeer = false, flag = "normal", modus = "abrufen",
-    fach = null, zeit = jetzt(), erinnerungszeit = null, kernpunkte = null,
+    fach = null, zeit = jetzt(), erinnerungszeit = null, kernpunkte = null, mitHinweis = false,
   }) {
     const subjectId = fach?.id || stapel?.subjectId || null;
     const schluessel = karte.id + ":" + richtung;
@@ -716,7 +716,7 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
     const review = model.neuesReview({
       cardId: karte.id, richtung, setId: karte.setId, subjectId,
       bewertung, antwortzeit, konfidenz, flag: wirklichesFlag, modus, zeit,
-      ohneEingabe: eingabeLeer, erinnerungszeit,
+      ohneEingabe: eingabeLeer, erinnerungszeit, mitHinweis,
     });
     // Welche Maßnahmen galten (für die Auswertung, core/massnahmen.js).
     if (wirklichesFlag === "normal" || wirklichesFlag === "implausible")

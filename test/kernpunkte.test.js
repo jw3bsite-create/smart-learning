@@ -33,3 +33,8 @@ test("gespeichert: Zahl, abgehakt, vorbelegt, gewählt", () => {
   assert.deepEqual(kernpunktDaten(3, 2, 1), { anzahl: 3, abgehakt: 2, vorbelegt: 2, gewaehlt: 1 });
   assert.equal(kernpunktDaten(0, 0, 3), null);
 });
+
+test("Mit Hinweis kein Leicht, auch ohne Kernpunkte", () => {
+  assert.equal(leichtErlaubt(0, false, true), false);
+  assert.equal(leichtErlaubt(0, false, false), true);
+});

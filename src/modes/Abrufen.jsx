@@ -48,7 +48,7 @@ import { ganzesFach, stapelDerKlausur, gewichtNachKlausur, klausurHoechst } from
 import { aktiv } from "../core/massnahmen.js";
 import { vorgezogen } from "../core/bruecke.js";
 import { werteFuer, istProblemkarte, zeitlichVorziehen } from "../core/wiedervorlage.js";
-import { startPhase, nachTippen, nachKonfidenz, erinnerungVorbei } from "../core/ablauf.js";
+import { startPhase, nachTippen, nachKonfidenz, erinnerungVorbei, hinweisFrei, HINWEIS_NACH_MS } from "../core/ablauf.js";
 import { kernpunkte as kernpunkteVon, ohneKernpunkte, vorbelegung, leichtErlaubt, kernpunktDaten } from "../core/kernpunkte.js";
 import { abrufStapel, OBEN } from "../core/fachordner.js";
 import { gehe } from "../App.jsx";
@@ -323,6 +323,10 @@ export default function Abrufen({
   // Antworten über den Bildmasken, je Karte (gilt nur für ihren Schlüssel).
   const [maskenText, setMaskenText] = useState({ schluessel: null, werte: {} });
   const maskenVerzeichnis = useMaskenVerzeichnis();
+  // Hinweis der Karte (erst nach HINWEIS_NACH_MS sichtbarer Zeit), je
+  // Erscheinen einer Karte: Schlüssel und Stelle, sonst stünde er bei der
+  // Wiedervorlage derselben Karte gleich wieder offen da.
+  const [hinweis, setHinweis] = useState({ wo: null, sichtbarMs: 0, offen: false });
   /* Abgehakte Kernpunkte (M1). Früh angelegt: Der Schnappschuss der Runde
      liest sie in seinen Abhängigkeiten — weiter unten stand sie zu spät, und
      das Abrufen stürzte beim Öffnen ab (TDZ, 1.12.2026). */
@@ -712,10 +716,33 @@ export default function Abrufen({
     ? kernpunkteVon(teile.loesung) : []), [teile, einstellungen]);
   useEffect(() => { setHaken(hakenWieder.current || []); hakenWieder.current = null; }, [stelle, sitzung?.aufgaben]);
   const vorbelegt = vorbelegung(kp.length, haken.length);
+  const hinweisWo = aufgabe ? aufgabe.schluessel + "@" + stelle : null;
+  const hinweisStand = hinweis.wo === hinweisWo ? hinweis : { wo: hinweisWo, sichtbarMs: 0, offen: false };
+  const hinweisText = aufgabe?.karte?.hint || "";
+  const hinweisDa = hinweisFrei({ hinweis: hinweisText, sichtbarMs: hinweisStand.sichtbarMs, phase });
+  const mitHinweis = hinweisStand.offen;
+  /* Die Uhr für den Hinweis: zählt nur, solange die Seite sichtbar ist, und
+     steht, sobald er frei ist oder die Karte aufgedeckt. */
+  useEffect(() => {
+    if (!hinweisWo || !hinweisText || phase === "aufgedeckt" || hinweisStand.sichtbarMs >= HINWEIS_NACH_MS)
+      return undefined;
+    let zuletzt = Date.now();
+    const t = setInterval(() => {
+      const j = Date.now();
+      const plus = document.visibilityState === "visible" ? j - zuletzt : 0;
+      zuletzt = j;
+      if (!plus) return;
+      setHinweis((h) => {
+        const alt = h.wo === hinweisWo ? h : { wo: hinweisWo, sichtbarMs: 0, offen: false };
+        return { ...alt, sichtbarMs: alt.sichtbarMs + plus };
+      });
+    }, 500);
+    return () => clearInterval(t);
+  }, [hinweisWo, hinweisText, phase, hinweisStand.sichtbarMs >= HINWEIS_NACH_MS]);
   const maskenWerte = maskenText.schluessel === aufgabe?.schluessel ? maskenText.werte : {};
   const maskenListe = teile?.frageBild ? maskenVerzeichnis.get(teile.frageBild) ?? [] : [];
   const getippt = eingabe.trim() || maskenAntwort(maskenListe, maskenWerte);
-  const leichtDa = leichtErlaubt(kp.length, !getippt);
+  const leichtDa = leichtErlaubt(kp.length, !getippt, mitHinweis);
   const hakenUm = (i) => setHaken((alt) => (alt.includes(i) ? alt.filter((x) => x !== i) : [...alt, i]));
 
   const stimmtGenau = useMemo(() => {
@@ -756,7 +783,7 @@ export default function Abrufen({
     const verbucht = await abrufVerbuchen({
       karte: aufgabe.karte, stapel: aufgabe.stapel, richtung: aufgabe.richtung,
       bewertung: note, konfidenz, antwortzeit, erinnerungszeit: zeitMs,
-      eingabeLeer: !getippt, fach: fachVon(aufgabe.fachId),
+      eingabeLeer: !getippt, fach: fachVon(aufgabe.fachId), mitHinweis,
       flag, modus: cram ? "endspurt" : "abrufen",
       kernpunkte: kernpunktDaten(kp.length, haken.length, note),
     });
@@ -766,7 +793,7 @@ export default function Abrufen({
       frage: teile.frage || teile.stuecke?.map((s) => s.text).join(" ") || "",
       loesung: teile.loesung,
       /* Für „Bewertungen dieser Runde“: was verbucht wurde und wie. */
-      verbucht, antwortzeit, erinnerungszeit: zeitMs, eingabeLeer: !getippt,
+      verbucht, antwortzeit, erinnerungszeit: zeitMs, eingabeLeer: !getippt, mitHinweis,
       flag, modus: cram ? "endspurt" : "abrufen", kernpunkte: kernpunktDaten(kp.length, haken.length, note),
     }]);
 
@@ -836,7 +863,7 @@ export default function Abrufen({
       const neu = await abrufVerbuchen({
         karte: a.karte, stapel: a.stapel, richtung: a.richtung, bewertung: neueNote,
         konfidenz: e.konfidenz, antwortzeit: e.antwortzeit, erinnerungszeit: e.erinnerungszeit,
-        eingabeLeer: e.eingabeLeer, fach: fachVon(a.fachId), flag: e.flag || "normal",
+        eingabeLeer: e.eingabeLeer, mitHinweis: Boolean(e.mitHinweis), fach: fachVon(a.fachId), flag: e.flag || "normal",
         modus: e.modus || "abrufen", zeit: e.verbucht.review?.zeit,
         kernpunkte: e.kernpunkte ? { ...e.kernpunkte, gewaehlt: neueNote } : null,
       });
@@ -1378,6 +1405,18 @@ export default function Abrufen({
           </>
         )}
 
+        {/* Hinweis erst nach zehn Sekunden (core/ablauf.js); genutzt wird er
+            an der Antwort vermerkt (`reviews.mitHinweis`). */}
+        {hinweisDa && (mitHinweis ? (
+          <div className="klein blass hinweis-text oben-8">Hinweis: <Formel text={hinweisText} /></div>
+        ) : (
+          <div className="oben-8">
+            <Knopf art="klein leer" onClick={() => setHinweis({ ...hinweisStand, offen: true })}>
+              <Symbol name="auge" groesse={15} /> Hinweis zeigen
+            </Knopf>
+          </div>
+        ))}
+
         {bearbeitet && (
           <KarteBearbeiten karte={aufgabe.karte} aufSchliessen={() => setBearbeitet(false)}
             aufGeloescht={(k) => ausSitzungNehmen(k.id)}
@@ -1504,7 +1543,7 @@ export default function Abrufen({
               <div className="klein matt oben-12"><Formel text={teile.zusatz} /></div>
             )}
             {aufgabe.karte.hint && (
-              <div className="klein blass oben-8">Hinweis: {aufgabe.karte.hint}</div>
+              <div className="klein blass oben-8">Hinweis{mitHinweis ? " (genutzt)" : ""}: <Formel text={aufgabe.karte.hint} /></div>
             )}
           </div>
           )}
@@ -1567,7 +1606,7 @@ export default function Abrufen({
         )}
         {phase !== "tippen" && (
           <div className="knopf-zone-kopf klein matt">
-            {phase === "aufgedeckt" && !leichtDa ? "Ohne Stichworte kein Leicht."
+            {phase === "aufgedeckt" && !leichtDa ? (mitHinweis ? "Mit Hinweis kein Leicht." : "Ohne Stichworte kein Leicht.")
               : phase !== "konfidenz" ? "Du entscheidest, ob es zählt."
               : danach ? "Wie sicher bist du, dass deine Antwort stimmt?" : "Ehe du antwortest: Wie sicher bist du dir?"}
           </div>

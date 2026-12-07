@@ -42,7 +42,9 @@ export function vorbelegung(anzahl, abgehakt) {
 }
 
 /** „Leicht“ gibt es bei Karten mit Kernpunkten nur mit getippten Stichworten. */
-export function leichtErlaubt(anzahl, eingabeLeer) {
+export function leichtErlaubt(anzahl, eingabeLeer, mitHinweis = false) {
+  // Mit Hinweis ist „Leicht“ (sofort gewusst) nie die Wahrheit.
+  if (mitHinweis) return false;
   return !(anzahl > 0 && eingabeLeer);
 }
 
