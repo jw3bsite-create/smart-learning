@@ -170,6 +170,13 @@ export function tasteWieKlick(e) {
 }
 export const KLICKBAR = { role: "button", tabIndex: 0, onKeyDown: tasteWieKlick };
 
+/* Hält Zeiger, Klicks und Tasten auf, damit sie nicht in umgebende Flächen laufen. */
+const halt = (e) => e.stopPropagation();
+const HALTEN = {
+  onClick: halt, onPointerDown: halt, onPointerMove: halt, onPointerUp: halt, onPointerCancel: halt,
+  onMouseDown: halt, onTouchStart: halt, onTouchMove: halt, onTouchEnd: halt, onKeyDown: halt,
+};
+
 /* -------------------------------- Dialog ------------------------------- */
 
 /*
@@ -410,8 +417,9 @@ const MASKENFELD = { autoComplete: "off", autoCorrect: "off", autoCapitalize: "o
  * Stelle davon wissen muss. `masken` von außen geht vor.
  */
 export function Bild({ kennung, klasse = "karte-bild", stil, alt = "", masken, aufgedeckt = false,
-  eingaben, aufEingabe }) {
+  eingaben, aufEingabe, vergroessern = false }) {
   const [url, setUrl] = useState(null);
+  const [gross, setGross] = useState(null);   // Seitenverhältnis, solange vergrößert
   const verzeichnis = useMaskenVerzeichnis();
   useEffect(() => {
     let lebt = true;
@@ -420,37 +428,69 @@ export function Bild({ kennung, klasse = "karte-bild", stil, alt = "", masken, a
     return () => { lebt = false; };
   }, [kennung]);
   if (!url) return null;
-  const liste = masken ?? verzeichnis.get(kennung) ?? [];
-  if (!liste.length) return <img src={url} className={klasse} style={stil} alt={alt} />;
+  const inhalt = (() => {
+    const liste = masken ?? verzeichnis.get(kennung) ?? [];
+    if (!liste.length) return <img src={url} className={klasse} style={stil} alt={alt} />;
+    return (
+      <span className={"maskiert" + (aufgedeckt ? " offen" : "")}>
+        <img src={url} className={klasse} style={stil} alt={alt} />
+        {liste.map((m, i) => (
+          <span key={m.id} className="maske" aria-hidden="true"
+            style={{ left: m.x * 100 + "%", top: m.y * 100 + "%", width: m.b * 100 + "%", height: m.h * 100 + "%" }}>
+            {!aufgedeckt && !aufEingabe && liste.length > 1 && <span className="maske-nummer">{i + 1}</span>}
+          </span>
+        ))}
+        {/* Antworten über den Masken (Abrufen): vor dem Aufdecken ein Feld je
+            Maske, danach steht das Getippte zum Vergleich darüber. */}
+        {liste.map((m, i) => {
+          const lage = { left: m.x * 100 + "%", top: m.y * 100 + "%", width: m.b * 100 + "%", minHeight: m.h * 100 + "%" };
+          if (aufEingabe && !aufgedeckt) {
+            return (
+              <input key={"e" + m.id} className="maske-feld" style={lage} {...MASKENFELD}
+                aria-label={"Antwort für Stelle " + (i + 1)}
+                placeholder={liste.length > 1 ? String(i + 1) : "?"}
+                value={eingaben?.[m.id] ?? ""} onChange={(e) => aufEingabe(m.id, e.target.value)} />
+            );
+          }
+          const t = (eingaben?.[m.id] || "").trim();
+          return aufgedeckt && t ? <span key={"e" + m.id} className="maske-getippt"
+            style={{ left: lage.left, top: lage.top, maxWidth: "100%" }}>{t}</span> : null;
+        })}
+      </span>
+    );
+  })();
+  if (!vergroessern) return inhalt;
+  /* Vergrößern (7.12.2026, Wunsch des Nutzers): Ein Tipp aufs Bild öffnet es
+     bildschirmgroß. Die Masken kommen mit und bleiben zu, solange sie es hier
+     sind — sonst wäre das Vergrößern ein Weg an der Lösung vorbei. Der Klick
+     geht nicht weiter an die Karte, sonst drehte sie sich mit um. */
   return (
-    <span className={"maskiert" + (aufgedeckt ? " offen" : "")}>
-      <img src={url} className={klasse} style={stil} alt={alt} />
-      {liste.map((m, i) => (
-        <span key={m.id} className="maske" aria-hidden="true"
-          style={{ left: m.x * 100 + "%", top: m.y * 100 + "%", width: m.b * 100 + "%", height: m.h * 100 + "%" }}>
-          {!aufgedeckt && !aufEingabe && liste.length > 1 && <span className="maske-nummer">{i + 1}</span>}
+    <>
+      <span className="bild-tippbar" {...KLICKBAR} title="Bild vergrößern" aria-label="Bild vergrößern"
+        onClick={(e) => {
+          e.stopPropagation();
+          const b = e.currentTarget.querySelector("img");
+          setGross(b?.naturalWidth && b?.naturalHeight ? b.naturalWidth / b.naturalHeight : 1.5);
+        }}
+        onKeyDown={(e) => { e.stopPropagation(); tasteWieKlick(e); }}>
+        {inhalt}
+      </span>
+      {/* React-Ereignisse laufen durch das Portal zurück in die Karte: Ohne
+          diese Hülle drehte jeder Tipp im Fenster die Karte und ein Zug darin
+          finge ein Wischen an. */}
+      {gross && (
+        <span className="bild-huelle" {...HALTEN}>
+          <Dialog titel="Bild" klasse="bild-schleier" aufSchliessen={() => setGross(null)}>
+            <div className="bild-gross" style={{ "--verh": gross }} onClick={() => setGross(null)}>
+              <Bild kennung={kennung} klasse="bild-gross-bild" alt={alt} masken={masken}
+                aufgedeckt={aufgedeckt} eingaben={aufEingabe ? undefined : eingaben} />
+            </div>
+          </Dialog>
         </span>
-      ))}
-      {/* Antworten über den Masken (Abrufen): vor dem Aufdecken ein Feld je
-          Maske, danach steht das Getippte zum Vergleich darüber. */}
-      {liste.map((m, i) => {
-        const lage = { left: m.x * 100 + "%", top: m.y * 100 + "%", width: m.b * 100 + "%", minHeight: m.h * 100 + "%" };
-        if (aufEingabe && !aufgedeckt) {
-          return (
-            <input key={"e" + m.id} className="maske-feld" style={lage} {...MASKENFELD}
-              aria-label={"Antwort für Stelle " + (i + 1)}
-              placeholder={liste.length > 1 ? String(i + 1) : "?"}
-              value={eingaben?.[m.id] ?? ""} onChange={(e) => aufEingabe(m.id, e.target.value)} />
-          );
-        }
-        const t = (eingaben?.[m.id] || "").trim();
-        return aufgedeckt && t ? <span key={"e" + m.id} className="maske-getippt"
-          style={{ left: lage.left, top: lage.top, maxWidth: "100%" }}>{t}</span> : null;
-      })}
-    </span>
+      )}
+    </>
   );
 }
-
 /* ----------------------------- Fortschritt ----------------------------- */
 
 /** Balken aus vier Anteilen: neu, am Lernen, vertraut, beherrscht. */

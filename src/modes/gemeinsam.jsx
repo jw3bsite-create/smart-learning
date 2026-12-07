@@ -219,7 +219,7 @@ export function Seite({ text, bild, sprache, vorlesen = true, klasse = "frage-te
   const lang = (text || "").length > 90;
   return (
     <>
-      {bild && <Bild kennung={bild} />}
+      {bild && <Bild kennung={bild} vergroessern />}
       {text && (
         <div className={klasse + (lang ? " lang" : "")}>
           <Formel text={text} />

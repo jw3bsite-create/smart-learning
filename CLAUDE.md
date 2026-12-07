@@ -1279,6 +1279,16 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
     Text oben und unten heraus und „Selbst sprechen“ lag auf „Noch üben“ /
     „Weiß ich“. Am Telefon ist langer Text 19 Punkte groß (die Regel für
     23 Punkte stand dahinter und hob `.lang` auf).
+170. **Bilder vergrößern** (`vergroessern` an `Bild`, 7.12.2026, Wunsch des
+    Nutzers): In den Übungsmodi (über `Seite` in `modes/gemeinsam.jsx`, also
+    auch Karteikarten) öffnet ein Tipp aufs Bild ein bildschirmgroßes
+    Fenster; ein Tipp darauf schließt. Die Masken kommen mit und bleiben zu,
+    solange sie es auf der Karte sind — Vergrößern ist kein Weg an der Lösung
+    vorbei. Größe aus dem Seitenverhältnis (`naturalWidth/-Height`, `--verh`,
+    Container-Einheiten), nie verzerrt. React-Ereignisse laufen durch das
+    Portal zurück in den Baum: Die Hülle `HALTEN` hält Klicks und Zeiger auf,
+    sonst drehte jeder Tipp im Fenster die Karte und ein Zug finge ein Wischen
+    an. Im Abrufen nicht eingeschaltet.
 
 ## Notizen (`notizen/`)
 
