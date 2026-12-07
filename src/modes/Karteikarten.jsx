@@ -9,6 +9,13 @@
  * falsch war oder nur langsam gewusst, kommt in derselben Sitzung wieder,
  * im Abstand nach der Erinnerungszeit (core/wiedervorlage.js). Gemessen wird
  * vom Erscheinen der Karte bis zum Umdrehen (ui/stoppuhr.js).
+ *
+ * Selbstlauf (seit 7.12.2026 nach der Länge der Rückseite, core/selbstlauf.js):
+ * Die Vorderseite steht so lange, wie die Antwort zum Abrufen braucht, ein
+ * Balken zeigt die verbleibende Zeit, dann dreht sie sich und die nächste
+ * kommt. Bewerten geht weiter jederzeit. Eine von selbst umgedrehte Karte hat
+ * keine Erinnerungszeit: Sonst stünde die Denkzeit als gemessene Zeit in der
+ * Historie und verschöbe die Wiedervorlage.
  */
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -18,7 +25,8 @@ import { sprich } from "../core/speech.js";
 import { seitenFuerRichtung } from "../core/ton.js";
 import Tonaufnahme from "../ui/Tonaufnahme.jsx";
 import { gehe } from "../App.jsx";
-import { Knopf, SymbolKnopf, Symbol, Stern, Leer, useTastatur, HilfeLink } from "../ui/basis.jsx";
+import { Knopf, SymbolKnopf, Symbol, Stern, Leer, useTastatur, HilfeLink, useMerker } from "../ui/basis.jsx";
+import { zeitenFuer, TEMPI } from "../core/selbstlauf.js";
 import KarteBearbeiten from "../ui/KarteBearbeiten.jsx";
 import { useWischen } from "../ui/wischen.js";
 import { useStoppuhr } from "../ui/stoppuhr.js";
@@ -59,6 +67,8 @@ export default function Karteikarten({ setId, aufSchliessen }) {
   const [urteile, setUrteile] = useState(gespeichert?.urteile || []);   // für den Balken oben
   const [gedreht, setGedreht] = useState(false);
   const [selbstlauf, setSelbstlauf] = useState(false);
+  const [tempo, setTempo] = useMerker("selbstlaufTempo", "normal");
+  const vonSelbst = useRef(false);     // diese Karte hat der Selbstlauf umgedreht
   const [problemBearbeitet, setProblemBearbeitet] = useState(null);
   const [fertig, setFertig] = useState(false);
   const [bearbeitet, setBearbeitet] = useState(false);
@@ -125,7 +135,7 @@ export default function Karteikarten({ setId, aufSchliessen }) {
      ersten Umdrehen an (ui/stoppuhr.js). */
   const stoppuhr = useStoppuhr();
   const gemessen = useRef(null);
-  useEffect(() => { gemessen.current = null; stoppuhr.starten(); }, [stelle, wv]);
+  useEffect(() => { gemessen.current = null; vonSelbst.current = false; stoppuhr.starten(); }, [stelle, wv]);
   useEffect(() => { if (gedreht && gemessen.current === null) gemessen.current = stoppuhr.anhalten(); }, [gedreht]);
   const zeiten = useMemo(() => zeitenAusVerlauf(reviews, setId), [reviews, setId]);
 
@@ -137,16 +147,25 @@ export default function Karteikarten({ setId, aufSchliessen }) {
     if (text) sprich(text, sprache, einstellungen.sprechTempo);
   }, [karte, gedreht]);
 
-  /* Selbstlauf: umdrehen, weiterblättern. */
+  /* Selbstlauf: umdrehen nach der Denkzeit, weiter nach der Lesezeit —
+     beide nach der Länge der Seite, die aufgedeckt wird. */
+  const zeiten_ = karte ? zeitenFuer(seiten.antwort, tempo) : null;
+  const laufzeit = zeiten_ ? (gedreht ? zeiten_.lesezeit : zeiten_.denkzeit) : 0;
+  const [sichtbar, setSichtbar] = useState(() => typeof document === "undefined" || !document.hidden);
+  useEffect(() => {
+    const pruefen = () => setSichtbar(!document.hidden);
+    document.addEventListener("visibilitychange", pruefen);
+    return () => document.removeEventListener("visibilitychange", pruefen);
+  }, []);
   useEffect(() => {
     clearTimeout(uhr.current);
-    if (!selbstlauf || fertig || !karte) return;
+    if (!selbstlauf || fertig || !karte || !sichtbar) return;
     uhr.current = setTimeout(() => {
-      if (!gedreht) setGedreht(true);
+      if (!gedreht) { vonSelbst.current = true; setGedreht(true); }
       else weiter();
-    }, gedreht ? 2600 : 2200);
+    }, laufzeit);
     return () => clearTimeout(uhr.current);
-  }, [selbstlauf, gedreht, stelle, fertig, karte]);
+  }, [selbstlauf, gedreht, stelle, fertig, karte, laufzeit, sichtbar]);
 
   const weiter = (laenge = wv.folge.length) => {
     setFortgesetzt(false);
@@ -167,8 +186,11 @@ export default function Karteikarten({ setId, aufSchliessen }) {
     setUrteile((alt) => [...alt, { schluessel: karte.id, richtig: kann }]);
     const roh = gemessen.current ?? stoppuhr.anhalten();
     const stapelMs = stapelMedian(zeiten.stapel);
-    const zeitMs = Math.round(kappen(roh, stapelMs));
-    antwortVerbuchen(karte, aktiv, kann ? 2 : 0, { erinnerungszeit: zeitMs, modus: "karten" });
+    /* Vom Selbstlauf umgedreht: keine gemessene Zeit (0 gilt in der
+       Wiedervorlage als schnell, also keine Extra-Runde wegen „langsam“). */
+    const ohneZeit = vonSelbst.current;
+    const zeitMs = ohneZeit ? 0 : Math.round(kappen(roh, stapelMs));
+    antwortVerbuchen(karte, aktiv, kann ? 2 : 0, { erinnerungszeit: ohneZeit ? null : zeitMs, modus: "karten" });
     const { sitzung } = antworten(wv, stelle, {
       richtig: kann, zeitMs, stapelMs, referenzMs: referenz(zeiten.jeKarte.get(karte.id) || [], stapelMs),
     }, werteFuer(massnahmeAktiv(einstellungen, "m5")));
@@ -315,6 +337,27 @@ export default function Karteikarten({ setId, aufSchliessen }) {
         <HilfeLink frage="karteikarten" titel="Wie funktionieren die Karteikarten?" />
       </ModusLeiste>
 
+      {selbstlauf && (
+        <div className="selbstlauf-zeile unten-8" role="radiogroup" aria-label="Tempo des Selbstlaufs">
+          <span className="klein matt">Selbstlauf</span>
+          {Object.entries(TEMPI).map(([k, t]) => (
+            <button key={k} type="button" role="radio" aria-checked={tempo === k}
+              className={"knopf klein" + (tempo === k ? " voll" : "")} onClick={() => setTempo(k)}>{t.name}</button>
+          ))}
+          <span className="klein blass mono" title={gedreht ? "bis zur nächsten Karte" : "bis zum Aufdecken"}>
+            {(laufzeit / 1000).toFixed(1).replace(".", ",")} s
+          </span>
+        </div>
+      )}
+      {/* Die verbleibende Zeit: ein Balken, der sich leert. Über der Karte,
+          nicht auf ihr — die Karte dreht sich beim Aufdecken um die
+          Querachse. Je Phase und Karte neu aufgebaut, damit er von vorn
+          beginnt; ist die Seite verborgen, steht er. */}
+      {selbstlauf && (
+        <div className={"selbstlauf-uhr unten-8" + (gedreht ? " lesen" : "") + (sichtbar ? "" : " steht")} aria-hidden="true">
+          <i key={stelle + (gedreht ? "l" : "d") + laufzeit} style={{ animationDuration: laufzeit + "ms" }} />
+        </div>
+      )}
       <div className="karten-buehne" ref={wisch.ref} {...wisch.griffe}>
         <div className="karte-wisch" ref={wisch.karte}>
         <div className="wisch-marke gut" aria-hidden="true">Weiß ich</div>
