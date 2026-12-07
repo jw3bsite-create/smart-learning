@@ -114,3 +114,29 @@ test("die Übersicht: Fehler, Problemkarten, mittlere Zeit je Stapel", () => {
   assert.deepEqual(z.mittel, [{ stapel: "s1", ms: 5000, anzahl: 2 }]);
   assert.equal(z.ersteRichtig, 1);
 });
+
+import { zeitlichVorziehen, WERTE_SPAET } from "../src/core/wiedervorlage.js";
+
+test("Uhr: falsch kommt nach abgelaufener Zeit vor, nicht erst nach der Kartenzahl", () => {
+  const ids = Array.from({ length: 20 }, (_, i) => "k" + i);
+  let s = sitzungBeginnen(ids);
+  const w = WERTE_SPAET;
+  ({ sitzung: s } = antworten(s, 0, { richtig: false, stapelMs: 8000, referenzMs: 8000, jetzt: 0 }, w));
+  const stelleNach = s.folge.findIndex((e, i) => i > 0 && e.id === "k0");
+  assert.ok(stelleNach >= 9, "nach der Kartenzahl spät");
+  // Zu früh (Zeit nicht um): nichts ändert sich.
+  assert.equal(zeitlichVorziehen(s, 5, 30000, w), s);
+  // Zeit um, aber zu wenige Karten dazwischen: nichts.
+  assert.equal(zeitlichVorziehen(s, 2, 70000, w), s);
+  // Zeit um und genug dazwischen: kommt als nächste.
+  const v = zeitlichVorziehen(s, 5, 70000, w);
+  assert.equal(v.folge[5].id, "k0");
+  assert.equal(v.folge.length, s.folge.length);
+  assert.equal(v.folge.filter((e) => e.id === "k0").length, 2);
+});
+
+test("Uhr: ohne Zeitstempel (alte Runden) bleibt alles, wie es war", () => {
+  let s = sitzungBeginnen(["a", "b", "c", "d", "e", "f"]);
+  ({ sitzung: s } = antworten(s, 0, { richtig: false, stapelMs: 8000, referenzMs: 8000 }));
+  assert.equal(zeitlichVorziehen(s, 4, 1e12), s);
+});

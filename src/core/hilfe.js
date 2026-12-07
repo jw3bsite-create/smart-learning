@@ -66,6 +66,7 @@ export const FRAGEN = [
     frage: "Warum kommt eine Karte in derselben Sitzung wieder?",
     antwort: [
       "Was falsch war, kommt nach ein paar anderen Karten noch einmal („noch einmal“). Wie viele dazwischen liegen, richtet sich danach, wie schnell du in diesem Stapel sonst bist.",
+      "Dazu läuft eine Uhr: Ist seit dem Fehler etwa eine Minute vergangen (ohne „Spätere Wiedervorlage“ 40 Sekunden) und lagen mindestens drei (zwei) andere Karten dazwischen, kommt die Karte gleich als nächste.",
       "Was du zwar richtig, aber deutlich langsamer als sonst wusstest, kommt einmal später zur Festigung („zur Festigung“). Das zählt als Übung.",
       "Gemessen wird die Zeit vom Erscheinen der Karte bis zum Aufdecken; Zeit, in der Anchor im Hintergrund war, zählt nicht.",
       "Ist eine Karte in einer Sitzung viermal falsch, steht sie am Ende als Problemkarte da. Oft hilft es, sie umzuformulieren oder in zwei Karten zu teilen.",

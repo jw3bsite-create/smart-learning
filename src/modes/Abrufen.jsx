@@ -47,7 +47,7 @@ import { ANTWORTFELD, NOTEN_SINN, useUntereinander, useTippSchutz, erstesMal, us
 import { ganzesFach, stapelDerKlausur, gewichtNachKlausur, klausurHoechst } from "../core/klausuren.js";
 import { aktiv } from "../core/massnahmen.js";
 import { vorgezogen } from "../core/bruecke.js";
-import { werteFuer, istProblemkarte } from "../core/wiedervorlage.js";
+import { werteFuer, istProblemkarte, zeitlichVorziehen } from "../core/wiedervorlage.js";
 import { startPhase, nachTippen, nachKonfidenz, erinnerungVorbei } from "../core/ablauf.js";
 import { kernpunkte as kernpunkteVon, ohneKernpunkte, vorbelegung, leichtErlaubt, kernpunktDaten } from "../core/kernpunkte.js";
 import { abrufStapel, OBEN } from "../core/fachordner.js";
@@ -774,9 +774,12 @@ export default function Abrufen({
        langsam richtig einmal nach 2 · A, nach vier Fehlern Problemkarte. Die
        Folge der Sitzung und die Aufgaben bleiben deckungsgleich. */
     const wv = sitzung.wv || sitzungBeginnen(sitzung.aufgaben.map((a) => a.schluessel));
-    const { sitzung: wvNeu } = antworten(wv, stelle, {
-      richtig, zeitMs, stapelMs, referenzMs: referenz(zeiten.jeKarte.get(aufgabe.karte.id) || [], stapelMs),
-    }, werteFuer(aktiv(einstellungen, "m5")));
+    const wvWerte = werteFuer(aktiv(einstellungen, "m5"));
+    const jetzt = Date.now();
+    /* Falsches kommt nach der Kartenzahl, oder früher, wenn seine Zeit um ist. */
+    const wvNeu = zeitlichVorziehen(antworten(wv, stelle, {
+      richtig, zeitMs, stapelMs, jetzt, referenzMs: referenz(zeiten.jeKarte.get(aufgabe.karte.id) || [], stapelMs),
+    }, wvWerte).sitzung, stelle + 1, jetzt, wvWerte);
     const vorlage = new Map();
     for (const a of sitzung.aufgaben) if (!vorlage.has(a.schluessel)) vorlage.set(a.schluessel, a);
     const liste = wvNeu.folge.map((e, i) => (i < sitzung.aufgaben.length && sitzung.aufgaben[i].schluessel === e.id

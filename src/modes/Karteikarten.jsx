@@ -33,7 +33,7 @@ import { useStoppuhr } from "../ui/stoppuhr.js";
 import {
   sitzungBeginnen, antworten, zusammenfassung, zeitenAusVerlauf, stapelMedian, referenz, kappen,
 } from "../core/wiedervorlage.js";
-import { werteFuer } from "../core/wiedervorlage.js";
+import { werteFuer, zeitlichVorziehen } from "../core/wiedervorlage.js";
 // Nicht „aktiv“: So heißt hier schon die abgefragte Richtung (Absturz beim Wischen, 1.12.2026).
 import { aktiv as massnahmeAktiv } from "../core/massnahmen.js";
 import {
@@ -191,9 +191,12 @@ export default function Karteikarten({ setId, aufSchliessen }) {
     const ohneZeit = vonSelbst.current;
     const zeitMs = ohneZeit ? 0 : Math.round(kappen(roh, stapelMs));
     antwortVerbuchen(karte, aktiv, kann ? 2 : 0, { erinnerungszeit: ohneZeit ? null : zeitMs, modus: "karten" });
-    const { sitzung } = antworten(wv, stelle, {
-      richtig: kann, zeitMs, stapelMs, referenzMs: referenz(zeiten.jeKarte.get(karte.id) || [], stapelMs),
-    }, werteFuer(massnahmeAktiv(einstellungen, "m5")));
+    const wvWerte = werteFuer(massnahmeAktiv(einstellungen, "m5"));
+    const jetzt = Date.now();
+    /* Falsches kommt nach der Kartenzahl, oder früher, wenn seine Zeit um ist. */
+    const sitzung = zeitlichVorziehen(antworten(wv, stelle, {
+      richtig: kann, zeitMs, stapelMs, jetzt, referenzMs: referenz(zeiten.jeKarte.get(karte.id) || [], stapelMs),
+    }, wvWerte).sitzung, stelle + 1, jetzt, wvWerte);
     setWv(sitzung);
     weiter(sitzung.folge.length);
   };

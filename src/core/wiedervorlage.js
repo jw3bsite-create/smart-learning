@@ -37,6 +37,8 @@ export const WERTE = {
   KARTE_MIN_PUNKTE: 2,         // ab so vielen gilt der Median der Karte selbst
   KAPPUNG_FAKTOR: 3,           // Ausreißer: höchstens 3 × Stapel-Median …
   KAPPUNG_MAX_MS: 120000,      // … und nie über zwei Minuten
+  ZEIT_FALSCH_MS: 40000,       // falsch: spätestens nach so viel echter Zeit wieder …
+  ZEIT_MIN_KARTEN: 2,          // … wenn mindestens so viele Karten dazwischen lagen
 };
 
 /*
@@ -45,7 +47,8 @@ export const WERTE = {
  * nach Fehlern verbessern das Behalten nach einem Tag und einer Woche. Es
  * kommt in der Runde aber in jedem Fall noch einmal (`einschieben`).
  */
-export const WERTE_SPAET = { ...WERTE, ABSTAND_MIN: 8, ABSTAND_MAX: Math.max(WERTE.ABSTAND_MAX, 8) };
+export const WERTE_SPAET = { ...WERTE, ABSTAND_MIN: 8, ABSTAND_MAX: Math.max(WERTE.ABSTAND_MAX, 8),
+  ZEIT_FALSCH_MS: 60000, ZEIT_MIN_KARTEN: 3 };
 
 /** Die Werte nach den Einstellungen (Schalter `spaeteWiedervorlage`). */
 export const werteFuer = (spaet) => (spaet ? WERTE_SPAET : WERTE);
@@ -156,7 +159,7 @@ function einschieben(folge, stelle, eintrag, abstand) {
  * `zeitMs` ist die (schon gekappte) Erinnerungszeit, `referenzMs` die der
  * Karte, `stapelMs` der Stapel-Median.
  */
-export function antworten(sitzung, stelle, { richtig, zeitMs = 0, referenzMs, stapelMs }, w = WERTE) {
+export function antworten(sitzung, stelle, { richtig, zeitMs = 0, referenzMs, stapelMs, jetzt }, w = WERTE) {
   const eintrag = sitzung.folge[stelle];
   if (!eintrag) return { sitzung, ergebnis: { art: "fertig" } };
   const { id, grund } = eintrag;
@@ -172,7 +175,8 @@ export function antworten(sitzung, stelle, { richtig, zeitMs = 0, referenzMs, st
     }
     const abstand = abstandFuer(stapelMs, w);
     return { sitzung: { ...sitzung, fehler, verlauf,
-      folge: einschieben(sitzung.folge, stelle, { id, grund: "falsch" }, abstand) },
+      folge: einschieben(sitzung.folge, stelle, { id, grund: "falsch",
+        ...(Number.isFinite(jetzt) ? { faelligAb: jetzt + w.ZEIT_FALSCH_MS, seit: stelle } : {}) }, abstand) },
     ergebnis: { art: "falsch", abstand } };
   }
 
@@ -187,6 +191,32 @@ export function antworten(sitzung, stelle, { richtig, zeitMs = 0, referenzMs, st
   }
 
   return { sitzung: { ...sitzung, verlauf }, ergebnis: { art: "fertig" } };
+}
+
+/*
+ * Nach der Uhr vorziehen (7.12.2026, Nutzer: „es dauert zu lange, bis die
+ * falschen Dinge wieder abgefragt werden“). Der Abstand in Karten ist der
+ * späteste Zeitpunkt; bei langen Antworten waren acht Karten aber mehrere
+ * Minuten. Ist die Wartezeit eines falschen Eintrags (`faelligAb`) um und
+ * lagen genug andere Karten dazwischen, kommt er an die Stelle `naechste`.
+ * Der am längsten fällige zuerst. Nur die Reihenfolge, nie die Termine.
+ */
+export function zeitlichVorziehen(sitzung, naechste, jetzt, w = WERTE) {
+  const folge = sitzung?.folge;
+  if (!folge || !Number.isFinite(jetzt) || naechste >= folge.length) return sitzung;
+  let beste = -1;
+  for (let i = naechste + 1; i < folge.length; i++) {
+    const e = folge[i];
+    if (e.grund !== "falsch" || !Number.isFinite(e.faelligAb) || e.faelligAb > jetzt) continue;
+    if (naechste - e.seit - 1 < w.ZEIT_MIN_KARTEN) continue;
+    if (folge[naechste]?.id === e.id) continue;
+    if (beste < 0 || e.faelligAb < folge[beste].faelligAb) beste = i;
+  }
+  if (beste < 0) return sitzung;
+  const neu = [...folge];
+  const [eintrag] = neu.splice(beste, 1);
+  neu.splice(naechste, 0, eintrag);
+  return { ...sitzung, folge: neu };
 }
 
 /**
