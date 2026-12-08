@@ -274,7 +274,7 @@ function Vorschau({ werte }) {
         <div style={{ height: 8, borderRadius: 999, background: "var(--grund-3)",
           marginTop: 10, overflow: "hidden", display: "flex" }}>
           <span style={{ width: "45%", background: "var(--gruen)" }} />
-          <span style={{ width: "25%", background: "var(--akzent)" }} />
+          <span style={{ width: "25%", background: "var(--akzent-rand)" }} />
           <span style={{ width: "15%", background: "var(--gelb)" }} />
         </div>
       </div>

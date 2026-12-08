@@ -161,7 +161,7 @@ export function ModusRahmen({ titel, symbol, aufSchliessen, anteil = null, recht
       <div className="modus-kopf">
         <ZurueckKnopf titel="Beenden" onClick={aufSchliessen} />
         <Symbol name={symbol} groesse={18} />
-        <strong style={{ fontFamily: "var(--serifen)", fontWeight: 600 }}>{titel}</strong>
+        <strong style={{ fontFamily: "var(--schrift-karten)", fontWeight: 600 }}>{titel}</strong>
         {erklaerung && (
           <SymbolKnopf symbol="frage" titel={erklaert ? "Erklärung ausblenden" : "Was macht dieser Modus?"}
             art={"leer klein" + (erklaert ? " aktiv" : "")} aria-pressed={erklaert}
@@ -301,7 +301,7 @@ export function Bruecke({ richtigIds, richtig, gesamt, modus }) {
   return (
     <div className="kachel bruecke oben-16" style={{ textAlign: "left" }}>
       <div className="reihe" style={{ gap: 10, flexWrap: "wrap" }}>
-        <Symbol name="blitz" groesse={18} style={{ color: "var(--akzent)" }} />
+        <Symbol name="blitz" groesse={18} style={{ color: "var(--akzent-text)" }} />
         <span className="dehnen">
           <strong>{n} davon jetzt echt abrufen</strong>
           <span className="klein matt" style={{ display: "block" }}>
@@ -323,7 +323,7 @@ export function Ergebnis({ titel, richtig, gesamt, kinder, children, setId, aufN
         : "Noch wacklig. Bleib dran, die Wiederholung ist eingeplant.";
   return (
     <div style={{ textAlign: "center", paddingTop: 20 }}>
-      <div style={{ fontFamily: "var(--serifen)", fontSize: 54 }}>{anteil}<span style={{ fontSize: 26 }}>%</span></div>
+      <div style={{ fontFamily: "var(--schrift-karten)", fontSize: 54 }}>{anteil}<span style={{ fontSize: 26 }}>%</span></div>
       <h2 className="oben-8">{titel}</h2>
       <p className="matt">{richtig} von {gesamt} richtig. {lob}</p>
       {children || kinder}

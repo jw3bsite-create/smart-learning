@@ -203,7 +203,7 @@ export default function Test({ setId, aufSchliessen }) {
 
       {auswertung && (
         <div style={{ textAlign: "center", marginBottom: 26 }}>
-          <div style={{ fontFamily: "var(--serifen)", fontSize: 52 }}>
+          <div style={{ fontFamily: "var(--schrift-karten)", fontSize: 52 }}>
             {Math.round(100 * auswertung.richtig / auswertung.gesamt)}
             <span style={{ fontSize: 24 }}>%</span>
           </div>

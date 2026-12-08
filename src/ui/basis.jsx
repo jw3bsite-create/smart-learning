@@ -399,7 +399,7 @@ export function MenuePunkt({ symbol, children, gefahr = false, ...rest }) {
 export function FachPunkt({ farbe, gross = false }) {
   return (
     <span className={"fach-punkt" + (gross ? " gross" : "")} aria-hidden="true"
-      style={{ background: farbe || "var(--akzent)" }} />
+      style={{ background: farbe || "var(--akzent-rand)" }} />
   );
 }
 

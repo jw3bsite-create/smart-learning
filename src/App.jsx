@@ -524,6 +524,17 @@ function Inhalt({ weg, leisteOffen, setLeisteOffen, abgleichen }) {
       aufSchliessen={() => zurueck("/faecher")} />);
   }
 
+  /* Fragen ist ein Modus wie die anderen: ganze Fläche, eigener Kopf. Im
+     Seitenrahmen stand die Logo-Leiste doppelt da und die Navigierleiste
+     blieb stehen (8.12.2026). */
+  if (teile[0] === "fragen") {
+    return gefangen(<Fragen
+      bereichArt={teile[1] === "fehler" ? "fehler" : teile[1] === "nachpruefung" ? "nachpruefung"
+        : teile[1] ? "fach" : "alles"}
+      bereichId={teile[1] === "fehler" ? (teile[2] || null) : teile[1] === "nachpruefung" ? null : (teile[1] || null)}
+      aufSchliessen={() => zurueck(teile[1] === "fehler" ? "/fehler" : teile[1] === "nachpruefung" ? START : "/")} />);
+  }
+
   if (teile[0] === "erklaeren") {
     return gefangen(<Feynman erklaerungId={teile[1] || null}
       aufSchliessen={() => (teile[1] ? zurueckZu("/erklaeren") : zurueck("/faecher"))} />);
@@ -609,12 +620,6 @@ function Inhalt({ weg, leisteOffen, setLeisteOffen, abgleichen }) {
   else if (teile[0] === "hilfe") inhalt = <Hilfe frage={teile[1] || null} />;
   // Vom Quizlet-Knopf: die Karten stehen im Weg (core/quizletknopf.js).
   else if (teile[0] === "quizlet") inhalt = <QuizletUebernahme daten={teile[1] || ""} />;
-  else if (teile[0] === "fragen")
-    inhalt = <Fragen
-      bereichArt={teile[1] === "fehler" ? "fehler" : teile[1] === "nachpruefung" ? "nachpruefung"
-        : teile[1] ? "fach" : "alles"}
-      bereichId={teile[1] === "fehler" ? (teile[2] || null) : teile[1] === "nachpruefung" ? null : (teile[1] || null)}
-      aufSchliessen={() => zurueck(teile[1] === "fehler" ? "/fehler" : teile[1] === "nachpruefung" ? START : "/")} />;
 
   return (
     <div className="huelle">

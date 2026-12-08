@@ -25,7 +25,7 @@ import { punkteZuLernfach } from "./Noten.jsx";
 
 /* Dieselben Farben wie auf der Punkteseite — fuenf Punkte sind die Schwelle. */
 const PUNKTFARBE = {
-  gut: "var(--gruen)", solide: "var(--akzent)",
+  gut: "var(--gruen)", solide: "var(--akzent-text)",
   wacklig: "var(--gelb)", schlecht: "var(--rot)", leer: "var(--schrift-blass)",
 };
 import { gehe } from "../App.jsx";

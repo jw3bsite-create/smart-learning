@@ -152,7 +152,7 @@ export default function Thema({ setId, aufSchliessen }) {
 
       {phase === "fertig" && ergebnis && (
         <div style={{ textAlign: "center" }} className="oben-16">
-          <div style={{ fontFamily: "var(--serifen)", fontSize: 48 }}>
+          <div style={{ fontFamily: "var(--schrift-karten)", fontSize: 48 }}>
             {ergebnis.richtig}<span className="matt" style={{ fontSize: 24 }}> / {ergebnis.gesamt}</span>
           </div>
           <p className="matt">Kernpunkte aus dem Gedächtnis. Gespeichert, ohne Wirkung auf den Plan.</p>

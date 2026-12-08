@@ -98,7 +98,7 @@ export default function Kalibrierung() {
 
       <div className="zahl-kachel" style={{ marginBottom: 24, textAlign: "center", padding: 26 }}>
         <div className="klein matt">Wenn du „sicher" sagst, stimmt es</div>
-        <div style={{ fontFamily: "var(--serifen)", fontSize: 58, lineHeight: 1.1,
+        <div style={{ fontFamily: "var(--schrift-karten)", fontSize: 58, lineHeight: 1.1,
           color: treffer === null ? undefined
             : treffer >= 0.9 ? "var(--gruen)" : treffer >= 0.75 ? "var(--gelb)" : "var(--rot)" }}>
           {treffer === null ? "—" : Math.round(treffer * 100) + " %"}
@@ -164,7 +164,7 @@ export default function Kalibrierung() {
           <div className="zahl-kachel unten-24">
             <Streifenbalken anteil={1 - entwicklung.alt.ueberschaetzung} farbe="var(--rand)"
               beschriftung="früher" />
-            <Streifenbalken anteil={1 - entwicklung.jung.ueberschaetzung} farbe="var(--akzent)"
+            <Streifenbalken anteil={1 - entwicklung.jung.ueberschaetzung} farbe="var(--akzent-rand)"
               beschriftung="letzte 30 Tage" />
           </div>
         </>

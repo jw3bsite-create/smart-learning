@@ -133,7 +133,7 @@ export default function Aufgaben({ setId, aufSchliessen }) {
 
       {phase === "fertig" && ergebnis && (
         <div style={{ textAlign: "center" }} className="oben-16">
-          <div style={{ fontFamily: "var(--serifen)", fontSize: 48 }}>
+          <div style={{ fontFamily: "var(--schrift-karten)", fontSize: 48 }}>
             {ergebnis.erreicht}<span className="matt" style={{ fontSize: 24 }}> / {ergebnis.moeglich}</span>
           </div>
           <p className="matt">Punkte nach dem Erwartungshorizont. Gespeichert, ohne Wirkung auf den Plan.</p>

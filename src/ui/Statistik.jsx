@@ -42,7 +42,7 @@ function Punktestand({ faecher, notenfaecher }) {
   if (!alles.gesamt) return null;
 
   const farbe = {
-    gut: "var(--gruen)", solide: "var(--akzent)",
+    gut: "var(--gruen)", solide: "var(--akzent-text)",
     wacklig: "var(--gelb)", schlecht: "var(--rot)", leer: "var(--schrift-blass)",
   };
 
@@ -235,7 +235,7 @@ export default function Statistik() {
                 <div className="balken" style={{ height: 9 }}>
                   <span style={{ width: (k.quote || 0) * 100 + "%",
                     background: (k.quote || 0) >= 0.85 ? "var(--gruen)"
-                      : (k.quote || 0) >= 0.7 ? "var(--akzent)" : "var(--gelb)" }} />
+                      : (k.quote || 0) >= 0.7 ? "var(--akzent-rand)" : "var(--gelb)" }} />
                 </div>
               </div>
             ))}

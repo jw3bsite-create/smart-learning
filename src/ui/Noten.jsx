@@ -32,7 +32,7 @@ import { anzahl } from "../core/util.js";
 
 const STUFEN_FARBE = {
   gut: "var(--gruen)",
-  solide: "var(--akzent)",
+  solide: "var(--akzent-text)",
   wacklig: "var(--gelb)",
   schlecht: "var(--rot)",
   leer: "var(--schrift-blass)",

@@ -634,7 +634,7 @@ export default function Bearbeiten({ setId, zielKarte = null }) {
 
       <input className="feld" value={derStapel.title}
         placeholder="Titel des Stapels, etwa „Englisch Vokabeln Unit 5“"
-        style={{ fontSize: 20, fontFamily: "var(--serifen)", marginBottom: 10 }}
+        style={{ fontSize: 20, fontFamily: "var(--schrift-karten)", marginBottom: 10 }}
         onChange={(e) => stapelAendern(setId, { title: e.target.value })} />
       <WachsFeld value={derStapel.description || ""}
         placeholder="Beschreibung (freiwillig)"

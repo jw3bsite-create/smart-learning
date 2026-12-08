@@ -21,6 +21,8 @@ Selbsterklärendem und mehr — und nach Mustern suchen. **Nichts umgesetzt.**
 
 ## A. Echte Fehler
 
+✅ 1–6 behoben am selben Tag (siehe `notizen/Aufgaben/2026-12-08 Fehler aus der UX-Durchsicht behoben.md`).
+
 1. **„Fragen“ zeigt die Logo-Leiste doppelt** und behält die Navigierleiste.
    `/fragen` wird im normalen Seitenrahmen gezeichnet (`App.jsx`, `inhalt =
    <Fragen …>`), bringt aber als Modus über `ModusRahmen` einen eigenen
