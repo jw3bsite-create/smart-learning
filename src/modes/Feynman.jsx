@@ -29,7 +29,7 @@ import { ModusRahmen } from "./gemeinsam.jsx";
 const RUNDEN_HOECHSTENS = 5;
 
 const ART_NAME = { luecke: "Lücke", ungenau: "ungenau", falsch: "falsch" };
-const ART_FARBE = { luecke: "var(--gelb)", ungenau: "var(--akzent)", falsch: "var(--rot)" };
+const ART_FARBE = { luecke: "var(--gelb)", ungenau: "var(--akzent-text)", falsch: "var(--rot)" };
 
 export default function Feynman({ erklaerungId, aufSchliessen }) {
   const {

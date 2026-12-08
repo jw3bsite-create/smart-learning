@@ -1249,7 +1249,7 @@ export default function Abrufen({
     return (
       <ModusRahmen titel={titel} symbol="blitz" aufSchliessen={aufSchliessen} anteil={1}>
         <div style={{ textAlign: "center", paddingTop: 20 }}>
-          <div style={{ fontFamily: "var(--serifen)", fontSize: 52 }}>
+          <div style={{ fontFamily: "var(--schrift-karten)", fontSize: 52 }}>
             {gewusst}<span style={{ fontSize: 24 }}> / {erste.length}</span>
           </div>
           <h1 className="oben-8">Sitzung beendet</h1>

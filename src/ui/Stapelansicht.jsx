@@ -309,7 +309,7 @@ export default function Stapelansicht({ setId }) {
                 <span key={name} className="reihe" style={{ gap: 6 }}>
                   <i style={{
                     width: 10, height: 10, borderRadius: 3, display: "block",
-                    background: ["var(--rand)", "var(--gelb)", "var(--akzent)", "var(--gruen)"][i],
+                    background: ["var(--rand)", "var(--gelb)", "var(--akzent-rand)", "var(--gruen)"][i],
                   }} />
                   {name}: {anteile[i]}
                 </span>
@@ -421,7 +421,7 @@ export default function Stapelansicht({ setId }) {
                       Karte (gedrückt halten), siehe ui/ziehen.js. */}
                   {!waehlt && <div className="werkzeuge">
                     {s !== null && <span className="marke klein" title="Beherrschung"
-                      style={{ color: ["var(--schrift-blass)", "var(--gelb)", "var(--akzent)", "var(--gruen)"][s] }}>
+                      style={{ color: ["var(--schrift-blass)", "var(--gelb)", "var(--akzent-text)", "var(--gruen)"][s] }}>
                       {STUFEN[s]}
                     </span>}
                     <SymbolKnopf symbol="laut" titel="Vorlesen"

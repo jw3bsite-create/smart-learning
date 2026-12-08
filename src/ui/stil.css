@@ -20,6 +20,10 @@
 :root {
   --akzent: #5b8bff;
   --akzent-tief: #3b6ef6;
+  /* Akzent als Schrift (4,5 : 1) und als Rand einer Auswahl (3 : 1); gesetzt
+     von `anwenden` in core/gestaltung.js, hier nur die Vorgabe. */
+  --akzent-text: var(--akzent);
+  --akzent-rand: var(--akzent);
   --grund: #0f1115;
   --grund-2: #171a21;
   --grund-3: #1e222b;
@@ -142,7 +146,7 @@ body {
 
 button, input, select, textarea { font: inherit; color: inherit; }
 
-a { color: var(--akzent); }
+a { color: var(--akzent-text); }
 
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-thumb { background: var(--rand); border-radius: calc(var(--rund) * 0.55); }
@@ -234,7 +238,7 @@ h3 { font-size: 17px; }
   border: 1px solid var(--rand); background: var(--grund-2); color: var(--schrift);
   outline: none;
 }
-.feld:focus { border-color: var(--akzent); box-shadow: 0 0 0 3px rgba(91, 139, 255, 0.18); }
+.feld:focus { border-color: var(--akzent-rand); box-shadow: 0 0 0 3px rgba(91, 139, 255, 0.18); }
 textarea.feld { resize: vertical; min-height: 90px; line-height: 1.55; }
 /* Mitwachsende Felder (ui/WachsFeld.jsx): so hoch wie ihr Text. */
 textarea.feld.wachsfeld { field-sizing: content; resize: none; overflow: hidden; }
@@ -268,7 +272,7 @@ select.feld { appearance: none; padding-right: 30px;
   display: flex; flex-direction: column; gap: calc(8px * var(--dichte));
   min-height: calc(118px * var(--dichte));
 }
-.kachel:hover { border-color: var(--akzent); transform: translateY(-1px); }
+.kachel:hover { border-color: var(--akzent-rand); transform: translateY(-1px); }
 .kachel .titel { font-family: var(--schrift-karten); font-size: 17px; }
 
 .marke {
@@ -290,7 +294,7 @@ select.feld { appearance: none; padding-right: 30px;
 .baum-zeile.aktiv { background: var(--grund-3); color: var(--schrift); }
 .baum-zeile .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .baum-zeile .pfeil { width: 16px; flex: none; opacity: 0.7; }
-.baum-zeile.ziel { outline: 2px dashed var(--akzent); outline-offset: -2px; }
+.baum-zeile.ziel { outline: 2px dashed var(--akzent-rand); outline-offset: -2px; }
 
 /* ------------------------------ Fortschritt --------------------------- */
 
@@ -298,7 +302,7 @@ select.feld { appearance: none; padding-right: 30px;
 .balken > span { display: block; height: 100%; transition: width calc(var(--wechsel) * 4) ease-out; }
 .balken .neu { background: var(--rand); }
 .balken .lernen { background: var(--gelb); }
-.balken .vertraut { background: var(--akzent); }
+.balken .vertraut { background: var(--akzent-rand); }
 .balken .fest { background: var(--gruen); }
 
 /* ------------------------------ Karteikarte --------------------------- */
@@ -390,7 +394,7 @@ select.feld { appearance: none; padding-right: 30px;
   background: var(--grund-2); cursor: pointer; min-height: 60px;
   display: flex; align-items: center; gap: 10px; transition: border-color 0.1s, background 0.1s;
 }
-.antwort:hover { border-color: var(--akzent); }
+.antwort:hover { border-color: var(--akzent-rand); }
 .antwort.richtig { border-color: var(--gruen); background: rgba(63, 191, 127, 0.12); }
 .antwort.falsch { border-color: var(--rot); background: rgba(239, 91, 107, 0.12); }
 .antwort .ziffer { width: 22px; height: 22px; border-radius: 6px; background: var(--grund-3);
@@ -419,8 +423,8 @@ select.feld { appearance: none; padding-right: 30px;
   justify-content: center; text-align: center; font-size: 14px; overflow: hidden;
   transition: transform 0.1s, border-color 0.1s, opacity 0.25s, background 0.1s;
 }
-.plaettchen:hover { border-color: var(--akzent); }
-.plaettchen.gewaehlt { border-color: var(--akzent); background: rgba(91, 139, 255, 0.15); }
+.plaettchen:hover { border-color: var(--akzent-rand); }
+.plaettchen.gewaehlt { border-color: var(--akzent-rand); background: rgba(91, 139, 255, 0.15); }
 .plaettchen.stimmt { border-color: var(--gruen); background: rgba(63, 191, 127, 0.18); }
 .plaettchen.daneben { border-color: var(--rot); background: rgba(239, 91, 107, 0.18); animation: wackeln 0.3s; }
 .plaettchen.weg { opacity: 0; pointer-events: none; transform: scale(0.9); }
@@ -440,7 +444,7 @@ select.feld { appearance: none; padding-right: 30px;
 }
 .meteor {
   position: absolute; padding: 8px 14px; border-radius: calc(var(--rund) * 0.7); background: var(--grund);
-  border: 1px solid var(--akzent); box-shadow: 0 4px 18px rgba(91, 139, 255, 0.25);
+  border: 1px solid var(--akzent-rand); box-shadow: 0 4px 18px rgba(91, 139, 255, 0.25);
   font-size: 15px; white-space: nowrap; max-width: 80%; overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -453,7 +457,7 @@ select.feld { appearance: none; padding-right: 30px;
 .streifen i { width: 13px; height: 13px; border-radius: 3px; background: var(--grund-3); display: block; }
 .streifen i[data-stufe="1"] { background: rgba(91, 139, 255, 0.35); }
 .streifen i[data-stufe="2"] { background: rgba(91, 139, 255, 0.6); }
-.streifen i[data-stufe="3"] { background: var(--akzent); }
+.streifen i[data-stufe="3"] { background: var(--akzent-rand); }
 /* Gehaltener Tag (M4): Strähne gehalten, Pensum nicht voll — gestrichelt umrandet. */
 .streifen i[data-art="gehalten"] { outline: 1.5px dashed var(--gelb); outline-offset: -1.5px; }
 .flamme-zeichen.gehalten { color: var(--gelb); }
@@ -657,7 +661,7 @@ select.feld { appearance: none; padding-right: 30px;
 .logo-buchstabe { background: var(--schrift); border-radius: 0;
   -webkit-mask-size: contain; mask-size: contain; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
   -webkit-mask-position: center; mask-position: center; }
-.logo-knopf:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
+.logo-knopf:focus-visible { outline: 2px solid var(--akzent-rand); outline-offset: 2px; }
 
 /* Nur im Schmalbild — breit blendet .nur-schmal den Streifen aus, und eine
    Anzeige-Regel hier ausserhalb wuerde das ueberschreiben. */
@@ -697,7 +701,7 @@ select.feld { appearance: none; padding-right: 30px;
   display: flex; align-items: flex-end; justify-content: center; cursor: default;
   border-radius: 4px;
 }
-.lz-saeule:focus-visible { outline: 2px solid var(--akzent); outline-offset: 1px; }
+.lz-saeule:focus-visible { outline: 2px solid var(--akzent-rand); outline-offset: 1px; }
 .lz-saeule.aktiv { background: color-mix(in srgb, var(--schrift) 6%, transparent); }
 .lz-stapel {
   width: 100%; max-width: 28px; display: flex; flex-direction: column; gap: 2px;
@@ -751,7 +755,7 @@ select.feld { appearance: none; padding-right: 30px;
    aufgeklappt nicht zwischen den Reglern untergehen. */
 .klappe { border: 1px solid var(--rand); border-radius: calc(var(--rund) * 0.85);
   background: var(--grund-2); margin-bottom: 12px; }
-.klappe.offen { border-color: var(--akzent); }
+.klappe.offen { border-color: var(--akzent-rand); }
 .klappe-kopf {
   display: flex; align-items: center; gap: 12px; width: 100%;
   background: none; border: 0; color: inherit; font: inherit; text-align: left;
@@ -760,7 +764,7 @@ select.feld { appearance: none; padding-right: 30px;
 .klappe-titel { font-family: var(--schrift-karten); font-weight: 600; font-size: 17px; }   /* wie h3 */
 .klappe.offen .klappe-kopf { border-bottom: 1px solid var(--rand); border-radius: calc(var(--rund) * 0.85) calc(var(--rund) * 0.85) 0 0; }
 .klappe-kopf:hover { background: var(--grund-3); }
-.klappe-kopf:focus-visible { outline: 2px solid var(--akzent); outline-offset: -2px; }
+.klappe-kopf:focus-visible { outline: 2px solid var(--akzent-rand); outline-offset: -2px; }
 .klappe-inhalt { padding: 14px 14px 18px; }
 
 /* ---------------------------- Schriftwahl ----------------------------- */
@@ -910,7 +914,7 @@ html { -webkit-text-size-adjust: 100%; }
   border-radius: 8px; cursor: pointer;
   font-family: var(--schrift-karten); font-size: 16px;
 }
-.zeichen-knopf:hover { border-color: var(--akzent); }
+.zeichen-knopf:hover { border-color: var(--akzent-rand); }
 .zeichen-knopf:active { background: var(--grund-3); }
 @media (pointer: coarse) {
   .zeichen-knopf { min-width: 42px; height: 42px; font-size: 18px; }
@@ -951,14 +955,14 @@ html { -webkit-text-size-adjust: 100%; }
 
 .auswahl-leiste {
   position: sticky; top: env(safe-area-inset-top, 0px); z-index: 25;
-  background: var(--grund-2); border: 1px solid var(--akzent);
+  background: var(--grund-2); border: 1px solid var(--akzent-rand);
   border-radius: calc(var(--rund) * 0.85); box-shadow: var(--schatten);
   padding: 10px 12px; margin-bottom: 12px;
 }
 .karten-zeile.waehlbar {
   grid-template-columns: 34px 1fr 1fr; cursor: pointer; user-select: none;
 }
-.karten-zeile.gewaehlt { border-color: var(--akzent); background: color-mix(in srgb, var(--akzent) 9%, var(--grund-2)); }
+.karten-zeile.gewaehlt { border-color: var(--akzent-rand); background: color-mix(in srgb, var(--akzent) 9%, var(--grund-2)); }
 .auswahl-haken {
   width: 26px; height: 26px; border-radius: 8px; border: 2px solid var(--rand);
   display: grid; place-items: center; align-self: center; color: var(--akzent-schrift);
@@ -994,11 +998,11 @@ html { -webkit-text-size-adjust: 100%; }
 @media (pointer: coarse) { .griff { width: 44px; height: 44px; } }
 /* Fächer im Raster umordnen (ui/ziehen.js, gitter): Die gezogene Kachel
    folgt dem Zeiger, das Ziel ist umrandet. */
-.kachel.wird-gezogen { box-shadow: var(--schatten); border-color: var(--akzent);
+.kachel.wird-gezogen { box-shadow: var(--schatten); border-color: var(--akzent-rand);
   transition: none; opacity: 0.97; cursor: grabbing; }
-.kachel.zieh-ziel { outline: 2px dashed var(--akzent); outline-offset: 3px; }
+.kachel.zieh-ziel { outline: 2px dashed var(--akzent-rand); outline-offset: 3px; }
 .karten-zeile.wird-gezogen {
-  box-shadow: var(--schatten); border-color: var(--akzent);
+  box-shadow: var(--schatten); border-color: var(--akzent-rand);
   transition: none; opacity: 0.97;
 }
 
@@ -1012,7 +1016,7 @@ math-field.formel-feld {
   --caret-color: var(--akzent); --selection-background-color: color-mix(in srgb, var(--akzent) 30%, transparent);
   --contains-highlight-background-color: transparent;
 }
-math-field.formel-feld:focus-within { border-color: var(--akzent); outline: none; }
+math-field.formel-feld:focus-within { border-color: var(--akzent-rand); outline: none; }
 math-field.formel-feld::part(menu-toggle) { display: none; }
 .formel-bausteine {
   display: grid; gap: 6px; margin-bottom: 12px;
@@ -1023,7 +1027,7 @@ math-field.formel-feld::part(menu-toggle) { display: none; }
   min-height: 64px; padding: 6px; border: 1px solid var(--rand); border-radius: 10px;
   background: var(--grund); color: var(--schrift); cursor: pointer;
 }
-.formel-baustein:hover { border-color: var(--akzent); }
+.formel-baustein:hover { border-color: var(--akzent-rand); }
 .formel-baustein-bild { font-size: 17px; min-height: 30px; display: flex; align-items: center; }
 .formel-baustein-name { font-size: 11px; color: var(--schrift-matt); }
 .formel-reiter { display: flex; margin-bottom: 8px; }
@@ -1051,7 +1055,7 @@ math-field.formel-feld::part(menu-toggle) { display: none; }
 .hinweis-knopf { margin-top: 6px; color: var(--schrift-matt); }
 .hinweis-text { margin-top: 6px; }
 .tipp-text { flex-basis: 100%; margin: 4px 0 6px; line-height: 1.5; }
-.knopf.aktiv { color: var(--akzent); }
+.knopf.aktiv { color: var(--akzent-text); }
 .formel-vorschau { position: relative; padding-right: 26px; }
 .formel-stift { position: absolute; top: 8px; right: 8px; color: var(--schrift-blass); }
 
@@ -1064,8 +1068,8 @@ math-field.formel-feld::part(menu-toggle) { display: none; }
 @media (pointer: coarse) { .farbfeld { width: 40px; height: 40px; } }
 
 /* Erscheinungsbilder */
-.kachel.erscheinungsbild.aktiv { border-color: var(--akzent); }
-.kachel.erscheinungsbild:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
+.kachel.erscheinungsbild.aktiv { border-color: var(--akzent-rand); }
+.kachel.erscheinungsbild:focus-visible { outline: 2px solid var(--akzent-rand); outline-offset: 2px; }
 
 /* Meldungen über allem: Speichern misslungen, neue Fassung */
 .hinweisleiste {
@@ -1087,7 +1091,7 @@ math-field.formel-feld::part(menu-toggle) { display: none; }
  * sieht ihn nicht.
  */
 :where(button, a, [role="button"], [tabindex="0"], summary):focus-visible {
-  outline: 2px solid var(--akzent); outline-offset: 2px;
+  outline: 2px solid var(--akzent-rand); outline-offset: 2px;
 }
 .dialog:focus { outline: none; }
 
@@ -1121,7 +1125,7 @@ html.dialog-offen { overflow: hidden; }
   font: inherit; cursor: pointer;
   transition: border-color var(--wechsel), background var(--wechsel);
 }
-.listenzeile:hover { border-color: var(--akzent); }
+.listenzeile:hover { border-color: var(--akzent-rand); }
 .listenzeile .dehnen { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (pointer: coarse) { .listenzeile:hover { border-color: var(--rand); } }
 .listenzeile:active { background: var(--grund-3); }
@@ -1162,7 +1166,7 @@ html.dialog-offen { overflow: hidden; }
  * In einer Reihe drückte die Fachwahl den Text auf dem Telefon in eine
  * Spalte von drei Wörtern Breite. Im Raster rutscht sie dort unter den Text.
  */
-.lernweg-kachel { margin-bottom: 20px; min-height: 0; border-color: var(--akzent); }
+.lernweg-kachel { margin-bottom: 20px; min-height: 0; border-color: var(--akzent-rand); }
 .lernweg-raster {
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center; gap: 8px 12px;
@@ -1178,7 +1182,7 @@ html.dialog-offen { overflow: hidden; }
 
 /* Ein Ordner im Fach: kleiner als eine Stapelkachel, mit Ziehziel. */
 .ordner-kachel { min-height: calc(92px * var(--dichte)); }
-.ordner-kachel.ziel { border-color: var(--akzent); outline: 2px dashed var(--akzent); outline-offset: 2px; }
+.ordner-kachel.ziel { border-color: var(--akzent-rand); outline: 2px dashed var(--akzent-rand); outline-offset: 2px; }
 
 /* Während eine Karte gezogen wird: kein Markieren von Text, kein Menü des
    Systems beim langen Druck. */
@@ -1207,7 +1211,7 @@ html.zieht { cursor: grabbing; }
   padding: 4px 8px; margin-left: -8px; color: var(--schrift);
 }
 .abschnitt-kopf input.abschnitt-titel:hover { border-color: var(--rand); }
-.abschnitt-kopf input.abschnitt-titel:focus { border-color: var(--akzent); outline: none; }
+.abschnitt-kopf input.abschnitt-titel:focus { border-color: var(--akzent-rand); outline: none; }
 
 /* Die Übungsmodi als knappe Felder: Sinnbild und Name. Was ein Modus
    tut, steht im Modus selbst. */
@@ -1289,7 +1293,7 @@ html.zieht { cursor: grabbing; }
 .zeitplan-zeit .feld { width: auto; border: 0; background: transparent; padding: 6px 2px 6px 10px;
   font-variant-numeric: tabular-nums; }
 .zeitplan-zeit .feld:focus { box-shadow: none; }
-.zeitplan-zeit:focus-within { border-color: var(--akzent); }
+.zeitplan-zeit:focus-within { border-color: var(--akzent-rand); }
 
 /* ------------------------- Telefon: wie eine App ------------------------ */
 
@@ -1337,7 +1341,7 @@ html.tastatur-offen .runden-leiste { display: none; }
   -webkit-user-select: none; user-select: none; touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
-.fuss-knopf.aktiv { color: var(--akzent); }
+.fuss-knopf.aktiv { color: var(--akzent-text); }
 .fuss-symbol { display: grid; place-items: center; height: calc(28px * var(--nav-skala, 1));
   padding: 0 calc(14px * var(--nav-skala, 1)); border-radius: 999px;
   transition: background var(--wechsel), transform var(--wechsel); }
@@ -1412,7 +1416,7 @@ html.tastatur-offen .runden-leiste { display: none; }
 .glocke-eintrag { display: flex; gap: 10px; padding: 10px 0; border-top: 1px solid var(--rand); }
 .glocke-eintrag:first-of-type { border-top: 0; }
 .glocke-sinnbild { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px;
-  background: var(--grund-3); color: var(--akzent); }
+  background: var(--grund-3); color: var(--akzent-text); }
 .glocke-eintrag.pruefung .glocke-sinnbild { color: var(--gelb); }
 .glocke-eintrag.ruht .glocke-sinnbild { color: var(--lila); }
 
@@ -1434,7 +1438,7 @@ html.tastatur-offen .runden-leiste { display: none; }
 .lern-punkt.bekannt { background: var(--gelb); border-color: var(--gelb); }
 .lern-ende { text-align: center; padding: 16px 0 20px; }
 .lern-ende-zeichen { display: inline-grid; place-items: center; width: 64px; height: 64px; border-radius: 50%;
-  background: color-mix(in srgb, var(--akzent) 16%, transparent); color: var(--akzent);
+  background: color-mix(in srgb, var(--akzent) 16%, transparent); color: var(--akzent-text);
   animation: lern-auf calc(var(--wechsel) * 4) cubic-bezier(.3, 1.5, .5, 1); }
 .lern-ende-zeichen.fertig { background: color-mix(in srgb, var(--gruen) 18%, transparent); color: var(--gruen); }
 @keyframes lern-auf { from { transform: scale(0.5); opacity: 0; } }
@@ -1446,10 +1450,10 @@ html.tastatur-offen .runden-leiste { display: none; }
 /* ------------------------- Sinnbilder in Farbe -------------------------- */
 .sinnbild {
   display: inline-grid; place-items: center; flex: none; width: 26px; height: 26px; border-radius: 8px;
-  color: var(--ton, var(--akzent)); background: color-mix(in srgb, var(--ton, var(--akzent)) 15%, transparent);
+  color: var(--ton, var(--akzent-text)); background: color-mix(in srgb, var(--ton, var(--akzent)) 15%, transparent);
   transition: transform var(--wechsel), background var(--wechsel);
 }
-.ton-blau { --ton: var(--akzent); }
+.ton-blau { --ton: var(--akzent-text); }
 .ton-gruen { --ton: var(--ton-gruen); }
 .ton-gelb { --ton: var(--ton-gelb); }
 .ton-orange { --ton: var(--ton-orange); }
@@ -1464,7 +1468,7 @@ html.tastatur-offen .runden-leiste { display: none; }
 .schnell-raster .knopf, .modus-raster .knopf { justify-content: flex-start; }
 
 /* Die Leiste unten: der aktive Reiter in seinem Ton. */
-.fuss-knopf.aktiv { color: var(--ton, var(--akzent)); }
+.fuss-knopf.aktiv { color: var(--ton, var(--akzent-text)); }
 .fuss-knopf.aktiv .fuss-symbol { background: color-mix(in srgb, var(--ton, var(--akzent)) 16%, transparent); }
 .fuss-knopf.aktiv .fuss-symbol svg { animation: fuss-hupf calc(var(--wechsel) * 3) ease-out; }
 @keyframes fuss-hupf { 40% { transform: translateY(-3px); } }
@@ -1472,7 +1476,7 @@ html.tastatur-offen .runden-leiste { display: none; }
 /* Die Kachel „Heute“ auf der Startseite: ein Hauch Akzent, mehr nicht. */
 .zahl-kachel.held {
   background: linear-gradient(135deg, color-mix(in srgb, var(--akzent) 9%, var(--grund-2)) 0%, var(--grund-2) 65%);
-  border-color: color-mix(in srgb, var(--akzent) 22%, var(--rand));
+  border-color: color-mix(in srgb, var(--akzent-rand) 22%, var(--rand));
 }
 
 /* ------------------------------ Die Flamme ------------------------------ */
@@ -1528,7 +1532,7 @@ html.tastatur-offen .runden-leiste { display: none; }
    stand (aktiver Reiter, Abrufen). Bewegungen und Flamme bleiben. */
 :root[data-sinnbilder="schlicht"] .sinnbild { color: inherit; background: none; }
 :root[data-sinnbilder="schlicht"] .baum-zeile.aktiv .sinnbild { background: none; }
-:root[data-sinnbilder="schlicht"] .fuss-knopf { --ton: var(--akzent); }
+:root[data-sinnbilder="schlicht"] .fuss-knopf { --ton: var(--akzent-text); }
 :root[data-sinnbilder="schlicht"] .glocke-sinnbild { color: var(--schrift-matt); }
 
 /* Wiedervorlage in den Karteikarten: ein leises Zeichen oben links. */
@@ -1542,8 +1546,8 @@ html.tastatur-offen .runden-leiste { display: none; }
 .runden-gitter { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .runden-knopf { position: relative; flex-direction: column; align-items: center; justify-content: center;
   gap: 2px; padding: 18px 10px; min-height: 96px; }
-.runden-knopf.vorgabe { border-color: var(--akzent); box-shadow: 0 0 0 1px var(--akzent) inset; }
-.runden-zahl { font-family: var(--serifen); font-size: 30px; line-height: 1; }
+.runden-knopf.vorgabe { border-color: var(--akzent-rand); box-shadow: 0 0 0 1px var(--akzent-rand) inset; }
+.runden-zahl { font-family: var(--schrift-karten); font-size: 30px; line-height: 1; }
 .runden-name { font-size: 14px; color: var(--schrift-matt); }
 .runden-knopf .tasten-hinweis { position: absolute; top: 8px; right: 10px; font-size: 11px; color: var(--schrift-blass); }
 @media (hover: none) { .runden-knopf .tasten-hinweis { display: none; } }
@@ -1568,7 +1572,7 @@ html.tastatur-offen .runden-leiste { display: none; }
   width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--rand); background: transparent;
   color: var(--schrift-blass); font: 600 12px/1 var(--schrift-oberflaeche); cursor: pointer;
   vertical-align: middle; margin-left: 6px; padding: 0; transition: color var(--wechsel), border-color var(--wechsel); }
-.hilfe-link:hover { color: var(--akzent); border-color: var(--akzent); }
+.hilfe-link:hover { color: var(--akzent-text); border-color: var(--akzent-rand); }
 @media (pointer: coarse) { .hilfe-link { width: 26px; height: 26px; } }
 
 /* Fragen zur App */
@@ -1580,7 +1584,7 @@ html.tastatur-offen .runden-leiste { display: none; }
 .hilfe-frage > summary::-webkit-details-marker { display: none; }
 .hilfe-frage > summary::after { content: "+"; margin-left: auto; color: var(--schrift-blass); font-weight: 400; }
 .hilfe-frage[open] > summary::after { content: "–"; }
-.hilfe-frage[open] { border-color: var(--akzent); }
+.hilfe-frage[open] { border-color: var(--akzent-rand); }
 .hilfe-antwort { padding: 0 14px 12px; color: var(--schrift-matt); }
 .hilfe-antwort p { margin: 0 0 8px; }
 
@@ -1605,7 +1609,7 @@ html.tastatur-offen .runden-leiste { display: none; }
 .vorschau-text.lang { font-size: 16px; }
 .vorschau-vollbild { position: absolute; right: 10px; bottom: 10px; width: 34px; height: 34px; border: 0;
   border-radius: 10px; background: transparent; color: var(--schrift-matt); display: grid; place-items: center; cursor: pointer; }
-.vorschau-vollbild:hover { color: var(--akzent); }
+.vorschau-vollbild:hover { color: var(--akzent-text); }
 .vorschau-leiste { justify-content: center; gap: 18px; margin-top: 6px; }
 @keyframes vorschau-rein { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .vorschau-inhalt { animation: none; } .vorschau-spur { transition: none; } }
@@ -1627,7 +1631,7 @@ html.tastatur-offen .runden-leiste { display: none; }
 .zeile-zusatz { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; }
 .zeile-zusatz > textarea { flex: 1 1 100%; }
 /* Angesprungene Karte (ui/Bearbeiten.jsx): kurz umrandet. */
-.karten-zeile.angesprungen { border-color: var(--akzent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--akzent) 25%, transparent);
+.karten-zeile.angesprungen { border-color: var(--akzent-rand); box-shadow: 0 0 0 3px color-mix(in srgb, var(--akzent) 25%, transparent);
   transition: box-shadow calc(var(--wechsel) * 4), border-color calc(var(--wechsel) * 4); }
 .hier-einfuegen { position: absolute; z-index: 2; left: 50%; top: -25px; transform: translateX(-50%);
   width: 48px; height: 30px; display: grid; place-items: center; padding: 0; cursor: pointer;
@@ -1635,8 +1639,8 @@ html.tastatur-offen .runden-leiste { display: none; }
 .hier-einfuegen::before { content: ""; position: absolute; inset: 4px 11px; border-radius: 999px;
   background: var(--grund-2); border: 1px solid var(--rand); }
 .hier-einfuegen svg { position: relative; }
-.hier-einfuegen:hover, .hier-einfuegen:focus-visible { color: var(--akzent); }
-.hier-einfuegen:hover::before, .hier-einfuegen:focus-visible::before { border-color: var(--akzent); }
+.hier-einfuegen:hover, .hier-einfuegen:focus-visible { color: var(--akzent-text); }
+.hier-einfuegen:hover::before, .hier-einfuegen:focus-visible::before { border-color: var(--akzent-rand); }
 .hier-einfuegen:active::before { background: var(--grund-3); }
 
 /* Gelöschtes ansehen (ui/Papierkorb.jsx). */
@@ -1648,7 +1652,7 @@ html.tastatur-offen .runden-leiste { display: none; }
 .ende-groesse-knopf { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px;
   padding: 8px 4px; border: 1px solid var(--rand); border-radius: var(--rund); background: var(--grund-2);
   color: var(--schrift); font: inherit; cursor: pointer; }
-.ende-groesse-knopf.gewaehlt { border-color: var(--akzent); box-shadow: 0 0 0 1px var(--akzent) inset; }
+.ende-groesse-knopf.gewaehlt { border-color: var(--akzent-rand); box-shadow: 0 0 0 1px var(--akzent-rand) inset; }
 .ende-groesse-knopf .tasten-hinweis { position: absolute; top: 4px; right: 7px; font-size: 10px; color: var(--schrift-blass); }
 @media (hover: none) { .ende-groesse-knopf .tasten-hinweis { display: none; } }
 .runden-start { display: flex; width: 100%; max-width: 420px; margin: 16px auto 0; }
@@ -1662,25 +1666,25 @@ html.tastatur-offen .runden-leiste { display: none; }
 .korb-seite { font-family: var(--schrift-karten); font-size: 20px; overflow-wrap: anywhere; }
 .korb-hinweis { margin: 0; padding: 7px 16px; text-align: center; font-size: 13px;
   background: color-mix(in srgb, var(--gelb) 16%, var(--grund)); color: var(--schrift); }
-.ziel-voll { background: var(--akzent); }
-.ziel-hoch { background: var(--akzent); opacity: 0.28; }
+.ziel-voll { background: var(--akzent-rand); }
+.ziel-hoch { background: var(--akzent-rand); opacity: 0.28; }
 .ziel-balken.auf-kurs .ziel-voll, .ziel-balken.auf-kurs .ziel-hoch { background: var(--gruen); }
 .ziel-strich { width: 3px; top: -4px !important; bottom: -4px !important; margin-left: -1.5px;
   background: var(--schrift); border-radius: 2px !important; }
 .ziel-zahl { font-family: var(--schrift-karten); font-size: 26px; font-weight: 600; line-height: 1.1; }
 .ziel-streifen { display: block; width: 100%; padding: 12px 14px; text-align: left; font: inherit; color: var(--schrift);
   background: var(--grund-2); border: 1px solid var(--rand); border-radius: var(--rund); cursor: pointer; }
-.ziel-streifen:hover { border-color: var(--akzent); }
+.ziel-streifen:hover { border-color: var(--akzent-rand); }
 .bedarf { color: var(--schrift-matt); }
 .bedarf.gut { color: var(--gruen); }
 
 /* Abrufen oben im Stapel (ui/AbrufEinstieg.jsx). */
-.abruf-einstieg { margin-bottom: 20px; border-color: var(--akzent); min-height: 0; cursor: default; }
+.abruf-einstieg { margin-bottom: 20px; border-color: var(--akzent-rand); min-height: 0; cursor: default; }
 
 /* Alle vier Halbjahresziele auf einen Blick (ui/Ziele.jsx). */
 .halbjahr-reihe { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .halbjahr-zelle { text-align: center; padding: 8px 4px; border: 1px solid var(--rand); border-radius: calc(var(--rund) * 0.7); }
-.halbjahr-zelle.jetzt { border-color: var(--akzent); }
+.halbjahr-zelle.jetzt { border-color: var(--akzent-rand); }
 .halbjahr-ziel { font-family: var(--schrift-karten); font-size: 19px; font-weight: 600; line-height: 1.2; }
 .halbjahr-ziel.gut { color: var(--gruen); }
 
@@ -1710,7 +1714,7 @@ html.tastatur-offen .runden-leiste { display: none; }
 .ziel-streifen-kopf { display: block; width: 100%; padding: 0; margin: 0; background: none; border: 0;
   color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .ziel-streifen-mehr { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--rand); text-align: left; }
-.ziel-streifen.offen { border-color: var(--akzent); }
+.ziel-streifen.offen { border-color: var(--akzent-rand); }
 
 /* Probe-Modus bei den Punkten (ui/Probe.jsx). */
 .probe-hinweis { display: flex; align-items: center; gap: 12px; border: 1px dashed var(--gelb);
@@ -1734,16 +1738,16 @@ html.tastatur-offen .runden-leiste { display: none; }
 }
 .erstellen-zeile .dehnen { white-space: normal; }
 /* „Selbst schreiben“ steht hervor (Erstellen, 3.12.2026): der übliche Weg. */
-.erstellen-zeile.hervor { border: 1px solid var(--akzent);
+.erstellen-zeile.hervor { border: 1px solid var(--akzent-rand);
   background: color-mix(in srgb, var(--akzent) 12%, transparent); border-radius: calc(var(--rund) * 0.7); }
-.listenzeile.gewaehlt, .listenzeile.gewaehlt:hover { border-color: var(--akzent);
+.listenzeile.gewaehlt, .listenzeile.gewaehlt:hover { border-color: var(--akzent-rand);
   background: color-mix(in srgb, var(--akzent) 14%, var(--grund-2)); }
 
 /* Der Zurück-Knopf: rund, nur ein Pfeil, überall an derselben Stelle (links im Kopf). */
 .zurueck-rund { flex: none; display: inline-grid; place-items: center; width: 40px; height: 40px;
   border-radius: 50%; border: 1px solid var(--rand); background: var(--grund-2); color: var(--schrift);
   cursor: pointer; padding: 0; transition: border-color var(--wechsel), transform var(--wechsel); }
-.zurueck-rund:hover { border-color: var(--akzent); }
+.zurueck-rund:hover { border-color: var(--akzent-rand); }
 .zurueck-rund:active { transform: scale(0.94); }
 
 /* Vollbild-Modi: Logo-Leiste und Modus-Kopf kleben gemeinsam oben. */
@@ -1757,7 +1761,7 @@ html.tastatur-offen .runden-leiste { display: none; }
 .wochenbild { cursor: pointer; }
 .wochenbild-summe { gap: 16px; flex-wrap: wrap; }
 .wochen-punkt { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
-.wochen-punkt.abrufe, .wochen-balken.abrufe { background: var(--akzent); }
+.wochen-punkt.abrufe, .wochen-balken.abrufe { background: var(--akzent-rand); }
 .wochen-punkt.zeit, .wochen-balken.zeit { background: var(--ton-tuerkis); }
 .wochenbild-saeulen { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin-top: 12px; }
 .wochen-tag { display: flex; flex-direction: column; align-items: center; gap: 4px; }
@@ -1792,7 +1796,7 @@ html.tastatur-offen .runden-leiste { display: none; }
 .punkte-klammer::after { content: ")"; margin-left: 2px; font-size: 1.3em; }
 .marke.lila { color: var(--ton-lila); border-color: var(--ton-lila); }
 .reaktion-hinweise { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 4px; }
-.reaktion-erklaerung summary { cursor: pointer; color: var(--akzent); }
+.reaktion-erklaerung summary { cursor: pointer; color: var(--akzent-text); }
 .reaktion-erklaerung ol { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 4px; }
 .reaktion-weg { border-collapse: collapse; }
 .reaktion-weg th { text-align: left; padding: 2px 10px 2px 0; }
@@ -1804,7 +1808,7 @@ html.tastatur-offen .runden-leiste { display: none; }
   padding: 10px 12px; border: 1px solid var(--rand); border-radius: calc(var(--rund) * 0.85);
   background: var(--grund-2); color: var(--schrift); font: inherit; text-align: left; cursor: pointer;
   transition: border-color var(--wechsel); }
-.zuletzt-kachel:hover { border-color: var(--akzent); }
+.zuletzt-kachel:hover { border-color: var(--akzent-rand); }
 .zuletzt-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 500; }
 /* Startseite: Die ganze Kachel führt ins Abrufen; die Frage hebt sich dabei
    nicht eigens hervor — sonst sähe es aus, als käme es darauf an, wohin man
@@ -1812,7 +1816,7 @@ html.tastatur-offen .runden-leiste { display: none; }
 
 /* Fächer: „?“ oben rechts in der Tageslage, Text klappt an Ort und Stelle auf. */
 .lage-hilfe { position: absolute; top: 10px; right: 10px; margin: 0; }
-.hilfe-link.aktiv { color: var(--akzent); border-color: var(--akzent); }
+.hilfe-link.aktiv { color: var(--akzent-text); border-color: var(--akzent-rand); }
 .lage-text { animation: vorschau-rein calc(var(--wechsel) * 2) ease-out; }
 /* Eine breite Leiste wie „Alles abrufen“. */
 .knopf.breite-leiste { width: 100%; justify-content: center; }
@@ -1829,7 +1833,7 @@ html.tastatur-offen .runden-leiste { display: none; }
 
 /* Eine Zeile, die sich wie eine Kachel anfassen lässt (Stapel ohne Fach). */
 .zeile-tippbar { cursor: pointer; transition: border-color var(--wechsel); }
-.zeile-tippbar:hover { border-color: var(--akzent); }
+.zeile-tippbar:hover { border-color: var(--akzent-rand); }
 .ohne-fach-zeile { grid-template-columns: minmax(0, 1fr) auto auto auto;
   align-items: center; gap: 10px; }
 .ohne-fach-zeile > .seite:first-child { overflow: hidden; }
@@ -1913,7 +1917,7 @@ html.tastatur-offen .runden-leiste { display: none; }
 .runden-leiste { position: fixed; z-index: 42; display: flex; align-items: stretch; gap: 0;
   left: max(12px, env(safe-area-inset-left, 0px)); right: max(12px, env(safe-area-inset-right, 0px));
   bottom: calc(66px * var(--nav-skala, 1) + 40px + env(safe-area-inset-bottom, 0px));
-  border: 1px solid var(--akzent); border-radius: calc(var(--rund) * 0.9); background: var(--grund-2);
+  border: 1px solid var(--akzent-rand); border-radius: calc(var(--rund) * 0.9); background: var(--grund-2);
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28); overflow: hidden; animation: tafel-auf calc(var(--wechsel) * 1.5) ease-out; }
 @media (min-width: 861px) {
   .runden-leiste { left: 50%; right: auto; bottom: 18px; width: min(560px, calc(100% - 340px));
@@ -1924,15 +1928,29 @@ html.tastatur-offen .runden-leiste { display: none; }
 .runden-leiste-mitte { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
 .runden-leiste-titel { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .runden-leiste-balken { display: block; height: 4px; border-radius: 999px; background: var(--grund-3); overflow: hidden; }
-.runden-leiste-balken > span { display: block; height: 100%; background: var(--akzent);
+.runden-leiste-balken > span { display: block; height: 100%; background: var(--akzent-rand);
   transition: width calc(var(--wechsel) * 4) ease-out; }
-.runden-leiste-los { color: var(--akzent); font-size: 14px; white-space: nowrap; }
+.runden-leiste-los { color: var(--akzent-text); font-size: 14px; white-space: nowrap;
+  display: inline-flex; align-items: center; gap: 2px; }
+/* Neben dem +-Knopf ist die Leiste schmal: Dann bleibt nur der Pfeil, damit
+   „2 von 11“ nicht abgeschnitten wird (die ganze Leiste ist der Knopf). */
+@media (max-width: 860px) {
+  .mit-plus .runden-leiste:not(.im-fluss) .runden-leiste-los-text { display: none; }
+}
 .runden-leiste-zu { flex: none; width: 46px; border: 0; border-left: 1px solid var(--rand); background: none;
   color: var(--schrift-matt); cursor: pointer; display: grid; place-items: center; }
+/* Leiste und +-Knopf teilen sich am Handy eine Zeile (8.12.2026): Vorher
+   standen Navigierleiste, Rundenleiste und +-Knopf als drei Schichten
+   übereinander und verdeckten zusammen 174 px. */
 @media (max-width: 860px) {
-  .mit-runde .mitte { padding-bottom: calc(96px * var(--nav-skala, 1) + 20px + 70px + 64px + env(safe-area-inset-bottom, 0px)); }
-  .mit-runde .plus-knopf { bottom: calc(66px * var(--nav-skala, 1) + 40px + 64px + env(safe-area-inset-bottom, 0px)); }
+  .mit-runde .mitte { padding-bottom: calc(96px * var(--nav-skala, 1) + 20px + 70px + env(safe-area-inset-bottom, 0px)); }
+  .mit-plus .runden-leiste:not(.im-fluss) { right: calc(max(16px, env(safe-area-inset-right, 0px)) + 54px + 10px); }
+  .mit-runde .plus-knopf { bottom: calc(66px * var(--nav-skala, 1) + 40px + env(safe-area-inset-bottom, 0px)); }
 }
+/* Auf der Startseite steht die Runde unter dem Lernsnack im Fluss, nicht
+   schwebend: Als feste Leiste lag sie über dessen Antwortfeld und „Fertig“. */
+.runden-leiste.im-fluss { position: static; left: auto; right: auto; bottom: auto; width: auto;
+  transform: none; box-shadow: none; animation: none; }
 
 /*
  * Die feste Knopfzone im Abrufen (modes/Abrufen.jsx, UX-Bericht): vier
@@ -2006,7 +2024,10 @@ html.tastatur-offen .runden-leiste { display: none; }
 .rueckgaengig-leiste.zwei { row-gap: 7px; column-gap: 7px; }
 .rueckgaengig-leiste.zwei > span:first-child { flex-basis: 100%; padding-top: 3px; }
 .rueckgaengig-leiste.zwei > .knopf { flex: 1 1 auto; justify-content: center; white-space: nowrap; }
-.rueckgaengig-hinweis { flex-basis: 100%; color: var(--schrift-matt); padding: 0 8px 4px; line-height: 1.35; }
+/* Die Leiste bricht nicht um (nowrap) — der Hinweis schon, sonst lief er links
+   und rechts aus dem Bild (8.12.2026). */
+.rueckgaengig-hinweis { flex-basis: 100%; color: var(--schrift-matt); padding: 0 8px 4px; line-height: 1.35;
+  white-space: normal; min-width: 0; }
 /* Startseite: „Gestern sicher, aber falsch“. */
 .kachel.nachpruefung { border-color: color-mix(in srgb, var(--rot) 45%, var(--rand)); min-height: 0; }
 
@@ -2021,7 +2042,7 @@ html.tastatur-offen .runden-leiste { display: none; }
 
 /* Fächerseite: die nächsten 30 Tage als Balken (Höhe = fällige Karten). */
 .vorschau-balken { display: flex; align-items: flex-end; gap: 2px; height: 40px; }
-.vorschau-balken > i { flex: 1; min-width: 0; border-radius: 2px 2px 0 0; background: var(--akzent);
+.vorschau-balken > i { flex: 1; min-width: 0; border-radius: 2px 2px 0 0; background: var(--akzent-rand);
   opacity: 0.75; }
 .vorschau-balken > i:first-child { opacity: 1; background: var(--gelb); }
 
@@ -2102,7 +2123,7 @@ html.tastatur-offen .runden-leiste { display: none; }
 /* Antworten über den Masken im Abrufen (16 Punkte, sonst zoomt Safari). */
 .maske-feld { position: absolute; box-sizing: border-box; min-width: 4.5em; z-index: 1;
   font: inherit; font-size: 16px; line-height: 1.2; padding: 2px 6px; border-radius: 4px;
-  border: 2px solid var(--akzent); background: var(--grund); color: var(--schrift); }
+  border: 2px solid var(--akzent-rand); background: var(--grund); color: var(--schrift); }
 .maske-feld:focus { outline: 2px solid var(--schrift); outline-offset: 1px; }
 .maske-getippt { position: absolute; box-sizing: border-box; min-width: 4.5em; transform: translateY(-100%);
   font-size: 14px; line-height: 1.2; padding: 2px 6px; border-radius: 4px; white-space: nowrap;
@@ -2156,7 +2177,7 @@ html.tastatur-offen .runden-leiste { display: none; }
   border: 1px solid var(--gelb); border-radius: calc(var(--rund) * 0.7); background: var(--grund-2); }
 
 /* Aufgaben (M9): Operator groß, Uhr im Kopf, rot wenn überzogen. */
-.aufgabe-operator { font-family: var(--serifen); font-size: 1.3rem; margin-bottom: 8px; text-align: left; }
+.aufgabe-operator { font-family: var(--schrift-karten); font-size: 1.3rem; margin-bottom: 8px; text-align: left; }
 .aufgabe-blatt { text-align: left; }
 .aufgabe-uhr { font-size: 15px; }
 .aufgabe-uhr.ueber { color: var(--rot); }
@@ -2202,7 +2223,7 @@ h3 + .wirk-zeile, .wirk-titel + .wirk-zeile { border-top: 0; padding-top: 0; }
   height: 4px; border-radius: 999px; background: var(--grund-3); overflow: hidden; pointer-events: none;
 }
 .selbstlauf-uhr i {
-  display: block; height: 100%; width: 100%; border-radius: inherit; background: var(--akzent);
+  display: block; height: 100%; width: 100%; border-radius: inherit; background: var(--akzent-rand);
   transform-origin: left center; animation: selbstlauf-ablauf linear forwards;
 }
 .selbstlauf-uhr.lesen i { background: var(--schrift-blass); }
@@ -2212,7 +2233,7 @@ h3 + .wirk-zeile, .wirk-titel + .wirk-zeile { border-top: 0; padding-top: 0; }
 /* Bild vergrößern (Karteikarten und übrige Übungsmodi): so groß wie die
    Fläche, nie verzerrt — die Masken liegen in Anteilen des Bildes. */
 .bild-tippbar { display: inline-block; max-width: 100%; line-height: 0; cursor: zoom-in; border-radius: calc(var(--rund) * 0.7); }
-.bild-tippbar:focus-visible { outline: 2px solid var(--akzent); outline-offset: 2px; }
+.bild-tippbar:focus-visible { outline: 2px solid var(--akzent-rand); outline-offset: 2px; }
 .bild-huelle { display: contents; }
 .bild-schleier .dialog { width: min(96vw, 1200px); max-width: 96vw; }
 .bild-gross { display: grid; place-items: center; cursor: zoom-out; height: 75dvh; container-type: size; }

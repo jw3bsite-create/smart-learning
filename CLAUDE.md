@@ -27,7 +27,7 @@ Sprache, soweit sie die Sache benennen (`karten`, `zustaende`, `abrufVerbuchen`)
 ```
 npm install
 npm run dev      # http://localhost:5180
-npm test         # 777 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
+npm test         # 780 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
 npm run test:oberflaeche   # die gebaute App in Edge, am Handymaß (playwright-core)
                  # in der Cloud: BROWSER_PFAD=/opt/pw-browsers/chromium davor
 node werkzeug/auswertung.mjs <sicherung.json> [--planer]
@@ -99,7 +99,7 @@ prompts/      Die Systemanweisungen als eigene Dateien, versioniert
 src/modes/    Abrufen, Fragen, Feynman, Pretest, Tutor, Pruefung + die sieben
               Übungsmodi
 src/ui/       Bildschirme und Bausteine
-test/         777 Prüfungen (npm test), darunter der ganze Weg der Daten
+test/         780 Prüfungen (npm test), darunter der ganze Weg der Daten
               gegen einen Testspeicher (fake-indexeddb)
 werkzeug/     Erzeugt die Symbole aus dem Logo (Python: pymupdf, pillow)
 ```
@@ -1343,6 +1343,25 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
 178. **Text in Akzentfarbe nur, wo der Akzent hell genug ist.** Im
     Erscheinungsbild „Anchor grün“ ist `--akzent` dunkelgrün; „Gut“ in der
     Bewertung war darauf kaum lesbar. Die Note trägt jetzt `--ton-blau`.
+179. **Akzent als Fläche, als Schrift, als Rand — drei Farben**
+    (`lesbareFarbe`, `kontrast` in `core/gestaltung.js`, 8.12.2026, nach der
+    UX-Durchsicht): `--akzent` ist nur noch Fläche (gefüllte Knöpfe,
+    Schalter, Masken). Text und Symbole nehmen `--akzent-text` (≥ 4,5 : 1
+    gegen Grund und Fläche), Ränder einer Auswahl, Fokus und Balken
+    `--akzent-rand` (≥ 3 : 1). `anwenden` rechnet beide aus dem Akzent, im
+    HSL-Raum heller oder dunkler, damit der Ton satt bleibt („Anchor grün“:
+    #064237 → Schrift #0ea085). `.ton-blau` heißt Akzent-Schrift. Neue
+    Regeln nie `color: var(--akzent)`. `test/gestaltung.test.js` prüft jedes
+    vorgegebene Erscheinungsbild.
+    Dazu aus derselben Durchsicht: **„Fragen“ ist Vollbild** wie die anderen
+    Modi (vorher doppelte Logo-Leiste und Navigierleiste); der Hinweis in
+    der Rückgängig-Leiste bricht um (`.rueckgaengig-hinweis`, die Leiste
+    selbst ist `nowrap`); **die offene Runde steht auf der Startseite im
+    Fluss** unter dem Lernsnack (`<RundenLeiste imFluss />`), sonst lag sie
+    über dessen Feld und „Fertig“; auf anderen Seiten teilen Rundenleiste
+    und +-Knopf eine Zeile (dann ohne das Wort „Fortsetzen“, nur Pfeil);
+    Titel im Modus-Kopf und große Zahlen in `--schrift-karten`, nie fest
+    `--serifen`; erster Start: „Erstes Fach anlegen“.
 
 ## Notizen (`notizen/`)
 

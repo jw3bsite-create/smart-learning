@@ -181,7 +181,7 @@ export default function Buchstabieren({ setId, aufSchliessen }) {
       {zustand === "falsch" ? (
         <div className="rueckmeldung schlecht">
           <div className="reihe"><Symbol name="kreuz" /><strong>Nicht ganz</strong></div>
-          <div style={{ marginTop: 10, fontSize: 20, fontFamily: "var(--serifen)" }}>
+          <div style={{ marginTop: 10, fontSize: 20, fontFamily: "var(--schrift-karten)" }}>
             {loesung.split("").map((z, i) => (
               <span key={i} style={{
                 color: stellen.includes(i) ? "var(--rot)" : undefined,

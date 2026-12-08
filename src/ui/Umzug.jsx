@@ -59,7 +59,7 @@ export function UmzugAlt({ aufAbgleich }) {
   };
 
   return (
-    <div className="zahl-kachel unten-32" style={{ borderColor: "var(--akzent)" }}>
+    <div className="zahl-kachel unten-32" style={{ borderColor: "var(--akzent-rand)" }}>
       <h2 className="unten-4">Anchor am PC ohne eigenen Server</h2>
       <p className="klein matt" style={{ marginTop: 0 }}>
         Diese Fassung läuft über deinen Rechner (localhost). Die veröffentlichte Fassung, in

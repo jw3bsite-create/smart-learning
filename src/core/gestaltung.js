@@ -410,6 +410,79 @@ export function istHell(farbe) {
   return (0.299 * r + 0.587 * g + 0.114 * b) > 150;
 }
 
+/** Relative Leuchtdichte nach WCAG (0 schwarz … 1 weiß). */
+function leuchtdichte(farbe) {
+  const treffer = /^#?([0-9a-f]{6})$/i.exec(String(farbe || "").trim());
+  if (!treffer) return null;
+  const zahl = parseInt(treffer[1], 16);
+  const [r, g, b] = [(zahl >> 16) & 255, (zahl >> 8) & 255, zahl & 255].map((k) => {
+    const c = k / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** Kontrastverhältnis zweier Farben nach WCAG (1 … 21). */
+export function kontrast(a, b) {
+  const la = leuchtdichte(a), lb = leuchtdichte(b);
+  if (la === null || lb === null) return null;
+  return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+
+/** Grund und Fläche je Design, wie im Stilblatt (`stil.css`, `:root`). */
+export const GRUENDE = {
+  dunkel: ["#0f1115", "#171a21"],
+  tief: ["#000000", "#0b0d11"],
+  hell: ["#f6f7fa", "#ffffff"],
+};
+
+/**
+ * Der Akzent als Schrift- und Symbolfarbe (8.12.2026): so weit aufgehellt
+ * (auf dunklem Grund) oder abgedunkelt (auf hellem), bis er gegen jeden der
+ * Gründe mindestens `mindest` erreicht. Ein dunkler Akzent wie in „Anchor
+ * grün“ (#064237, 1,6 : 1) taugt als Knopffläche, aber nicht als Schrift —
+ * 46 Stellen färbten Text damit, fast unsichtbar. Der Ton bleibt erhalten.
+ */
+export function lesbareFarbe(farbe, gruende, mindest = 4.5) {
+  const liste = (Array.isArray(gruende) ? gruende : [gruende]).filter((g) => leuchtdichte(g) !== null);
+  if (leuchtdichte(farbe) === null || !liste.length) return farbe;
+  const reicht = (f) => liste.every((g) => kontrast(f, g) >= mindest);
+  if (reicht(farbe)) return farbe;
+  const dunklerGrund = liste.reduce((a, g) => a + leuchtdichte(g), 0) / liste.length < 0.18;
+  // Erst die Helligkeit im HSL-Raum (der Ton bleibt satt), dann notfalls Weiß/Schwarz.
+  const [h, sat, l] = zuHsl(farbe);
+  for (let schritt = 1; schritt <= 50; schritt++) {
+    const neuL = dunklerGrund ? Math.min(1, l + schritt * 0.02) : Math.max(0, l - schritt * 0.02);
+    const f = ausHsl(h, sat, neuL);
+    if (reicht(f)) return f;
+  }
+  return dunklerGrund ? "#ffffff" : "#000000";
+}
+
+function zuHsl(farbe) {
+  const zahl = parseInt(/^#?([0-9a-f]{6})$/i.exec(String(farbe).trim())[1], 16);
+  const [r, g, b] = [(zahl >> 16) & 255, (zahl >> 8) & 255, zahl & 255].map((k) => k / 255);
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2;
+  if (max === min) return [0, 0, l];
+  const d = max - min;
+  const sat = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+  const h = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [h / 6, sat, l];
+}
+
+function ausHsl(h, sat, l) {
+  const q = l < 0.5 ? l * (1 + sat) : l + sat - l * sat, p = 2 * l - q;
+  const kanal = (t) => {
+    const u = t < 0 ? t + 1 : t > 1 ? t - 1 : t;
+    if (u < 1 / 6) return p + (q - p) * 6 * u;
+    if (u < 1 / 2) return q;
+    if (u < 2 / 3) return p + (q - p) * (2 / 3 - u) * 6;
+    return p;
+  };
+  return "#" + [kanal(h + 1 / 3), kanal(h), kanal(h - 1 / 3)]
+    .map((k) => Math.round(k * 255).toString(16).padStart(2, "0")).join("");
+}
+
 /**
  * Schreibt die Gestaltung an ein Element (üblicherweise das Wurzelelement).
  * Wird auch für die Vorschau benutzt — darum das Element als Argument.
@@ -459,4 +532,10 @@ export function anwenden(el, g = {}) {
   } else {
     for (const v of ["--grund", "--grund-2", "--grund-3", "--rand"]) s.removeProperty(v);
   }
+  /* Der Akzent als Schrift: lesbar gegen Grund und Fläche des Designs. */
+  const gruende = ton
+    ? [ton, mischen(ton, istHell(ton) ? 0.55 : 0.06)]
+    : GRUENDE[el.dataset.design] || GRUENDE.dunkel;
+  s.setProperty("--akzent-text", lesbareFarbe(w.akzent, gruende));
+  s.setProperty("--akzent-rand", lesbareFarbe(w.akzent, gruende, 3));
 }

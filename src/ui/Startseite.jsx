@@ -27,6 +27,7 @@ import { aktiv } from "../core/massnahmen.js";
 import ReaktionDesTages from "./Reaktion.jsx";
 import { UmzugNeu, UmzugHinweis } from "./Umzug.jsx";
 import AbrufEinstieg from "./AbrufEinstieg.jsx";
+import RundenLeiste from "./RundenLeiste.jsx";
 import { sicherAberFalschGestern } from "../core/fehler.js";
 import KartenVorschau from "./KartenVorschau.jsx";
 import { baueSitzung } from "../core/warteschlange.js";
@@ -223,9 +224,9 @@ export default function Startseite() {
 
       {leer ? (
         <Leer symbol="stapel" titel="Willkommen bei Anchor"
-          text="Leg deinen ersten Stapel an oder probier die Beispieldaten aus.">
+          text="Am Anfang steht ein Fach, darin liegen deine Stapel. Oder probier erst die Beispieldaten aus.">
           <div className="reihe" style={{ justifyContent: "center", flexWrap: "wrap" }}>
-            <Knopf art="voll gross" symbol="plus" onClick={() => gehe("/faecher")}>Fächer anlegen</Knopf>
+            <Knopf art="voll gross" symbol="plus" onClick={() => gehe("/faecher")}>Erstes Fach anlegen</Knopf>
             <Knopf art="gross" symbol="zahnrad" onClick={() => gehe("/einstellungen/erweitert")}>Beispieldaten</Knopf>
           </div>
           <UmzugHinweis />
@@ -242,6 +243,10 @@ export default function Startseite() {
                 ? <StartKarten /> : <AbrufEinstieg startseite />}
             </div>
           )}
+
+          {/* Eine offene Runde steht hier im Fluss, nicht schwebend über dem
+              Lernsnack (8.12.2026). */}
+          <RundenLeiste imFluss />
 
           {/* ------------------------------ Heute ----------------------------- */}
           {/* Eine schmale Zeile statt einer großen Kachel (Wunsch des Nutzers, 26.11.2026). */}

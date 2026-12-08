@@ -11,7 +11,7 @@ import assert from "node:assert/strict";
 import {
   SCHRIFTEN, SCHRIFT_GRUPPEN, PALETTEN, STANDARD_GESTALTUNG, DICHTEN, BREITEN,
   schriftenZurWahl, familienVon, stapelVorhanden, ersteFamilie, GATTUNGEN,
-  istHell, werteZumAnlegen, istAktiv,
+  istHell, werteZumAnlegen, istAktiv, kontrast, lesbareFarbe, GRUENDE, mischen,
 } from "../src/core/gestaltung.js";
 
 test("die alten Schlüssel wirken weiter, stehen aber nicht zur Wahl", () => {
@@ -94,4 +94,38 @@ test("Erscheinungsbilder als Datei: hin und zurück, Fremdes fällt weg (1.12.20
   assert.deepEqual(r.bilder[0].werte, { design: "dunkel", akzent: "#ff0000" });
   assert.ok(bilderAusDatei("{kaputt").fehler);
   assert.ok(bilderAusDatei(JSON.stringify({ format: "anderes", bilder: [] })).fehler);
+});
+
+/* Der Akzent als Schrift (8.12.2026): „Anchor grün“ hatte #064237 auf
+   Nachtblau, 1,6 : 1 — „Gut“, „Start“, „Fortsetzen“ waren kaum zu lesen. */
+test("Kontrast nach WCAG: Schwarz auf Weiß 21, gleiche Farben 1", () => {
+  assert.equal(Math.round(kontrast("#000000", "#ffffff")), 21);
+  assert.equal(kontrast("#336699", "#336699"), 1);
+  assert.equal(kontrast("kein", "#ffffff"), null);
+});
+
+test("lesbare Farbe: jedes vorgegebene Erscheinungsbild erreicht 4,5 : 1 für Schrift und 3 : 1 für Ränder", () => {
+  for (const p of PALETTEN) {
+    const w = p.werte;
+    const design = w.design === "system" ? "dunkel" : w.design;
+    const gruende = w.grundton ? [w.grundton, mischen(w.grundton, istHell(w.grundton) ? 0.55 : 0.06)] : GRUENDE[design];
+    const text = lesbareFarbe(w.akzent, gruende);
+    const rand = lesbareFarbe(w.akzent, gruende, 3);
+    for (const g of gruende) {
+      assert.ok(kontrast(text, g) >= 4.5, p.name + ": Schrift " + text + " auf " + g);
+      assert.ok(kontrast(rand, g) >= 3, p.name + ": Rand " + rand + " auf " + g);
+    }
+  }
+});
+
+test("lesbare Farbe: ein lesbarer Akzent bleibt unverändert, ein dunkler wird heller und behält den Ton", () => {
+  assert.equal(lesbareFarbe("#5b8bff", GRUENDE.dunkel), "#5b8bff");
+  const gruen = lesbareFarbe("#064237", ["#0e1725"]);
+  assert.notEqual(gruen, "#064237");
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(gruen.slice(i, i + 2), 16));
+  assert.ok(g > r && g > b, "bleibt grün: " + gruen);
+  // Auf hellem Grund wird ein heller Akzent dunkler.
+  const gelb = lesbareFarbe("#e8b84b", GRUENDE.hell);
+  assert.ok(kontrast(gelb, GRUENDE.hell[0]) >= 4.5);
+  assert.ok(istHell("#e8b84b") && !istHell(gelb));
 });

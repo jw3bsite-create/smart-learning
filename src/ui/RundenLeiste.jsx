@@ -16,15 +16,19 @@ import { bestaetigen } from "./Rueckfragen.jsx";
 import { gehe } from "../App.jsx";
 import { Symbol, Sinnbild } from "./basis.jsx";
 
-export default function RundenLeiste({ weg }) {
+export default function RundenLeiste({ weg = [], imFluss = false }) {
   const runde = useRunde();
-  const sichtbar = weg[0] !== "abrufen" && rundeGilt(runde);
+  /* Die Startseite zeigt die Runde selbst, im Fluss unter dem Lernsnack
+     (8.12.2026): Schwebend lag sie über dessen Antwortfeld und „Fertig“. */
+  const schwebend = !imFluss && weg[0] !== "abrufen" && weg[0] !== "start";
+  const sichtbar = (imFluss || schwebend) && rundeGilt(runde);
 
   /* Platz schaffen: Seiten und +-Knopf rücken über die Leiste. */
   useEffect(() => {
+    if (imFluss) return undefined;
     document.documentElement.classList.toggle("mit-runde", sichtbar);
     return () => document.documentElement.classList.remove("mit-runde");
-  }, [sichtbar]);
+  }, [sichtbar, imFluss]);
 
   if (!sichtbar) return null;
   const stand = rundeStand(runde);
@@ -38,7 +42,7 @@ export default function RundenLeiste({ weg }) {
   };
 
   return (
-    <div className="runden-leiste" role="region" aria-label="Laufende Runde">
+    <div className={"runden-leiste" + (imFluss ? " im-fluss oben-16" : "")} role="region" aria-label="Laufende Runde">
       <button type="button" className="runden-leiste-haupt" onClick={() => gehe(runde.weg)}>
         <Sinnbild name="blitz" ton="blau" />
         <span className="dehnen runden-leiste-mitte">
@@ -49,7 +53,10 @@ export default function RundenLeiste({ weg }) {
             <span style={{ width: Math.round(stand.anteil * 100) + "%" }} />
           </span>
         </span>
-        <strong className="runden-leiste-los">Fortsetzen</strong>
+        <strong className="runden-leiste-los">
+          <span className="runden-leiste-los-text">Fortsetzen</span>
+          <Symbol name="weiter" groesse={18} />
+        </strong>
       </button>
       <button type="button" className="runden-leiste-zu" title="Runde beenden" aria-label="Runde beenden"
         onClick={beenden}>
