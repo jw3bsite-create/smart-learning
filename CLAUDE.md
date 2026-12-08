@@ -27,7 +27,7 @@ Sprache, soweit sie die Sache benennen (`karten`, `zustaende`, `abrufVerbuchen`)
 ```
 npm install
 npm run dev      # http://localhost:5180
-npm test         # 779 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
+npm test         # 777 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
 npm run test:oberflaeche   # die gebaute App in Edge, am Handymaß (playwright-core)
                  # in der Cloud: BROWSER_PFAD=/opt/pw-browsers/chromium davor
 node werkzeug/auswertung.mjs <sicherung.json> [--planer]
@@ -99,7 +99,7 @@ prompts/      Die Systemanweisungen als eigene Dateien, versioniert
 src/modes/    Abrufen, Fragen, Feynman, Pretest, Tutor, Pruefung + die sieben
               Übungsmodi
 src/ui/       Bildschirme und Bausteine
-test/         779 Prüfungen (npm test), darunter der ganze Weg der Daten
+test/         777 Prüfungen (npm test), darunter der ganze Weg der Daten
               gegen einen Testspeicher (fake-indexeddb)
 werkzeug/     Erzeugt die Symbole aus dem Logo (Python: pymupdf, pillow)
 ```
@@ -1335,16 +1335,12 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
     Verlassen und bei „Noch eine Runde“ (`jetztMerken`), sonst ging sie
     verloren. Am Ende „Nur die nicht gewussten“ (`nichtGewusst` in
     `core/wiedervorlage.js`: letzte Antwort falsch) statt „Schwache üben“.
-177. **Antworten mit Hinweis zählen nicht in der Kalibrierung** (`zaehlt` in
-    `core/kalibrierung.js`, auch für den Aufschlag) und werden in der
-    Planer-Anpassung nicht bewertet, bleiben aber in der Folge — der Abruf hat
-    das Gedächtnis verändert (`schritte[].hinweis` in `core/optimierer.js`).
-178. **„···“ in Abrufen und Karteikarten** (`ModusMenue` in
+177. **„···“ in Abrufen und Karteikarten** (`ModusMenue` in
     `modes/gemeinsam.jsx`, 8.12.2026): eigene Einträge (Abrufen: Bewertungen
     dieser Runde), Tastenkürzel, Einstellungen. Taste „?“ öffnet die Kürzel.
     Die Listen (`ABRUF_KUERZEL`, `KARTEN_KUERZEL`) stehen neben den
     `useTastatur` des Modus — wer ein Kürzel ändert, ändert beide.
-179. **Text in Akzentfarbe nur, wo der Akzent hell genug ist.** Im
+178. **Text in Akzentfarbe nur, wo der Akzent hell genug ist.** Im
     Erscheinungsbild „Anchor grün“ ist `--akzent` dunkelgrün; „Gut“ in der
     Bewertung war darauf kaum lesbar. Die Note trägt jetzt `--ton-blau`.
 

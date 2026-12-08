@@ -1,7 +1,7 @@
 # Kleine Verbesserungen umgesetzt (8.12.2026)
 
 Auftrag: aus `Ideen/Kleine Verbesserungen (Dezember 2026).md` die Punkte
-1, 2, 4, 7, 8, 11 und 12, dazu „im Abrufen von der Einschätzung zurück zur
+1, 2, 4, 7, 8 und 12, dazu „im Abrufen von der Einschätzung zurück zur
 Eingabe“. Danach weitere Fehler suchen.
 
 ## Gebaut
@@ -14,12 +14,11 @@ Eingabe“. Danach weitere Fehler suchen.
 | neu | Von der Einschätzung zurück zur Eingabe: „Weiterschreiben“, Rücktaste; die Erinnerungszeit läuft weiter | `eingabeWiederOffen` in `core/ablauf.js`, `fortsetzen` in `ui/stoppuhr.js` |
 | 7 | Am Ende der Karteikarten: „Nur die N nicht gewussten“ (letzte Antwort falsch) | `nichtGewusst` in `core/wiedervorlage.js` |
 | 8 | Karteikarten: letzte Bewertung zehn Sekunden lang zurücknehmen, Taste Z | `antwortZuruecknehmen` in `core/bestand.js` |
-| 11 | Antworten mit Hinweis fallen aus der Kalibrierung; im Planer bleiben sie in der Folge, werden aber nicht bewertet | `core/kalibrierung.js`, `core/optimierer.js` |
 | 12 | „···“ oben rechts in Abrufen und Karteikarten: Tastenkürzel (auch Taste „?“) und Einstellungen | `ModusMenue` in `modes/gemeinsam.jsx` |
 
-Punkt 11 so verstanden: „weglassen“ = die Antworten mit Hinweis weglassen.
-Wenn gemeint war, den Punkt nicht zu bauen: `zaehlt` in `kalibrierung.js`
-und `hinweis` in `optimierer.js` zurücknehmen.
+Punkt 11 war zuerst als „Antworten mit Hinweis herausnehmen“ gebaut; der
+Nutzer meinte „nicht bauen“. Am selben Tag zurückgenommen: Antworten mit
+Hinweis zählen in Kalibrierung und Planer-Anpassung wie jede andere.
 
 ## Unterwegs gefundene Fehler
 
@@ -34,8 +33,8 @@ und `hinweis` in `optimierer.js` zurücknehmen.
 
 ## Geprüft
 
-- 779 Prüfungen (neu: `test/uebungzuruck.test.js`, Ergänzungen in
-  `masken`, `ablauf`, `hinweis`).
+- 777 Prüfungen (neu: `test/uebungzuruck.test.js`, Ergänzungen in
+  `masken` und `ablauf`).
 - Im Browser am Handymaß (390 × 844): Masken anlegen, im Abrufen beide
   Felder füllen (Leertaste, Enter, Weiterschreiben, Rücktaste), vergrößern,
   Menü, Kürzel, „?“, Einstellungen; Karteikarten: offenes Maskenbild,
@@ -45,7 +44,7 @@ und `hinweis` in `optimierer.js` zurücknehmen.
 
 ## Offen aus der Ideenliste
 
-3 (Zoomen im großen Bild), 5 (eine Abfrage je Maske, braucht Rückfrage),
+3 (Zoomen im großen Bild), 11 (bewusst nicht gebaut), 5 (eine Abfrage je Maske, braucht Rückfrage),
 6 (Masken in der Stapeldatei), 9 (Fehler am Ende als Karten zählen),
 10 (Hinweis nach zehn Sekunden im Lernsnack — erst nach der Erklärung, was
 der Lernsnack ist).

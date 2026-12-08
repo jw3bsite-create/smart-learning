@@ -19,29 +19,3 @@ test("Eine Antwort mit Hinweis trägt den Vermerk, ohne nicht", () => {
   assert.equal(neuesReview({ cardId: "k", bewertung: 3, mitHinweis: true }).mitHinweis, true);
   assert.equal("mitHinweis" in neuesReview({ cardId: "k", bewertung: 3 }), false);
 });
-
-import { kalibrierung, aufschlagFuer } from "../src/core/kalibrierung.js";
-import { folgenAusReviews, wiederholungen, bewerten, VORGABE } from "../src/core/optimierer.js";
-
-test("Antworten mit Hinweis zählen nicht in der Kalibrierung", () => {
-  const r = (bewertung, mitHinweis) => ({ flag: "normal", konfidenz: 1, bewertung, mitHinweis });
-  const k = kalibrierung([r(3, false), r(1, true), r(1, true)]);
-  assert.equal(k.stufen[1].anzahl, 1);
-  assert.equal(k.ueberschaetzung, 0);
-  assert.equal(aufschlagFuer([r(1, true), r(1, true), r(1, true)]), aufschlagFuer([]));
-});
-
-test("Planer-Anpassung: mit Hinweis bleibt in der Folge, wird aber nicht bewertet", () => {
-  const TAG = 24 * 3600 * 1000;
-  const basis = Date.UTC(2026, 10, 1, 12);
-  const reviews = [
-    { id: "1", cardId: "k", richtung: "td", flag: "normal", bewertung: 3, zeit: basis },
-    { id: "2", cardId: "k", richtung: "td", flag: "normal", bewertung: 3, zeit: basis + 3 * TAG, mitHinweis: true },
-    { id: "3", cardId: "k", richtung: "td", flag: "normal", bewertung: 1, zeit: basis + 10 * TAG },
-  ];
-  const folgen = folgenAusReviews(reviews);
-  assert.equal(folgen[0].schritte.length, 3);
-  assert.equal(folgen[0].schritte[1].hinweis, true);
-  assert.equal(wiederholungen(folgen), 1);
-  assert.equal(bewerten(VORGABE, folgen).n, 1);
-});

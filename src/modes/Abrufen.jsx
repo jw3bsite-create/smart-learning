@@ -1243,7 +1243,7 @@ export default function Abrufen({
     // Nachgelernte Karten zählen nicht doppelt: Gewertet wird der erste Versuch.
     const erste = ergebnisse.filter(ersterVersuch);
     const k = kalibrierung(erste.map((e) => ({
-      flag: "normal", konfidenz: e.konfidenz, bewertung: e.note, mitHinweis: e.mitHinweis,
+      flag: "normal", konfidenz: e.konfidenz, bewertung: e.note,
     })));
     const gewusst = erste.filter((e) => e.note >= NOTEN.GUT).length;
     return (
