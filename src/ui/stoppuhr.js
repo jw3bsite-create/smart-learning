@@ -41,5 +41,13 @@ export function useStoppuhr() {
     return Math.round(u.summe);
   };
 
-  return { starten, anhalten };
+  /** Weiterlaufen lassen, ohne die schon gemessene Zeit zu verlieren
+      (zurück zur Eingabe). */
+  const fortsetzen = () => {
+    const u = uhr.current;
+    if (!u.steht) return;
+    u.steht = false; u.seit = versteckt() ? null : jetzt();
+  };
+
+  return { starten, anhalten, fortsetzen };
 }

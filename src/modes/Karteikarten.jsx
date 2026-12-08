@@ -24,24 +24,39 @@ import { fortschrittAnteil } from "../core/fortschritt.js";
 import { sprich } from "../core/speech.js";
 import { seitenFuerRichtung } from "../core/ton.js";
 import Tonaufnahme from "../ui/Tonaufnahme.jsx";
-import { gehe } from "../App.jsx";
 import { Knopf, SymbolKnopf, Symbol, Stern, Leer, useTastatur, HilfeLink, useMerker } from "../ui/basis.jsx";
 import { zeitenFuer, TEMPI } from "../core/selbstlauf.js";
 import KarteBearbeiten from "../ui/KarteBearbeiten.jsx";
+import { useMaskenVerzeichnis } from "../core/store.jsx";
+import { loesungsBild } from "../core/masken.js";
 import { useWischen } from "../ui/wischen.js";
 import { useStoppuhr } from "../ui/stoppuhr.js";
 import {
   sitzungBeginnen, antworten, zusammenfassung, zeitenAusVerlauf, stapelMedian, referenz, kappen,
 } from "../core/wiedervorlage.js";
-import { werteFuer, zeitlichVorziehen, standJeKarte } from "../core/wiedervorlage.js";
+import { werteFuer, zeitlichVorziehen, standJeKarte, nichtGewusst } from "../core/wiedervorlage.js";
 // Nicht „aktiv“: So heißt hier schon die abgefragte Richtung (Absturz beim Wischen, 1.12.2026).
 import { aktiv as massnahmeAktiv } from "../core/massnahmen.js";
 import {
-  useModus, useBrauchbar, ModusRahmen, Seite, Ergebnis, ModusLeiste, Wahl, Hinweis, RICHTUNGEN, seitenFuer, sprachenFuer, LeerKnoepfe, Bruecke,
+  useModus, useBrauchbar, ModusRahmen, ModusMenue, Seite, Ergebnis, ModusLeiste, Wahl, Hinweis, RICHTUNGEN, seitenFuer, sprachenFuer, LeerKnoepfe, Bruecke,
 } from "./gemeinsam.jsx";
 
+/* Die Übersicht hinter „···“ → Tastenkürzel und der Taste „?“ (8.12.2026). */
+const KARTEN_KUERZEL = [
+  [["Leertaste"], "Karte umdrehen"],
+  [["↑"], "Weiß ich"],
+  [["↓"], "Noch üben"],
+  [["←", "→"], "Zurück- und weiterblättern, ohne zu bewerten"],
+  [["Z"], "Die letzte Bewertung zurücknehmen (zehn Sekunden lang)"],
+  [["E"], "Die Karte bearbeiten"],
+  [["S"], "Die Karte markieren"],
+  [["A"], "Die sichtbare Seite vorlesen"],
+  [["?"], "Diese Übersicht"],
+];
+
 export default function Karteikarten({ setId, aufSchliessen }) {
-  const { derStapel, karten, karteAendern, antwortVerbuchen, einstellungen, sitzungMerken, reviews, probe } = useModus(setId);
+  const { derStapel, karten, karteAendern, antwortVerbuchen, antwortZuruecknehmen, einstellungen, sitzungMerken, reviews, probe }
+    = useModus(setId);
   /*
    * Die Stelle im Stapel bleibt (UX-Bericht, 27.11.2026): wie bei „Lernen“
    * je Stapel im Gerät gemerkt — Reihenfolge, Wiedervorlagen, Balken und
@@ -129,13 +144,21 @@ export default function Karteikarten({ setId, aufSchliessen }) {
   const aktiv = richtung === "beide" ? (karte && los.get(karte.id)) || "td" : richtung;
 
   const seiten = karte ? seitenFuer(karte, aktiv) : null;
+  const maskenV = useMaskenVerzeichnis();
   const sprachen = sprachenFuer(derStapel, aktiv);
 
   /* Die Erinnerungszeit: läuft, sobald die Vorderseite steht, hält beim
      ersten Umdrehen an (ui/stoppuhr.js). */
   const stoppuhr = useStoppuhr();
   const gemessen = useRef(null);
-  useEffect(() => { gemessen.current = null; vonSelbst.current = false; stoppuhr.starten(); }, [stelle, wv]);
+  // Nach „Rückgängig“ gilt die schon gemessene Zeit der Karte weiter.
+  const wieder = useRef(null);
+  useEffect(() => {
+    gemessen.current = wieder.current ? wieder.current.gemessen : null;
+    vonSelbst.current = wieder.current ? wieder.current.vonSelbst : false;
+    wieder.current = null;
+    stoppuhr.starten();
+  }, [stelle, wv]);
   useEffect(() => { if (gedreht && gemessen.current === null) gemessen.current = stoppuhr.anhalten(); }, [gedreht]);
   const zeiten = useMemo(() => zeitenAusVerlauf(reviews, setId), [reviews, setId]);
 
@@ -181,8 +204,19 @@ export default function Karteikarten({ setId, aufSchliessen }) {
 
   /* Bewertet: verbuchen, und die Sitzung entscheidet, ob und wann die Karte
      wiederkommt. Ohne Umdrehen gilt die Zeit bis zur Bewertung. */
+  /* Die letzte Bewertung lässt sich zehn Sekunden lang zurücknehmen
+     (8.12.2026, Wunsch des Nutzers) — ein Wisch geht schnell in die
+     falsche Richtung. */
+  const [letzte, setLetzte] = useState(null);
+  useEffect(() => {
+    if (!letzte) return;
+    const t = setTimeout(() => setLetzte(null), 10000);
+    return () => clearTimeout(t);
+  }, [letzte]);
+
   const urteilen = (kann) => {
     if (!karte) return;
+    const vorher = { wv, stelle, urteile, gedreht, gemessen: gemessen.current, vonSelbst: vonSelbst.current };
     setUrteile((alt) => [...alt, { schluessel: karte.id, richtig: kann }]);
     const roh = gemessen.current ?? stoppuhr.anhalten();
     const stapelMs = stapelMedian(zeiten.stapel);
@@ -190,7 +224,8 @@ export default function Karteikarten({ setId, aufSchliessen }) {
        Wiedervorlage als schnell, also keine Extra-Runde wegen „langsam“). */
     const ohneZeit = vonSelbst.current;
     const zeitMs = ohneZeit ? 0 : Math.round(kappen(roh, stapelMs));
-    antwortVerbuchen(karte, aktiv, kann ? 2 : 0, { erinnerungszeit: ohneZeit ? null : zeitMs, modus: "karten" });
+    const verbucht = antwortVerbuchen(karte, aktiv, kann ? 2 : 0, { erinnerungszeit: ohneZeit ? null : zeitMs, modus: "karten" });
+    setLetzte({ kann, vorher, verbucht });
     const wvWerte = werteFuer(massnahmeAktiv(einstellungen, "m5"));
     const jetzt = Date.now();
     /* Falsches kommt nach der Kartenzahl, oder früher, wenn seine Zeit um ist. */
@@ -200,6 +235,19 @@ export default function Karteikarten({ setId, aufSchliessen }) {
     setWv(sitzung);
     weiter(sitzung.folge.length);
   };
+
+  const rueckgaengig = async () => {
+    const l = letzte;
+    if (!l) return;
+    setLetzte(null);
+    setSelbstlauf(false);
+    wieder.current = { gemessen: l.vorher.gemessen, vonSelbst: l.vorher.vonSelbst };
+    setWv(l.vorher.wv); setStelle(l.vorher.stelle); setUrteile(l.vorher.urteile);
+    setGedreht(l.vorher.gedreht); setFertig(false);
+    const v = await l.verbucht;
+    if (v) await antwortZuruecknehmen(v);
+  };
+  useTastatur({ z: rueckgaengig, Z: rueckgaengig }, Boolean(letzte));
 
   useTastatur({
     " ": () => setGedreht((g) => !g),
@@ -220,12 +268,35 @@ export default function Karteikarten({ setId, aufSchliessen }) {
     schluessel: karte ? karte.id + ":" + stelle : null,
   });
 
-  useEffect(() => {
-    if (!fertig) return;
+  /* Die Sitzung wird gemerkt, sobald sich die letzte Bewertung nicht mehr
+     zurücknehmen lässt — oder beim Verlassen —, sonst stünde sie nach einem
+     Rückgängig doppelt da. */
+  const merken = useRef(null);
+  merken.current = fertig ? () => {
     const z = zusammenfassung(wv);
-    if (!z.ersteGesamt) return;
-    sitzungMerken({ setId, modus: "karten", gesamt: z.ersteGesamt, richtig: z.ersteRichtig });
-  }, [fertig]);
+    if (z.ersteGesamt) sitzungMerken({ setId, modus: "karten", gesamt: z.ersteGesamt, richtig: z.ersteRichtig });
+  } : null;
+  const gemerkt = useRef(false);
+  useEffect(() => {
+    if (!fertig) { gemerkt.current = false; return; }
+    if (letzte || gemerkt.current) return;
+    gemerkt.current = true;
+    merken.current?.();
+  }, [fertig, letzte]);
+  /* Sofort merken, wenn die Runde verlassen wird — beim Verlassen der Seite
+     ebenso wie mit „Noch eine Runde“ in den zehn Sekunden. */
+  const jetztMerken = () => {
+    if (merken.current && !gemerkt.current) { gemerkt.current = true; merken.current(); }
+  };
+  useEffect(() => jetztMerken, []);
+
+  const rueckLeiste = letzte && (
+    <div className="rueckgaengig-leiste im-fluss" role="status">
+      <span><strong>{letzte.kann ? "Weiß ich" : "Noch üben"}</strong> verbucht</span>
+      <Knopf art="klein" symbol="zurueckSetzen" onClick={rueckgaengig}>Rückgängig
+        <span className="tastenhilfe nur-breit">Z</span></Knopf>
+    </div>
+  );
 
   if (!brauchbare.length) {
     return (
@@ -242,6 +313,7 @@ export default function Karteikarten({ setId, aufSchliessen }) {
   if (fertig) {
     const z = zusammenfassung(wv);
     const mittel = z.mittel[0];
+    const offen = nichtGewusst(wv.verlauf).filter((id) => nachId.has(id));
     return (
       <ModusRahmen titel="Karteikarten" symbol="stapel" aufSchliessen={aufSchliessen}>
         {problemBearbeitet && (
@@ -250,12 +322,16 @@ export default function Karteikarten({ setId, aufSchliessen }) {
         <Ergebnis titel="Stapel durchgesehen" setId={setId}
           richtig={z.ersteRichtig} gesamt={z.ersteGesamt || reihe.length}
           aufNochmal={() => {
+            jetztMerken(); setLetzte(null);
             setWv(neueSitzung()); setStelle(0); setGedreht(false); setFertig(false); setUrteile([]);
           }}
-          aufWeiter={z.fehler > 0
-            ? <Knopf art="gross" symbol="ziel"
-                onClick={() => gehe("/stapel/" + setId + "/lernen")}>Schwache üben</Knopf>
+          aufWeiter={offen.length > 0
+            ? <Knopf art="gross" symbol="ziel" onClick={() => {
+                jetztMerken(); setLetzte(null);
+                setWv(sitzungBeginnen(offen)); setStelle(0); setGedreht(false); setFertig(false); setUrteile([]);
+              }}>{offen.length === 1 ? "Die nicht gewusste noch einmal" : "Nur die " + offen.length + " nicht gewussten"}</Knopf>
             : null}>
+          {rueckLeiste}
           <Bruecke modus="karten" richtig={z.ersteRichtig} gesamt={z.ersteGesamt || reihe.length}
             richtigIds={[...new Set(urteile.filter((u) => u.richtig).map((u) => u.schluessel))]} />
           <p className="klein matt oben-8">
@@ -315,6 +391,7 @@ export default function Karteikarten({ setId, aufSchliessen }) {
           title={offeneWieder ? anzahl(offeneWieder, "Wiedervorlage folgt", "Wiedervorlagen folgen") : undefined}>
           noch {wv.folge.length - stelle}
         </span>
+        <ModusMenue kuerzel={KARTEN_KUERZEL} />
       </>}>
       {fortgesetzt && (
         <div className="reihe klein matt unten-8" style={{ gap: 8, justifyContent: "center", flexWrap: "wrap" }}>
@@ -393,7 +470,8 @@ export default function Karteikarten({ setId, aufSchliessen }) {
           <div className="karte-seite rueck">
             <div className="karte-ecke">{aktiv === "dt"
               ? (derStapel.termLabel || "Vorderseite") : (derStapel.defLabel || "Rückseite")}</div>
-            <Seite text={seiten.antwort} bild={seiten.antwortBild} sprache={sprachen.antwort}
+            {/* Trägt das Fragebild Masken, zeigt die Rückseite es offen (loesungsBild). */}
+            <Seite text={seiten.antwort} bild={loesungsBild(seiten, maskenV)} aufgedeckt sprache={sprachen.antwort}
               klasse="karte-text" />
             {/* Der Stern auch hier: Ob eine Karte markiert gehört, merkt man
                 oft erst beim Blick auf die Antwort. */}
@@ -424,6 +502,7 @@ export default function Karteikarten({ setId, aufSchliessen }) {
           onClick={() => weiter()} />
       </div>
 
+      {rueckLeiste}
       <p className="klein blass" style={{ textAlign: "center", marginTop: 18 }}>
         {stand.richtig} richtig ·
         {" " + stand.falsch} falsch

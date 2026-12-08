@@ -12,7 +12,8 @@
  */
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useDaten } from "../core/store.jsx";
+import { useDaten, useMaskenVerzeichnis } from "../core/store.jsx";
+import { loesungsBild } from "../core/masken.js";
 import { seitenFuer } from "../core/kartenseiten.js";
 import { istFaellig } from "../core/fsrs.js";
 import { richtungenFuer } from "../core/model.js";
@@ -27,6 +28,7 @@ const ABSTAND = 12;    // Pixel zwischen den Karten
 
 export default function KartenVorschau({ setId = null, karten, reihenfolgeBehalten = false, alleHeuteDran = false }) {
   const { zustaende, stapelVon } = useDaten();
+  const maskenV = useMaskenVerzeichnis();
   /* Was heute ansteht, zuerst; sonst die Reihenfolge des Stapels. */
   const reihe = useMemo(() => {
     if (reihenfolgeBehalten) return karten;
@@ -118,12 +120,12 @@ export default function KartenVorschau({ setId = null, karten, reihenfolgeBehalt
             const s = seitenFuer(k, "td");
             const dreh = vorn && gedreht;
             const text = dreh ? s.antwort : s.frage;
-            const bild = dreh ? s.antwortBild : s.frageBild;
+            const bild = dreh ? loesungsBild(s, maskenV) : s.frageBild;
             return (
               <div key={k.id} className={"vorschau-karte" + (dreh ? " gedreht" : "") + (vorn ? " vorn" : "")}
                 style={{ width: karteB, left: i * schritt }}>
                 <div className="vorschau-inhalt" key={k.id + (dreh ? ":r" : ":v")}>
-                  {bild && <Bild kennung={bild} />}
+                  {bild && <Bild kennung={bild} aufgedeckt={dreh} />}
                   {text && <div className={"vorschau-text" + (String(text).length > 120 ? " lang" : "")}><Formel text={text} /></div>}
                 </div>
                 {vorn && (

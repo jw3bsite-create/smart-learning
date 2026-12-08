@@ -105,6 +105,7 @@ export const FRAGEN = [
       "Durchblättern wie mit echten Karten: antippen dreht die Karte um, danach sagst du „Weiß ich“ oder „Noch üben“.",
       "Am Handy wischen: nach rechts weiß ich, nach links noch üben. Am PC: Leertaste dreht, Pfeil hoch weiß ich, Pfeil runter noch üben.",
       "Was du nicht wusstest oder nur langsam, kommt in derselben Runde wieder. „Zufällig je Karte“ fragt mal die Vorder-, mal die Rückseite.",
+      "In die falsche Richtung gewischt? Zehn Sekunden lang steht unter den Knöpfen „Rückgängig“ (am PC Taste Z). Am Ende der Runde nimmt „Nur die nicht gewussten“ genau die Karten, deren letzte Antwort „Noch üben“ war.",
       "Selbstlauf (Uhr oben rechts): Die Karten drehen sich von allein um und blättern weiter. Wie lange die Vorderseite steht, richtet sich nach der Länge der Antwort, der Balken über der Karte zeigt die restliche Zeit. Ruhig, Normal oder Zügig stellen das Tempo ein. Bewerten kannst du jederzeit; wer die Antwort in der Zeit nicht weiß, sagt „Noch üben“.",
       "Karteikarten sind eine Übung: Sie füllen deine Lernzeit, verschieben aber keinen Termin. Dafür ist das Abrufen da.",
     ],
@@ -205,10 +206,10 @@ export const FRAGEN = [
     id: "tasten", gruppe: "karten",
     frage: "Welche Tasten gibt es am PC?",
     antwort: [
-      "Abrufen: 1, 2, 3 für sicher, unsicher, keine Ahnung. Leertaste oder Enter deckt auf. Danach 1 bis 4 für Nochmal, Schwer, Gut, Leicht. Z nimmt die letzte Bewertung zurück, S setzt den Stern, E bearbeitet die Karte.",
+      "Abrufen: 1, 2, 3 für sicher, unsicher, keine Ahnung. Leertaste oder Enter deckt auf. Danach 1 bis 4 für Nochmal, Schwer, Gut, Leicht. Z nimmt die letzte Bewertung zurück, S setzt den Stern, E bearbeitet die Karte. Bei der Einschätzung führt die Rücktaste zurück zur Antwort.",
       "Rundengröße: 1 bis 4 für Klein, Mittel, Groß, Frei.",
       "Karteikarten: Leertaste dreht, Pfeil hoch weiß ich, Pfeil runter noch üben, Pfeil rechts weiter.",
-      "Beim Bearbeiten zeigt das Menü unter „Tastenkürzel“ alle Kürzel.",
+      "Im Abrufen, in den Karteikarten und beim Bearbeiten zeigt das Menü „···“ oben rechts unter „Tastenkürzel“ alle Kürzel; im Abrufen und in den Karteikarten öffnet auch die Taste ? die Übersicht.",
     ],
   },
 

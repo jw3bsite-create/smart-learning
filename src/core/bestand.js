@@ -666,6 +666,7 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
    */
   async function antwortVerbuchen(karte, richtung, qualitaet, zusatz = {}) {
     const zeit = jetzt();
+    const vorherDa = Boolean(zustand.staende[karte.id]);
     const vorher = zustand.staende[karte.id] || model.neuerStand(karte.id, karte.setId);
     const nachher = bewerte(vorher, richtung === "dt" ? "dt" : "td", qualitaet, zeit);
     const derStapel = zustand.stapel.find((s) => s.id === karte.setId);
@@ -681,6 +682,26 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
       reviews: [...zustand.reviews, review],
     });
     await schreibe({ progress: [nachher], reviews: [review] });
+    melde();
+    // Für „Rückgängig“ in den Karteikarten: was vorher galt (oder nichts).
+    return { review, vorher: vorherDa ? vorher : null, kennung: karte.id };
+  }
+
+  /**
+   * Nimmt eine Übungsantwort zurück (Karteikarten, 8.12.2026): die Antwort
+   * mit Löschvermerk, der alte Übungsstand mit jetziger Zeit — wie
+   * `abrufZuruecknehmen`, nur für `progress`. Termine waren nie berührt.
+   */
+  async function antwortZuruecknehmen({ review, vorher, kennung }) {
+    if (!review) return;
+    const zeit = jetzt();
+    const weg = { ...review, deleted: true, updatedAt: zeit };
+    const zurueck = { ...(vorher || model.neuerStand(kennung, review.setId)), updatedAt: zeit };
+    setze({
+      reviews: zustand.reviews.filter((r) => r.id !== review.id),
+      staende: { ...zustand.staende, [kennung]: zurueck },
+    });
+    await schreibe({ reviews: [weg], progress: [zurueck] });
     melde();
   }
 
@@ -1171,7 +1192,7 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
     stapelAnlegen, stapelAendern, stapelLoeschen, stapelVervielfaeltigen,
     karteAnlegen, karteEinfuegen, kartenAnlegenViele, karteAendern, karteLoeschen, kartenOrdnen,
     kartenKopieren, kartenVerschieben, kartenLoeschenViele, seitenTauschen,
-    antwortVerbuchen, standZuruecksetzen, sitzungMerken,
+    antwortVerbuchen, antwortZuruecknehmen, standZuruecksetzen, sitzungMerken,
     papierkorbLesen, wiederherstellen,
     alsSicherung, ausSicherung, datenFuerKontowechselLeeren,
     setWolkeStand, setAenderungsMelder, speicherfehlerVergessen,

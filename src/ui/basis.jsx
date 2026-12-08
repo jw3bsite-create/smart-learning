@@ -449,7 +449,17 @@ export function Bild({ kennung, klasse = "karte-bild", stil, alt = "", masken, a
               <input key={"e" + m.id} className="maske-feld" style={lage} {...MASKENFELD}
                 aria-label={"Antwort für Stelle " + (i + 1)}
                 placeholder={liste.length > 1 ? String(i + 1) : "?"}
-                value={eingaben?.[m.id] ?? ""} onChange={(e) => aufEingabe(m.id, e.target.value)} />
+                value={eingaben?.[m.id] ?? ""} onChange={(e) => aufEingabe(m.id, e.target.value)}
+                onKeyDown={(e) => {
+                  /* Enter springt ins nächste Feld; im letzten geht es weiter
+                     an die Seite (Abrufen: Antwort fertig). */
+                  if (e.key !== "Enter") return;
+                  const felder = [...(e.currentTarget.parentNode?.querySelectorAll(".maske-feld") || [])];
+                  const naechstes = felder[felder.indexOf(e.currentTarget) + 1];
+                  if (!naechstes) return;
+                  e.preventDefault(); e.stopPropagation();
+                  naechstes.focus();
+                }} />
             );
           }
           const t = (eingaben?.[m.id] || "").trim();

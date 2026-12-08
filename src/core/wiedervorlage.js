@@ -234,6 +234,17 @@ export function standJeKarte(verlauf = []) {
 }
 
 /**
+ * Die Karten, deren letzte Antwort falsch war — für „Nur die nicht
+ * gewussten noch einmal“ am Ende der Karteikarten (8.12.2026). Reihenfolge
+ * wie in der Sitzung.
+ */
+export function nichtGewusst(verlauf = []) {
+  const zuletzt = new Map();
+  for (const v of verlauf) zuletzt.set(v.id, v.richtig);
+  return [...zuletzt].filter(([, r]) => !r).map(([id]) => id);
+}
+
+/**
  * Was am Ende der Sitzung gezeigt wird: Fehler, Problemkarten, und die
  * mittlere Erinnerungszeit je Stapel (nur richtige Antworten).
  * `stapelVonKarte`: id → Stapelkennung.

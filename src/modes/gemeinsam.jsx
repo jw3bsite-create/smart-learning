@@ -12,7 +12,7 @@ import { gehe } from "../App.jsx";
 import { modusNachName } from "./modi.js";
 import { NurAnsehen } from "../ui/korbprobe.js";
 import { stapelGeoeffnet } from "../ui/zuletzt.js";
-import { Symbol, SymbolKnopf, Knopf, Bild, ZurueckKnopf, useTastatur } from "../ui/basis.jsx";
+import { Symbol, SymbolKnopf, Knopf, Bild, ZurueckKnopf, useTastatur, Dialog, Menue, MenuePunkt } from "../ui/basis.jsx";
 import MenueStreifen from "../ui/MenueStreifen.jsx";
 import Formel from "../ui/Formel.jsx";
 import { brueckenSchluessel, brueckenKarten, brueckenWeg } from "../core/bruecke.js";
@@ -189,6 +189,48 @@ export function ModusRahmen({ titel, symbol, aufSchliessen, anteil = null, recht
 }
 
 /*
+ * Das „···“ oben rechts in Abrufen und Karteikarten (8.12.2026, Wunsch des
+ * Nutzers): eigene Einträge des Modus, dann Tastenkürzel und der Weg in die
+ * Einstellungen. Die Taste „?“ öffnet die Kürzel direkt.
+ *
+ * `kuerzel`: [[["1", "2"], "Was sie tun"], …] — je Zeile die Tasten und ein Satz.
+ * Die Runde bleibt beim Wechsel in die Einstellungen erhalten (Regel 93,
+ * Karteikarten je Stapel), zurück führt der Verlauf.
+ */
+export function ModusMenue({ kuerzel = [], children }) {
+  const [offen, setOffen] = useState(false);
+  useTastatur({ "?": () => setOffen(true) }, kuerzel.length > 0);
+  return (
+    <>
+      <span className="modus-mehr">
+        <Menue knopf={<SymbolKnopf symbol="mehr" titel="Mehr" />}>
+          {children}
+          {kuerzel.length > 0 && (
+            <MenuePunkt symbol="auge" onClick={() => setOffen(true)}>Tastenkürzel</MenuePunkt>
+          )}
+          <MenuePunkt symbol="zahnrad" onClick={() => gehe("/einstellungen")}>Einstellungen</MenuePunkt>
+        </Menue>
+      </span>
+      {offen && (
+        <Dialog titel="Tastenkürzel" aufSchliessen={() => setOffen(false)}>
+          <div className="kuerzel-liste">
+            {kuerzel.map(([tasten, text]) => (
+              <div key={text} className="kuerzel-zeile">
+                <span className="kuerzel-tasten">
+                  {tasten.map((t) => <span key={t} className="tastenhilfe">{t}</span>)}
+                </span>
+                <span className="matt">{text}</span>
+              </div>
+            ))}
+          </div>
+          <p className="klein blass oben-12">Solange du in ein Feld tippst, gelten nur Enter und die Leertaste.</p>
+        </Dialog>
+      )}
+    </>
+  );
+}
+
+/*
  * Der Hinweis einer Karte, erst auf Wunsch.
  *
  * Steht er gleich neben der Frage, liest man ihn mit, ehe man es selbst
@@ -215,11 +257,11 @@ export function Hinweis({ text }) {
 }
 
 /** Eine Kartenseite: Text, Bild und ein Knopf zum Vorlesen. */
-export function Seite({ text, bild, sprache, vorlesen = true, klasse = "frage-text" }) {
+export function Seite({ text, bild, sprache, vorlesen = true, klasse = "frage-text", aufgedeckt = false }) {
   const lang = (text || "").length > 90;
   return (
     <>
-      {bild && <Bild kennung={bild} vergroessern />}
+      {bild && <Bild kennung={bild} vergroessern aufgedeckt={aufgedeckt} />}
       {text && (
         <div className={klasse + (lang ? " lang" : "")}>
           <Formel text={text} />

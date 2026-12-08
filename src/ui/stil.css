@@ -60,6 +60,8 @@
      Reihe, gleich hell und gleich satt, damit keiner vordrängt. Blau ist der
      Akzent selbst. Im hellen Design dunkler, für genug Kontrast. */
   --ton-gruen: #3fbf7f;
+  /* Schrift in Blau, auch wenn der Akzent eine andere Farbe hat (Bewertung „Gut“). */
+  --ton-blau: #6d98ff;
   --ton-gelb: #e8b84b;
   --ton-orange: #f0915b;
   --ton-rot: #ef6b79;
@@ -91,6 +93,7 @@
   --lz-lernen: #2f6ae0;       /* geprueft auf Weiss */
   --lz-erstellen: #c46f12;
   --ton-gruen: #1f9d5f;
+  --ton-blau: #2f6ae0;
   --ton-gelb: #b98410;
   --ton-orange: #d6682c;
   --ton-rot: #d64357;
@@ -2220,3 +2223,13 @@ h3 + .wirk-zeile, .wirk-titel + .wirk-zeile { border-top: 0; padding-top: 0; }
   .bild-schleier .dialog-inhalt { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 8px; }
   .bild-gross { flex: 1; height: auto; min-height: 0; }
 }
+
+/* Rückgängig in den Karteikarten: im Fluss unter den Knöpfen, nicht schwebend. */
+.rueckgaengig-leiste.im-fluss { position: static; transform: none; margin: 14px auto 0; width: fit-content;
+  max-width: 100%; box-shadow: none; }
+
+/* „···“ in Abrufen und Karteikarten, mit der Übersicht der Tastenkürzel. */
+.modus-mehr { display: flex; }
+.kuerzel-liste { display: grid; gap: 10px; }
+.kuerzel-zeile { display: grid; grid-template-columns: 7.5em minmax(0, 1fr); gap: 10px; align-items: baseline; }
+.kuerzel-tasten { display: flex; gap: 4px; flex-wrap: wrap; }

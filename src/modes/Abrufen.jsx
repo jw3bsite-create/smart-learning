@@ -48,15 +48,15 @@ import { ganzesFach, stapelDerKlausur, gewichtNachKlausur, klausurHoechst } from
 import { aktiv } from "../core/massnahmen.js";
 import { vorgezogen } from "../core/bruecke.js";
 import { werteFuer, istProblemkarte, zeitlichVorziehen } from "../core/wiedervorlage.js";
-import { startPhase, nachTippen, nachKonfidenz, erinnerungVorbei, hinweisFrei, HINWEIS_NACH_MS } from "../core/ablauf.js";
+import { startPhase, nachTippen, nachKonfidenz, erinnerungVorbei, hinweisFrei, HINWEIS_NACH_MS, eingabeWiederOffen } from "../core/ablauf.js";
 import { kernpunkte as kernpunkteVon, ohneKernpunkte, vorbelegung, leichtErlaubt, kernpunktDaten } from "../core/kernpunkte.js";
 import { abrufStapel, OBEN } from "../core/fachordner.js";
 import { gehe } from "../App.jsx";
 import { stapelGeoeffnet } from "../ui/zuletzt.js";
 import {
-  Knopf, SymbolKnopf, Symbol, Bild, Stern, Leer, useTastatur, useMerker, HilfeLink, Dialog,
+  Knopf, SymbolKnopf, Symbol, Bild, Stern, Leer, useTastatur, useMerker, HilfeLink, Dialog, MenuePunkt,
 } from "../ui/basis.jsx";
-import { ModusRahmen } from "./gemeinsam.jsx";
+import { ModusRahmen, ModusMenue } from "./gemeinsam.jsx";
 import KarteBearbeiten from "../ui/KarteBearbeiten.jsx";
 import { bestaetigen } from "../ui/Rueckfragen.jsx";
 import Formel from "../ui/Formel.jsx";
@@ -89,6 +89,20 @@ const umfangVon = (id) => {
  */
 const DOPPELTIPP = 350;   // ms zwischen zwei Tipps auf dieselbe Größe
 const ENDE_SPERRE = 700;  // ms nach Rundenende, ehe Tasten die nächste starten
+
+/* Die Übersicht hinter „···“ → Tastenkürzel und der Taste „?“ (8.12.2026).
+   Muss zu den `useTastatur` unten passen. */
+const ABRUF_KUERZEL = [
+  [["↵"], "Antwort fertig, aufdecken; aufgedeckt: die vorgeschlagene Bewertung"],
+  [["Leertaste"], "Aufdecken, solange noch nichts geschrieben ist"],
+  [["1", "2", "3"], "Einschätzen: sicher, unsicher, keine Ahnung"],
+  [["1", "2", "3", "4"], "Aufgedeckt: Nochmal, Schwer, Gut, Leicht"],
+  [["⌫"], "Bei der Einschätzung: zurück zur Antwort und weiterschreiben"],
+  [["Z"], "Die letzte Bewertung zurücknehmen (zehn Sekunden lang)"],
+  [["E"], "Aufgedeckt: die Karte bearbeiten"],
+  [["S"], "Die Karte markieren"],
+  [["?"], "Diese Übersicht"],
+];
 
 function RundenWahl({ anstehend, vorgabe, aufVorgabe, aufWahl }) {
   const letzter = useRef({ id: null, zeit: 0 });
@@ -693,6 +707,16 @@ export default function Abrufen({
   /* --------------------------- Mehrschritt-Karten ------------------------ */
 
   const istMehrschritt = teile?.art === "mehrschritt";
+
+  /* Von der Einschätzung zurück zur Eingabe: Die Uhr läuft weiter, wo sie
+     stand — was einem jetzt noch einfällt, gehört zur Erinnerungszeit. */
+  const zurueckOffen = eingabeWiederOffen(phase, { danach, mehrschritt: istMehrschritt });
+  const zurueckZurEingabe = () => {
+    if (!zurueckOffen) return;
+    stoppuhr.fortsetzen();
+    erinnert.current = null;
+    setPhase("tippen");
+  };
   const derSchritt = istMehrschritt ? teile.schritte[schrittNr] : null;
 
   /** Einen Zwischenschritt prüfen und zum nächsten gehen. */
@@ -958,9 +982,13 @@ export default function Abrufen({
     /* Leertaste deckt nur auf, solange noch nichts geschrieben ist — wer
        „die Zelle" tippt, braucht das Leerzeichen. Beim Rechenweg nie. */
     " ": { auchBeimTippen: true,
-      wenn: () => phase === "tippen" && !istMehrschritt && !eingabe.trim(),
+      /* In einem Maskenfeld nie: Dort ist das Hauptfeld leer, und „New York“
+         hätte beim Leerzeichen aufgedeckt (8.12.2026). */
+      wenn: (e) => phase === "tippen" && !istMehrschritt && !getippt
+        && !e.target?.classList?.contains("maske-feld"),
       fn: () => aufdecken() },
     e: () => { if (phase === "aufgedeckt") setBearbeitet(true); },
+    Backspace: () => zurueckZurEingabe(),
     s: () => aufgabe && karteAendern(aufgabe.karte.id, { starred: !markiert(aufgabe.karte) }),
     Enter: { auchBeimTippen: true, fn: () => {
       if (phase === "tippen") { if (istMehrschritt) schrittPruefen(); else aufdecken(); }
@@ -1160,7 +1188,7 @@ export default function Abrufen({
     if (x?.id) gehe("/erklaeren/" + x.id);
   };
 
-  const NOTEN_TOENE = { 1: "var(--rot)", 2: "var(--gelb)", 3: "var(--akzent)", 4: "var(--gruen)" };
+  const NOTEN_TOENE = { 1: "var(--rot)", 2: "var(--gelb)", 3: "var(--ton-blau)", 4: "var(--gruen)" };
   const bewertungsFenster = bewertungenOffen && (
     <Dialog titel="Bewertungen dieser Runde" aufSchliessen={() => setBewertungenOffen(false)}
       fuss={<Knopf art="voll" onClick={() => setBewertungenOffen(false)}>Fertig</Knopf>}>
@@ -1215,7 +1243,7 @@ export default function Abrufen({
     // Nachgelernte Karten zählen nicht doppelt: Gewertet wird der erste Versuch.
     const erste = ergebnisse.filter(ersterVersuch);
     const k = kalibrierung(erste.map((e) => ({
-      flag: "normal", konfidenz: e.konfidenz, bewertung: e.note,
+      flag: "normal", konfidenz: e.konfidenz, bewertung: e.note, mitHinweis: e.mitHinweis,
     })));
     const gewusst = erste.filter((e) => e.note >= NOTEN.GUT).length;
     return (
@@ -1347,9 +1375,11 @@ export default function Abrufen({
         {frisch && !cram && !aufgabe.wiederholung && <span className="marke">neu</span>}
         {aufgabe.wiederholung > 0 && <span className="marke gelb">{aufgabe.grund === "langsam" ? "zur Festigung" : "noch einmal"}</span>}
         <span className="klein matt mono">{stelle + 1} / {sitzung.aufgaben.length}</span>
-        {ergebnisse.length > 0 && (
-          <SymbolKnopf symbol="mehr" titel="Bewertungen dieser Runde" onClick={() => setBewertungenOffen(true)} />
-        )}
+        <ModusMenue kuerzel={ABRUF_KUERZEL}>
+          {ergebnisse.length > 0 && (
+            <MenuePunkt symbol="raster" onClick={() => setBewertungenOffen(true)}>Bewertungen dieser Runde</MenuePunkt>
+          )}
+        </ModusMenue>
       </>}>
       {bewertungsFenster}
 
@@ -1393,8 +1423,10 @@ export default function Abrufen({
         ) : (
           <>
             {/* Bildmasken (core/masken.js) heben sich beim Aufdecken. */}
+            {/* Vergrößern erst nach dem Aufdecken: Davor liegen die Felder
+                über den Masken, und ein Tipp gehört ihnen (8.12.2026). */}
             {teile.frageBild && <Bild kennung={teile.frageBild} aufgedeckt={phase === "aufgedeckt"}
-              eingaben={maskenWerte}
+              vergroessern={phase === "aufgedeckt"} eingaben={maskenWerte}
               aufEingabe={phase === "tippen" && !istMehrschritt ? (id, t) => setMaskenText({
                 schluessel: aufgabe.schluessel, werte: { ...maskenWerte, [id]: t } }) : undefined} />}
             {teile.frage && (
@@ -1474,7 +1506,15 @@ export default function Abrufen({
           die Lösung noch nicht. */}
       {danach && phase === "konfidenz" && (
         <div className="eigene-antwort">
-          <span className="klein matt">Deine Antwort</span>
+          <div className="reihe" style={{ gap: 8 }}>
+            <span className="klein matt dehnen">Deine Antwort</span>
+            {zurueckOffen && (
+              <button type="button" className="pfad-verweis klein" onClick={zurueckZurEingabe}
+                title="Zurück zur Eingabe (Rücktaste)">
+                <Symbol name="stift" groesse={13} /> Weiterschreiben
+              </button>
+            )}
+          </div>
           <div>{istMehrschritt ? "Rechenweg abgeschlossen" : getippt || <span className="matt">im Kopf</span>}</div>
         </div>
       )}
@@ -1534,8 +1574,9 @@ export default function Abrufen({
                   <div style={{ fontSize: 17 }}>{kp.length
                     ? (ohneKernpunkte(teile.loesung) ? <Formel text={ohneKernpunkte(teile.loesung)} /> : <span className="matt">die Kernpunkte unten</span>)
                     : <Formel text={teile.loesung} />}</div>
-                  {teile.loesungBild && <Bild kennung={teile.loesungBild} aufgedeckt
-                    klasse="" stil={{ maxHeight: 120, borderRadius: 8, marginTop: 6 }} />}
+                  {/* Antippen vergrößert (8.12.2026, Wunsch des Nutzers). */}
+                  {teile.loesungBild && <Bild kennung={teile.loesungBild} aufgedeckt vergroessern
+                    klasse="" stil={{ maxHeight: 160, maxWidth: "100%", borderRadius: 8, marginTop: 6 }} />}
                 </div>
               </div>
             )}
@@ -1657,7 +1698,7 @@ export default function Abrufen({
           {phase === "aufgedeckt" && [
             [NOTEN.NOCHMAL, "var(--rot)"],
             [NOTEN.SCHWER, "var(--gelb)"],
-            [NOTEN.GUT, "var(--akzent)"],
+            [NOTEN.GUT, "var(--ton-blau)"],
             [NOTEN.LEICHT, "var(--gruen)"],
           ].filter(([note]) => note !== NOTEN.LEICHT || leichtDa).map(([note, farbe]) => (
             <button key={note} type="button"
