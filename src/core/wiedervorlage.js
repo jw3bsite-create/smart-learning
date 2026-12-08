@@ -219,6 +219,20 @@ export function zeitlichVorziehen(sitzung, naechste, jetzt, w = WERTE) {
   return { ...sitzung, folge: neu };
 }
 
+/*
+ * Stand je Karte (8.12.2026, Nutzer: zweimal nicht gewusst, dann gewusst —
+ * und unten standen weiter „2 falsch“). Gezählt werden Karten, nicht
+ * Versuche, und je Karte gilt ihre letzte Antwort: Was zuletzt gewusst war,
+ * ist richtig, was zuletzt nicht gewusst war, ist noch offen.
+ */
+export function standJeKarte(verlauf = []) {
+  const zuletzt = new Map();
+  for (const v of verlauf) zuletzt.set(v.id, v.richtig);
+  let richtig = 0, falsch = 0;
+  for (const r of zuletzt.values()) if (r) richtig += 1; else falsch += 1;
+  return { richtig, falsch };
+}
+
 /**
  * Was am Ende der Sitzung gezeigt wird: Fehler, Problemkarten, und die
  * mittlere Erinnerungszeit je Stapel (nur richtige Antworten).
