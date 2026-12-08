@@ -33,7 +33,7 @@ import { useStoppuhr } from "../ui/stoppuhr.js";
 import {
   sitzungBeginnen, antworten, zusammenfassung, zeitenAusVerlauf, stapelMedian, referenz, kappen,
 } from "../core/wiedervorlage.js";
-import { werteFuer, zeitlichVorziehen } from "../core/wiedervorlage.js";
+import { werteFuer, zeitlichVorziehen, standJeKarte } from "../core/wiedervorlage.js";
 // Nicht „aktiv“: So heißt hier schon die abgefragte Richtung (Absturz beim Wischen, 1.12.2026).
 import { aktiv as massnahmeAktiv } from "../core/massnahmen.js";
 import {
@@ -295,6 +295,8 @@ export default function Karteikarten({ setId, aufSchliessen }) {
      bevor der Neubeginn oben greift. Dann nichts zeigen statt abstürzen. */
   if (!karte) return null;
   const offeneWieder = wv.folge.slice(stelle + 1).filter((e) => e.grund !== "erst").length;
+  // Karten, nicht Versuche: je Karte zählt ihre letzte Antwort.
+  const stand = standJeKarte(wv.verlauf);
 
   return (
     <ModusRahmen titel="Karteikarten" symbol="stapel" aufSchliessen={aufSchliessen} anteil={anteil}
@@ -423,8 +425,8 @@ export default function Karteikarten({ setId, aufSchliessen }) {
       </div>
 
       <p className="klein blass" style={{ textAlign: "center", marginTop: 18 }}>
-        {wv.verlauf.filter((v) => v.richtig).length} richtig ·
-        {" " + wv.verlauf.filter((v) => !v.richtig).length} falsch
+        {stand.richtig} richtig ·
+        {" " + stand.falsch} falsch
         {offeneWieder > 0 && " · " + anzahl(offeneWieder, "kommt noch einmal", "kommen noch einmal")}
       </p>
     </ModusRahmen>

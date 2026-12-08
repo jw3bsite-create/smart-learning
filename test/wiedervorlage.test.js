@@ -140,3 +140,14 @@ test("Uhr: ohne Zeitstempel (alte Runden) bleibt alles, wie es war", () => {
   ({ sitzung: s } = antworten(s, 0, { richtig: false, stapelMs: 8000, referenzMs: 8000 }));
   assert.equal(zeitlichVorziehen(s, 4, 1e12), s);
 });
+
+import { standJeKarte } from "../src/core/wiedervorlage.js";
+
+test("Stand je Karte: zweimal falsch, dann richtig ist eine richtige Karte", () => {
+  const verlauf = [
+    { id: "a", richtig: false }, { id: "b", richtig: true },
+    { id: "a", richtig: false }, { id: "c", richtig: false }, { id: "a", richtig: true },
+  ];
+  assert.deepEqual(standJeKarte(verlauf), { richtig: 2, falsch: 1 });
+  assert.deepEqual(standJeKarte([]), { richtig: 0, falsch: 0 });
+});

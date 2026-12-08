@@ -27,7 +27,7 @@ Sprache, soweit sie die Sache benennen (`karten`, `zustaende`, `abrufVerbuchen`)
 ```
 npm install
 npm run dev      # http://localhost:5180
-npm test         # 772 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
+npm test         # 773 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
 npm run test:oberflaeche   # die gebaute App in Edge, am Handymaß (playwright-core)
                  # in der Cloud: BROWSER_PFAD=/opt/pw-browsers/chromium davor
 node werkzeug/auswertung.mjs <sicherung.json> [--planer]
@@ -99,7 +99,7 @@ prompts/      Die Systemanweisungen als eigene Dateien, versioniert
 src/modes/    Abrufen, Fragen, Feynman, Pretest, Tutor, Pruefung + die sieben
               Übungsmodi
 src/ui/       Bildschirme und Bausteine
-test/         772 Prüfungen (npm test), darunter der ganze Weg der Daten
+test/         773 Prüfungen (npm test), darunter der ganze Weg der Daten
               gegen einen Testspeicher (fake-indexeddb)
 werkzeug/     Erzeugt die Symbole aus dem Logo (Python: pymupdf, pillow)
 ```
@@ -1307,6 +1307,12 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
     Genutzt: `reviews.mitHinweis`, und kein „Leicht“ (`leichtErlaubt(…,
     mitHinweis)`) — sofort gewusst ist es dann nicht. In den Karteikarten
     bleibt der Hinweis sofort da (ausdrücklich so gewünscht).
+173. **Die Zeile unter den Karteikarten zählt Karten, nicht Versuche**
+    (`standJeKarte` in `core/wiedervorlage.js`, 8.12.2026, Nutzer: zweimal
+    nicht gewusst, dann gewusst — unten standen weiter „2 falsch“). Je
+    Karte gilt ihre letzte Antwort. Die Runde selbst war richtig; die
+    Fehlerzahl am Ende (`zusammenfassung().fehler`) zählt weiter Versuche
+    und heißt darum „Fehler“, nicht „falsch“.
 
 ## Notizen (`notizen/`)
 
