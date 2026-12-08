@@ -39,7 +39,9 @@ export function istPlausibel({ antwortzeit = 0 }) {
 }
 
 /** Nur diese Reviews dürfen in Statistik und Optimierung. */
-const zaehlt = (r) => r.flag === "normal" && r.konfidenz;
+/* Mit Hinweis zählt nicht (8.12.2026): Die Sicherheit galt der Antwort mit
+   Hilfe, und die sagt nichts darüber, wie gut man sich allein einschätzt. */
+const zaehlt = (r) => r.flag === "normal" && r.konfidenz && !r.mitHinweis;
 
 /**
  * Kalibrierung über eine Menge von Reviews.

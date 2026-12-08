@@ -64,3 +64,13 @@ test("sicher, aber falsch: gestern und, mit M2, vor einer Woche", () => {
   const geuebt = [...reviews, { cardId: "woche", zeit: heute + 3600000, bewertung: 3, flag: "practice" }];
   assert.deepEqual(sicherAberFalschGestern(geuebt, { zeit: jetzt, woche: true }).map((e) => e.cardId), ["gestern"]);
 });
+
+import { eingabeWiederOffen } from "../src/core/ablauf.js";
+
+test("Zurück zur Eingabe: nur bei der Einschätzung nach dem Antworten, nie beim Rechenweg", () => {
+  assert.equal(eingabeWiederOffen("konfidenz", { danach: true }), true);
+  assert.equal(eingabeWiederOffen("konfidenz", { danach: false }), false);   // vorher eingeschätzt: noch nichts getippt
+  assert.equal(eingabeWiederOffen("aufgedeckt", { danach: true }), false);  // Lösung gesehen
+  assert.equal(eingabeWiederOffen("tippen", { danach: true }), false);
+  assert.equal(eingabeWiederOffen("konfidenz", { danach: true, mehrschritt: true }), false);
+});

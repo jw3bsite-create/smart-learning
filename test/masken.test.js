@@ -69,3 +69,14 @@ test("maskenAntwort fasst das Getippte nummeriert zusammen", () => {
   assert.equal(maskenAntwort([{ id: "a" }], { a: "Paris" }), "Paris");
   assert.equal(maskenAntwort(liste, { b: "  " }), "");
 });
+
+import { loesungsBild } from "../src/core/masken.js";
+
+test("loesungsBild: eigenes Bild vor dem offenen Fragebild, ohne Masken keins", () => {
+  const v = new Map([["f1", [{ id: "m", x: 0, y: 0, b: 0.5, h: 0.5 }]]]);
+  assert.equal(loesungsBild({ frageBild: "f1", antwortBild: "a1" }, v), "a1");
+  assert.equal(loesungsBild({ frageBild: "f1" }, v), "f1");
+  assert.equal(loesungsBild({ frageBild: "f2" }, v), null);
+  assert.equal(loesungsBild({}, v), null);
+  assert.equal(loesungsBild(null, v), null);
+});

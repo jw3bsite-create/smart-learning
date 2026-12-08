@@ -29,6 +29,16 @@ export function nachKonfidenz({ danach = false } = {}) {
   return danach ? "aufgedeckt" : "tippen";
 }
 
+/*
+ * Zurück zur Eingabe (8.12.2026, Wunsch des Nutzers): Fällt einem bei der
+ * Einschätzung noch etwas ein, darf man die Antwort weiterschreiben — die
+ * Lösung ist ja noch nicht zu sehen, also bleibt es ein Abruf. Nur nach dem
+ * Antworten (M2), nie bei einem Rechenweg: Dessen Schritte sind schon geprüft.
+ */
+export function eingabeWiederOffen(phase, { danach = false, mehrschritt = false } = {}) {
+  return danach && phase === "konfidenz" && !mehrschritt;
+}
+
 /** Steht die Uhr der Erinnerungszeit? Sie misst bis zum Ende des Antwortens. */
 export function erinnerungVorbei(phase, { danach = false } = {}) {
   return phase === "aufgedeckt" || (danach && phase === "konfidenz");

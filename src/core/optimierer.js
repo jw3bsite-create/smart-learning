@@ -53,6 +53,10 @@ function streuwert(text) {
 /**
  * Die Historie als Folgen je Abfrage: [{ t, note }], t in Lerntagen seit
  * dem vorigen echten Abruf derselben Karte und Richtung.
+ *
+ * Antworten mit Hinweis (8.12.2026) bleiben in der Folge — der Abruf hat
+ * das Gedächtnis ja verändert —, werden aber nicht bewertet: Mit Hilfe
+ * gewusst sagt nichts darüber, ob man es allein gewusst hätte.
  */
 export function folgenAusReviews(reviews) {
   const nach = new Map();
@@ -68,6 +72,7 @@ export function folgenAusReviews(reviews) {
   for (const [schluessel, liste] of nach) {
     const schritte = liste.map((r, i) => ({
       t: i === 0 ? 0 : lerntage(liste[i - 1].zeit, r.zeit), note: r.bewertung,
+      ...(r.mitHinweis ? { hinweis: true } : {}),
     }));
     folgen.push({ schluessel, schritte, pruefen: streuwert(schluessel) % 5 === 0 });
   }
@@ -77,7 +82,9 @@ export function folgenAusReviews(reviews) {
 /** Wie viele Wiederholungen (an einem späteren Lerntag) in den Folgen stecken. */
 export function wiederholungen(folgen) {
   let n = 0;
-  for (const f of folgen) for (let i = 1; i < f.schritte.length; i++) if (f.schritte[i].t >= 1) n++;
+  for (const f of folgen) for (let i = 1; i < f.schritte.length; i++) {
+    if (f.schritte[i].t >= 1 && !f.schritte[i].hinweis) n++;
+  }
   return n;
 }
 
@@ -98,8 +105,8 @@ export function bewerten(w, folgen) {
   for (const f of folgen) {
     let zustand = null;
     for (let i = 0; i < f.schritte.length; i++) {
-      const { t, note } = f.schritte[i];
-      if (zustand && t >= 1) {
+      const { t, note, hinweis } = f.schritte[i];
+      if (zustand && t >= 1 && !hinweis) {
         const r = Math.min(1 - 1e-6, Math.max(1e-6, alg.forgetting_curve(t, zustand.stability)));
         const y = note > 1 ? 1 : 0;
         summe += -(y * Math.log(r) + (1 - y) * Math.log(1 - r));

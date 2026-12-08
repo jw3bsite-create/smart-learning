@@ -22,11 +22,12 @@
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useDaten, useMaskenVerzeichnis } from "../core/store.jsx";
+import { loesungsBild } from "../core/masken.js";
 import { baueSitzung } from "../core/warteschlange.js";
 import { snackStand, snackEintrag, BEREICH_START } from "../core/snack.js";
 import { gewichtNachKlausur, klausurHoechst } from "../core/klausuren.js";
 import { aktiv } from "../core/massnahmen.js";
-import { startPhase, nachTippen, nachKonfidenz } from "../core/ablauf.js";
+import { startPhase, nachTippen, nachKonfidenz, eingabeWiederOffen } from "../core/ablauf.js";
 import { kernpunkte as kernpunkteVon, ohneKernpunkte, vorbelegung, leichtErlaubt, kernpunktDaten } from "../core/kernpunkte.js";
 import { seitenFuer } from "../core/kartenseiten.js";
 import { KONFIDENZ, NOTEN, NOTEN_NAMEN } from "../core/fsrs.js";
@@ -34,7 +35,7 @@ import { gleichwertig } from "../core/text.js";
 import { anzahl, tagesSchluessel } from "../core/util.js";
 import { gehe } from "../App.jsx";
 import { wachsend, uebergeben } from "./uebergang.js";
-import { Symbol, Sinnbild, Knopf, Bild, Menue, MenuePunkt, useMerker } from "./basis.jsx";
+import { Symbol, SymbolKnopf, Sinnbild, Knopf, Bild, Menue, MenuePunkt, useMerker } from "./basis.jsx";
 import Formel from "./Formel.jsx";
 import { ANTWORTFELD, NOTEN_SINN, useUntereinander, useTippSchutz, erstesMal } from "./bedienung.js";
 import { bestaetigen } from "./Rueckfragen.jsx";
@@ -94,7 +95,7 @@ const STUFEN = [
 const NOTEN_FARBEN = {
   [NOTEN.NOCHMAL]: "var(--rot)",
   [NOTEN.SCHWER]: "var(--gelb)",
-  [NOTEN.GUT]: "var(--akzent)",
+  [NOTEN.GUT]: "var(--ton-blau)",
   [NOTEN.LEICHT]: "var(--gruen)",
 };
 
@@ -338,6 +339,11 @@ function Lernsnack({ setId = null, derStapel = null, auswahlFach = null }) {
         <span className={"dehnen klein eine-zeile " + (stimmtGenau && phase === "aufgedeckt" ? "gruen-text" : "matt")}>
           {kopf}
         </span>
+        {/* Zurück zur Eingabe (8.12.2026): Die Lösung ist noch verdeckt. */}
+        {eingabeWiederOffen(phase, { danach, mehrschritt: aufgabe?.karte.art === "mehrschritt" }) && (
+          <SymbolKnopf symbol="stift" art="leer klein" titel="Weiterschreiben"
+            onClick={() => setze({ phase: "tippen", erinnert: null })} />
+        )}
         <span className="klein blass mono">
           {groesse > 0 ? geschafft + " / " + groesse : geschafft || ""}
         </span>
@@ -359,11 +365,8 @@ function Lernsnack({ setId = null, derStapel = null, auswahlFach = null }) {
             <Formel text={seiten.frage} /></div>}
         </div>
         <div className={"snack-seite" + (phase === "aufgedeckt" ? "" : " verdeckt")}>
-          {seiten.antwortBild && <Bild kennung={seiten.antwortBild} aufgedeckt />}
-          {/* Trägt das Fragebild Masken (core/masken.js), steht die Lösung darunter:
-              aufgedeckt zeigt es sich hier noch einmal, ohne Masken. */}
-          {seiten.frageBild && !seiten.antwortBild && masken.has(seiten.frageBild)
-            && <Bild kennung={seiten.frageBild} aufgedeckt />}
+          {/* Eigenes Lösungsbild oder das Fragebild offen, wenn es Masken trägt. */}
+          {loesungsBild(seiten, masken) && <Bild kennung={loesungsBild(seiten, masken)} aufgedeckt />}
           {kp.length > 0 ? (
             <div className="kernpunkte snack-kernpunkte">
               {ohneKernpunkte(seiten.antwort) && <div className="klein matt unten-4"><Formel text={ohneKernpunkte(seiten.antwort)} /></div>}

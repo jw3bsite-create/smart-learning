@@ -109,6 +109,19 @@ export function maskenVerzeichnis(karten) {
 }
 
 /*
+ * Welches Bild die Lösungsseite zeigt (8.12.2026, Wunsch des Nutzers): ihr
+ * eigenes, sonst das Fragebild noch einmal offen, wenn es Masken trägt —
+ * dann steht die Lösung ja darunter. Ohne Masken nichts: Das Fragebild
+ * ein zweites Mal zu zeigen, sagte nichts Neues.
+ */
+export function loesungsBild(seiten, verzeichnis) {
+  if (!seiten) return null;
+  if (seiten.antwortBild) return seiten.antwortBild;
+  const f = seiten.frageBild;
+  return f && verzeichnis?.get(f)?.length ? f : null;
+}
+
+/*
  * Antworten über den Masken (7.12.2026, Wunsch des Nutzers): Im Abrufen
  * steht über jeder Maske ein Feld. Das Getippte zählt als Eingabe der
  * Antwort — zusammengefasst in Reihenfolge der Masken, nummeriert, sobald
