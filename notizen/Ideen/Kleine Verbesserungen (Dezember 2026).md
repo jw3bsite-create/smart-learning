@@ -4,7 +4,8 @@
 Kleinigkeiten wie Zählung im Stapel, Maskieren, Bilder antippen? Nichts davon
 ist gebaut. Jede Zeile wurde am Code geprüft (Stand main, 8.12.2026).*
 
-*Nachtrag 8.12.2026: 1, 2, 4, 7, 8, 11 und 12 sind gebaut (✅), siehe
+*Nachtrag 8.12.2026: 1, 2, 4, 7, 8 und 12 sind gebaut (✅), 11 wird nicht
+gebaut (❌, Entscheidung des Nutzers), siehe
 `Aufgaben/2026-12-08 Kleine Verbesserungen umgesetzt.md`.*
 
 ## Bilder und Masken
@@ -44,7 +45,7 @@ ist gebaut. Jede Zeile wurde am Code geprüft (Stand main, 8.12.2026).*
 
 10. **Hinweis nach zehn Sekunden auch im Lernsnack** (heute nur im großen
     Abrufen, Regel 172).
-11. ✅ **Antworten mit Hinweis**: entscheiden, ob sie in Kalibrierung und
+11. ❌ **Antworten mit Hinweis**: entscheiden, ob sie in Kalibrierung und
     Planer-Anpassung (`optimierer.js`) mitzählen oder herausfallen.
 12. ✅ **Tastenkürzel zeigen** (Taste „?“) in Abrufen und Karteikarten. Heute
     gibt es die Übersicht nur im Editor.
