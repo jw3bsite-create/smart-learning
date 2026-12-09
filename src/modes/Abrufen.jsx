@@ -218,9 +218,10 @@ function ClozeText({ stuecke, luecke, aufgedeckt, eingabe }) {
   return (
     <div className="frage-text lang" style={{ lineHeight: 1.9 }}>
       {stuecke.map((s, i) => {
-        if (s.art === "text") return <span key={i}>{s.text}</span>;
+        /* Auch der Text um die Lücke läuft durch Formel (Regel 34). */
+        if (s.art === "text") return <span key={i}><Formel text={s.text} /></span>;
         if (s.nummer !== luecke)
-          return <span key={i} style={{ opacity: 0.75 }}>{s.text}</span>;
+          return <span key={i} style={{ opacity: 0.75 }}><Formel text={s.text} /></span>;
         return (
           <span key={i} style={{
             borderBottom: "2px solid var(--akzent)",
