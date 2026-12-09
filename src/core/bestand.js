@@ -442,11 +442,17 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
 
   async function kartenAnlegenViele(setId, paare) {
     const start = naechste(setId);
-    const neue = paare.map((p, i) => ({
-      ...model.neueKarte(setId, p.term || "", p.definition || "", start + i),
+    const neue = paare.map((p, i) => {
+      /* Jeder Einleseweg kommt hier vorbei (Text, Quizlet, Datei, Stapeldatei,
+         Sprachmodell): {{…}} auf der Vorderseite heißt Lückentext. */
+      const art = model.artBeimEinlesen(p.art, p.term);
+      const definition = art === "cloze" && model.nurLueckenLoesungen(p.term, p.definition)
+        ? "" : p.definition || "";
+      return {
+      ...model.neueKarte(setId, p.term || "", definition, start + i),
       termImage: p.termImage || null, defImage: p.defImage || null, hint: p.hint || "",
-      // Aus einer Stapeldatei: Lückentext oder Rechenweg samt Schritten.
-      ...(p.art && p.art !== "frei" ? { art: p.art } : {}),
+      // Lückentext, Rechenweg samt Schritten, Aufgabe.
+      ...(art !== "frei" ? { art } : {}),
       ...(Array.isArray(p.schritte) ? { schritte: p.schritte } : {}),
       ...(p.starred ? { starred: true } : {}),
       ...(p.created_by ? { created_by: p.created_by } : {}),
@@ -454,7 +460,8 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
       ...(p.pflicht ? { pflicht: p.pflicht } : {}),
       ...(p.operator ? { operator: p.operator } : {}),
       ...(p.minuten ? { minuten: p.minuten } : {}),
-    }));
+      };
+    });
     setze({ karten: [...zustand.karten, ...neue] });
     await schreibe({ cards: neue });
     melde();

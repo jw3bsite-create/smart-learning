@@ -12,6 +12,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { teile } from "../core/formel.js";
+import { clozeTeile, kartenArt } from "../core/model.js";
 
 /*
  * KaTeX kommt erst, wenn eine Formel zu sehen ist. Es ist mit Schrift und
@@ -85,4 +86,24 @@ function FormelInhalt({ text, aufFormel = null }) {
       })}
     </>
   );
+}
+
+/**
+ * Ein Lückentext zum Ansehen (Stapelansicht, Fehlerheft): die Lücken als
+ * Marke mit Nummer statt mit {{Klammern}} — wie die Vorschau im Editor.
+ */
+export function LueckenText({ text }) {
+  return (
+    <span className="luecken-text">
+      {clozeTeile(text).map((t, i) => (t.art === "luecke"
+        ? <span key={i} className="luecke-marke"><b>{t.nummer}</b> <Formel text={t.text} /></span>
+        : <Formel key={i} text={t.text} />))}
+    </span>
+  );
+}
+
+/** Die Vorderseite einer Karte in Listen: Lückentexte mit Marken, sonst Formel. */
+export function Vorderseite({ karte, ersatz = "" }) {
+  const text = karte?.term || ersatz;
+  return kartenArt(karte) === "cloze" && karte.term ? <LueckenText text={text} /> : <Formel text={text} />;
 }

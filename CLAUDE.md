@@ -27,7 +27,7 @@ Sprache, soweit sie die Sache benennen (`karten`, `zustaende`, `abrufVerbuchen`)
 ```
 npm install
 npm run dev      # http://localhost:5180
-npm test         # 791 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
+npm test         # 797 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
 npm run test:oberflaeche   # die gebaute App in Edge, am Handymaß (playwright-core)
                  # in der Cloud: BROWSER_PFAD=/opt/pw-browsers/chromium davor
 node werkzeug/stapeldatei-pruefen.mjs <stapel.json|.csv>
@@ -101,7 +101,7 @@ prompts/      Die Systemanweisungen als eigene Dateien, versioniert
 src/modes/    Abrufen, Fragen, Feynman, Pretest, Tutor, Pruefung + die sieben
               Übungsmodi
 src/ui/       Bildschirme und Bausteine
-test/         791 Prüfungen (npm test), darunter der ganze Weg der Daten
+test/         797 Prüfungen (npm test), darunter der ganze Weg der Daten
               gegen einen Testspeicher (fake-indexeddb)
 werkzeug/     Erzeugt die Symbole aus dem Logo (Python: pymupdf, pillow)
 ```
@@ -1379,6 +1379,22 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
     ändert, ändert beide.
     Dabei gefunden: Im Abrufen setzte der Lückentext nur die gesuchte Lücke
     als Formel, der Text darum stand mit rohen `$…$` da (`ClozeText`).
+
+181. **{{…}} auf der Vorderseite heißt Lückentext, auf jedem Einleseweg**
+    (`artBeimEinlesen`, `nurLueckenLoesungen` in `core/model.js`, 9.12.2026,
+    Nutzer: „Beim Einlesen von Stapeln kommen oft diese Klammern“). Vorher
+    wurde eine Karte nur dann Lückentext, wenn die Quelle `"art": "cloze"`
+    sagte und (bei Tabellen) keine Antwortspalte hatte; sonst standen die
+    Klammern wörtlich auf einer gewöhnlichen Karte. Jetzt entscheiden
+    `karteLesen` (Stapeldatei, Tabelle) und `kartenAnlegenViele` (alle Wege:
+    Text, Quizlet, Datei, Sprachmodell) gleich; ausdrücklich andere Arten
+    bleiben. Wiederholt die Rückseite nur die Lösungen der Lücken, fällt sie
+    weg. Was schon so drin war, stellt **Umstellung 3** um (`migrationen.js`);
+    der alte Stand `td` dieser Karten zählt danach nirgends mehr
+    (`zustaendeImPlan` geht über `richtungenFuer`), abgefragt wird je Lücke
+    neu. Listen (Stapelansicht, Alle Stapel, Fehlerheft, Papierkorb,
+    Einlese-Vorschau) zeigen Lückentexte mit `Vorderseite` aus `Formel.jsx`
+    als nummerierte Marken statt mit Klammern. `test/luecken-einlesen.test.js`.
 
 ## Notizen (`notizen/`)
 

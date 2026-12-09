@@ -14,7 +14,7 @@ import { anzahl } from "../core/util.js";
 import { gehe } from "../App.jsx";
 import { Dialog, Knopf, Symbol } from "./basis.jsx";
 import { freieFarbe } from "./Faecher.jsx";
-import Formel from "./Formel.jsx";
+import Formel, { Vorderseite } from "./Formel.jsx";
 
 const NEU = "__neu__";
 
@@ -26,7 +26,7 @@ function Kartenvorschau({ karten }) {
       {gezeigt.map((k, i) => (
         <div key={i} className="kachel" style={{ minHeight: 0, padding: "10px 12px", display: "block" }}>
           <div className="klein blass">{KARTENARTEN[k.art]}</div>
-          <div><Formel text={k.term} /></div>
+          <div><Vorderseite karte={k} /></div>
           {k.art === "mehrschritt" ? (
             <ol className="klein matt" style={{ margin: "4px 0 0", paddingLeft: 20 }}>
               {k.schritte.map((s, j) => (

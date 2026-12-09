@@ -20,7 +20,7 @@ import { seitenFuer } from "../core/kartenseiten.js";
 import { istRelevant, richtungenFuer } from "../core/model.js";
 import { KONFIDENZ } from "../core/fsrs.js";
 import { korb } from "./korbprobe.js";
-import Formel from "./Formel.jsx";
+import Formel, { Vorderseite } from "./Formel.jsx";
 
 export default function Papierkorb({ art = null, kennung = null }) {
   const { papierkorbLesen, stapel } = useDaten();
@@ -267,7 +267,7 @@ function StapelAnsicht({ inhalt, kennung }) {
           <div style={{ display: "grid", gap: 8, gridTemplateColumns: "minmax(0, 1fr)" }}>
             {karten.map((k) => (
               <button key={k.id} type="button" className="listenzeile korb-karte" onClick={() => setKarte(k)}>
-                <span className="dehnen eine-zeile"><Formel text={k.term || "—"} /></span>
+                <span className="dehnen eine-zeile"><Vorderseite karte={k} ersatz="—" /></span>
                 <span className="dehnen eine-zeile matt"><Formel text={k.definition || ""} /></span>
               </button>
             ))}
