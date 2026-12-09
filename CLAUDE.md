@@ -27,9 +27,11 @@ Sprache, soweit sie die Sache benennen (`karten`, `zustaende`, `abrufVerbuchen`)
 ```
 npm install
 npm run dev      # http://localhost:5180
-npm test         # 780 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
+npm test         # 791 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
 npm run test:oberflaeche   # die gebaute App in Edge, am Handymaß (playwright-core)
                  # in der Cloud: BROWSER_PFAD=/opt/pw-browsers/chromium davor
+node werkzeug/stapeldatei-pruefen.mjs <stapel.json|.csv>
+                 # Stapeldatei prüfen wie die App, dazu Backslashes und KaTeX
 node werkzeug/auswertung.mjs <sicherung.json> [--planer]
                  # Maßnahmen und Planer aus einer Sicherungsdatei, als Markdown
 npm run lint
@@ -99,7 +101,7 @@ prompts/      Die Systemanweisungen als eigene Dateien, versioniert
 src/modes/    Abrufen, Fragen, Feynman, Pretest, Tutor, Pruefung + die sieben
               Übungsmodi
 src/ui/       Bildschirme und Bausteine
-test/         780 Prüfungen (npm test), darunter der ganze Weg der Daten
+test/         791 Prüfungen (npm test), darunter der ganze Weg der Daten
               gegen einen Testspeicher (fake-indexeddb)
 werkzeug/     Erzeugt die Symbole aus dem Logo (Python: pymupdf, pillow)
 ```
@@ -1363,6 +1365,21 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
     Titel im Modus-Kopf und große Zahlen in `--schrift-karten`, nie fest
     `--serifen`; erster Start: „Erstes Fach anlegen“.
 
+180. **Stapeldateien werden geprüft, bevor sie zum Nutzer gehen**
+    (`core/stapelpruefung.js`, `werkzeug/stapeldatei-pruefen.mjs`, Skill
+    `anchor-stapel`, 9.12.2026, Wunsch des Nutzers). `stapeldateiLesen`
+    nimmt manches klaglos an, was dann kaputt erscheint: Ein einfacher
+    Backslash in JSON wird bei `\f`, `\t`, `\b`, `\r`, `\n` still zum
+    Steuerzeichen (`"\frac"` → „rac“), Formeln ohne Satz, ein einzelnes `$`,
+    eine Lücke mitten in einer Formel. `stapelPruefen` meldet das als
+    `warnungen` (KaTeX nur, wenn übergeben — der Kern lädt es nicht).
+    Ausgang des Werkzeugs: 0 gut, 1 Fehler, 2 Warnungen. Der Skill bringt
+    für Chats ohne Repository `scripts/pruefen.py` mit (ohne KaTeX); die
+    Prüfung vergleicht dessen Meldungen mit dem Kern — wer eine Regel
+    ändert, ändert beide.
+    Dabei gefunden: Im Abrufen setzte der Lückentext nur die gesuchte Lücke
+    als Formel, der Text darum stand mit rohen `$…$` da (`ClozeText`).
+
 ## Notizen (`notizen/`)
 
 Was im Chat erarbeitet wird — Analysen, Skripte, Ideen —, liegt als
@@ -1384,7 +1401,10 @@ Menü von „Alle Stapel“) einliest.
 - Rechenwege als `mehrschritt` mit sinnvollen Zwischenschritten, Formeln in
   `$…$` (KaTeX), Merkstoff als `cloze`. Hinweise nur, wo sie beim Abrufen helfen.
 - Dateien nach `Stapeldateien/` (nicht im Git) schreiben; vorher mit
-  `stapeldateiLesen` prüfen.
+  `node werkzeug/stapeldatei-pruefen.mjs` prüfen (Regel 180).
+- Das Ganze steht als Skill in `.claude/skills/anchor-stapel/` (Format,
+  Kartenarten, Beispiele je Fach, Prüfer). Wer das Format ändert, ändert den
+  Skill mit; `test/stapelpruefung.test.js` liest jedes Beispiel darin ein.
 
 ## Was ausdrücklich nicht gebaut wird
 
