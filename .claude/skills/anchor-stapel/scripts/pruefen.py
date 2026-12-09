@@ -102,7 +102,10 @@ def karte_lesen(roh, nr, fehler, hinweise):
     if not isinstance(roh, dict):
         fehler.append(wo + " ist keine Karte.")
         return None
+    # Lücken in der Vorderseite machen einen Lückentext, auch ohne "art".
     art = text(roh.get("art") or "frei").lower()
+    if art == "frei" and cloze_anzahl(text(roh.get("vorderseite", roh.get("term")))):
+        art = "cloze"
     if art == "bild":
         fehler.append(wo + ": Bildkarten lassen sich nicht über eine Stapeldatei anlegen.")
         return None
@@ -255,8 +258,6 @@ def tabelle_lesen(inhalt, fehler, hinweise):
             ohne += 1
             continue
         roh = {"vorderseite": vorn, "rueckseite": hinten, "hinweis": wert("hinweis"), "abschnitt": thema}
-        if luecke and not hinten:
-            roh["art"] = "cloze"
         k = karte_lesen(roh, len(karten) + 1, fehler, hinweise)
         if k:
             karten.append(k)

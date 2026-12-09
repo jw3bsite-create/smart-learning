@@ -81,7 +81,9 @@ der Nutzer in der App an. Andere Werte für `art` lehnt die App ab.
 ```
 
 **Lückentext** — jede `{{…}}` wird eine eigene Abfrage. Rückseite optional
-(Ergänzung, die nach dem Aufdecken erscheint). Lücken nur um das, was man
+(Ergänzung, die nach dem Aufdecken erscheint) — **nicht** die Lösungen der
+Lücken noch einmal; die zeigt die App selbst. Eine Vorderseite mit `{{…}}`
+liest die App immer als Lückentext, `"art": "cloze"` trotzdem dazuschreiben. Lücken nur um das, was man
 wirklich wissen muss, nicht um Füllwörter:
 ```json
 { "art": "cloze",

@@ -20,7 +20,7 @@ import { rueckfaelleSeitFreigabe } from "../core/fsrs.js";
 import { anzahl, datumKurz } from "../core/util.js";
 import { gehe } from "../App.jsx";
 import { Symbol, Knopf, Leer, useMerker, FachPunkt } from "./basis.jsx";
-import Formel from "./Formel.jsx";
+import Formel, { Vorderseite } from "./Formel.jsx";
 
 function Wahl({ werte, wert, setWert }) {
   return (
@@ -135,7 +135,7 @@ export default function Fehlerheft({ fachId = null }) {
           <div style={{ display: "grid", gap: 8 }}>
             {haengend.map(({ karte, stapel, rueckfaelle }) => (
               <div key={karte.id} className="reihe umbruch" style={{ gap: 8 }}>
-                <span className="dehnen"><Formel text={karte.term || "(ohne Text)"} /></span>
+                <span className="dehnen"><Vorderseite karte={karte} ersatz="(ohne Text)" /></span>
                 <span className="klein blass">
                   {stapel?.title || "Stapel gelöscht"} · {anzahl(rueckfaelle, "Rückfall", "Rückfälle")}
                 </span>

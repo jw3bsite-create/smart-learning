@@ -126,6 +126,9 @@ test("der Python-Prüfer des Skills sagt dasselbe wie der Kern", async (t) => {
     "leer.json": JSON.stringify({ format: "anchor-stapel", fassung: 1, karten: [] }),
     "neu.json": JSON.stringify({ format: "anchor-stapel", fassung: 2, karten: [{}] }),
     "tabelle.csv": "Thema;Frage;Antwort\nA;eins;1\n;zwei;\n;{{drei}};\n",
+    "luecke-ohne-art.json": JSON.stringify({ karten: [{ vorderseite: "Die {{Lücke}} $E = {{mc^2}}$" },
+      { vorderseite: "Ohne {{Art}}", rueckseite: "Art" }] }),
+    "luecke-tabelle.csv": "Frage;Antwort\nDie {{Lücke}} $a{{b}}$;Lücke\n",
     "ohnekopf.csv": "A\tx\ty\n\tz\tw\n",
   };
   for (const [name, inhalt] of Object.entries(faelle)) fs.writeFileSync(path.join(ordner, name), inhalt);

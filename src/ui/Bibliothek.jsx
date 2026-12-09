@@ -17,7 +17,7 @@ import { erfragen } from "./Rueckfragen.jsx";
 import {
   Symbol, SymbolKnopf, Knopf, Menue, MenuePunkt, Balken, Leer, Dialog, Rueckfrage, KLICKBAR, useMerker,
 } from "./basis.jsx";
-import Formel from "./Formel.jsx";
+import Formel, { Vorderseite } from "./Formel.jsx";
 import { klausurJeStapel, stapelSortieren, SORTIERUNGEN, FLACH, tageBis, tageText } from "../core/klausuren.js";
 import { klausurMarke } from "./Klausuren.jsx";
 import StapeldateiEinfuhr from "./Stapeldatei.jsx";
@@ -136,7 +136,7 @@ function Suchergebnis({ begriff }) {
             {treffer.kartenTreffer.map((k) => (
               <div key={k.id} className="karten-zeile" style={{ cursor: "pointer" }}
                 onClick={() => gehe("/stapel/" + k.setId)}>
-                <div className="seite"><div className="inhalt"><Formel text={k.term} /></div></div>
+                <div className="seite"><div className="inhalt"><Vorderseite karte={k} /></div></div>
                 <div className="seite"><div className="inhalt matt"><Formel text={k.definition} /></div></div>
                 <div className="klein blass">{nameVon(k.setId)}</div>
               </div>

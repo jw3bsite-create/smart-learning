@@ -21,7 +21,7 @@ import {
   Symbol, Sinnbild, SymbolKnopf, Knopf, Menue, MenuePunkt, Balken, Bild, Stern, Leer, Dialog, Rueckfrage, KLICKBAR,
   HilfeLink,
 } from "./basis.jsx";
-import Formel from "./Formel.jsx";
+import Formel, { Vorderseite } from "./Formel.jsx";
 import KartenVorschau from "./KartenVorschau.jsx";
 import AbrufEinstieg from "./AbrufEinstieg.jsx";
 import Auswahlleiste from "./Kartenauswahl.jsx";
@@ -408,7 +408,7 @@ export default function Stapelansicht({ setId }) {
                   <div className="seite">
                     <div className="inhalt"
                       style={k.nichtRelevant ? { textDecoration: "line-through" } : undefined}>
-                      <Formel text={k.term} />
+                      <Vorderseite karte={k} />
                     </div>
                     {k.termImage && <Bild kennung={k.termImage} klasse="" stil={{ maxHeight: 90, borderRadius: 8, marginTop: 8 }} />}
                   </div>

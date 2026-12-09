@@ -289,6 +289,30 @@ export function clozeAnzahl(text) {
 }
 
 /**
+ * Welche Art eine eingelesene Karte bekommt (9.12.2026, Nutzer: beim
+ * Einlesen standen die {{Klammern}} wörtlich da). Eine Vorderseite mit
+ * Lücken ist ein Lückentext, auch wenn die Quelle das nicht dazuschreibt —
+ * eine gewöhnliche Karte mit {{…}} ist nie gemeint. Ausdrücklich andere
+ * Arten (Rechenweg, Aufgabe) bleiben.
+ */
+export function artBeimEinlesen(art, term) {
+  const a = String(art || "frei").toLowerCase();
+  return a === "frei" && clozeAnzahl(term) > 0 ? "cloze" : a;
+}
+
+/**
+ * Wiederholt die Rückseite nur die Lösungen der Lücken („Ansprache,
+ * Zielgruppenadäquanz“)? Dann ist sie beim Lückentext überflüssig — sie
+ * stünde nach dem Aufdecken ein zweites Mal da.
+ */
+export function nurLueckenLoesungen(term, definition) {
+  const flach = (t) => String(t).toLocaleLowerCase("de").replace(/\s+/g, " ").trim();
+  const luecken = new Set(clozeTeile(term).filter((s) => s.art === "luecke").map((s) => flach(s.text)));
+  const teile = String(definition || "").split(/[,;·\n]|\s\/\s/).map(flach).filter(Boolean);
+  return luecken.size > 0 && teile.length > 0 && teile.every((t) => luecken.has(t));
+}
+
+/**
  * Welche Abfragerichtungen eine Karte hat.
  * Bei Lückentexten ist jede Lücke eine eigene Richtung (`c1`, `c2`, …),
  * sonst entscheidet der Stapel: nur vorwärts oder beide Wege.

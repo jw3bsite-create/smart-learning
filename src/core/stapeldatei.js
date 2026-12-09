@@ -37,7 +37,7 @@
  * (oder bei drei Spalten ohne Kopfzeile die erste) ergibt Abschnitte.
  */
 
-import { KARTENARTEN, clozeAnzahl } from "./model.js";
+import { KARTENARTEN, clozeAnzahl, artBeimEinlesen, nurLueckenLoesungen } from "./model.js";
 
 export const FORMAT = "anchor-stapel";
 /* Dateien aus der Zeit, als die App Smart Learning hieß, werden weiter
@@ -55,7 +55,8 @@ function karteLesen(roh, nr, meldungen) {
     meldungen.fehler.push(wo + " ist keine Karte.");
     return null;
   }
-  const art = text(roh.art || "frei").toLowerCase();
+  /* Lücken in der Vorderseite machen einen Lückentext, auch ohne "art". */
+  const art = artBeimEinlesen(text(roh.art), text(roh.vorderseite ?? roh.term));
   if (art === "bild") {
     meldungen.fehler.push(wo + ": Bildkarten lassen sich nicht über eine Stapeldatei anlegen.");
     return null;
@@ -107,7 +108,8 @@ function karteLesen(roh, nr, meldungen) {
       meldungen.fehler.push(wo + " ist ein Lückentext ohne Lücke. Lücken stehen in {{doppelten Klammern}}.");
       return null;
     }
-    return mit({ art, term: vorderseite, definition: rueckseite, hint: hinweis });
+    const zusatz = nurLueckenLoesungen(vorderseite, rueckseite) ? "" : rueckseite;
+    return mit({ art, term: vorderseite, definition: zusatz, hint: hinweis });
   }
 
   if (!rueckseite) {
@@ -207,11 +209,10 @@ export function tabelleLesen(inhalt, { dateiname = "" } = {}) {
     if (spalteVon.abschnitt !== undefined && wert("abschnitt")) thema = wert("abschnitt");
     const vorn = wert("vorderseite"), hinten = wert("rueckseite");
     if (!vorn && !hinten) return;               // nur ein Thema in der Zeile
-    const luecke = /\{\{.+?\}\}/.test(vorn);     // Lückentext braucht keine Rückseite
+    const luecke = clozeAnzahl(vorn) > 0;      // Lückentext braucht keine Rückseite
     if (!vorn || (!hinten && !luecke)) { ohne.push(i + 1); return; }
     const roh = { vorderseite: vorn, rueckseite: hinten, hinweis: wert("hinweis"),
       pflichtbegriffe: wert("pflichtbegriffe"), abschnitt: thema };
-    if (luecke && !hinten) roh.art = "cloze";
     const k = karteLesen(roh, karten.length + 1, meldungen);
     if (k) karten.push(k);
   });

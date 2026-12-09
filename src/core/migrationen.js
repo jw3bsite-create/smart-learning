@@ -22,6 +22,7 @@
  */
 
 import { nachAlterRegelGesperrt, freigeben } from "./fsrs.js";
+import { artBeimEinlesen, nurLueckenLoesungen } from "./model.js";
 
 export const MIGRATIONEN = [
   {
@@ -48,6 +49,24 @@ export const MIGRATIONEN = [
          plötzlich wieder klein da. */
       if (!einstellungen?.schriftGross || einstellungen.schriftgroesse !== undefined) return {};
       return { einstellungen: { ...einstellungen, schriftgroesse: 17 } };
+    },
+  },
+  {
+    nummer: 3,
+    name: "Eingelesene Karten mit {{Lücken}} zu Lückentexten machen",
+    ablagen: ["cards"],
+    anwenden({ cards }, jetzt) {
+      /* Bis zum 9.12.2026 wurde eine Karte nur dann Lückentext, wenn die
+         Quelle es ausdrücklich sagte; sonst standen die Klammern wörtlich
+         auf der Karte. Abgefragt wird ein Lückentext je Lücke (c1, c2 …); der
+         alte Stand der Richtung td zählt danach nirgends mehr mit
+         (zustaendeImPlan geht über richtungenFuer), die Historie bleibt. */
+      const um = cards
+        .filter((k) => !k.deleted && (!k.art || k.art === "frei")
+          && artBeimEinlesen(k.art, k.term) === "cloze")
+        .map((k) => ({ ...k, art: "cloze", updatedAt: jetzt,
+          definition: nurLueckenLoesungen(k.term, k.definition) ? "" : k.definition }));
+      return { schreiben: { cards: um } };
     },
   },
 ];
