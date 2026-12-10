@@ -26,7 +26,7 @@ import { wischRichtung } from "../core/wisch.js";
 const BREITE = 0.84;   // Anteil der Kartenbreite an der Fläche; der Rest zeigt die Nachbarn
 const ABSTAND = 12;    // Pixel zwischen den Karten
 
-export default function KartenVorschau({ setId = null, karten, reihenfolgeBehalten = false, alleHeuteDran = false }) {
+export default function KartenVorschau({ setId = null, karten, reihenfolgeBehalten = false, alleHeuteDran = false, start = 0, unten = null }) {
   const { zustaende, stapelVon } = useDaten();
   const maskenV = useMaskenVerzeichnis();
   /* Was heute ansteht, zuerst; sonst die Reihenfolge des Stapels. */
@@ -40,7 +40,7 @@ export default function KartenVorschau({ setId = null, karten, reihenfolgeBehalt
   const anzahlFaellig = useMemo(() => reihe.filter((k) =>
     richtungenFuer(k, stapelVon(k.setId)).some((r) => istFaellig(zustaende[k.id + ":" + r]))).length, [reihe, zustaende, stapelVon]);
 
-  const [stelle, setStelle] = useState(0);
+  const [stelle, setStelle] = useState(start);
   const [gedreht, setGedreht] = useState(false);
   const flaeche = useRef(null);
   const spur = useRef(null);
