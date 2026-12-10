@@ -1432,7 +1432,8 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
     Karteikarten setzen dort fort (Regel 121). Gemerkt in
     `kk:letzteKarteikarten`, Stand aus `kk:karteikarten:<id>`; verfallen
     (Lerntag) oder durch → keine Zeile. Die anstehenden Karten stehen dafür
-    unter den Fächern.
+    unter den Fächern. Seit dem selben Tag zeigt die Zeile die Karten des Stapels
+    als Vorschau (wie „Anstehende Karten“), an der gemerkten Stelle, mit Knopf.
 
 ## Notizen (`notizen/`)
 

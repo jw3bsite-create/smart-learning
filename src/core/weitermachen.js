@@ -21,7 +21,12 @@ export function offeneKarteikarten(lesen, lerntag) {
     const gesamt = s.wv?.folge?.length || 0;
     const stelle = Math.max(0, Math.min(s.stelle || 0, gesamt));
     if (!gesamt || stelle >= gesamt) return null;
-    return { setId: letzte.setId, stelle, gesamt, zeit: letzte.zeit || 0 };
+    /* Die Karten der Folge, einmal je Karte und in Folgenordnung; `start` ist
+       die Stelle der aktuellen Karte darin (Wiedervorlagen wiederholen Karten). */
+    const ids = [];
+    for (const e of s.wv.folge) if (e?.id && !ids.includes(e.id)) ids.push(e.id);
+    const start = Math.max(0, ids.indexOf(s.wv.folge[stelle]?.id));
+    return { setId: letzte.setId, stelle, gesamt, zeit: letzte.zeit || 0, ids, start };
   } catch (e) {
     return null;
   }

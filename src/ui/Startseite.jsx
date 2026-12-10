@@ -57,25 +57,26 @@ function Abschnitt({ titel, children, rechts }) {
 
 /* Weitermachen: der zuletzt in den Karteikarten offene Stapel, an seiner Stelle. */
 function WeiterKarteikarten() {
-  const { stapelVon } = useDaten();
+  const { stapelVon, karten } = useDaten();
   const offen = useMemo(() => {
     try { return offeneKarteikarten((k) => localStorage.getItem(k), tagesSchluessel()); } catch (e) { return null; }
   }, []);
   const s = offen && stapelVon(offen.setId);
-  if (!s || s.deleted) return null;
+  const liste = useMemo(() => {
+    if (!offen) return [];
+    const nachId = new Map(karten.filter((k) => k.setId === offen.setId && !k.deleted).map((k) => [k.id, k]));
+    return offen.ids.map((id) => nachId.get(id)).filter(Boolean);
+  }, [offen, karten]);
+  if (!s || s.deleted || !liste.length) return null;
   return (
-    <Abschnitt titel="Weitermachen">
-      <button type="button" className="listenzeile" style={{ width: "100%" }}
-        onClick={() => gehe("/stapel/" + s.id + "/karten")}>
-        <span className="dehnen">
-          <strong>{s.title || "Ohne Titel"}</strong>
-          <span className="klein blass"> · Karteikarten · Karte {offen.stelle + 1} von {offen.gesamt}</span>
-          <span className="balken oben-8">
-            <span style={{ width: Math.round((offen.stelle / offen.gesamt) * 100) + "%", background: "var(--akzent)" }} />
-          </span>
-        </span>
-        <span className="knopf klein">Weiter</span>
-      </button>
+    <Abschnitt titel={"Weitermachen · " + (s.title || "Ohne Titel")}
+      rechts={<span className="klein blass">zählt nicht als Abruf</span>}>
+      <KartenVorschau karten={liste} reihenfolgeBehalten start={Math.min(offen.start, liste.length - 1)} />
+      <div className="oben-8">
+        <Knopf onClick={() => gehe("/stapel/" + s.id + "/karten")}>
+          Weitermachen · Karte {offen.stelle + 1} von {offen.gesamt}
+        </Knopf>
+      </div>
     </Abschnitt>
   );
 }

@@ -9,7 +9,8 @@ const stand = (stelle, n, lerntag = "2026-12-10") =>
 test("offener Stapel mit Stelle", () => {
   const r = offeneKarteikarten(speicher({ [LETZTE_KARTEIKARTEN]: { setId: "s1", zeit: 5 },
     "kk:karteikarten:s1": stand(7, 20) }), "2026-12-10");
-  assert.deepEqual(r, { setId: "s1", stelle: 7, gesamt: 20, zeit: 5 });
+  assert.deepEqual(r, { setId: "s1", stelle: 7, gesamt: 20, zeit: 5,
+    ids: Array.from({ length: 20 }, (_, i) => "k" + i), start: 7 });
 });
 
 test("nichts bei verfallenem, fertigem oder fehlendem Stand", () => {
