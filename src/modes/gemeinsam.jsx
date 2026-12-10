@@ -174,15 +174,16 @@ export function ModusRahmen({ titel, symbol, aufSchliessen, anteil = null, recht
       {nurAnsehen && (
         <p className="korb-hinweis">Aus dem Papierkorb · nichts wird gespeichert</p>
       )}
-      </div>
-      {bereich && <div className="modus-erklaerung nur-schmal">Nur „{bereich.titel || "Abschnitt"}“</div>}
-      {erklaert && <div className="modus-erklaerung">{erklaerung}</div>}
+      {/* Der Balken klebt mit dem Kopf (10.12.2026, vorher scrollte er weg). */}
       {anteil !== null && (
         <div className="balken modus-balken" style={{ height: 6, borderRadius: 0 }}>
           <span className="vertraut" style={{ width: Math.round(anteil * 100) + "%",
             transition: "width 0.3s" }} />
         </div>
       )}
+      </div>
+      {bereich && <div className="modus-erklaerung nur-schmal">Nur „{bereich.titel || "Abschnitt"}“</div>}
+      {erklaert && <div className="modus-erklaerung">{erklaerung}</div>}
       <div className="modus-flaeche">{children}</div>
     </div>
   );

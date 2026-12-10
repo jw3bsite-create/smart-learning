@@ -1956,9 +1956,9 @@ export default function Einstellungen({ aufAbgleich, teil = null }) {
             </Abschnitt>
 
             <Abschnitt titel="Bewertungsknöpfe"
-              hinweis="Übereinander: breite Zeilen, für jede Hand gleich gut erreichbar und weg vom ungenauen Rand. Nebeneinander passt zu den Tasten 1 bis 4. Automatisch: am Handy übereinander, am PC nebeneinander. Gilt für Einschätzung und Bewertung, im Abrufen und auf der Startseite.">
+              hinweis="Übereinander: breite Zeilen, für jede Hand gleich gut erreichbar und weg vom ungenauen Rand. Nebeneinander passt zu den Tasten 1 bis 4 und liest sich wie eine Skala. 2 × 2: Nochmal und Schwer oben, Gut und Leicht unten (im Abrufen, sonst nebeneinander). Automatisch: am Handy übereinander, am PC nebeneinander. Gilt für Einschätzung und Bewertung, im Abrufen und auf der Startseite.">
               <div className="reihe umbruch" style={{ gap: 8 }} role="radiogroup" aria-label="Bewertungsknöpfe">
-                {[["automatisch", "Automatisch"], ["uebereinander", "Übereinander"], ["nebeneinander", "Nebeneinander"]].map(([wert, name]) => {
+                {[["automatisch", "Automatisch"], ["uebereinander", "Übereinander"], ["nebeneinander", "Nebeneinander"], ["raster", "2 × 2"]].map(([wert, name]) => {
                   const an = (einstellungen.bewertungKnoepfe || "automatisch") === wert;
                   return (
                     <Knopf key={wert} art={an ? "voll" : ""} role="radio" aria-checked={an}

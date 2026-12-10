@@ -43,7 +43,7 @@ import { uebernehmen, uebergabeErledigt } from "../ui/uebergang.js";
 import { rundeSchnappschuss, rundeGilt, rundeWiederherstellen } from "../core/runde.js";
 import { rundeLaden, rundeSpeichern, rundeLoeschen } from "../ui/runde.js";
 import { maskenAntwort } from "../core/masken.js";
-import { ANTWORTFELD, NOTEN_SINN, useUntereinander, useTippSchutz, erstesMal, useBreit } from "../ui/bedienung.js";
+import { ANTWORTFELD, NOTEN_SINN, useUntereinander, useAnordnung, useTippSchutz, erstesMal, useBreit } from "../ui/bedienung.js";
 import { ganzesFach, stapelDerKlausur, gewichtNachKlausur, klausurHoechst } from "../core/klausuren.js";
 import { aktiv } from "../core/massnahmen.js";
 import { vorgezogen } from "../core/bruecke.js";
@@ -61,6 +61,7 @@ import KarteBearbeiten from "../ui/KarteBearbeiten.jsx";
 import { bestaetigen } from "../ui/Rueckfragen.jsx";
 import Formel from "../ui/Formel.jsx";
 import Zeichenleiste from "../ui/Zeichenleiste.jsx";
+import { tastaturOffen } from "../ui/tastatur.js";
 import { hatFormel } from "../core/formel.js";
 
 /* ------------------------------ Rundengröße ----------------------------- */
@@ -396,11 +397,17 @@ export default function Abrufen({
   const [tastatur, setTastatur] = useState(false);
   useEffect(() => {
     const vv = window.visualViewport;
-    if (!vv) return undefined;
-    const pruefen = () => setTastatur(window.innerHeight - vv.height > 150);
-    vv.addEventListener("resize", pruefen);
+    const pruefen = () => setTastatur(tastaturOffen());
+    const spaeter = () => setTimeout(pruefen, 60);
+    vv?.addEventListener("resize", pruefen);
+    document.addEventListener("focusin", spaeter);
+    document.addEventListener("focusout", spaeter);
     pruefen();
-    return () => vv.removeEventListener("resize", pruefen);
+    return () => {
+      vv?.removeEventListener("resize", pruefen);
+      document.removeEventListener("focusin", spaeter);
+      document.removeEventListener("focusout", spaeter);
+    };
   }, []);
   /* Nach dem Aufdecken die Lösung über die Zone holen: Vier Bewertungen
      übereinander sind höher als „Aufdecken“, die Lösung läge sonst halb
@@ -581,6 +588,7 @@ export default function Abrufen({
   /* Übereinander oder nebeneinander (Einstellungen → Lernen, Vorgabe
      automatisch), für Einschätzung und Bewertung gleich. */
   const untereinander = useUntereinander();
+  const anordnung = useAnordnung();   // hoch | flach | raster (2 × 2)
   /* Am PC steht die Zone direkt unter der Karte statt am Fensterrand
      (Nutzer, 3.12.2026: auf dem breiten Bildschirm lag die Bewertung weit
      unten, getrennt von Frage und Lösung). Sie klebt nur dann am unteren
@@ -1489,6 +1497,17 @@ export default function Abrufen({
           <div className="klein blass nur-breit oben-8">
             Schreibweise ist egal: 2·x, 2*x und 2x gelten gleich.
           </div>
+          {/* Zeichen und „im Kopf geht auch“ gleich unter dem Feld, nicht in
+              der Zone (10.12.2026): Die Zone ist dann nur „Aufdecken“. */}
+          <div className="zone-info oben-8">
+            <ZeichenSchalter an={zeichen} setzen={setZeichen} />
+            <span className="klein matt eine-zeile">
+              {istMehrschritt ? "Schritt " + (schrittNr + 1) + " von " + teile.schritte.length
+                : !konfidenz ? "Im Kopf antworten geht auch"
+                  : "Eingeschätzt als " + (konfidenz === 1 ? "sicher" : konfidenz === 2 ? "unsicher" : "keine Ahnung")
+                    + " · im Kopf geht auch"}
+            </span>
+          </div>
           {zeichen && <Zeichenleiste feld={feld} aufSchliessen={() => setZeichen(false)} />}
         </>
       )}
@@ -1499,6 +1518,17 @@ export default function Abrufen({
             placeholder={danach && !aufgabe?.wiederholung ? "Antwort schreiben, dann Enter" : "Antwort schreiben, dann Enter zum Aufdecken"}
             value={eingabe} onChange={(e) => setEingabe(e.target.value)} />
           <Antwortvorschau eingabe={eingabe} />
+          {/* Zeichen und „im Kopf geht auch“ gleich unter dem Feld, nicht in
+              der Zone (10.12.2026): Die Zone ist dann nur „Aufdecken“. */}
+          <div className="zone-info oben-8">
+            <ZeichenSchalter an={zeichen} setzen={setZeichen} />
+            <span className="klein matt eine-zeile">
+              {istMehrschritt ? "Schritt " + (schrittNr + 1) + " von " + teile.schritte.length
+                : !konfidenz ? "Im Kopf antworten geht auch"
+                  : "Eingeschätzt als " + (konfidenz === 1 ? "sicher" : konfidenz === 2 ? "unsicher" : "keine Ahnung")
+                    + " · im Kopf geht auch"}
+            </span>
+          </div>
           {zeichen && <Zeichenleiste feld={feld} aufSchliessen={() => setZeichen(false)} />}
         </>
       )}
@@ -1606,7 +1636,7 @@ export default function Abrufen({
 
           {/* Erst hier, nie vorher: Die Loesung liegt offen, das Abrufen ist
               vorbei. Jetzt laut nachsprechen schadet nichts und praegt ein. */}
-          <Tonaufnahme cardId={aufgabe.karte.id}
+          <Tonaufnahme nurSymbol cardId={aufgabe.karte.id}
             seite={seitenFuerRichtung(aufgabe.richtung).loesung}
             autoAbspielen={einstellungen.eigeneStimmeAutomatisch} />
 
@@ -1629,7 +1659,7 @@ export default function Abrufen({
       {/* Umbau aus der Leiste (M5): die durchgefallene Karte bearbeiten. */}
       {problemKarte && <KarteBearbeiten karte={problemKarte} aufSchliessen={() => setProblemKarte(null)} />}
       <div className="knopf-zone-platz" style={{ height: tastatur || imFluss ? 0 : zonenHoehe + 12 }} aria-hidden="true" />
-      <div ref={zoneMessen} className={"knopf-zone " + (untereinander ? "hoch" : "flach") + (imFluss ? " im-fluss" : "")
+      <div ref={zoneMessen} className={"knopf-zone " + (anordnung === "raster" ? "flach raster" : untereinander ? "hoch" : "flach") + (imFluss ? " im-fluss" : "")
         + (tastatur ? " versteckt" : "")}>
         {rueckgaengigLeiste && <div className="knopf-zone-rueck">{rueckgaengigLeiste}</div>}
         {/* Umbau einer Problemkarte (M5): ein Angebot, kein Zwang — die nächste
@@ -1682,17 +1712,6 @@ export default function Abrufen({
                   <span className="tastenhilfe nur-breit">↵</span>
                 </Knopf>
               )}
-              {/* Unterste Zeile: Zeichen und die Einschätzung — gleich unter
-                  „Aufdecken“, nicht frei darüber schwebend. */}
-              <div className="zone-info">
-                <ZeichenSchalter an={zeichen} setzen={setZeichen} />
-                <span className="klein matt eine-zeile">
-                  {istMehrschritt ? "Schritt " + (schrittNr + 1) + " von " + teile.schritte.length
-                    : !konfidenz ? "Im Kopf antworten geht auch"
-                      : "Eingeschätzt als " + (konfidenz === 1 ? "sicher" : konfidenz === 2 ? "unsicher" : "keine Ahnung")
-                        + " · im Kopf geht auch"}
-                </span>
-              </div>
             </>
           )}
 

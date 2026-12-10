@@ -51,7 +51,17 @@ export function useBreit() {
   return breit;
 }
 
-/** Stehen Einschätzung und Bewertung untereinander? */
+/** Anordnung der Knöpfe im Abrufen: "hoch" | "flach" | "raster" (2 × 2). */
+export function useAnordnung() {
+  const { einstellungen } = useDaten();
+  const breit = useBreit();
+  const wahl = einstellungen.bewertungKnoepfe || "automatisch";
+  if (wahl === "raster") return "raster";
+  if (wahl === "automatisch") return breit ? "flach" : "hoch";
+  return wahl === "uebereinander" ? "hoch" : "flach";
+}
+
+/** Stehen Einschätzung und Bewertung untereinander? (2 × 2 zählt nicht dazu.) */
 export function useUntereinander() {
   const { einstellungen } = useDaten();
   const breit = useBreit();

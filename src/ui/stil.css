@@ -2254,3 +2254,24 @@ h3 + .wirk-zeile, .wirk-titel + .wirk-zeile { border-top: 0; padding-top: 0; }
 .kuerzel-liste { display: grid; gap: 10px; }
 .kuerzel-zeile { display: grid; grid-template-columns: 7.5em minmax(0, 1fr); gap: 10px; align-items: baseline; }
 .kuerzel-tasten { display: flex; gap: 4px; flex-wrap: wrap; }
+
+/*
+ * Abrufen am Telefon (10.12.2026, Nutzer mit Bildschirmfotos: weit
+ * scrollen, Leere unter der Zone). Die Zone hält ihren gemessenen Platz
+ * selbst frei (`.knopf-zone-platz`); der Rand für die Navigierleiste, die es
+ * im Modus nicht gibt, fällt dort weg.
+ */
+.mitte:has(.knopf-zone-platz) { padding-bottom: 0; }
+html.tastatur-offen .knopf-zone { display: none; }
+/* Nebeneinander ohne Zeichen-Zeile: „Aufdecken“ über die ganze Breite. */
+.knopf-zone.flach .knopf-zone-raster > .knopf:only-child { grid-column: 1 / -1; }
+/* 2 × 2: Nochmal und Schwer oben, Gut und Leicht unten. */
+.knopf-zone.raster .knopf-zone-raster:not(.drei) { grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: none; grid-auto-rows: 56px; }
+.knopf-zone.raster .knopf-zone-raster:not(.drei) > .platz-1 { grid-column: 1; grid-row: 1; }
+.knopf-zone.raster .knopf-zone-raster:not(.drei) > .platz-2 { grid-column: 2; grid-row: 1; }
+.knopf-zone.raster .knopf-zone-raster:not(.drei) > .note.platz-3 { grid-column: 1; grid-row: 2; }
+.knopf-zone.raster .knopf-zone-raster:not(.drei) > .note.platz-4 { grid-column: 2; grid-row: 2; }
+.knopf-zone.raster .knopf-zone-raster > .knopf:only-child { grid-column: 1 / -1; grid-row: 1; }
+.knopf-zone.raster .antwort { flex-direction: row; gap: 8px; }
+.knopf-zone.raster .note .noten-sinn { display: none; }
