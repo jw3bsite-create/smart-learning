@@ -159,10 +159,18 @@ function einschieben(folge, stelle, eintrag, abstand) {
  * `zeitMs` ist die (schon gekappte) Erinnerungszeit, `referenzMs` die der
  * Karte, `stapelMs` der Stapel-Median.
  */
-export function antworten(sitzung, stelle, { richtig, zeitMs = 0, referenzMs, stapelMs, jetzt }, w = WERTE) {
+export function antworten(sitzung, stelle, { richtig, muehe = false, zeitMs = 0, referenzMs, stapelMs, jetzt }, w = WERTE) {
   const eintrag = sitzung.folge[stelle];
   if (!eintrag) return { sitzung, ergebnis: { art: "fertig" } };
   const { id, grund } = eintrag;
+  /* „Gewusst, mit Mühe“ (Karteikarten, nach oben gewischt): richtig, kommt
+     in dieser Runde nicht wieder — auch nicht wegen Langsamkeit —, wird aber
+     am Ende zum Wiederholen angeboten (`mitMuehe`). */
+  if (richtig && muehe) {
+    return { sitzung: { ...sitzung,
+      verlauf: [...sitzung.verlauf, { id, richtig: true, muehe: true, zeit: zeitMs, grund, langsam: false }] },
+    ergebnis: { art: "fertig" } };
+  }
   const langsam = richtig && zeitMs > w.LANGSAM_FAKTOR * referenzMs;
   const verlauf = [...sitzung.verlauf, { id, richtig, zeit: zeitMs, grund, langsam }];
 
@@ -242,6 +250,17 @@ export function nichtGewusst(verlauf = []) {
   const zuletzt = new Map();
   for (const v of verlauf) zuletzt.set(v.id, v.richtig);
   return [...zuletzt].filter(([, r]) => !r).map(([id]) => id);
+}
+
+/**
+ * Die Karten, deren letzte Antwort „gewusst, mit Mühe“ war — für „Die mit
+ * Mühe noch einmal“ am Ende der Karteikarten (10.12.2026). Reihenfolge wie
+ * in der Sitzung.
+ */
+export function mitMuehe(verlauf = []) {
+  const zuletzt = new Map();
+  for (const v of verlauf) zuletzt.set(v.id, Boolean(v.richtig && v.muehe));
+  return [...zuletzt].filter(([, m]) => m).map(([id]) => id);
 }
 
 /**

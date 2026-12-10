@@ -27,7 +27,7 @@ Sprache, soweit sie die Sache benennen (`karten`, `zustaende`, `abrufVerbuchen`)
 ```
 npm install
 npm run dev      # http://localhost:5180
-npm test         # 797 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
+npm test         # 799 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
 npm run test:oberflaeche   # die gebaute App in Edge, am Handymaß (playwright-core)
                  # in der Cloud: BROWSER_PFAD=/opt/pw-browsers/chromium davor
 node werkzeug/stapeldatei-pruefen.mjs <stapel.json|.csv>
@@ -101,7 +101,7 @@ prompts/      Die Systemanweisungen als eigene Dateien, versioniert
 src/modes/    Abrufen, Fragen, Feynman, Pretest, Tutor, Pruefung + die sieben
               Übungsmodi
 src/ui/       Bildschirme und Bausteine
-test/         797 Prüfungen (npm test), darunter der ganze Weg der Daten
+test/         799 Prüfungen (npm test), darunter der ganze Weg der Daten
               gegen einen Testspeicher (fake-indexeddb)
 werkzeug/     Erzeugt die Symbole aus dem Logo (Python: pymupdf, pillow)
 ```
@@ -1411,6 +1411,20 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
     eine Frage mit dem Zurück-Pfeil direkt darüber, „Alle Fragen zur App“
     öffnet die Liste. Vorher rollte die Liste zur Frage, der Pfeil lag außer
     Sicht.
+184. **Knopfzone über der Tastatur** (Abrufen, 10.12.2026, Nutzer: „ist nicht
+    genug Platz?“): Bei offener Tastatur bleibt die Zone sichtbar
+    (`.ueber-tastatur`), ihr `top` wird aus `visualViewport` gerechnet
+    (offsetTop + height − Zonenhöhe), bei `resize` und `scroll`. Der Kopf
+    (`.modus-oben`) folgt der Oberkante des sichtbaren Teils über
+    `--vv-oben`, sonst schob Safari ihn unter die Statusleiste. Liegt das Feld
+    hinter der Zone, rollt die Seite nach. Nur am Gerät prüfbar.
+185. **Karteikarten: nach oben wischen = „gewusst, mit Mühe“** (10.12.2026,
+    Wunsch des Nutzers; Taste M). `wischAchse(…, { hoch: true })` liefert
+    `"hoch"` nur für klar aufwärts; abwärts blättert die Seite weiter. Verbucht
+    als Übung mit Note Schwer; `antworten({ muehe })` schiebt nichts ein,
+    auch nicht wegen Langsamkeit. Am Ende bietet `mitMuehe` (letzte Antwort
+    zählt) „Die … mit Mühe noch einmal“ an, neben „Nur die nicht gewussten“
+    und dann auch „Beide zusammen“.
 
 ## Notizen (`notizen/`)
 

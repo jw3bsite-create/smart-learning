@@ -56,6 +56,11 @@ export function useQuerzug(handlungen) {
       if (s.achse === true || (s.achse === null && Math.abs(x) >= 3 && Math.abs(x) >= Math.abs(y))) {
         e.preventDefault();
       }
+      /* Nach oben gehört der Zug der Karte, wenn es „hoch“ gibt; nach unten
+         blättert die Seite weiter. */
+      if (ruf.current.hoch && (s.achse === "hoch" || (s.achse === null && y <= -3 && -y > Math.abs(x)))) {
+        e.preventDefault();
+      }
     };
     el.addEventListener("touchmove", sperren, { passive: false });
     ab.current = () => el.removeEventListener("touchmove", sperren);
@@ -75,24 +80,32 @@ export function useQuerzug(handlungen) {
          (kein Umdrehen), nach einem Wisch zählt sein Klick nicht. */
       zug.current = { id: e.pointerId, x: e.clientX, y: e.clientY, achse: null, versatz: 0,
         knopf: Boolean(e.target.closest("button, a, [role='button']")),
-        proben: [{ x: e.clientX, t: e.timeStamp }] };
+        proben: [{ x: e.clientX, y: e.clientY, t: e.timeStamp }] };
     },
     onPointerMove: (e) => {
       if (!eigener(e)) return;
       const s = zug.current;
       const x = e.clientX - s.x;
+      const y = e.clientY - s.y;
       if (s.achse === null) {
-        s.achse = wischAchse(x, e.clientY - s.y);
+        s.achse = wischAchse(x, y, undefined, { hoch: Boolean(ruf.current.hoch) });
         if (s.achse === null) return;
         if (!s.achse) { zug.current = null; return; }
         /* Ab hier zählt der Weg von der jetzigen Stelle, damit die Karte
            nicht um den Anlauf springt. */
-        s.versatz = Math.sign(x) * Math.min(Math.abs(x), ANLAUF);
+        s.versatz = s.achse === "hoch" ? -Math.min(-y, ANLAUF)
+          : Math.sign(x) * Math.min(Math.abs(x), ANLAUF);
         e.currentTarget.setPointerCapture?.(e.pointerId);
         gewischt.current = true;
         ruf.current.erkannt?.();
       }
-      s.proben.push({ x: e.clientX, t: e.timeStamp });
+      if (s.achse === "hoch") {
+        s.proben.push({ x: e.clientX, y: e.clientY, t: e.timeStamp });
+        if (s.proben.length > 12) s.proben.shift();
+        ruf.current.hoch.ziehen(Math.min(0, y - s.versatz));
+        return;
+      }
+      s.proben.push({ x: e.clientX, y: e.clientY, t: e.timeStamp });
       if (s.proben.length > 12) s.proben.shift();
       ruf.current.ziehen(x - s.versatz);
     },
@@ -101,7 +114,15 @@ export function useQuerzug(handlungen) {
       const s = zug.current;
       zug.current = null;
       if (s.achse === null) { if (!s.knopf) ruf.current.tippen?.(); return; }
-      s.proben.push({ x: e.clientX, t: e.timeStamp });
+      if (s.achse === "hoch") {
+        s.proben.push({ x: e.clientX, y: e.clientY, t: e.timeStamp });
+        /* Nach oben positiv rechnen, dann gilt dieselbe Regel wie seitlich. */
+        const proben = s.proben.map((p) => ({ x: -p.y, t: p.t }));
+        ruf.current.hoch.losgelassen(s.y - e.clientY, wischTempo(proben, e.timeStamp));
+        setTimeout(() => { gewischt.current = false; }, 350);
+        return;
+      }
+      s.proben.push({ x: e.clientX, y: e.clientY, t: e.timeStamp });
       ruf.current.losgelassen(e.clientX - s.x, wischTempo(s.proben, e.timeStamp));
       /* Kommt kein Klick hinterher, darf der Merker nicht liegen bleiben. */
       setTimeout(() => { gewischt.current = false; }, 350);
@@ -131,11 +152,11 @@ export function useQuerzug(handlungen) {
  * `.wisch-marke.gut` und `.wisch-marke.ueben`, wohin es geht. `schluessel`
  * nennt die gezeigte Karte.
  */
-export function useWischen({ links, rechts, aktiv = true, schluessel }) {
+export function useWischen({ links, rechts, oben = null, aktiv = true, schluessel }) {
   const karte = useRef(null);
   const flug = useRef(null);
   const ruf = useRef(null);
-  ruf.current = { links, rechts, schluessel };
+  ruf.current = { links, rechts, oben, schluessel };
 
   const zeichne = (dx, gleitend) => {
     const el = karte.current;
@@ -144,7 +165,7 @@ export function useWischen({ links, rechts, aktiv = true, schluessel }) {
     el.style.transform = dx ? `translate3d(${dx}px, 0, 0) rotate(${dx / 24}deg)` : "";
     el.style.willChange = dx && !gleitend ? "transform" : "";
     const anteil = Math.max(-1, Math.min(1, dx / SCHWELLE));
-    for (const [wahl, wert] of [[".wisch-marke.gut", anteil], [".wisch-marke.ueben", -anteil]]) {
+    for (const [wahl, wert] of [[".wisch-marke.gut", anteil], [".wisch-marke.ueben", -anteil], [".wisch-marke.muehe", 0]]) {
       const marke = el.querySelector(wahl);
       if (marke) marke.style.opacity = Math.max(0, Math.min(1, wert * 1.4));
     }
@@ -158,6 +179,17 @@ export function useWischen({ links, rechts, aktiv = true, schluessel }) {
     if (karte.current) { karte.current.style.opacity = ""; karte.current.style.pointerEvents = ""; }
   };
 
+  /* Nach oben (dy < 0): „gewusst, mit Mühe“. */
+  const zeichneHoch = (dy, gleitend) => {
+    const el = karte.current;
+    if (!el) return;
+    el.style.transition = gleitend ? `transform ${FLUG}ms ease-out, opacity ${FLUG}ms ease-out` : "none";
+    el.style.transform = dy ? `translate3d(0, ${dy}px, 0)` : "";
+    el.style.willChange = dy && !gleitend ? "transform" : "";
+    const marke = el.querySelector(".wisch-marke.muehe");
+    if (marke) marke.style.opacity = Math.max(0, Math.min(1, (-dy / SCHWELLE) * 1.4));
+  };
+
   const vollenden = () => {
     const f = flug.current;
     if (!f) return;
@@ -166,7 +198,8 @@ export function useWischen({ links, rechts, aktiv = true, schluessel }) {
     /* Nur, wenn noch dieselbe Karte da ist — wer während des Flugs einen Knopf
        drückt, soll nicht die nächste gleich mit bewerten. */
     if (f.schluessel === ruf.current.schluessel) {
-      flushSync(() => (f.richtung > 0 ? ruf.current.rechts : ruf.current.links)());
+      flushSync(() => (f.richtung === "oben" ? ruf.current.oben
+        : f.richtung > 0 ? ruf.current.rechts : ruf.current.links)());
     }
     ruhe();
   };
@@ -189,7 +222,19 @@ export function useWischen({ links, rechts, aktiv = true, schluessel }) {
       el.style.pointerEvents = "none";
       flug.current = { richtung, schluessel: ruf.current.schluessel, uhr: setTimeout(vollenden, FLUG) };
     },
-    abbruch: () => zeichne(0, true),
+    abbruch: () => { zeichne(0, true); zeichneHoch(0, true); },
+    hoch: oben ? {
+      ziehen: (dy) => zeichneHoch(dy, false),
+      losgelassen: (weg, tempo) => {
+        if (wischRichtung(weg, tempo, SCHWELLE) <= 0 || !karte.current) { zeichneHoch(0, true); return; }
+        const el = karte.current;
+        el.style.transition = `transform ${FLUG}ms ease-out, opacity ${FLUG}ms ease-out`;
+        el.style.transform = "translate3d(0, -110%, 0)";
+        el.style.opacity = "0";
+        el.style.pointerEvents = "none";
+        flug.current = { richtung: "oben", schluessel: ruf.current.schluessel, uhr: setTimeout(vollenden, FLUG) };
+      },
+    } : null,
   });
 
   useLayoutEffect(() => { ruhe(); }, [schluessel]);
