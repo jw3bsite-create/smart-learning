@@ -1406,6 +1406,11 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
     klebt mit. `Menue` misst sich nach dem Öffnen und rückt vom Rand weg.
     `bewertungKnoepfe` kennt zusätzlich `raster` (2 × 2, `useAnordnung`;
     `useUntereinander` ist dort falsch, der Lernsnack zeigt nebeneinander).
+183. **Ein „?“ öffnet nur seine Frage** (`ui/Hilfe.jsx`, 10.12.2026, Nutzer:
+    aus „Stapel bearbeiten“ sofort zurück können): `#/hilfe/<frage>` zeigt die
+    eine Frage mit dem Zurück-Pfeil direkt darüber, „Alle Fragen zur App“
+    öffnet die Liste. Vorher rollte die Liste zur Frage, der Pfeil lag außer
+    Sicht.
 
 ## Notizen (`notizen/`)
 
