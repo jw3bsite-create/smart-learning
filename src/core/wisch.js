@@ -9,10 +9,15 @@ export const ANLAUF = 8;
    waagrecht. Erst wer klar nach oben oder unten zieht, blättert die Seite. */
 const SCHRAEG = 0.8;
 
-/** Waagrecht (true), senkrecht (false) oder noch offen (null). */
-export function wischAchse(x, y, anlauf = ANLAUF) {
+/**
+ * Waagrecht (true), senkrecht (false) oder noch offen (null). Mit
+ * `hoch: true` gibt ein klar nach oben gerichteter Zug "hoch" (Karteikarten:
+ * „gewusst, mit Mühe“, 10.12.2026); nach unten blättert die Seite weiter.
+ */
+export function wischAchse(x, y, anlauf = ANLAUF, { hoch = false } = {}) {
   if (Math.abs(x) < anlauf && Math.abs(y) < anlauf) return null;
-  return Math.abs(x) >= Math.abs(y) * SCHRAEG;
+  if (Math.abs(x) >= Math.abs(y) * SCHRAEG) return true;
+  return hoch && y < 0 ? "hoch" : false;
 }
 
 /* Nur die letzten Augenblicke zählen: Wer den Finger erst ruhen lässt und dann

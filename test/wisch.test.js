@@ -33,3 +33,10 @@ test("Tempo aus den letzten Augenblicken", () => {
   /* Ruht der Finger vor dem Loslassen, ist das Tempo weg. */
   assert.equal(wischTempo([{ x: 0, t: 0 }, { x: 60, t: 50 }, { x: 60, t: 400 }], 400), 0);
 });
+
+test("nach oben gibt es nur mit hoch: true", () => {
+  assert.equal(wischAchse(2, -20), false);
+  assert.equal(wischAchse(2, -20, undefined, { hoch: true }), "hoch");
+  assert.equal(wischAchse(2, 20, undefined, { hoch: true }), false);   // nach unten blättert
+  assert.equal(wischAchse(20, -10, undefined, { hoch: true }), true);  // eher seitlich
+});

@@ -382,7 +382,9 @@ export default function Abrufen({
    */
   const [zonenHoehe, setZonenHoehe] = useState(0);
   const zonenBeobachter = useRef(null);
+  const zoneEl = useRef(null);
   const zoneMessen = useCallback((el) => {
+    zoneEl.current = el;
     zonenBeobachter.current?.disconnect();
     if (!el) return;
     const messen = () => setZonenHoehe(el.offsetHeight);
@@ -392,8 +394,10 @@ export default function Abrufen({
       zonenBeobachter.current.observe(el);
     }
   }, []);
-  /* Ist am Handy die Tastatur offen, tritt die Zone beiseite: Sie läge sonst
-     über dem Antwortfeld. Aufgedeckt wird dann mit „Fertig“ (Enter). */
+  /* Ist am Handy die Tastatur offen, sitzt die Zone direkt über ihr
+     (10.12.2026, Nutzer: „ist nicht eigentlich genug Platz?“). Safari hängt
+     feste Elemente an den Layout-Ausschnitt, nicht an den sichtbaren; darum
+     wird die Lage aus dem visualViewport gerechnet (`ueberTastatur`). */
   const [tastatur, setTastatur] = useState(false);
   useEffect(() => {
     const vv = window.visualViewport;
@@ -409,6 +413,42 @@ export default function Abrufen({
       document.removeEventListener("focusout", spaeter);
     };
   }, []);
+  /* Bei offener Tastatur: Zone an die Unterkante des sichtbaren Teils, Kopf
+     an dessen Oberkante (Safari schiebt beim Fokus die Seite hoch, der
+     klebende Kopf rutschte sonst unter die Statusleiste), und das Feld über
+     die Zone holen, falls es dahinter liegt. */
+  useEffect(() => {
+    const vv = window.visualViewport;
+    const wurzel = document.documentElement;
+    if (!tastatur || !vv) {
+      wurzel.style.removeProperty("--vv-oben");
+      if (zoneEl.current) zoneEl.current.style.top = "";
+      return undefined;
+    }
+    const lage = () => {
+      wurzel.style.setProperty("--vv-oben", Math.max(0, vv.offsetTop) + "px");
+      const zone = zoneEl.current;
+      if (!zone) return;
+      zone.style.top = (vv.offsetTop + vv.height - zone.offsetHeight) + "px";
+      const fokus = document.activeElement;
+      if (fokus && zone.contains(fokus) === false && fokus.getBoundingClientRect) {
+        const unten = fokus.getBoundingClientRect().bottom + 8;
+        const zoneOben = zone.getBoundingClientRect().top;
+        if (unten > zoneOben) window.scrollBy(0, unten - zoneOben);
+      }
+    };
+    lage();
+    const t = setTimeout(lage, 120);    // Safari rollt nach dem Fokus noch nach
+    vv.addEventListener("resize", lage);
+    vv.addEventListener("scroll", lage);
+    return () => {
+      clearTimeout(t);
+      vv.removeEventListener("resize", lage);
+      vv.removeEventListener("scroll", lage);
+      wurzel.style.removeProperty("--vv-oben");
+      if (zoneEl.current) zoneEl.current.style.top = "";
+    };
+  }, [tastatur]);
   /* Nach dem Aufdecken die Lösung über die Zone holen: Vier Bewertungen
      übereinander sind höher als „Aufdecken“, die Lösung läge sonst halb
      darunter. Nur so weit, dass oben die Frage nicht unter dem Kopf
@@ -1660,7 +1700,7 @@ export default function Abrufen({
       {problemKarte && <KarteBearbeiten karte={problemKarte} aufSchliessen={() => setProblemKarte(null)} />}
       <div className="knopf-zone-platz" style={{ height: tastatur || imFluss ? 0 : zonenHoehe + 12 }} aria-hidden="true" />
       <div ref={zoneMessen} className={"knopf-zone " + (anordnung === "raster" ? "flach raster" : untereinander ? "hoch" : "flach") + (imFluss ? " im-fluss" : "")
-        + (tastatur ? " versteckt" : "")}>
+        + (tastatur ? " ueber-tastatur" : "")}>
         {rueckgaengigLeiste && <div className="knopf-zone-rueck">{rueckgaengigLeiste}</div>}
         {/* Umbau einer Problemkarte (M5): ein Angebot, kein Zwang — die nächste
             Karte steht schon da, „Später“ oder einfach weitermachen. */}

@@ -151,3 +151,18 @@ test("Stand je Karte: zweimal falsch, dann richtig ist eine richtige Karte", () 
   assert.deepEqual(standJeKarte(verlauf), { richtig: 2, falsch: 1 });
   assert.deepEqual(standJeKarte([]), { richtig: 0, falsch: 0 });
 });
+
+import { mitMuehe, sitzungBeginnen as beginnen2, antworten as antworten2 } from "../src/core/wiedervorlage.js";
+
+test("mit Mühe: richtig, kommt in der Runde nicht wieder, wird am Ende angeboten", () => {
+  let s = beginnen2(["a", "b", "c"]);
+  // langsam wäre sonst eine Wiedervorlage — mit Mühe nicht
+  s = antworten2(s, 0, { richtig: true, muehe: true, zeitMs: 99999, referenzMs: 1000, stapelMs: 1000 }).sitzung;
+  assert.equal(s.folge.length, 3);
+  s = antworten2(s, 1, { richtig: false, zeitMs: 1000, referenzMs: 1000, stapelMs: 1000 }).sitzung;
+  assert.deepEqual(mitMuehe(s.verlauf), ["a"]);
+  // später doch glatt gewusst: nicht mehr „mit Mühe“
+  s = antworten2(s, 2, { richtig: true, zeitMs: 500, referenzMs: 1000, stapelMs: 1000 }).sitzung;
+  s = { ...s, verlauf: [...s.verlauf, { id: "a", richtig: true, zeit: 1, grund: "erst" }] };
+  assert.deepEqual(mitMuehe(s.verlauf), []);
+});

@@ -1376,6 +1376,8 @@ html.tastatur-offen .runden-leiste { display: none; }
    schiebt die rechte Kante hinaus. */
 .wisch-marke.gut { left: 14px; color: var(--gruen); }
 .wisch-marke.ueben { right: 14px; color: var(--gelb); }
+/* Nach oben: „gewusst, mit Mühe“ (unten mittig, die Unterkante bleibt im Bild). */
+.wisch-marke.muehe { top: auto; bottom: 14px; left: 50%; transform: translateX(-50%); color: var(--ton-blau, var(--akzent-text)); }
 /* „Noch üben“ und „Weiß ich“ in einer Zeile, auch auf schmalen Telefonen. */
 .karten-leiste .knopf { white-space: nowrap; }
 @media (max-width: 480px) { .karten-leiste { gap: 8px; } }
@@ -2262,7 +2264,10 @@ h3 + .wirk-zeile, .wirk-titel + .wirk-zeile { border-top: 0; padding-top: 0; }
  * im Modus nicht gibt, fällt dort weg.
  */
 .mitte:has(.knopf-zone-platz) { padding-bottom: 0; }
-html.tastatur-offen .knopf-zone { display: none; }
+/* Bei offener Tastatur sitzt die Zone über ihr (Lage aus Abrufen.jsx), der
+   Kopf folgt der Oberkante des sichtbaren Teils (--vv-oben). */
+.knopf-zone.ueber-tastatur { bottom: auto; padding-bottom: 8px; box-shadow: none; }
+html.tastatur-offen .modus-oben { transform: translateY(var(--vv-oben, 0px)); }
 /* Nebeneinander ohne Zeichen-Zeile: „Aufdecken“ über die ganze Breite. */
 .knopf-zone.flach .knopf-zone-raster > .knopf:only-child { grid-column: 1 / -1; }
 /* 2 × 2: Nochmal und Schwer oben, Gut und Leicht unten. */

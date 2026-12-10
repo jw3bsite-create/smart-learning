@@ -103,7 +103,8 @@ export const FRAGEN = [
     frage: "Wie funktionieren die Karteikarten?",
     antwort: [
       "Durchblättern wie mit echten Karten: antippen dreht die Karte um, danach sagst du „Weiß ich“ oder „Noch üben“.",
-      "Am Handy wischen: nach rechts weiß ich, nach links noch üben. Am PC: Leertaste dreht, Pfeil hoch weiß ich, Pfeil runter noch üben.",
+      "Am Handy wischen: nach rechts weiß ich, nach links noch üben, nach oben gewusst, aber mit Mühe. Am PC: Leertaste dreht, Pfeil hoch weiß ich, Pfeil runter noch üben, M mit Mühe.",
+      "Mit Mühe Gewusstes kommt in der Runde nicht noch einmal. Am Ende fragt die App, ob du diese Karten wiederholen willst — neben den nicht gewussten, auf Wunsch auch beide zusammen.",
       "Was du nicht wusstest oder nur langsam, kommt in derselben Runde wieder. „Zufällig je Karte“ fragt mal die Vorder-, mal die Rückseite.",
       "In die falsche Richtung gewischt? Zehn Sekunden lang steht unter den Knöpfen „Rückgängig“ (am PC Taste Z). Am Ende der Runde nimmt „Nur die nicht gewussten“ genau die Karten, deren letzte Antwort „Noch üben“ war.",
       "Selbstlauf (Uhr oben rechts): Die Karten drehen sich von allein um und blättern weiter. Wie lange die Vorderseite steht, richtet sich nach der Länge der Antwort, der Balken über der Karte zeigt die restliche Zeit. Ruhig, Normal oder Zügig stellen das Tempo ein. Bewerten kannst du jederzeit; wer die Antwort in der Zeit nicht weiß, sagt „Noch üben“.",

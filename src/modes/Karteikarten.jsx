@@ -34,7 +34,7 @@ import { useStoppuhr } from "../ui/stoppuhr.js";
 import {
   sitzungBeginnen, antworten, zusammenfassung, zeitenAusVerlauf, stapelMedian, referenz, kappen,
 } from "../core/wiedervorlage.js";
-import { werteFuer, zeitlichVorziehen, standJeKarte, nichtGewusst } from "../core/wiedervorlage.js";
+import { werteFuer, zeitlichVorziehen, standJeKarte, nichtGewusst, mitMuehe } from "../core/wiedervorlage.js";
 // Nicht „aktiv“: So heißt hier schon die abgefragte Richtung (Absturz beim Wischen, 1.12.2026).
 import { aktiv as massnahmeAktiv } from "../core/massnahmen.js";
 import {
@@ -46,6 +46,7 @@ const KARTEN_KUERZEL = [
   [["Leertaste"], "Karte umdrehen"],
   [["↑"], "Weiß ich"],
   [["↓"], "Noch üben"],
+  [["M"], "Gewusst, mit Mühe (wie nach oben wischen)"],
   [["←", "→"], "Zurück- und weiterblättern, ohne zu bewerten"],
   [["Z"], "Die letzte Bewertung zurücknehmen (zehn Sekunden lang)"],
   [["E"], "Die Karte bearbeiten"],
@@ -214,7 +215,10 @@ export default function Karteikarten({ setId, aufSchliessen }) {
     return () => clearTimeout(t);
   }, [letzte]);
 
-  const urteilen = (kann) => {
+  /* `muehe`: nach oben gewischt, „gewusst, mit Mühe“ (10.12.2026, Wunsch
+     des Nutzers). Zählt als gewusst (Übung, Note Schwer), kommt in dieser
+     Runde nicht wieder und wird am Ende zum Wiederholen angeboten. */
+  const urteilen = (kann, muehe = false) => {
     if (!karte) return;
     const vorher = { wv, stelle, urteile, gedreht, gemessen: gemessen.current, vonSelbst: vonSelbst.current };
     setUrteile((alt) => [...alt, { schluessel: karte.id, richtig: kann }]);
@@ -224,13 +228,13 @@ export default function Karteikarten({ setId, aufSchliessen }) {
        Wiedervorlage als schnell, also keine Extra-Runde wegen „langsam“). */
     const ohneZeit = vonSelbst.current;
     const zeitMs = ohneZeit ? 0 : Math.round(kappen(roh, stapelMs));
-    const verbucht = antwortVerbuchen(karte, aktiv, kann ? 2 : 0, { erinnerungszeit: ohneZeit ? null : zeitMs, modus: "karten" });
-    setLetzte({ kann, vorher, verbucht });
+    const verbucht = antwortVerbuchen(karte, aktiv, kann ? (muehe ? 1 : 2) : 0, { erinnerungszeit: ohneZeit ? null : zeitMs, modus: "karten" });
+    setLetzte({ kann, muehe, vorher, verbucht });
     const wvWerte = werteFuer(massnahmeAktiv(einstellungen, "m5"));
     const jetzt = Date.now();
     /* Falsches kommt nach der Kartenzahl, oder früher, wenn seine Zeit um ist. */
     const sitzung = zeitlichVorziehen(antworten(wv, stelle, {
-      richtig: kann, zeitMs, stapelMs, jetzt, referenzMs: referenz(zeiten.jeKarte.get(karte.id) || [], stapelMs),
+      richtig: kann, muehe, zeitMs, stapelMs, jetzt, referenzMs: referenz(zeiten.jeKarte.get(karte.id) || [], stapelMs),
     }, wvWerte).sitzung, stelle + 1, jetzt, wvWerte);
     setWv(sitzung);
     weiter(sitzung.folge.length);
@@ -255,6 +259,7 @@ export default function Karteikarten({ setId, aufSchliessen }) {
     ArrowLeft: zurueck,
     ArrowUp: () => urteilen(true),
     ArrowDown: () => urteilen(false),
+    m: () => urteilen(true, true),
     s: () => karte && karteAendern(karte.id, { starred: !karte.starred }),
     e: () => { if (karte && !probe) bearbeitenOeffnen(); },
     a: () => karte && sprich(gedreht ? seiten.antwort : seiten.frage,
@@ -263,7 +268,7 @@ export default function Karteikarten({ setId, aufSchliessen }) {
 
   /* Wischen wie bei Quizlet: rechts „Weiß ich“, links „Noch üben“. */
   const wisch = useWischen({
-    rechts: () => urteilen(true), links: () => urteilen(false),
+    rechts: () => urteilen(true), links: () => urteilen(false), oben: () => urteilen(true, true),
     aktiv: Boolean(karte) && !fertig && !bearbeitet,
     schluessel: karte ? karte.id + ":" + stelle : null,
   });
@@ -292,7 +297,7 @@ export default function Karteikarten({ setId, aufSchliessen }) {
 
   const rueckLeiste = letzte && (
     <div className="rueckgaengig-leiste im-fluss" role="status">
-      <span><strong>{letzte.kann ? "Weiß ich" : "Noch üben"}</strong> verbucht</span>
+      <span><strong>{letzte.muehe ? "Mit Mühe" : letzte.kann ? "Weiß ich" : "Noch üben"}</strong> verbucht</span>
       <Knopf art="klein" symbol="zurueckSetzen" onClick={rueckgaengig}>Rückgängig
         <span className="tastenhilfe nur-breit">Z</span></Knopf>
     </div>
@@ -314,6 +319,11 @@ export default function Karteikarten({ setId, aufSchliessen }) {
     const z = zusammenfassung(wv);
     const mittel = z.mittel[0];
     const offen = nichtGewusst(wv.verlauf).filter((id) => nachId.has(id));
+    const muehsam = mitMuehe(wv.verlauf).filter((id) => nachId.has(id));
+    const nurDiese = (ids) => {
+      jetztMerken(); setLetzte(null);
+      setWv(sitzungBeginnen(ids)); setStelle(0); setGedreht(false); setFertig(false); setUrteile([]);
+    };
     return (
       <ModusRahmen titel="Karteikarten" symbol="stapel" aufSchliessen={aufSchliessen}>
         {problemBearbeitet && (
@@ -325,11 +335,21 @@ export default function Karteikarten({ setId, aufSchliessen }) {
             jetztMerken(); setLetzte(null);
             setWv(neueSitzung()); setStelle(0); setGedreht(false); setFertig(false); setUrteile([]);
           }}
-          aufWeiter={offen.length > 0
-            ? <Knopf art="gross" symbol="ziel" onClick={() => {
-                jetztMerken(); setLetzte(null);
-                setWv(sitzungBeginnen(offen)); setStelle(0); setGedreht(false); setFertig(false); setUrteile([]);
-              }}>{offen.length === 1 ? "Die nicht gewusste noch einmal" : "Nur die " + offen.length + " nicht gewussten"}</Knopf>
+          aufWeiter={offen.length > 0 || muehsam.length > 0
+            ? <>
+              {offen.length > 0 && (
+                <Knopf art="gross" symbol="ziel" onClick={() => nurDiese(offen)}>
+                  {offen.length === 1 ? "Die nicht gewusste noch einmal" : "Nur die " + offen.length + " nicht gewussten"}</Knopf>
+              )}
+              {muehsam.length > 0 && (
+                <Knopf art="gross" symbol="zurueckSetzen" onClick={() => nurDiese(muehsam)}>
+                  {muehsam.length === 1 ? "Die mit Mühe noch einmal" : "Die " + muehsam.length + " mit Mühe noch einmal"}</Knopf>
+              )}
+              {offen.length > 0 && muehsam.length > 0 && (
+                <Knopf art="gross" onClick={() => nurDiese([...offen, ...muehsam])}>
+                  Beide zusammen ({offen.length + muehsam.length})</Knopf>
+              )}
+            </>
             : null}>
           {rueckLeiste}
           <Bruecke modus="karten" richtig={z.ersteRichtig} gesamt={z.ersteGesamt || reihe.length}
@@ -444,6 +464,7 @@ export default function Karteikarten({ setId, aufSchliessen }) {
         <div className="karte-wisch" ref={wisch.karte}>
         <div className="wisch-marke gut" aria-hidden="true">Weiß ich</div>
         <div className="wisch-marke ueben" aria-hidden="true">Noch üben</div>
+        <div className="wisch-marke muehe" aria-hidden="true">Mit Mühe</div>
         {/* Je Karte neu aufgebaut: Sonst dreht sich die Karte beim Weiterblättern
             sichtbar zurück, und für einen Augenblick steht die Antwort der
             nächsten Karte auf ihrer Rückseite. */}
