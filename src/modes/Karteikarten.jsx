@@ -18,6 +18,7 @@
  * Historie und verschöbe die Wiedervorlage.
  */
 
+import { LETZTE_KARTEIKARTEN } from "../core/weitermachen.js";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { mische, anzahl, tagesSchluessel } from "../core/util.js";
 import { fortschrittAnteil } from "../core/fortschritt.js";
@@ -130,6 +131,8 @@ export default function Karteikarten({ setId, aufSchliessen }) {
       if (fertig) localStorage.removeItem(speicher);
       else localStorage.setItem(speicher, JSON.stringify({ auswahl, gemischt, richtung, nurMarkierte, wv, stelle, urteile,
         lerntag: tagesSchluessel() }));
+      /* Für „Weitermachen“ auf der Startseite (core/weitermachen.js). */
+      if (!fertig) localStorage.setItem(LETZTE_KARTEIKARTEN, JSON.stringify({ setId, zeit: Date.now() }));
     } catch (e) { /* voll oder gesperrt: dann eben nicht */ }
   }, [fertig, auswahl, gemischt, richtung, nurMarkierte, wv, stelle, urteile]);
   const eintrag = wv.folge[stelle];

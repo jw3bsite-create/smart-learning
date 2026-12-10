@@ -27,7 +27,7 @@ Sprache, soweit sie die Sache benennen (`karten`, `zustaende`, `abrufVerbuchen`)
 ```
 npm install
 npm run dev      # http://localhost:5180
-npm test         # 799 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
+npm test         # 801 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
 npm run test:oberflaeche   # die gebaute App in Edge, am Handymaß (playwright-core)
                  # in der Cloud: BROWSER_PFAD=/opt/pw-browsers/chromium davor
 node werkzeug/stapeldatei-pruefen.mjs <stapel.json|.csv>
@@ -101,7 +101,7 @@ prompts/      Die Systemanweisungen als eigene Dateien, versioniert
 src/modes/    Abrufen, Fragen, Feynman, Pretest, Tutor, Pruefung + die sieben
               Übungsmodi
 src/ui/       Bildschirme und Bausteine
-test/         799 Prüfungen (npm test), darunter der ganze Weg der Daten
+test/         801 Prüfungen (npm test), darunter der ganze Weg der Daten
               gegen einen Testspeicher (fake-indexeddb)
 werkzeug/     Erzeugt die Symbole aus dem Logo (Python: pymupdf, pillow)
 ```
@@ -840,8 +840,8 @@ Die Einstellung `datenFassung` sagt, welche Umstellungen aus
 110. **Lernbalken in Stücken** (`StueckBalken` in `modes/Lernen.jsx`): sechs
     Teile, links gemeistert, rechts gesamt.
 111. **Startseite, Reihenfolge** (1.12.2026): Ziel, Lernsnack, Heute,
-    Nachprüfung (auch ohne Offenes), Zuletzt, anstehende Karten zum
-    Blättern (verbucht nichts), Prüfungen, Fächer, Chemie, Wochenbild,
+    Nachprüfung (auch ohne Offenes), Zuletzt, Weitermachen (Regel 186),
+    Prüfungen, Fächer, anstehende Karten zum Blättern (verbucht nichts), Chemie, Wochenbild,
     Vorschläge, Schnell. `core/vorschlaege.js`: `wochenbild` (Abrufe nur
     `flag: "normal"`, Lernzeit aus den Blöcken) und `lernvorschlaege`
     (höchstens drei; nennen nur Wege, nie Karten — Regel 7).
@@ -1425,6 +1425,14 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
     auch nicht wegen Langsamkeit. Am Ende bietet `mitMuehe` (letzte Antwort
     zählt) „Die … mit Mühe noch einmal“ an, neben „Nur die nicht gewussten“
     und dann auch „Beide zusammen“.
+186. **Weitermachen mit den Karteikarten** (`core/weitermachen.js`,
+    10.12.2026, Wunsch des Nutzers): Auf der Startseite steht nach „Zuletzt
+    gelernt“ der Stapel, der zuletzt in den Karteikarten offen war, mit
+    „Karte x von y“; ein Tipp öffnet `/stapel/<id>/karten`, und die
+    Karteikarten setzen dort fort (Regel 121). Gemerkt in
+    `kk:letzteKarteikarten`, Stand aus `kk:karteikarten:<id>`; verfallen
+    (Lerntag) oder durch → keine Zeile. Die anstehenden Karten stehen dafür
+    unter den Fächern.
 
 ## Notizen (`notizen/`)
 

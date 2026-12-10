@@ -15,7 +15,8 @@ import React, { useMemo } from "react";
 import { useDaten } from "../core/store.jsx";
 import { fachZaehlung, heuteAnstehend, tageBisPruefung } from "../core/warteschlange.js";
 import { straehne } from "../core/straehne.js";
-import { anzahl, datumKurz } from "../core/util.js";
+import { anzahl, datumKurz, tagesSchluessel } from "../core/util.js";
+import { offeneKarteikarten } from "../core/weitermachen.js";
 import { gehe } from "../App.jsx";
 import { Symbol, Sinnbild, Knopf, Leer, KLICKBAR, FachPunkt } from "./basis.jsx";
 import { FlammeZeichen } from "./Flamme.jsx";
@@ -51,6 +52,31 @@ function Abschnitt({ titel, children, rechts }) {
       </div>
       {children}
     </section>
+  );
+}
+
+/* Weitermachen: der zuletzt in den Karteikarten offene Stapel, an seiner Stelle. */
+function WeiterKarteikarten() {
+  const { stapelVon } = useDaten();
+  const offen = useMemo(() => {
+    try { return offeneKarteikarten((k) => localStorage.getItem(k), tagesSchluessel()); } catch (e) { return null; }
+  }, []);
+  const s = offen && stapelVon(offen.setId);
+  if (!s || s.deleted) return null;
+  return (
+    <Abschnitt titel="Weitermachen">
+      <button type="button" className="listenzeile" style={{ width: "100%" }}
+        onClick={() => gehe("/stapel/" + s.id + "/karten")}>
+        <span className="dehnen">
+          <strong>{s.title || "Ohne Titel"}</strong>
+          <span className="klein blass"> · Karteikarten · Karte {offen.stelle + 1} von {offen.gesamt}</span>
+          <span className="balken oben-8">
+            <span style={{ width: Math.round((offen.stelle / offen.gesamt) * 100) + "%", background: "var(--akzent)" }} />
+          </span>
+        </span>
+        <span className="knopf klein">Weiter</span>
+      </button>
+    </Abschnitt>
   );
 }
 
@@ -295,15 +321,10 @@ export default function Startseite() {
             </Abschnitt>
           )}
 
-          {/* -------------------- Anstehende Karten zum Blättern ------------------ */}
-          {/* Zusätzlich zum Lernsnack (Wunsch des Nutzers, 01.12.2026). Ansehen
-              verbucht nichts — der Abruf oben ist, was zählt. */}
-          {offen > 0 && einstellungen.startseiteModus !== "karteikarten" && (
-            <Abschnitt titel="Anstehende Karten"
-              rechts={<span className="klein blass">zählt nicht als Abruf</span>}>
-              <StartKarten />
-            </Abschnitt>
-          )}
+          {/* ------------------- Weitermachen mit den Karteikarten --------------- */}
+          {/* Wo man in den Karteikarten aufgehört hat (Wunsch des Nutzers,
+              10.12.2026). Die anstehenden Karten stehen dafür weiter unten. */}
+          <WeiterKarteikarten />
 
           {/* ---------------------------- Prüfungen --------------------------- */}
           {pruefungen.length > 0 && (
@@ -345,6 +366,16 @@ export default function Startseite() {
                   </div>
                 ))}
               </div>
+            </Abschnitt>
+          )}
+
+          {/* -------------------- Anstehende Karten zum Blättern ------------------ */}
+          {/* Zusätzlich zum Lernsnack (Wunsch des Nutzers, 01.12.2026). Ansehen
+              verbucht nichts — der Abruf oben ist, was zählt. */}
+          {offen > 0 && einstellungen.startseiteModus !== "karteikarten" && (
+            <Abschnitt titel="Anstehende Karten"
+              rechts={<span className="klein blass">zählt nicht als Abruf</span>}>
+              <StartKarten />
             </Abschnitt>
           )}
 
