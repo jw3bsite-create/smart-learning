@@ -14,18 +14,41 @@ const klein = (t) => String(t || "").toLowerCase();
 
 export default function Hilfe({ frage = null }) {
   const [suche, setSuche] = useState("");
+  /* Kommt man über ein „?“, steht nur diese Frage da, der Zurück-Pfeil gleich
+     darüber (10.12.2026, Nutzer: aus „Stapel bearbeiten“ sofort zurück
+     können). Vorher rollte die Seite zur Frage, und der Pfeil lag oben
+     außer Sicht. „Alle Fragen“ zeigt die ganze Liste. */
+  const [alle, setAlle] = useState(false);
+  const einzeln = frage && !alle ? FRAGEN.find((f) => f.id === frage) : null;
   const ziel = useRef(null);
 
   useEffect(() => {
-    if (!frage) return;
+    if (!frage || !alle) return;
     requestAnimationFrame(() => ziel.current?.scrollIntoView?.({ block: "start", behavior: "smooth" }));
-  }, [frage]);
+  }, [frage, alle]);
 
   const treffer = useMemo(() => {
     const s = klein(suche).trim();
     if (!s) return FRAGEN;
     return FRAGEN.filter((f) => klein(f.frage).includes(s) || f.antwort.some((a) => klein(a).includes(s)));
   }, [suche]);
+
+  if (einzeln) {
+    return (
+      <div className="mitte" style={{ maxWidth: 720 }}>
+        <div className="kopfzeile">
+          <ZurueckKnopf onClick={() => zurueck("/einstellungen")} />
+          <h1 className="dehnen">{einzeln.frage}</h1>
+        </div>
+        <div className="hilfe-antwort">
+          {einzeln.antwort.map((a, i) => <p key={i}>{a}</p>)}
+        </div>
+        <button type="button" className="pfad-verweis oben-16" onClick={() => setAlle(true)}>
+          Alle Fragen zur App
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="mitte" style={{ maxWidth: 720 }}>
