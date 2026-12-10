@@ -27,7 +27,7 @@ export default function Tonaufnahme(props) {
   return useContext(NurAnsehen) ? null : <Aufnahme {...props} />;
 }
 
-function Aufnahme({ cardId, seite, autoAbspielen = false, knapp = false }) {
+function Aufnahme({ cardId, seite, autoAbspielen = false, knapp = false, nurSymbol = false }) {
   const [zustand, setZustand] = useState("lade");   // lade | leer | laeuft | vorhanden
   const [dauer, setDauer] = useState(0);
   const [sekunden, setSekunden] = useState(0);
@@ -166,10 +166,15 @@ function Aufnahme({ cardId, seite, autoAbspielen = false, knapp = false }) {
         </>
       ) : (
         <>
-          <Knopf art="klein" symbol="mikro" onClick={halt(aufnehmen)}>
-            Selbst sprechen
-          </Knopf>
-          {!knapp && (
+          {nurSymbol ? (
+            <SymbolKnopf symbol="mikro" titel="Selbst sprechen: die Lösung laut aufnehmen" art="klein"
+              onClick={halt(aufnehmen)} />
+          ) : (
+            <Knopf art="klein" symbol="mikro" onClick={halt(aufnehmen)}>
+              Selbst sprechen
+            </Knopf>
+          )}
+          {!knapp && !nurSymbol && (
             <span className="klein blass">
               Lies die Lösung laut vor, die eigene Stimme bleibt besser haften.
             </span>

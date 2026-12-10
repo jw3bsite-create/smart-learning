@@ -1395,6 +1395,17 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
     neu. Listen (Stapelansicht, Alle Stapel, Fehlerheft, Papierkorb,
     Einlese-Vorschau) zeigen Lückentexte mit `Vorderseite` aus `Formel.jsx`
     als nummerierte Marken statt mit Klammern. `test/luecken-einlesen.test.js`.
+182. **Abrufen am Telefon, Platz** (10.12.2026, Nutzer mit Bildschirmfotos):
+    Die Tastatur erkennt `tastaturOffen` (`ui/tastatur.js`) am größten je
+    gesehenen sichtbaren Ausschnitt — in der iPhone-App schrumpft
+    `innerHeight` mit, der alte Vergleich sah nichts, und die Zone stand über
+    dem Feld. „Zeichen“ und „im Kopf geht auch“ stehen unter dem Feld, nicht
+    in der Zone; `.mitte` mit Knopfzone hat keinen Rand für die (im Modus
+    fehlende) Navigierleiste. „Selbst sprechen“ ist im Abrufen nur ein
+    Mikrofon (`nurSymbol`). Der Fortschrittsbalken liegt in `.modus-oben` und
+    klebt mit. `Menue` misst sich nach dem Öffnen und rückt vom Rand weg.
+    `bewertungKnoepfe` kennt zusätzlich `raster` (2 × 2, `useAnordnung`;
+    `useUntereinander` ist dort falsch, der Lernsnack zeigt nebeneinander).
 
 ## Notizen (`notizen/`)
 

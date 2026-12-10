@@ -7,7 +7,7 @@
  * verlieren ihren Zustand.
  */
 
-import React, { useEffect, useRef, useState, useCallback, useId, useContext } from "react";
+import React, { useEffect, useRef, useState, useCallback, useId, useContext, useLayoutEffect } from "react";
 import { createPortal } from "react-dom";
 import { NurAnsehen, nurImKopf } from "./korbprobe.js";
 import { bildUrl } from "../core/media.js";
@@ -346,6 +346,19 @@ export function Menue({ knopf, kinder, children, ausrichtung = "rechts" }) {
      schnitt der Rand eines Dialogs oder Scrollbereichs das Menü ab. */
   const [nachOben, setNachOben] = useState(false);
   const huelle = useRef(null);
+  const liste = useRef(null);
+  /* Nie über den Bildschirmrand (10.12.2026: das „···“ im Abrufen steht
+     links der Mitte, das rechtsbündige Menü ragte links hinaus). Nach dem
+     Öffnen messen und, wenn nötig, an den Rand rücken. */
+  const [versatz, setVersatz] = useState(0);
+  useLayoutEffect(() => {
+    if (!offen) { setVersatz(0); return; }
+    const r = liste.current?.getBoundingClientRect();
+    if (!r) return;
+    const breite = document.documentElement.clientWidth;
+    if (r.left < 8) setVersatz(8 - r.left);
+    else if (r.right > breite - 8) setVersatz(breite - 8 - r.right);
+  }, [offen]);
   const umschalten = () => {
     if (!offen) {
       const r = huelle.current?.getBoundingClientRect();
@@ -368,8 +381,9 @@ export function Menue({ knopf, kinder, children, ausrichtung = "rechts" }) {
     <span ref={huelle} style={{ position: "relative", display: "inline-flex" }}>
       <span onClick={(e) => { e.stopPropagation(); umschalten(); }}>{knopf}</span>
       {offen && (
-        <div className="menue" style={{ [nachOben ? "bottom" : "top"]: "calc(100% + 6px)",
-          [ausrichtung === "rechts" ? "right" : "left"]: 0 }}
+        <div ref={liste} className="menue" style={{ [nachOben ? "bottom" : "top"]: "calc(100% + 6px)",
+          [ausrichtung === "rechts" ? "right" : "left"]: 0,
+          transform: versatz ? `translateX(${versatz}px)` : undefined }}
           // Ohne das Anhalten liefe der Klick weiter an die Kachel darunter
           // und öffnete den Stapel, statt den Menüpunkt auszuführen.
           onClick={(e) => { e.stopPropagation(); setOffen(false); }}>

@@ -27,12 +27,35 @@ export function tippfeld(el) {
   return el.isContentEditable === true;
 }
 
+/*
+ * Ist die Tastatur sichtbar? (10.12.2026, Nutzer mit Bildschirmfoto: im
+ * Abrufen stand die Knopfzone bei offener Tastatur mitten im Bild.) In der
+ * installierten App am iPhone schrumpft `innerHeight` mit der Tastatur mit,
+ * der Vergleich damit sah dann nichts. Darum zählt die größte je gesehene
+ * Höhe des sichtbaren Ausschnitts (je Ausrichtung) als Maßstab.
+ */
+let hoechste = { quer: 0, hoch: 0 };
+export function tastaturSichtbar() {
+  if (typeof window === "undefined") return false;
+  const vv = window.visualViewport;
+  if (!vv) return true;
+  const h = vv.height * (vv.scale || 1);
+  const lage = window.innerWidth > (window.screen?.height || 0) * 0.9 ? "quer" : "hoch";
+  hoechste[lage] = Math.max(hoechste[lage], h);
+  return window.innerHeight - h > 120 || hoechste[lage] - h > 150;
+}
+
+/** Tastatur offen und ein Tippfeld im Fokus (nur bei groben Zeigern). */
+export function tastaturOffen() {
+  if (typeof window === "undefined" || !window.matchMedia?.("(pointer: coarse)").matches) return false;
+  return tippfeld(document.activeElement) && tastaturSichtbar();
+}
+
 if (typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches) {
   const wurzel = document.documentElement;
   const vv = window.visualViewport;
-  const tastaturSichtbar = () => !vv || window.innerHeight - vv.height * (vv.scale || 1) > 120;
-  const setzen = () => wurzel.classList.toggle("tastatur-offen",
-    tippfeld(document.activeElement) && tastaturSichtbar());
+  tastaturSichtbar();             // Maßstab gleich beim Start nehmen
+  const setzen = () => wurzel.classList.toggle("tastatur-offen", tastaturOffen());
   document.addEventListener("focusin", setzen);
   vv?.addEventListener("resize", setzen);
   window.addEventListener("hashchange", () => setTimeout(setzen, 60));

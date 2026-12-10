@@ -60,7 +60,7 @@ export const STANDARD_EINSTELLUNGEN = {
   stapelOben: "abrufen",
   startseiteModus: "abrufen",
   punkteAnzeige: "beide",            // Fachpunkte: "beide" (Zeugnis + genau) | "gerundet" | "genau"
-  bewertungKnoepfe: "automatisch",     // "automatisch" (Handy übereinander, PC nebeneinander) | "uebereinander" | "nebeneinander"
+  bewertungKnoepfe: "automatisch",     // "automatisch" (Handy übereinander, PC nebeneinander) | "uebereinander" | "nebeneinander" | "raster" (2 × 2, nur im Abrufen)
   tippSchutz: "normal",               // Tipps nach Zustandswechsel ignorieren: "aus" | "kurz" | "normal" | "lang" (ui/bedienung.js)    // was auf der Startseite steht: "abrufen" | "karteikarten" (26.11.2026)
   verlaufPfeile: "unten",
   verlaufPfeileGroesse: 1,       // Größe der Pfeile, 0,7 bis 1,8
