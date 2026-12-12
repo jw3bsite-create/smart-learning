@@ -27,7 +27,7 @@ Sprache, soweit sie die Sache benennen (`karten`, `zustaende`, `abrufVerbuchen`)
 ```
 npm install
 npm run dev      # http://localhost:5180
-npm test         # 801 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
+npm test         # 802 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
 npm run test:oberflaeche   # die gebaute App in Edge, am Handymaß (playwright-core)
                  # in der Cloud: BROWSER_PFAD=/opt/pw-browsers/chromium davor
 node werkzeug/stapeldatei-pruefen.mjs <stapel.json|.csv>
@@ -101,7 +101,7 @@ prompts/      Die Systemanweisungen als eigene Dateien, versioniert
 src/modes/    Abrufen, Fragen, Feynman, Pretest, Tutor, Pruefung + die sieben
               Übungsmodi
 src/ui/       Bildschirme und Bausteine
-test/         801 Prüfungen (npm test), darunter der ganze Weg der Daten
+test/         802 Prüfungen (npm test), darunter der ganze Weg der Daten
               gegen einen Testspeicher (fake-indexeddb)
 werkzeug/     Erzeugt die Symbole aus dem Logo (Python: pymupdf, pillow)
 ```
@@ -1434,6 +1434,15 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
     (Lerntag) oder durch → keine Zeile. Die anstehenden Karten stehen dafür
     unter den Fächern. Seit dem selben Tag zeigt die Zeile die Karten des Stapels
     als Vorschau (wie „Anstehende Karten“), an der gemerkten Stelle, mit Knopf.
+187. **Mehrere Stapeldateien auf einmal** (`ui/Stapeldatei.jsx`, 12.12.2026,
+    Wunsch des Nutzers): „Stapeldatei einlesen“ nimmt mehrere Dateien, einen
+    ganzen Ordner (Ablegen, rekursiv über `webkitGetAsEntry`; nur `.json`,
+    `.csv`, `.tsv`, `.txt`, `istStapelDateiname`) oder Text, der aus dem Chat
+    hineingezogen wird. Jeder Stapel hat Titel, Fach und Durchsicht für sich;
+    unlesbare Dateien stehen mit ihren Fehlern da und werden übersprungen. Ein
+    neues Fach, das mehrere Dateien nennen, entsteht nur einmal. Nichts ist
+    gespeichert, bis „N Stapel anlegen“ gedrückt wird. `webkitGetAsEntry`-Einträge
+    müssen vor dem ersten `await` geholt werden, sonst ist die Liste leer.
 
 ## Notizen (`notizen/`)
 

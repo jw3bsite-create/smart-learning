@@ -336,3 +336,12 @@ export function alsStapeldatei(stapel, karten, fach = null) {
   };
   return JSON.stringify(aus, null, 2);
 }
+
+/**
+ * Kommt eine Datei als Stapeldatei in Frage? Gesammelt wird beim Ablegen eines
+ * ganzen Ordners, dort liegen auch Bilder und anderes. Nur nach dem Namen
+ * entschieden; was dann nicht lesbar ist, meldet das Einlesen selbst.
+ */
+export function istStapelDateiname(name) {
+  return /\.(json|csv|tsv|txt)$/i.test(String(name || "")) && !String(name).startsWith(".");
+}
