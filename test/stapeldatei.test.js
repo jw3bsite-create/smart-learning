@@ -5,7 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  stapeldateiLesen, alsStapeldatei, passendesFach, artenZaehlen, FORMAT,
+  stapeldateiLesen, alsStapeldatei, passendesFach, artenZaehlen, istStapelDateiname, FORMAT,
 } from "../src/core/stapeldatei.js";
 
 const beispiel = {
@@ -95,4 +95,9 @@ test("die frühere Ausfuhr der App lässt sich auch einlesen", () => {
   const { stapel } = stapeldateiLesen(JSON.stringify(alt));
   assert.equal(stapel.titel, "Alt");
   assert.equal(stapel.karten.length, 1);
+});
+
+test("beim Ablegen eines Ordners zählen nur Stapel- und Tabellendateien", () => {
+  for (const n of ["a.json", "B.CSV", "x.tsv", "liste.txt"]) assert.equal(istStapelDateiname(n), true, n);
+  for (const n of ["bild.png", "a.json.bak", ".DS_Store", ".versteckt.json", "", null]) assert.equal(istStapelDateiname(n), false, String(n));
 });
