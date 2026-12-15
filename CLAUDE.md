@@ -845,7 +845,7 @@ Die Einstellung `datenFassung` sagt, welche Umstellungen aus
     Urteil verbucht.
 110. **Lernbalken in Stücken** (`StueckBalken` in `modes/Lernen.jsx`): sechs
     Teile, links gemeistert, rechts gesamt.
-111. **Startseite, Reihenfolge** (1.12.2026): Ziel, Lernsnack, Heute,
+111. **Startseite, Reihenfolge** (1.12.2026, seit dem 15.12.2026 siehe 192): Ziel, Lernsnack, Heute,
     Nachprüfung (auch ohne Offenes), Zuletzt, Weitermachen (Regel 186),
     Prüfungen, Fächer, anstehende Karten zum Blättern (verbucht nichts), Chemie, Wochenbild,
     Vorschläge, Schnell. `core/vorschlaege.js`: `wochenbild` (Abrufe nur
@@ -1526,6 +1526,17 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
     `/* Ausnahme … */` direkt hinter dem style. Im Modus-Kopf am Telefon
     kürzt sich der Name, statt umzubrechen. Sicherung davor: Tag
     `sicherung-2026-12-15-vor-design-aufraeumen`.
+
+192. **Startseite ordnen** (Design Phase 2, 15.12.2026, vom Nutzer so
+    entschieden; Notiz `notizen/Ideen/2026-12-15 Startseite ordnen – Vorschlag.md`).
+    Offen: Ziel, Lernsnack bzw. Karteikarten, Heute, Nachprüfung (schmal),
+    offene Runde, Umzugshinweis, Weitermachen. Darunter die Klappe „Mehr“
+    (`MehrKlappe`, offen/zu je Gerät in `kk:startMehrOffen`, Inhalt erst
+    aufgebaut, wenn offen): Nächste Prüfungen, anstehende Karten, Chemie,
+    Vorschläge. Die Fächerkacheln stehen nur noch auf der Seite Fächer, das
+    Wochenbild (`ui/Wochenbild.jsx`) unter Fortschritt, „Schnell“ ist
+    entfallen — alle Wege stehen in der Seitenleiste. Neues auf der
+    Startseite gehört im Zweifel unter „Mehr“.
 
 ## Notizen (`notizen/`)
 
