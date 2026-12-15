@@ -175,7 +175,7 @@ export default function Fragen({ bereichArt = "alles", bereichId = null, aufSchl
             <div className="klein matt unten-8">
               So stehen deine Fächer gerade zueinander:
             </div>
-            <div style={{ display: "grid", gap: 6 }}>
+            <div style={{ display: "grid", gap: "var(--a-2)" }}>
               {faecher.map((f) => {
                 const g = fachGewicht(f, { punkte: punkteVon(f.id) });
                 return (
@@ -232,7 +232,7 @@ export default function Fragen({ bereichArt = "alles", bereichId = null, aufSchl
           setId={runde.aufgaben[0]?.stapel?.id}
           aufNochmal={() => { setRunde(null); setTimeout(losgehen, 0); }}>
           {runde.beteiligt.length > 0 && (
-            <div className="zahl-kachel" style={{ marginTop: 18, textAlign: "left" }}>
+            <div className="zahl-kachel" style={{ marginTop: "var(--a-4)", textAlign: "left" }}>
               <div className="klein matt unten-8">
                 Woher die Fragen kamen und warum:
               </div>
@@ -329,13 +329,13 @@ export default function Fragen({ bereichArt = "alles", bereichId = null, aufSchl
       )}
       {auf && urteil !== "selbst" && (
         <div className={"rueckmeldung " + (stimmt ? "gut" : "schlecht")}
-          style={{ marginTop: 16 }}>
+          style={{ marginTop: "var(--a-4)" }}>
           <div className="reihe">
             <Symbol name={stimmt ? "haken" : "kreuz"} />
             <strong>{urteil === "richtig" ? "Richtig"
               : urteil === "fast" ? "Fast richtig, ein Tippfehler" : "Die Antwort lautet"}</strong>
           </div>
-          <div style={{ marginTop: 6, whiteSpace: "pre-wrap" }}><Formel text={seiten.antwort} /></div>
+          <div style={{ marginTop: "var(--a-2)", whiteSpace: "pre-wrap" }}><Formel text={seiten.antwort} /></div>
           <PflichtZeile pflicht={pruefung.pflicht} />
           {jetzt.karte.hint && (
             <div className="klein blass oben-8">{jetzt.karte.hint}</div>
@@ -343,7 +343,7 @@ export default function Fragen({ bereichArt = "alles", bereichId = null, aufSchl
         </div>
       )}
 
-      <div className="reihe" style={{ marginTop: 16, justifyContent: "flex-end" }}>
+      <div className="reihe" style={{ marginTop: "var(--a-4)", justifyContent: "flex-end" }}>
         {urteil === "selbst" ? null : auf
           ? <Knopf art="voll" onClick={weiter}>Weiter</Knopf>
           : <Knopf art="voll" onClick={aufdecken}>Aufdecken</Knopf>}

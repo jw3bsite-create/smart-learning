@@ -68,7 +68,7 @@ function LueckenHilfe({ text, feld, aufAendern }) {
   };
   return (
     <div className="luecken-hilfe oben-8">
-      <div className="reihe umbruch" style={{ gap: 8 }}>
+      <div className="reihe umbruch" style={{ gap: "var(--a-2)" }}>
         <button type="button" className="knopf klein" onPointerDown={(e) => e.preventDefault()}
           onMouseDown={(e) => e.preventDefault()} onClick={setzen}>
           <Symbol name="raster" groesse={14} /> Lücke
@@ -271,7 +271,7 @@ function Zeile({
                 sofort({ ...bildErsetzen(welche, null), ...(maskenOhneBild(karte, alt) || {}) });
               }}><Symbol name="kreuz" groesse={14} /></button>
           </div>
-          <div className="reihe" style={{ gap: 4, flexWrap: "wrap" }}>
+          <div className="reihe" style={{ gap: "var(--a-1)", flexWrap: "wrap" }}>
             <button type="button" className="knopf klein leer" onClick={() => setMaskenSeite(welche)}>
               <Symbol name="raster" groesse={14} /> Masken
               {maskenFuer(karte, welche === "vorn" ? karte.termImage : karte.defImage).length > 0
@@ -379,7 +379,7 @@ function Zeile({
           aufKlick={() => sofort({ starred: !karte.starred })} />
         <SymbolKnopf symbol="hoch" titel="Nach oben" onClick={aufHoch} />
         <SymbolKnopf symbol="runter" titel="Nach unten" onClick={aufRunter} />
-        <select className="feld klein schrift-klein" style={{ width: "auto", padding: "3px 24px 3px 8px" }}
+        <select className="feld klein schrift-klein" style={{ width: "auto", padding: "var(--a-1) var(--a-5) var(--a-1) var(--a-2)" }}
           value={kartenArt(karte)}
           onChange={(e) => sofort({ art: e.target.value })}>
           {Object.entries(KARTENARTEN).map(([k, n]) => (
@@ -634,11 +634,11 @@ export default function Bearbeiten({ setId, zielKarte = null }) {
 
       <input className="feld" value={derStapel.title}
         placeholder="Titel des Stapels, etwa „Englisch Vokabeln Unit 5“"
-        style={{ fontSize: 20, fontFamily: "var(--schrift-karten)", marginBottom: 10 }}
+        style={{ fontSize: "max(16px, var(--s-5))", fontFamily: "var(--schrift-karten)", marginBottom: "var(--a-3)" }}
         onChange={(e) => stapelAendern(setId, { title: e.target.value })} />
       <WachsFeld value={derStapel.description || ""}
         placeholder="Beschreibung (freiwillig)"
-        style={{ minHeight: 54, marginBottom: 20 }}
+        style={{ minHeight: 54, marginBottom: "var(--a-5)" }}
         onChange={(e) => stapelAendern(setId, { description: e.target.value })} />
 
       {wartendeEntwuerfe > 0 && (
@@ -671,7 +671,7 @@ export default function Bearbeiten({ setId, zielKarte = null }) {
 
       {/* minmax(0, 1fr): Ohne feste Spalte wuchs die Liste mit ihrem breitesten
           Inhalt und ragte auf dem Telefon über den Rand. */}
-      <div style={{ display: "grid", gap: 18, gridTemplateColumns: "minmax(0, 1fr)" }}>
+      <div style={{ display: "grid", gap: "var(--a-4)", gridTemplateColumns: "minmax(0, 1fr)" }}>
         {liste.map((eintrag, i) => {
           if (eintrag.art === "abschnitt") {
             const a = eintrag.abschnitt;
@@ -720,7 +720,7 @@ export default function Bearbeiten({ setId, zielKarte = null }) {
       </div>
 
       {karten.length === 0 && (
-        <div style={{ marginTop: 14, textAlign: "center" }}>
+        <div style={{ marginTop: "var(--a-4)", textAlign: "center" }}>
           <p className="matt klein unten-8">
             Schneller geht es mit „Text einfügen“, eine Liste aus dem Heft in
             einem Rutsch.
@@ -738,7 +738,7 @@ export default function Bearbeiten({ setId, zielKarte = null }) {
 
       {hilfe && (
         <Dialog titel="Tastenkürzel beim Bearbeiten" aufSchliessen={() => setHilfe(false)}>
-          <div style={{ display: "grid", gap: 10 }}>
+          <div style={{ display: "grid", gap: "var(--a-3)" }}>
             <div className="reihe"><span className="tastenhilfe">→</span>
               <span className="matt">Am Ende des Textes: zur Rückseite, dann zur nächsten Karte</span></div>
             <div className="reihe"><span className="tastenhilfe">←</span>

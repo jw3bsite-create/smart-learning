@@ -62,7 +62,7 @@ function Stand({ stand }) {
   return (
     <div>
       <StueckBalken stand={stand} />
-      <div className="reihe umbruch klein oben-8" style={{ gap: 14 }}>
+      <div className="reihe umbruch klein oben-8" style={{ gap: "var(--a-4)" }}>
         <span><span className="lern-punkt gemeistert" /> {stand.gemeistert} gemeistert</span>
         <span><span className="lern-punkt bekannt" /> {stand.bekannt} bekannt</span>
         <span><span className="lern-punkt neu" /> {stand.neu} noch neu</span>
@@ -258,7 +258,7 @@ export default function Lernen({ setId, aufSchliessen }) {
         </p>
         <Stand stand={stand} />
 
-        <div className="oben-24" style={{ display: "grid", gap: 12 }}>
+        <div className="oben-24" style={{ display: "grid", gap: "var(--a-3)" }}>
           <Wahl beschriftung="Abfrage" wert={richtung} setzen={setRichtung}
             moeglichkeiten={RICHTUNGEN(derStapel).map(([w, n]) => [w, w === "beide" ? "Zufällig je Karte" : n])} />
           <label className="schalter">
@@ -400,7 +400,7 @@ export default function Lernen({ setId, aufSchliessen }) {
 
         {aufgabe.art === "wahrFalsch" && behauptung && (
           <>
-            <div className="frage-block" style={{ minHeight: 90, marginTop: -8 }}>
+            <div className="frage-block" style={{ minHeight: 90, marginTop: "calc(-1 * var(--a-2))" }}>
               <Seite text={behauptung.text} bild={behauptung.bild} sprache={sprachen.antwort}
                 vorlesen={false} klasse="frage-text lang" />
             </div>
@@ -415,7 +415,7 @@ export default function Lernen({ setId, aufSchliessen }) {
 
         {aufgabe.art === "schreiben" && (
           <div>
-            <input ref={feld} className="feld" {...ANTWORTFELD} style={{ fontSize: 18, padding: "14px 16px" }}
+            <input ref={feld} className="feld" {...ANTWORTFELD} style={{ fontSize: "max(16px, var(--s-4))", padding: "var(--a-4) var(--a-4)" }}
               placeholder="Antwort eingeben" value={eingabe} disabled={phase === "rueckmeldung"}
               onChange={(e) => setEingabe(e.target.value)} />
             {phase === "frage" && (

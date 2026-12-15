@@ -244,7 +244,7 @@ function Lernsnack({ setId = null, derStapel = null, auswahlFach = null }) {
 
   /* Im Stapel steht darüber, wie viel dort wartet, und die Wahl des Fachs. */
   const stapelZeile = setId && (
-    <div className="reihe unten-8" style={{ gap: 8 }}>
+    <div className="reihe unten-8" style={{ gap: "var(--a-2)" }}>
       <span className="dehnen klein matt">
         Abrufen{aufgaben.length ? " · " + anzahl(aufgaben.length, "Karte steht an", "Karten stehen an") : ""}
       </span>
@@ -301,7 +301,7 @@ function Lernsnack({ setId = null, derStapel = null, auswahlFach = null }) {
     return (
       <div className="kachel abruf-einstieg auf-start">
         {stapelZeile}
-        <div className="reihe" style={{ gap: 10, flexWrap: "wrap" }}>
+        <div className="reihe" style={{ gap: "var(--a-3)", flexWrap: "wrap" }}>
           <span className="dehnen">
             {geschafft > 0 ? <strong>{anzahl(geschafft, "Karte", "Karten") + " geschafft"}</strong>
               : <span className="matt">{setId ? "Nichts fällig in diesem Stapel." : "Alles durch"}</span>}
@@ -337,7 +337,7 @@ function Lernsnack({ setId = null, derStapel = null, auswahlFach = null }) {
     <div className={"kachel abruf-einstieg auf-start tippbar" + (untereinander ? " snack-hoch" : "")}
       onClick={tippen}>
       {stapelZeile}
-      <div className="reihe unten-8" style={{ gap: 8 }}>
+      <div className="reihe unten-8" style={{ gap: "var(--a-2)" }}>
         <Sinnbild name="blitz" ton="blau" />
         <span className={"dehnen klein eine-zeile " + (stimmtGenau && phase === "aufgedeckt" ? "gruen-text" : "matt")}>
           {kopf}

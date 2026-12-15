@@ -129,7 +129,7 @@ export default function Buchstabieren({ setId, aufSchliessen }) {
             Betonungszeichen: hier zählt jeder Buchstabe.
           </p>
         )}
-        <div style={{ display: "grid", gap: 12, marginTop: 20 }}>
+        <div style={{ display: "grid", gap: "var(--a-3)", marginTop: "var(--a-5)" }}>
           <Wahl beschriftung="Vorgelesen wird" wert={seite} setzen={setSeite}
             moeglichkeiten={[["term", derStapel.termLabel || "Vorderseite"],
               ["definition", derStapel.defLabel || "Rückseite"]]} />
@@ -141,7 +141,7 @@ export default function Buchstabieren({ setId, aufSchliessen }) {
             <span>Nur markierte Karten</span>
           </label>
         </div>
-        <Knopf art="voll gross" symbol="laut" style={{ marginTop: 24 }} onClick={beginnen}>
+        <Knopf art="voll gross" symbol="laut" style={{ marginTop: "var(--a-5)" }} onClick={beginnen}>
           Anhören und schreiben
         </Knopf>
       </ModusRahmen>
@@ -181,7 +181,7 @@ export default function Buchstabieren({ setId, aufSchliessen }) {
       {zustand === "falsch" ? (
         <div className="rueckmeldung schlecht">
           <div className="reihe"><Symbol name="kreuz" /><strong>Nicht ganz</strong></div>
-          <div style={{ marginTop: 10, fontSize: 20, fontFamily: "var(--schrift-karten)" }}>
+          <div style={{ marginTop: "var(--a-3)", fontSize: "var(--s-5)", fontFamily: "var(--schrift-karten)" }}>
             {loesung.split("").map((z, i) => (
               <span key={i} style={{
                 color: stellen.includes(i) ? "var(--rot)" : undefined,
@@ -190,7 +190,7 @@ export default function Buchstabieren({ setId, aufSchliessen }) {
             ))}
           </div>
           {eingabe && <div className="klein matt oben-8">Geschrieben: „{eingabe}“</div>}
-          <div className="reihe" style={{ marginTop: 12, justifyContent: "flex-end" }}>
+          <div className="reihe" style={{ marginTop: "var(--a-3)", justifyContent: "flex-end" }}>
             <Knopf art="voll" onClick={() => { setEingabe(""); setZustand("abschreiben"); }}>
               Einmal richtig schreiben
             </Knopf>
@@ -202,7 +202,7 @@ export default function Buchstabieren({ setId, aufSchliessen }) {
         </div>
       ) : (
         <>
-          <input ref={feld} className="feld" {...ANTWORTFELD} style={{ fontSize: 19, padding: "14px 16px" }}
+          <input ref={feld} className="feld" {...ANTWORTFELD} style={{ fontSize: "max(16px, var(--s-4))", padding: "var(--a-4) var(--a-4)" }}
             placeholder={zustand === "abschreiben" ? "Schreibe das Wort ab" : "Was hast du gehört?"}
             value={eingabe} onChange={(e) => setEingabe(e.target.value)} autoFocus />
           {zustand === "abschreiben" && (
@@ -210,7 +210,7 @@ export default function Buchstabieren({ setId, aufSchliessen }) {
               Vorlage: <strong>{loesung}</strong>
             </div>
           )}
-          <div className="reihe" style={{ marginTop: 12, justifyContent: "flex-end" }}>
+          <div className="reihe" style={{ marginTop: "var(--a-3)", justifyContent: "flex-end" }}>
             <Knopf art="voll" onClick={pruefen} disabled={!eingabe.trim()}>
               {zustand === "abschreiben" ? "Übernehmen" : "Prüfen"}
             </Knopf>

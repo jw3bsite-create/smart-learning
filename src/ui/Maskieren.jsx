@@ -179,15 +179,15 @@ export default function Maskieren({ kennung, anfang = [], aufFertig, aufSchliess
           </div>
         ) : !fehler && <div className="matt klein">Lade das Bild …</div>}
       </div>
-      <div className="reihe umbruch oben-8 masken-zoom" style={{ gap: 8 }}>
-        <div className="reihe" role="group" aria-label="Vergrößerung" style={{ gap: 4 }}>
+      <div className="reihe umbruch oben-8 masken-zoom" style={{ gap: "var(--a-2)" }}>
+        <div className="reihe" role="group" aria-label="Vergrößerung" style={{ gap: "var(--a-1)" }}>
           {STUFEN.map((s) => (
             <button key={s} type="button" aria-pressed={zoom === s}
               className={"knopf klein" + (zoom === s ? " voll" : "")} onClick={() => zoomen(s)}>{s}×</button>
           ))}
         </div>
         {zoom > 1 && (
-          <div className="reihe" role="radiogroup" aria-label="Ziehen heißt" style={{ gap: 4 }}>
+          <div className="reihe" role="radiogroup" aria-label="Ziehen heißt" style={{ gap: "var(--a-1)" }}>
             <button type="button" role="radio" aria-checked={!schieben}
               className={"knopf klein" + (!schieben ? " voll" : "")} onClick={() => setSchieben(false)}>Masken</button>
             <button type="button" role="radio" aria-checked={schieben}
@@ -195,7 +195,7 @@ export default function Maskieren({ kennung, anfang = [], aufFertig, aufSchliess
           </div>
         )}
       </div>
-      <div className="reihe umbruch oben-8" style={{ gap: 8 }}>
+      <div className="reihe umbruch oben-8" style={{ gap: "var(--a-2)" }}>
         <Knopf art="klein" symbol="zurueck" disabled={!schritte} onClick={zuruecknehmen}>Rückgängig</Knopf>
         <Knopf art="klein" symbol="muell" disabled={!gewaehlt} onClick={entfernen}>Entfernen</Knopf>
         <Knopf art="klein" disabled={!masken.length} onClick={() => { aendern([]); setGewaehlt(null); }}>Alle entfernen</Knopf>

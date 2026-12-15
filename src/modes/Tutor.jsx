@@ -174,7 +174,7 @@ function MitnehmenKnopf({ schluessel, stoff, hilfsgrad, art = "klein" }) {
           <div className="rueckmeldung fast oben-16">
             <div className="reihe"><Symbol name="zahnrad" />
               <strong>Kein Sprachmodell eingerichtet</strong></div>
-            <Knopf art="klein" style={{ marginTop: 8 }}
+            <Knopf art="klein" style={{ marginTop: "var(--a-2)" }}
               onClick={() => gehe("/einstellungen/erweitert")}>Einrichten</Knopf>
           </div>
         )}
@@ -189,7 +189,7 @@ function MitnehmenKnopf({ schluessel, stoff, hilfsgrad, art = "klein" }) {
         </div>
         <div className="zahl-kachel oben-24">
           <strong>Ohne eigenes Modell: mit deinem Claude-Abo</strong>
-          <p className="klein matt" style={{ marginTop: 6, marginBottom: 10 }}>
+          <p className="klein matt" style={{ marginTop: "var(--a-2)", marginBottom: "var(--a-3)" }}>
             Ein Abo lässt sich nicht an diese App binden, es gibt dafür keine Anmeldung.
             Die Anweisung eines Tutors ist aber nur Text: Öffne einen Tutor, kopiere sie
             und füge sie in der Claude-App ein — am besten als Dauer-Anweisung in einem
@@ -199,7 +199,7 @@ function MitnehmenKnopf({ schluessel, stoff, hilfsgrad, art = "klein" }) {
           </p>
         </div>
 
-        <p className="klein blass" style={{ marginTop: 22, maxWidth: 620 }}>
+        <p className="klein blass" style={{ marginTop: "var(--a-5)", maxWidth: 620 }}>
           Warum Sperren: Mit unbegrenztem Modellzugang üben Schüler messbar
           besser und schreiben die Prüfung ohne Modell messbar schlechter. Mit
           Leitplanken verschwindet dieser Schaden. Die Sperren sind kein
@@ -241,20 +241,20 @@ function MitnehmenKnopf({ schluessel, stoff, hilfsgrad, art = "klein" }) {
       ) : (
         <>
           {verlauf.length === 0 && (
-            <div className="leerer-zustand" style={{ padding: "30px 10px" }}>
+            <div className="leerer-zustand" style={{ padding: "var(--a-6) var(--a-3)" }}>
               <Symbol name="buch" groesse={30} />
-              <p style={{ maxWidth: 480, margin: "12px auto 0" }}>
+              <p style={{ maxWidth: 480, margin: "var(--a-3) auto 0" }}>
                 Beschreib deine Aufgabe und was du bisher versucht hast. Je
                 genauer dein Versuch, desto brauchbarer die Rückfrage.
               </p>
             </div>
           )}
 
-          <div style={{ display: "grid", gap: 14 }}>
+          <div style={{ display: "grid", gap: "var(--a-4)" }}>
             {verlauf.map((z, i) => (
               <div key={i}>
                 <div className={"karten-zeile"} style={{
-                  display: "block", padding: 14,
+                  display: "block", padding: "var(--a-4)",
                   marginLeft: z.wer === "ich" ? "18%" : 0,
                   marginRight: z.wer === "ich" ? 0 : "18%",
                   background: z.wer === "ich" ? "var(--grund-3)" : "var(--grund-2)",
@@ -263,14 +263,14 @@ function MitnehmenKnopf({ schluessel, stoff, hilfsgrad, art = "klein" }) {
                   <div className="klein blass unten-8">
                     {z.wer === "ich" ? "Du" : tutor.name}
                   </div>
-                  <div style={{ whiteSpace: "pre-wrap", fontSize: 15.5, lineHeight: 1.6 }}>
+                  <div style={{ whiteSpace: "pre-wrap", fontSize: "var(--s-4)", lineHeight: 1.6 }}>
                     {z.text}
                   </div>
                 </div>
 
                 {z.drift && (
                   <div className="rueckmeldung fast klein"
-                    style={{ marginRight: "18%", marginTop: 6 }}>
+                    style={{ marginRight: "18%", marginTop: "var(--a-2)" }}>
                     <div className="reihe">
                       <Symbol name="auge" groesse={15} />
                       <span className="dehnen">
@@ -286,7 +286,7 @@ function MitnehmenKnopf({ schluessel, stoff, hilfsgrad, art = "klein" }) {
               </div>
             ))}
             {laeuft && (
-              <div className="klein matt" style={{ padding: "8px 4px" }}>
+              <div className="klein matt" style={{ padding: "var(--a-2) var(--a-1)" }}>
                 {tutor.name} denkt nach …
               </div>
             )}
@@ -298,7 +298,7 @@ function MitnehmenKnopf({ schluessel, stoff, hilfsgrad, art = "klein" }) {
           )}
 
           <div style={{ position: "sticky", bottom: 0, background: "var(--grund)",
-            paddingTop: 14, marginTop: 18 }}>
+            paddingTop: "var(--a-4)", marginTop: "var(--a-4)" }}>
             <textarea ref={feld} className="feld" rows={3} value={eingabe}
               placeholder="Deine Aufgabe und dein Versuch …"
               style={{ minHeight: 76 }}

@@ -62,7 +62,7 @@ export function SelbstUrteil({ eingabe, loesung, aufGewusst, aufNicht, mitEnter 
   return (
     <div className="rueckmeldung selbst-urteil oben-16">
       <div className="klein matt">Vergleiche selbst: Stimmt das Wesentliche?</div>
-      <div className="antwort-gitter oben-8" style={{ gap: 14 }}>
+      <div className="antwort-gitter oben-8" style={{ gap: "var(--a-4)" }}>
         <div>
           <div className="klein matt">Deine Antwort</div>
           <div style={{ whiteSpace: "pre-wrap" }}>{eingabe}</div>
@@ -72,7 +72,7 @@ export function SelbstUrteil({ eingabe, loesung, aufGewusst, aufNicht, mitEnter 
           <div style={{ whiteSpace: "pre-wrap" }}><Formel text={loesung} /></div>
         </div>
       </div>
-      <div className="reihe oben-12" style={{ justifyContent: "flex-end", gap: 8 }}>
+      <div className="reihe oben-12" style={{ justifyContent: "flex-end", gap: "var(--a-2)" }}>
         <Knopf onClick={nicht}><Symbol name="kreuz" groesse={15} /> Nicht gewusst</Knopf>
         <Knopf art="voll" onClick={gewusst}><Symbol name="haken" groesse={15} /> Gewusst
           {mitEnter && <span className="tastenhilfe nur-breit">↵</span>}</Knopf>
@@ -178,7 +178,7 @@ export function ModusRahmen({ titel, symbol, aufSchliessen, anteil = null, recht
       {anteil !== null && (
         <div className="balken modus-balken" style={{ height: 6, borderRadius: 0 }}>
           <span className="vertraut" style={{ width: Math.round(anteil * 100) + "%",
-            transition: "width 0.3s" }} />
+            transition: "width var(--dauer-2)" }} />
         </div>
       )}
       </div>
@@ -301,7 +301,7 @@ export function Bruecke({ richtigIds, richtig, gesamt, modus }) {
   if (!n) return null;
   return (
     <div className="kachel bruecke oben-16" style={{ textAlign: "left" }}>
-      <div className="reihe" style={{ gap: 10, flexWrap: "wrap" }}>
+      <div className="reihe" style={{ gap: "var(--a-3)", flexWrap: "wrap" }}>
         <Symbol name="blitz" groesse={18} style={{ color: "var(--akzent-text)" }} />
         <span className="dehnen">
           <strong>{n} davon jetzt echt abrufen</strong>
@@ -323,12 +323,12 @@ export function Ergebnis({ titel, richtig, gesamt, kinder, children, setId, aufN
       : anteil >= 60 ? "Solide, der Rest kommt mit der Wiederholung."
         : "Noch wacklig. Bleib dran, die Wiederholung ist eingeplant.";
   return (
-    <div style={{ textAlign: "center", paddingTop: 20 }}>
-      <div style={{ fontFamily: "var(--schrift-karten)", fontSize: 54 }}>{anteil}<span style={{ fontSize: 26 }}>%</span></div>
+    <div style={{ textAlign: "center", paddingTop: "var(--a-5)" }}>
+      <div style={{ fontFamily: "var(--schrift-karten)", fontSize: "var(--s-zahl)" }}>{anteil}<span style={{ fontSize: "var(--s-6)" }}>%</span></div>
       <h2 className="oben-8">{titel}</h2>
       <p className="matt">{richtig} von {gesamt} richtig. {lob}</p>
       {children || kinder}
-      <div className="reihe" style={{ justifyContent: "center", marginTop: 26, flexWrap: "wrap" }}>
+      <div className="reihe" style={{ justifyContent: "center", marginTop: "var(--a-5)", flexWrap: "wrap" }}>
         {aufNochmal && <Knopf art="voll gross" symbol="zurueckSetzen" onClick={aufNochmal}>Noch eine Runde</Knopf>}
         {aufWeiter}
         <Knopf art="gross" onClick={() => gehe("/stapel/" + setId)}>Zum Stapel</Knopf>
@@ -339,14 +339,14 @@ export function Ergebnis({ titel, richtig, gesamt, kinder, children, setId, aufN
 
 /** Zeile mit Einstellungen über einem Modus (Richtung, Auswahl). */
 export function ModusLeiste({ children }) {
-  return <div className="reihe umbruch" style={{ marginBottom: 18, gap: 10 }}>{children}</div>;
+  return <div className="reihe umbruch" style={{ marginBottom: "var(--a-4)", gap: "var(--a-3)" }}>{children}</div>;
 }
 
 export function Wahl({ beschriftung, wert, setzen, moeglichkeiten }) {
   return (
-    <label className="reihe klein matt" style={{ gap: 6 }}>
+    <label className="reihe klein matt" style={{ gap: "var(--a-2)" }}>
       {beschriftung}
-      <select className="feld klein" style={{ width: "auto", padding: "5px 26px 5px 9px" }}
+      <select className="feld klein" style={{ width: "auto", padding: "var(--a-1) var(--a-5) var(--a-1) var(--a-2)" }}
         value={wert} onChange={(e) => setzen(e.target.value)}>
         {moeglichkeiten.map(([k, n]) => <option key={k} value={k}>{n}</option>)}
       </select>

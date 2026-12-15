@@ -66,7 +66,7 @@ function Zielwahl({ art, setArt, anzahlKarten, vonSetId, aufWaehlen, aufAbbreche
       fuss={<Knopf onClick={aufAbbrechen}>Abbrechen</Knopf>}>
       {/* Kopieren oder verschieben laesst sich hier noch umentscheiden, ohne
           den Dialog zu schliessen und die Auswahl neu zu treffen. */}
-      <div className="reihe" style={{ gap: 6, marginBottom: 10 }} role="group">
+      <div className="reihe" style={{ gap: "var(--a-2)", marginBottom: "var(--a-3)" }} role="group">
         {[["kopieren", "Kopieren"], ["verschieben", "Verschieben"]].map(([k, name]) => (
           <Knopf key={k} art={"klein" + (art === k ? " voll" : "")} aria-pressed={art === k}
             onClick={() => setArt(k)}>
@@ -82,10 +82,10 @@ function Zielwahl({ art, setArt, anzahlKarten, vonSetId, aufWaehlen, aufAbbreche
         {" "}Wähle einen Stapel oder lege in einem Fach einen neuen an.
       </p>
 
-      <div style={{ display: "grid", gap: 16 }}>
+      <div style={{ display: "grid", gap: "var(--a-4)" }}>
         {gruppen.map((g) => (
           <div key={g.id || "ohne"}>
-            <div className="reihe" style={{ gap: 8, marginBottom: 6 }}>
+            <div className="reihe" style={{ gap: "var(--a-2)", marginBottom: "var(--a-2)" }}>
               <FachPunkt farbe={g.farbe || "var(--rand)"} />
               <strong className="dehnen klein">{g.name}</strong>
               {neuIn !== g.id && (
@@ -96,7 +96,7 @@ function Zielwahl({ art, setArt, anzahlKarten, vonSetId, aufWaehlen, aufAbbreche
             </div>
 
             {neuIn === g.id && (
-              <form className="reihe" style={{ gap: 8, marginBottom: 8 }} onSubmit={neuAnlegen}>
+              <form className="reihe" style={{ gap: "var(--a-2)", marginBottom: "var(--a-2)" }} onSubmit={neuAnlegen}>
                 <input className="feld" autoFocus value={neuerName}
                   placeholder={"Neuer Stapel in " + g.name}
                   onChange={(e) => setNeuerName(e.target.value)} />
@@ -106,7 +106,7 @@ function Zielwahl({ art, setArt, anzahlKarten, vonSetId, aufWaehlen, aufAbbreche
               </form>
             )}
 
-            <div style={{ display: "grid", gap: 6 }}>
+            <div style={{ display: "grid", gap: "var(--a-2)" }}>
               {g.liste.map((s) => (
                 <button key={s.id} type="button" className="kachel auswahl-ziel"
                   onClick={() => aufWaehlen(s)}>
@@ -169,7 +169,7 @@ export default function Auswahlleiste({ setId, ausgewaehlt, alleKennungen, setAu
   return (
     <>
       <div className="auswahl-leiste">
-        <div className="reihe umbruch" style={{ gap: 8 }}>
+        <div className="reihe umbruch" style={{ gap: "var(--a-2)" }}>
           <strong className="dehnen">
             {zahl ? anzahl(zahl, "Karte ausgewählt", "Karten ausgewählt") : "Karten antippen, um sie auszuwählen"}
           </strong>
@@ -178,7 +178,7 @@ export default function Auswahlleiste({ setId, ausgewaehlt, alleKennungen, setAu
           </Knopf>
           <SymbolKnopf symbol="kreuz" titel="Auswahl beenden" art="leer klein" onClick={aufBeenden} />
         </div>
-        <div className="reihe umbruch" style={{ gap: 6, marginTop: 8 }}>
+        <div className="reihe umbruch" style={{ gap: "var(--a-2)", marginTop: "var(--a-2)" }}>
           <Knopf art="klein" symbol="stapel" disabled={!zahl} onClick={duplizieren}>Duplizieren</Knopf>
           <Knopf art="klein" symbol="hinauf" disabled={!zahl} onClick={() => setZiel("kopieren")}>
             Kopieren nach …
@@ -191,7 +191,7 @@ export default function Auswahlleiste({ setId, ausgewaehlt, alleKennungen, setAu
           </Knopf>
         </div>
         {meldung && (
-          <div className="rueckmeldung gut klein reihe umbruch" style={{ gap: 8, marginTop: 10 }}>
+          <div className="rueckmeldung gut klein reihe umbruch" style={{ gap: "var(--a-2)", marginTop: "var(--a-3)" }}>
             <span className="dehnen">{meldung.text}</span>
             {meldung.zielStapel && (
               <Knopf art="klein" onClick={() => gehe("/stapel/" + meldung.zielStapel.id)}>Ansehen</Knopf>

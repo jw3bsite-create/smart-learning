@@ -552,7 +552,7 @@ export function Leer({ symbol = "stapel", titel, text, kinder, children }) {
     <div className="leerer-zustand">
       <Symbol name={symbol} groesse={40} />
       <h2 className="oben-12">{titel}</h2>
-      {text && <p style={{ maxWidth: 460, margin: "8px auto 18px" }}>{text}</p>}
+      {text && <p style={{ maxWidth: 460, margin: "var(--a-2) auto var(--a-4)" }}>{text}</p>}
       {children || kinder}
     </div>
   );

@@ -49,7 +49,7 @@ function Punktestand({ faecher, notenfaecher }) {
   return (
     <>
       <h3 className="unten-4">Wie es ankommt</h3>
-      <p className="klein matt" style={{ marginTop: 0, marginBottom: 12 }}>
+      <p className="klein matt" style={{ marginTop: 0, marginBottom: "var(--a-3)" }}>
         Der Lernstand oben sagt, wie gut die Karten sitzen. Diese Zahl sagt,
         ob es ankommt. Sie stammt aus deinen eingetragenen Punkten, nicht aus
         dem Lernen, die App rechnet sie nicht schön.
@@ -59,7 +59,7 @@ function Punktestand({ faecher, notenfaecher }) {
           <div className="dehnen">
             <div className="klein matt">Schnitt aller Halbjahresleistungen</div>
             <div className="zahl" style={{ color: farbe[punkteStufe(alles.gesamt.punkte)] }}>
-              {punkteText(alles.gesamt.punkte)} <span style={{ fontSize: 15 }}>Punkte</span>
+              {punkteText(alles.gesamt.punkte)} <span style={{ fontSize: "var(--s-3)" }}>Punkte</span>
             </div>
           </div>
           <div style={{ textAlign: "right" }}>
@@ -69,7 +69,7 @@ function Punktestand({ faecher, notenfaecher }) {
         </div>
 
         {alles.halbjahre.some((h) => h.schnitt !== null) && (
-          <div className="reihe klein" style={{ gap: 16, flexWrap: "wrap", marginBottom: 6 }}>
+          <div className="reihe klein" style={{ gap: "var(--a-4)", flexWrap: "wrap", marginBottom: "var(--a-2)" }}>
             {alles.halbjahre.filter((h) => h.schnitt !== null).map((h) => (
               <span key={h.id} className="matt">
                 {h.id}: <strong style={{ color: farbe[punkteStufe(h.schnitt)] }}>
@@ -81,7 +81,7 @@ function Punktestand({ faecher, notenfaecher }) {
         )}
 
         {jeFach.length > 0 && (
-          <div style={{ marginTop: 12, display: "grid", gap: 6 }}>
+          <div style={{ marginTop: "var(--a-3)", display: "grid", gap: "var(--a-2)" }}>
             <div className="klein matt">Fächer, in denen du auch lernst:</div>
             {jeFach.map(({ fach, punkte }) => (
               <div key={fach.id} className="reihe klein">
@@ -95,7 +95,7 @@ function Punktestand({ faecher, notenfaecher }) {
           </div>
         )}
 
-        <p className="klein blass" style={{ marginTop: 12, marginBottom: 0 }}>
+        <p className="klein blass" style={{ marginTop: "var(--a-3)", marginBottom: 0 }}>
           Nicht die Abiturnote, der schlichte Durchschnitt der erfassten
           Halbjahresleistungen. Mehr unter „Punkte“.
         </p>
@@ -175,7 +175,7 @@ export default function Statistik() {
 
       <Lernzeit />
 
-      <div className="gitter" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", marginBottom: 26 }}>
+      <div className="gitter" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", marginBottom: "var(--a-5)" }}>
         <div className="zahl-kachel">
           <div className="reihe klein matt"><Symbol name="haken" groesse={15} /> Beherrscht</div>
           <div className="zahl">{gesamt.beherrscht}</div>
@@ -211,7 +211,7 @@ export default function Statistik() {
       {kurve.some((k) => k.gesamt > 2) && (
         <>
           <h3 className="unten-4">Wie gut du behältst</h3>
-          <p className="klein matt" style={{ marginTop: 0, marginBottom: 12 }}>
+          <p className="klein matt" style={{ marginTop: 0, marginBottom: "var(--a-3)" }}>
             Gemessen, nicht geschätzt: Wie oft du eine Karte nach diesem Abstand
             noch wusstest. Das ist die ehrlichste Zahl dieser App, und die
             einzige, die etwas darüber sagt, ob das Lernen hält.
@@ -255,7 +255,7 @@ export default function Statistik() {
       {eigen.gesamt > 0 && (eigen.ki_uebernommen > 0 || eigen.ki_vorderseite > 0) && (
         <>
           <h3 className="unten-4">Woher deine Karten kommen</h3>
-          <p className="klein matt" style={{ marginTop: 0, marginBottom: 12 }}>
+          <p className="klein matt" style={{ marginTop: 0, marginBottom: "var(--a-3)" }}>
             Ein Deck, das überwiegend aus übernommenen Vorschlägen besteht, ist
             voll und das Gedächtnis leer. Darum steht die Zahl hier.
           </p>
@@ -266,7 +266,7 @@ export default function Statistik() {
               <span className="lernen" style={{ width: 100 * eigen.einfuhr / eigen.gesamt + "%" }} />
               <span className="neu" style={{ width: 100 * eigen.ki_uebernommen / eigen.gesamt + "%" }} />
             </div>
-            <div className="reihe klein matt" style={{ marginTop: 10, flexWrap: "wrap", gap: 14 }}>
+            <div className="reihe klein matt" style={{ marginTop: "var(--a-3)", flexWrap: "wrap", gap: "var(--a-4)" }}>
               <span>selbst geschrieben: {eigen.selbst}</span>
               <span>Rückseite selbst: {eigen.ki_vorderseite}</span>
               <span>aus Listen: {eigen.einfuhr}</span>
@@ -275,7 +275,7 @@ export default function Statistik() {
               </span>
             </div>
             {eigen.anteilUebernommen > 0.3 && (
-              <p className="klein" style={{ color: "var(--gelb)", marginTop: 8, marginBottom: 0 }}>
+              <p className="klein" style={{ color: "var(--gelb)", marginTop: "var(--a-2)", marginBottom: 0 }}>
                 Über ein Drittel deiner Karten hast du unverändert übernommen.
                 Schreib die Rückseiten öfter selbst, der Unterschied ist genau
                 das, was hängen bleibt.
@@ -286,7 +286,7 @@ export default function Statistik() {
       )}
 
       <h3 className="unten-12">Nach Stapel</h3>
-      <div style={{ display: "grid", gap: 10, marginBottom: 28 }}>
+      <div style={{ display: "grid", gap: "var(--a-3)", marginBottom: "var(--a-6)" }}>
         {stapel.map((s) => {
           const eigene = kartenNachStapel.get(s.id) || [];
           if (!eigene.length) return null;
@@ -315,11 +315,11 @@ export default function Statistik() {
       {letzte.length > 0 && (
         <>
           <h3 className="unten-12">Zuletzt gelernt</h3>
-          <div style={{ display: "grid", gap: 6 }}>
+          <div style={{ display: "grid", gap: "var(--a-2)" }}>
             {letzte.map((s) => {
               const name = stapel.find((x) => x.id === s.setId)?.title || "Gelöschter Stapel";
               return (
-                <div key={s.id} className="karten-zeile" style={{ padding: "10px 14px" }}>
+                <div key={s.id} className="karten-zeile" style={{ padding: "var(--a-3) var(--a-4)" }}>
                   <div className="seite">
                     <div>{name}</div>
                     <div className="klein blass">{MODUS_NAME[s.modus] || s.modus}</div>

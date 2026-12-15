@@ -56,7 +56,7 @@ export default function Glocke({ seite = "rechts" }) {
               <span className="glocke-sinnbild"><Symbol name={SINNBILD[m.art]} groesse={16} /></span>
               <div className="dehnen">
                 <div className="klein">{m.text}</div>
-                <div className="reihe umbruch oben-8" style={{ gap: 6 }}>
+                <div className="reihe umbruch oben-8" style={{ gap: "var(--a-2)" }}>
                   {m.art === "ruht" && (
                     <Knopf art="klein voll" onClick={() => stapelAendern(m.stapelId, { ruht: null })}>
                       Zurückholen</Knopf>

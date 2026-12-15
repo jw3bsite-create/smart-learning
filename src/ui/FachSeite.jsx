@@ -243,7 +243,7 @@ export default function FachSeite({ fachId, ordnerId = null }) {
           onClick={() => gehe("/fragen/" + fach.id)}>
           Fragen aus {fach.name}
         </Knopf>
-        <div className="reihe klein" style={{ gap: 6, flexWrap: "wrap" }}>
+        <div className="reihe klein" style={{ gap: "var(--a-2)", flexWrap: "wrap" }}>
           {(derOrdner ? zOrdner : z).faellig > 0
             && <span className="marke gelb">{(derOrdner ? zOrdner : z).faellig} fällig</span>}
           {heute.neu > 0 && <span className="marke">{heute.neu} neu</span>}
@@ -272,7 +272,7 @@ export default function FachSeite({ fachId, ordnerId = null }) {
       {/* ------------------------------ Material --------------------------- */}
       {/* Solange hier nichts liegt, stehen dieselben Knoepfe gross in der Mitte. */}
       {!leer && (
-        <div className="reihe umbruch" style={{ margin: "22px 0 12px" }}>
+        <div className="reihe umbruch" style={{ margin: "var(--a-5) 0 var(--a-3)" }}>
           <h3 className="dehnen">
             {[
               unterordner.length ? anzahl(unterordner.length, "Ordner", "Ordner") : null,
@@ -335,7 +335,7 @@ export default function FachSeite({ fachId, ordnerId = null }) {
       )}
 
       {!derOrdner && (
-        <p className="klein blass" style={{ marginTop: 22, maxWidth: "62ch" }}>
+        <p className="klein blass" style={{ marginTop: "var(--a-5)", maxWidth: "62ch" }}>
           „Abrufen“ nimmt das ganze Fach; was drankommt, entscheidet der Plan. Über
           „Auswahl“ oder in einem Ordner rufst du nur einen Teil ab — der Rest bleibt fällig.
           Was du länger nicht brauchst, lässt du im Menü des Stapels ruhen.
@@ -376,7 +376,7 @@ export default function FachSeite({ fachId, ordnerId = null }) {
               Nur diese Stapel abrufen, etwa für eine Arbeit. Was in den übrigen fällig ist, bleibt
               fällig und kommt beim nächsten Abrufen des ganzen Fachs dran.
             </p>
-            <div className="reihe unten-8" style={{ gap: 6 }}>
+            <div className="reihe unten-8" style={{ gap: "var(--a-2)" }}>
               <Knopf art="klein" onClick={() => setAbrufWahl(waehlbar.map((s) => s.id))}>Alle</Knopf>
               <Knopf art="klein" onClick={() => setAbrufWahl([])}>Keine</Knopf>
             </div>
@@ -443,9 +443,9 @@ export default function FachSeite({ fachId, ordnerId = null }) {
               ? "Der Stapel wandert in diesen Ordner und gehört danach zu " + fach.name + "."
               : "Gehört ein Stapel schon zu einem anderen Fach, wechselt er hierher."}
           </p>
-          <div style={{ display: "grid", gap: 8 }}>
+          <div style={{ display: "grid", gap: "var(--a-2)" }}>
             {andere.map((s) => (
-              <div key={s.id} className="reihe" style={{ gap: 10 }}>
+              <div key={s.id} className="reihe" style={{ gap: "var(--a-3)" }}>
                 <Symbol name="stapel" groesse={16} />
                 <span className="dehnen">
                   {s.title || "Ohne Titel"}

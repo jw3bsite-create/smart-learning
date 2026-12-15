@@ -130,7 +130,7 @@ function Reaktion({ schwierigkeit, waehlen }) {
 
   return (
     <div className="kachel reaktion">
-      <div className="reihe" style={{ gap: 10 }}>
+      <div className="reihe" style={{ gap: "var(--a-3)" }}>
         <Sinnbild name="schreiben" ton="gruen" />
         <strong className="dehnen">{versatz === 0 ? "Reaktionsgleichung des Tages" : "Noch eine Gleichung"}</strong>
         {fertig && <span className="marke gruen"><Symbol name="haken" groesse={12} /> gelöst</span>}
@@ -190,7 +190,7 @@ function Reaktion({ schwierigkeit, waehlen }) {
         </ol>
       )}
 
-      <div className="reihe oben-12" style={{ gap: 8, flexWrap: "wrap" }}>
+      <div className="reihe oben-12" style={{ gap: "var(--a-2)", flexWrap: "wrap" }}>
         {!loesungZeigen && !(ergebnis?.status === "ausgeglichen") && (
           <Knopf art="voll klein" onClick={pruefen}>Prüfen</Knopf>
         )}

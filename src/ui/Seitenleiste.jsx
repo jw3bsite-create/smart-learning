@@ -24,7 +24,7 @@ function Zweig({ ordner, tiefe, aktiv, offen, umschalten, aufAblegen }) {
     <div>
       <div {...KLICKBAR}
         className={"baum-zeile" + (aktiv === ordner.id ? " aktiv" : "") + (ziel ? " ziel" : "")}
-        style={{ paddingLeft: 8 + tiefe * 14 }}
+        style={{ paddingLeft: `calc(var(--a-2) + ${tiefe * 14}px)` }}
         onClick={() => gehe("/ordner/" + ordner.id)}
         onDragOver={(e) => { e.preventDefault(); setZiel(true); }}
         onDragLeave={() => setZiel(false)}
@@ -122,10 +122,10 @@ export default function Seitenleiste({ offen, aufSchliessen, aufAbgleich }) {
           onClick={aufSchliessen} />
       </div>
 
-      <form onSubmit={suchen} style={{ padding: "0 12px 10px" }}>
+      <form onSubmit={suchen} style={{ padding: "0 var(--a-3) var(--a-3)" }}>
         <div style={{ position: "relative" }}>
           <input className="feld" placeholder="Suchen …" value={suche}
-            style={{ paddingLeft: 34 }}
+            style={{ paddingLeft: 34 }} /* Ausnahme: Platz für die Lupe */
             onChange={(e) => setSuche(e.target.value)} />
           <span style={{ position: "absolute", left: 10, top: 10, color: "var(--schrift-blass)" }}>
             <Symbol name="suche" groesse={17} />
@@ -167,7 +167,7 @@ export default function Seitenleiste({ offen, aufSchliessen, aufAbgleich }) {
           .map((f) => (
             <div {...KLICKBAR} key={f.id}
               className={"baum-zeile" + (weg === "/fach/" + f.id || weg.startsWith("/fach/" + f.id + "/") ? " aktiv" : "")}
-              style={{ paddingLeft: 30 }}
+              style={{ paddingLeft: 30 }} /* Ausnahme: Einrückung unter „Fächer“ */
               onClick={() => gehe("/fach/" + f.id)}>
               <FachPunkt farbe={f.farbe} />
               <span className="name dehnen">{f.name}</span>
@@ -216,8 +216,8 @@ export default function Seitenleiste({ offen, aufSchliessen, aufAbgleich }) {
 
         <Flamme knapp />
 
-        <hr className="trennlinie" style={{ margin: "12px 0" }} />
-        <div className="klein blass" style={{ padding: "0 8px 6px" }}>Stapel verwalten</div>
+        <hr className="trennlinie" style={{ margin: "var(--a-3) 0" }} />
+        <div className="klein blass" style={{ padding: "0 var(--a-2) var(--a-2)" }}>Stapel verwalten</div>
 
         <div {...KLICKBAR} className={"baum-zeile" + (weg === "/" ? " aktiv" : "")}
           onClick={() => gehe("/")}
@@ -246,7 +246,7 @@ export default function Seitenleiste({ offen, aufSchliessen, aufAbgleich }) {
           </div>
         )}
 
-        <div className="reihe" style={{ marginTop: 14, gap: 6 }}>
+        <div className="reihe" style={{ marginTop: "var(--a-4)", gap: "var(--a-2)" }}>
           <Knopf art="klein" symbol="plus" onClick={neuerOrdner}>Ordner</Knopf>
           <Knopf art="klein voll" symbol="plus" onClick={neuerStapel}>Stapel</Knopf>
         </div>

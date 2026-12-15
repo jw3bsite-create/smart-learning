@@ -20,7 +20,7 @@ import { Knopf, Symbol } from "./basis.jsx";
 
 function Schritt({ nummer, erledigt, children }) {
   return (
-    <div className="reihe oben-8" style={{ alignItems: "flex-start", gap: 10 }}>
+    <div className="reihe oben-8" style={{ alignItems: "flex-start", gap: "var(--a-3)" }}>
       <span className={"marke" + (erledigt ? " gruen" : "")} style={{ minWidth: 26, justifyContent: "center" }}>
         {erledigt ? <Symbol name="haken" groesse={12} /> : nummer}
       </span>

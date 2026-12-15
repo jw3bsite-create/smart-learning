@@ -202,7 +202,7 @@ export default function Stapelansicht({ setId }) {
       })()}
 
       {derStapel.description && (
-        <p className="matt" style={{ marginTop: -6, marginBottom: 4 }}>{derStapel.description}</p>
+        <p className="matt" style={{ marginTop: "calc(-1 * var(--a-2))", marginBottom: "var(--a-1)" }}>{derStapel.description}</p>
       )}
       {derStapel.createdAt && (
         <p className="klein blass" style={{ marginTop: derStapel.description ? 0 : -8 }}>
@@ -246,7 +246,7 @@ export default function Stapelansicht({ setId }) {
                 <>
                   <AbrufEinstieg setId={setId} derStapel={derStapel} auswahlFach={fachWahl} />
                   {alle > 0 && (
-                    <div className="reihe oben-8 unten-16" style={{ gap: 8, flexWrap: "wrap" }}>
+                    <div className="reihe oben-8 unten-16" style={{ gap: "var(--a-2)", flexWrap: "wrap" }}>
                       <Knopf symbol="blitz" onClick={() => gehe("/abrufen/" + derStapel.subjectId + "/stapel/" + setId + "/ganz")}>
                         Ganzen Stapel abrufen · {alle}
                       </Knopf>
@@ -291,7 +291,7 @@ export default function Stapelansicht({ setId }) {
 
           {/* ------------------------ Fortschritt ------------------------ */}
           <div className="zahl-kachel unten-24">
-            <div className="reihe" style={{ marginBottom: 10, flexWrap: "wrap" }}>
+            <div className="reihe" style={{ marginBottom: "var(--a-3)", flexWrap: "wrap" }}>
               <h3 className="dehnen">Fortschritt</h3>
               <span className="klein matt">
                 {jeKarte.faellig > 0
@@ -304,11 +304,11 @@ export default function Stapelansicht({ setId }) {
               </span>
             </div>
             <Balken anteile={anteile} hoehe={12} />
-            <div className="reihe klein matt" style={{ marginTop: 10, flexWrap: "wrap", gap: 14 }}>
+            <div className="reihe klein matt" style={{ marginTop: "var(--a-3)", flexWrap: "wrap", gap: "var(--a-4)" }}>
               {STUFEN.map((name, i) => (
-                <span key={name} className="reihe" style={{ gap: 6 }}>
+                <span key={name} className="reihe" style={{ gap: "var(--a-2)" }}>
                   <i style={{
-                    width: 10, height: 10, borderRadius: 3, display: "block",
+                    width: 10, height: 10, borderRadius: "var(--r-1)", display: "block",
                     background: ["var(--rand)", "var(--gelb)", "var(--akzent-rand)", "var(--gruen)"][i],
                   }} />
                   {name}: {anteile[i]}
@@ -355,13 +355,13 @@ export default function Stapelansicht({ setId }) {
           )}
 
           {nurMarkierte && !sortiert.length && (
-            <div className="leerer-zustand" style={{ padding: "24px 16px" }}>
+            <div className="leerer-zustand" style={{ padding: "var(--a-5) var(--a-4)" }}>
               <p className="unten-12">Keine Karte ist markiert.</p>
               <Knopf art="voll" symbol="stapel" onClick={() => setNurMarkierte(false)}>Alle Karten zeigen</Knopf>
             </div>
           )}
 
-          <div style={{ display: "grid", gap: 8 }}>
+          <div style={{ display: "grid", gap: "var(--a-2)" }}>
             {eintraege.map((eintrag, i) => {
               if (eintrag.art === "abschnitt") {
                 const a = eintrag.abschnitt;
@@ -541,7 +541,7 @@ function RuhenDialog({ titel, aufSchliessen, aufRuhen }) {
         kannst du ihn jederzeit über dasselbe Menü.
       </p>
       <label className="beschriftung">Erinnern nach</label>
-      <div className="reihe umbruch" style={{ gap: 6 }}>
+      <div className="reihe umbruch" style={{ gap: "var(--a-2)" }}>
         {RUHE_TAGE.map((t) => (
           <button key={t} type="button" className={"knopf klein" + (tage === t ? " voll" : "")}
             onClick={() => setTage(t)}>{t} Tagen</button>

@@ -135,7 +135,7 @@ export default function DateiEinfuhr({ neuerStapel, aufStapeldatei, aufFertig, a
 
       {/* Eine Datei darf auch hierher gezogen werden; ohne Abfangen öffnete
           der Browser sie selbst. */}
-      <div className="reihe umbruch unten-12" style={{ gap: 8 }}
+      <div className="reihe umbruch unten-12" style={{ gap: "var(--a-2)" }}
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => { e.preventDefault(); dateiGewaehlt(e.dataTransfer?.files?.[0]); }}>
         <input ref={waehler} type="file" accept={DATEI_ANNAHME} style={{ display: "none" }}
@@ -161,7 +161,7 @@ export default function DateiEinfuhr({ neuerStapel, aufStapeldatei, aufFertig, a
       {gelesen && (
         <>
           <div className="klein matt unten-8">Was soll daraus werden?</div>
-          <div className="reihe umbruch unten-12" style={{ gap: 6 }} role="radiogroup" aria-label="Lesart">
+          <div className="reihe umbruch unten-12" style={{ gap: "var(--a-2)" }} role="radiogroup" aria-label="Lesart">
             {WEGE.map(([k, n]) => (
               <button key={k} type="button" role="radio" aria-checked={weg === k}
                 className={"knopf klein" + (weg === k ? " voll" : "")} onClick={() => setWeg(k)}>{n}</button>

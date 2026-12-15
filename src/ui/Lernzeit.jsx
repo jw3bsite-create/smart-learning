@@ -42,7 +42,7 @@ const FACH_ZEITRAUM = {
 
 function Wahl({ werte, wert, setWert }) {
   return (
-    <div className="reihe" style={{ gap: 4 }} role="group">
+    <div className="reihe" style={{ gap: "var(--a-1)" }} role="group">
       {Object.entries(werte).map(([k, v]) => (
         <Knopf key={k} art={"klein" + (wert === k ? " voll" : "")}
           aria-pressed={wert === k} onClick={() => setWert(k)}>
@@ -110,11 +110,11 @@ function Verlauf({ saeulen }) {
               ? "translateX(calc(-100% + 12px))" : "translateX(-12px)",
           }}>
             <div className="klein matt">{a.lang}</div>
-            <div className="reihe" style={{ gap: 8 }}>
+            <div className="reihe" style={{ gap: "var(--a-2)" }}>
               <i className="lz-strich lz-lernen" /><strong>{dauerText(a.lernen)}</strong>
               <span className="klein matt">Lernen</span>
             </div>
-            <div className="reihe" style={{ gap: 8 }}>
+            <div className="reihe" style={{ gap: "var(--a-2)" }}>
               <i className="lz-strich lz-erstellen" /><strong>{dauerText(a.erstellen)}</strong>
               <span className="klein matt">Erstellen</span>
             </div>
@@ -172,7 +172,7 @@ export default function Lernzeit() {
         </div>
       ) : (
         <>
-          <div className="gitter" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", marginBottom: 18 }}>
+          <div className="gitter" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", marginBottom: "var(--a-4)" }}>
             {kacheln.map(([name, s]) => (
               <div key={name} className="zahl-kachel">
                 <div className="reihe klein matt"><Symbol name="uhr" groesse={15} /> {name}</div>
@@ -182,12 +182,12 @@ export default function Lernzeit() {
             ))}
           </div>
 
-          <div className="reihe umbruch" style={{ gap: 12, marginBottom: 10 }}>
+          <div className="reihe umbruch" style={{ gap: "var(--a-3)", marginBottom: "var(--a-3)" }}>
             <Wahl werte={EINHEITEN} wert={einheit} setWert={setEinheit} />
             <div className="dehnen" />
-            <div className="reihe klein matt" style={{ gap: 14 }}>
-              <span className="reihe" style={{ gap: 6 }}><i className="lz-muster lz-lernen" /> Lernen</span>
-              <span className="reihe" style={{ gap: 6 }}><i className="lz-muster lz-erstellen" /> Erstellen</span>
+            <div className="reihe klein matt" style={{ gap: "var(--a-4)" }}>
+              <span className="reihe" style={{ gap: "var(--a-2)" }}><i className="lz-muster lz-lernen" /> Lernen</span>
+              <span className="reihe" style={{ gap: "var(--a-2)" }}><i className="lz-muster lz-erstellen" /> Erstellen</span>
             </div>
           </div>
           <Verlauf saeulen={saeulen} />
@@ -208,17 +208,17 @@ export default function Lernzeit() {
             </div>
           </details>
 
-          <div className="reihe umbruch" style={{ gap: 12, margin: "22px 0 10px" }}>
+          <div className="reihe umbruch" style={{ gap: "var(--a-3)", margin: "var(--a-5) 0 var(--a-3)" }}>
             <h3 className="dehnen" style={{ margin: 0, fontSize: "1em" }}>Nach Fach</h3>
             <Wahl werte={FACH_ZEITRAUM} wert={fachZeitraum} setWert={setFachZeitraum} />
           </div>
           {nachFach.length === 0 ? (
             <div className="klein blass">In diesem Zeitraum noch nichts.</div>
           ) : (
-            <div style={{ display: "grid", gap: 10 }}>
+            <div style={{ display: "grid", gap: "var(--a-3)" }}>
               {nachFach.map((f) => (
                 <div key={f.subjectId || "ohne"}>
-                  <div className="reihe" style={{ gap: 8 }}>
+                  <div className="reihe" style={{ gap: "var(--a-2)" }}>
                     <FachPunkt farbe={fachFarbe(f.subjectId)} />
                     <span className="dehnen">{fachName(f.subjectId)}</span>
                     <span className="klein">{dauerText(f.lernen)}</span>

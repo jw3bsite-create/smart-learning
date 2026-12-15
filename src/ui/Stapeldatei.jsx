@@ -22,13 +22,13 @@ const NEU = "__neu__";
 function Kartenvorschau({ karten }) {
   const gezeigt = karten.slice(0, 6);
   return (
-    <div style={{ display: "grid", gap: 6 }}>
+    <div style={{ display: "grid", gap: "var(--a-2)" }}>
       {gezeigt.map((k, i) => (
-        <div key={i} className="kachel" style={{ minHeight: 0, padding: "10px 12px", display: "block" }}>
+        <div key={i} className="kachel" style={{ minHeight: 0, padding: "var(--a-3) var(--a-3)", display: "block" }}>
           <div className="klein blass">{KARTENARTEN[k.art]}</div>
           <div><Vorderseite karte={k} /></div>
           {k.art === "mehrschritt" ? (
-            <ol className="klein matt" style={{ margin: "4px 0 0", paddingLeft: 20 }}>
+            <ol className="klein matt" style={{ margin: "var(--a-1) 0 0", paddingLeft: "var(--a-5)" }}>
               {k.schritte.map((s, j) => (
                 <li key={j}>{s.frage && <span>{s.frage}: </span>}<Formel text={s.antwort} /></li>
               ))}
@@ -198,7 +198,7 @@ export default function StapeldateiEinfuhr({ fachId = null, ordnerId = null, anf
         oder Dateien und Text einfach hierher ziehen.
       </p>
 
-      <div className="reihe umbruch" style={{ gap: 8, marginBottom: 8 }}>
+      <div className="reihe umbruch" style={{ gap: "var(--a-2)", marginBottom: "var(--a-2)" }}>
         <input ref={datei} type="file" multiple
           accept=".json,application/json,.csv,text/csv,.tsv,.txt,text/plain"
           style={{ display: "none" }}
@@ -216,7 +216,7 @@ export default function StapeldateiEinfuhr({ fachId = null, ordnerId = null, anf
 
       {!eintraege.length && (
         <textarea className="feld"
-          style={{ minHeight: 120, fontFamily: "ui-monospace, monospace", fontSize: 16 }}
+          style={{ minHeight: 120, fontFamily: "ui-monospace, monospace", fontSize: "max(16px, var(--s-4))" }}
           placeholder="… oder den Text der Stapeldatei hier einfügen"
           value={text}
           onChange={(e) => {
@@ -232,7 +232,7 @@ export default function StapeldateiEinfuhr({ fachId = null, ordnerId = null, anf
         return g.stapel ? null : (
           <div className="rueckmeldung schlecht klein oben-12">
             <strong>Nichts angelegt.</strong>
-            <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>
+            <ul style={{ margin: "var(--a-2) 0 0", paddingLeft: "var(--a-4)" }}>
               {g.fehler.slice(0, 8).map((f, i) => <li key={i}>{f}</li>)}
             </ul>
           </div>
@@ -242,7 +242,7 @@ export default function StapeldateiEinfuhr({ fachId = null, ordnerId = null, anf
       {einzeln && !einzeln.stapel && (
         <div className="rueckmeldung schlecht klein oben-12">
           <strong>Nichts angelegt.</strong>
-          <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>
+          <ul style={{ margin: "var(--a-2) 0 0", paddingLeft: "var(--a-4)" }}>
             {einzeln.g.fehler.slice(0, 8).map((f, i) => <li key={i}>{f}</li>)}
             {einzeln.g.fehler.length > 8 && <li>… und {einzeln.g.fehler.length - 8} weitere.</li>}
           </ul>
@@ -263,7 +263,7 @@ export default function StapeldateiEinfuhr({ fachId = null, ordnerId = null, anf
             {!e.stapel && !einzeln && (
               <div className="rueckmeldung schlecht klein">
                 <strong>Wird nicht angelegt.</strong>
-                <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>
+                <ul style={{ margin: "var(--a-2) 0 0", paddingLeft: "var(--a-4)" }}>
                   {e.g.fehler.slice(0, 4).map((f, i) => <li key={i}>{f}</li>)}
                   {e.g.fehler.length > 4 && <li>… und {e.g.fehler.length - 4} weitere.</li>}
                 </ul>
@@ -275,12 +275,12 @@ export default function StapeldateiEinfuhr({ fachId = null, ordnerId = null, anf
                   <Symbol name="haken" groesse={15} />{" "}
                   {Object.entries(arten).map(([art, n]) => n + " × " + KARTENARTEN[art]).join(", ")}
                   {e.g.hinweise.length > 0 && (
-                    <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>
+                    <ul style={{ margin: "var(--a-2) 0 0", paddingLeft: "var(--a-4)" }}>
                       {e.g.hinweise.map((h, i) => <li key={i}>{h}</li>)}
                     </ul>
                   )}
                 </div>
-                <div className="antwort-gitter" style={{ gap: 12, marginTop: 14 }}>
+                <div className="antwort-gitter" style={{ gap: "var(--a-3)", marginTop: "var(--a-4)" }}>
                   <div>
                     <label className="beschriftung">Titel</label>
                     <input className="feld" value={e.derTitel} onChange={(ev) => aendern(e.key, { titel: ev.target.value })} />

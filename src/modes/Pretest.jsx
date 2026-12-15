@@ -87,10 +87,10 @@ export default function Pretest({ setId, aufSchliessen }) {
   if (fertig) {
     return (
       <ModusRahmen titel="Vorab" symbol="auge" aufSchliessen={aufSchliessen} anteil={1}>
-        <div style={{ textAlign: "center", paddingTop: 24 }}>
+        <div style={{ textAlign: "center", paddingTop: "var(--a-5)" }}>
           <Symbol name="auge" groesse={38} />
           <h1 className="oben-12">Vorab erledigt</h1>
-          <p className="matt" style={{ maxWidth: 480, margin: "10px auto" }}>
+          <p className="matt" style={{ maxWidth: 480, margin: "var(--a-3) auto" }}>
             {getroffen === 0
               ? "Nichts getroffen, genau so war es gedacht. Die Fragen haben ihre Arbeit trotzdem getan: Der Stoff kommt dir gleich bekannter vor, als er sollte."
               : getroffen === auswahl.length
@@ -100,7 +100,7 @@ export default function Pretest({ setId, aufSchliessen }) {
           <p className="klein blass">
             Nichts davon wurde gewertet. Kein Termin hat sich verschoben.
           </p>
-          <div className="reihe" style={{ justifyContent: "center", marginTop: 22, flexWrap: "wrap" }}>
+          <div className="reihe" style={{ justifyContent: "center", marginTop: "var(--a-5)", flexWrap: "wrap" }}>
             <Knopf art="voll gross" symbol="blitz"
               onClick={() => gehe(derStapel.subjectId
                 ? "/abrufen/" + derStapel.subjectId : "/faecher")}>
@@ -132,7 +132,7 @@ export default function Pretest({ setId, aufSchliessen }) {
           <Symbol name="auge" />
           <strong>Vorab. Fehler sind hier erwünscht.</strong>
         </div>
-        <p className="klein" style={{ marginTop: 6, marginBottom: 0 }}>
+        <p className="klein" style={{ marginTop: "var(--a-2)", marginBottom: 0 }}>
           Diesen Stoff hattest du noch nicht. Rate ruhig; nichts davon zählt.
         </p>
       </div>
@@ -144,10 +144,10 @@ export default function Pretest({ setId, aufSchliessen }) {
 
       {!aufgedeckt ? (
         <>
-          <input className="feld" {...ANTWORTFELD} style={{ fontSize: 18, padding: "14px 16px" }}
+          <input className="feld" {...ANTWORTFELD} style={{ fontSize: "max(16px, var(--s-4))", padding: "var(--a-4) var(--a-4)" }}
             placeholder="Was könnte es sein?" value={eingabe} autoFocus
             onChange={(e) => setEingabe(e.target.value)} />
-          <div className="reihe" style={{ marginTop: 12, justifyContent: "flex-end" }}>
+          <div className="reihe" style={{ marginTop: "var(--a-3)", justifyContent: "flex-end" }}>
             <Knopf art="voll" onClick={aufdecken}>
               Auflösen <span className="tastenhilfe nur-breit">↵</span>
             </Knopf>
@@ -157,14 +157,14 @@ export default function Pretest({ setId, aufSchliessen }) {
         <>
           <div className="rueckmeldung gut">
             <div className="klein matt">Die Antwort</div>
-            <div style={{ fontSize: 18, marginTop: 4 }}><Formel text={loesung} /></div>
+            <div style={{ fontSize: "var(--s-4)", marginTop: "var(--a-1)" }}><Formel text={loesung} /></div>
             {eingabe.trim() && (
               <div className="klein blass oben-8">
                 Du hattest geschrieben: „{eingabe}“
               </div>
             )}
           </div>
-          <div className="reihe" style={{ marginTop: 12, justifyContent: "flex-end" }}>
+          <div className="reihe" style={{ marginTop: "var(--a-3)", justifyContent: "flex-end" }}>
             <Knopf art="voll" onClick={weiter}>
               Weiter <span className="tastenhilfe nur-breit">↵</span>
             </Knopf>

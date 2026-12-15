@@ -44,7 +44,7 @@ function Uhr({ bis, aufAblauf }) {
   const sek = Math.floor((rest % 60000) / 1000);
   const knapp = rest < 10 * 60000;
   return (
-    <span className="mono" style={{ fontSize: 17, color: knapp ? "var(--rot)" : undefined }}>
+    <span className="mono" style={{ fontSize: "var(--s-4)", color: knapp ? "var(--rot)" : undefined }}>
       {String(min).padStart(2, "0")}:{String(sek).padStart(2, "0")}
     </span>
   );
@@ -161,7 +161,7 @@ export default function Pruefung({ pruefungId, aufSchliessen }) {
 
         <div className="rueckmeldung fast oben-16">
           <div className="reihe"><Symbol name="uhr" /><strong>Es gilt wie in der Prüfung.</strong></div>
-          <p className="klein" style={{ marginTop: 6, marginBottom: 0 }}>
+          <p className="klein" style={{ marginTop: "var(--a-2)", marginBottom: 0 }}>
             Kein Sprachmodell, keine Karten, kein Nachschlagen in dieser App.
             {pruefung.minuten
               ? ` Die Uhr läuft ${pruefung.minuten} Minuten.`
@@ -183,7 +183,7 @@ export default function Pruefung({ pruefungId, aufSchliessen }) {
             && " (ohne Erwartungshorizont gibt es hinterher nichts abzugleichen)."}
         </div>
 
-        <Knopf art="voll gross" symbol="uhr" style={{ marginTop: 24 }}
+        <Knopf art="voll gross" symbol="uhr" style={{ marginTop: "var(--a-5)" }}
           onClick={() => pruefungAendern(pruefung.id, { begonnen: Date.now() })}>
           Prüfung beginnen
         </Knopf>
@@ -204,14 +204,14 @@ export default function Pruefung({ pruefungId, aufSchliessen }) {
         {pruefung.aufgabe && (
           <details className="unten-16" open>
             <summary className="klein matt" style={{ cursor: "pointer" }}>Aufgabe</summary>
-            <div className="zahl-kachel" style={{ marginTop: 8, whiteSpace: "pre-wrap" }}>
+            <div className="zahl-kachel" style={{ marginTop: "var(--a-2)", whiteSpace: "pre-wrap" }}>
               {pruefung.aufgabe}
             </div>
           </details>
         )}
 
         <textarea ref={feld} className="feld" autoFocus
-          style={{ minHeight: "58vh", fontSize: 16, lineHeight: 1.7 }}
+          style={{ minHeight: "58vh", fontSize: "max(16px, var(--s-4))", lineHeight: 1.7 }}
           placeholder="Deine Antwort …"
           value={text} onChange={(e) => setText(e.target.value)} />
 
@@ -252,7 +252,7 @@ export default function Pruefung({ pruefungId, aufSchliessen }) {
       </div>
 
       {/* ---------------------------- Kriterien ---------------------------- */}
-      <div className="reihe" style={{ margin: "22px 0 10px" }}>
+      <div className="reihe" style={{ margin: "var(--a-5) 0 var(--a-3)" }}>
         <h3 className="dehnen">Kriterien</h3>
         {stand.gesamt > 0 && (
           <span className="klein matt">
@@ -274,13 +274,13 @@ export default function Pruefung({ pruefungId, aufSchliessen }) {
           lässt sich abgleichen.
         </p>
       ) : (
-        <div style={{ display: "grid", gap: 8 }}>
+        <div style={{ display: "grid", gap: "var(--a-2)" }}>
           {pruefung.kriterien.map((k, i) => {
             const eintrag = (pruefung.ergebnis || []).find((e) => e.kriterium === k);
             const eigen = pruefung.selbstpruefung?.[i];
             const wert = eigen || eintrag?.stand || "offen";
             return (
-              <div key={i} className="karten-zeile" style={{ display: "block", padding: 14,
+              <div key={i} className="karten-zeile" style={{ display: "block", padding: "var(--a-4)",
                 borderLeft: "4px solid " + STAND_FARBE[wert] }}>
                 <div className="reihe unten-8">
                   <span className="dehnen">{k}</span>
@@ -293,7 +293,7 @@ export default function Pruefung({ pruefungId, aufSchliessen }) {
                     gefunden bei: „{eintrag.stelle}“
                   </div>
                 )}
-                <div className="reihe klein" style={{ marginTop: 8, gap: 6 }}>
+                <div className="reihe klein" style={{ marginTop: "var(--a-2)", gap: "var(--a-2)" }}>
                   <span className="blass">Du selbst:</span>
                   {["ja", "unklar", "nein"].map((w) => (
                     <button key={w} className={"knopf klein" + (eigen === w ? " voll" : " leer")}
@@ -313,11 +313,11 @@ export default function Pruefung({ pruefungId, aufSchliessen }) {
       {/* ------------------------------ Der Text ---------------------------- */}
       <details className="oben-24">
         <summary className="klein matt" style={{ cursor: "pointer" }}>Dein Text</summary>
-        <div className="zahl-kachel" style={{ marginTop: 8, whiteSpace: "pre-wrap",
+        <div className="zahl-kachel" style={{ marginTop: "var(--a-2)", whiteSpace: "pre-wrap",
           lineHeight: 1.7 }}>{pruefung.text || text}</div>
       </details>
 
-      <div className="reihe" style={{ marginTop: 24, flexWrap: "wrap" }}>
+      <div className="reihe" style={{ marginTop: "var(--a-5)", flexWrap: "wrap" }}>
         <Knopf art="voll" symbol="papier" onClick={() => gehe("/pruefung")}>
           Zur Übersicht
         </Knopf>
@@ -364,7 +364,7 @@ function Uebersicht({ pruefungen, faecher, aufAnlegen, aufLoeschen, aufSchliesse
         <Leer symbol="papier" titel="Noch keine Prüfung"
           text="Nimm eine alte Klausuraufgabe und schreib sie unter Zeit." />
       ) : (
-        <div style={{ display: "grid", gap: 10, marginTop: 18 }}>
+        <div style={{ display: "grid", gap: "var(--a-3)", marginTop: "var(--a-4)" }}>
           {[...pruefungen].sort((a, b) => b.zeit - a.zeit).map((p) => {
             const f = faecher.find((x) => x.id === p.subjectId);
             const s = pruefungsStand(p);
@@ -372,7 +372,7 @@ function Uebersicht({ pruefungen, faecher, aufAnlegen, aufLoeschen, aufSchliesse
               <div key={p.id} className="karten-zeile" style={{ cursor: "pointer" }}
                 onClick={() => gehe("/pruefung/" + p.id)}>
                 <div className="seite">
-                  <div style={{ fontSize: 16 }}>{p.titel}</div>
+                  <div style={{ fontSize: "var(--s-4)" }}>{p.titel}</div>
                   <div className="klein blass">
                     {f ? f.name + " · " : ""}
                     {p.minuten ? p.minuten + " min · " : ""}
@@ -435,7 +435,7 @@ function Uebersicht({ pruefungen, faecher, aufAnlegen, aufLoeschen, aufSchliesse
           </p>
 
           <div className="reihe umbruch oben-16">
-            <label className="reihe klein matt" style={{ gap: 6 }}>
+            <label className="reihe klein matt" style={{ gap: "var(--a-2)" }}>
               Zeit in Minuten
               <input className="feld" type="number" min="0" max="360" style={{ width: 90 }}
                 value={minuten} onChange={(e) => setMinuten(e.target.value)} />

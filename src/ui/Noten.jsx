@@ -113,10 +113,10 @@ function FachZeile({ notenfach, aufOeffnen, ziel = null, offeneBrauchen = null, 
   const wirkung = klammer ? klammerWirkung(halbjahrFaecher, notenfach) : null;
   return (
     <div className={"karten-zeile" + (klammer ? " eingeklammert" : "")}
-      style={{ display: "block", padding: 14, cursor: "pointer" }}
+      style={{ display: "block", padding: "var(--a-4)", cursor: "pointer" }}
       onClick={aufOeffnen}>
       <div className="reihe unten-8">
-        <div className="dehnen" style={{ fontFamily: "var(--schrift-karten)", fontSize: 17 }}>
+        <div className="dehnen" style={{ fontFamily: "var(--schrift-karten)", fontSize: "var(--s-4)" }}>
           {notenfach.fach || "Ohne Namen"}
         </div>
         {stand.vonHand !== null && (
@@ -135,7 +135,7 @@ function FachZeile({ notenfach, aufOeffnen, ziel = null, offeneBrauchen = null, 
         </div>
       )}
       <Leiste wert={stand.punkte} />
-      <div className="reihe klein blass" style={{ marginTop: 6, gap: 12, flexWrap: "wrap" }}>
+      <div className="reihe klein blass" style={{ marginTop: "var(--a-2)", gap: "var(--a-3)", flexWrap: "wrap" }}>
         {ART_IDS.filter((a) => stand.proArt[a] !== null).map((a) => (
           <span key={a}>{ARTEN[a].name}: {punkteText(stand.proArt[a])}</span>
         ))}
@@ -171,7 +171,7 @@ function LeistungZeile({ notenfach, leistung, anfangsOffen = false, aufAendern, 
   const vorschlag = leistungsName(notenfach, { ...leistung, was: "" });
 
   return (
-    <div ref={zeile} className="karten-zeile" style={{ display: "block", padding: "10px 14px" }}>
+    <div ref={zeile} className="karten-zeile" style={{ display: "block", padding: "var(--a-3) var(--a-4)" }}>
       <div className="reihe" onClick={() => setOffen((w) => !w)} style={{ cursor: "pointer" }}>
         <span className="marke">{ARTEN[leistung.art]?.kurz || "?"}</span>
         {leistung.probe && <span className="marke gelb" title="Nur zum Ausprobieren">Probe</span>}
@@ -189,7 +189,7 @@ function LeistungZeile({ notenfach, leistung, anfangsOffen = false, aufAendern, 
       </div>
       {offen && (
         <div className="oben-12">
-          <div className="reihe umbruch unten-12" style={{ gap: 6 }}>
+          <div className="reihe umbruch unten-12" style={{ gap: "var(--a-2)" }}>
             {passend.map((x) => (
               <button key={x.id} type="button"
                 className={"knopf klein" + (sorte?.id === x.id ? " voll" : "")}
@@ -283,9 +283,9 @@ function SortenTeil({ notenfach }) {
               <SymbolKnopf symbol="plus" titel={"Sorte für " + ARTEN[art].name} art="leer klein"
                 onClick={() => setzen([...sorten, neueSorte({ art })])} />
             </div>
-            <div style={{ display: "grid", gap: 6 }}>
+            <div style={{ display: "grid", gap: "var(--a-2)" }}>
               {eigene.map((x) => (
-                <div key={x.id} className="reihe" style={{ gap: 8 }}>
+                <div key={x.id} className="reihe" style={{ gap: "var(--a-2)" }}>
                   <input className="feld dehnen" style={{ minWidth: 0 }} value={x.name}
                     placeholder="z. B. GFS" aria-label="Name der Sorte"
                     onChange={(e) => aendern(x.id, { name: e.target.value })} />
@@ -301,7 +301,7 @@ function SortenTeil({ notenfach }) {
           </div>
         );
       })}
-      <div className="reihe umbruch unten-24" style={{ gap: 8 }}>
+      <div className="reihe umbruch unten-24" style={{ gap: "var(--a-2)" }}>
         {andere.length > 0 && (
           <Knopf art="klein leer" onClick={fuerAlle}>
             {verteilt !== null ? "Für " + anzahl(verteilt, "Fach", "Fächer") + " übernommen"
@@ -377,7 +377,7 @@ function FachAnsicht({ notenfach, aufSchliessen }) {
           <div className="klein matt unten-12">
             Dieses Fach über die Halbjahre
           </div>
-          <div className="reihe" style={{ gap: 16, flexWrap: "wrap" }}>
+          <div className="reihe" style={{ gap: "var(--a-4)", flexWrap: "wrap" }}>
             {verlauf.map((v) => (
               <div key={v.halbjahr} style={{ minWidth: 74 }}>
                 <div className="klein blass">{v.halbjahr}</div>
@@ -403,7 +403,7 @@ function FachAnsicht({ notenfach, aufSchliessen }) {
             {eigene.length === 0 ? (
               <div className="klein blass">Nichts eingetragen.</div>
             ) : (
-              <div style={{ display: "grid", gap: 6 }}>
+              <div style={{ display: "grid", gap: "var(--a-2)" }}>
                 {eigene.map((l) => (
                   <LeistungZeile key={l.id} leistung={l} notenfach={notenfach}
                     anfangsOffen={l.id === neu}
@@ -425,7 +425,7 @@ function FachAnsicht({ notenfach, aufSchliessen }) {
         return (
           <div className="unten-24">
             <h3 className="unten-4">Noch ausstehend <HilfeLink frage="ziele" /></h3>
-            <div className="reihe umbruch" style={{ gap: 8 }}>
+            <div className="reihe umbruch" style={{ gap: "var(--a-2)" }}>
               <div style={{ width: 80 }}>
                 <ZahlFeld wert={aus.anzahl} min={0} max={20} aria-label="Anzahl ausstehender Leistungen"
                   aufAendern={(x) => notenfachAendern(notenfach.id, {
@@ -498,7 +498,7 @@ function FachAnsicht({ notenfach, aufSchliessen }) {
             Verknüpft, erscheinen die Punkte auch beim Fortschritt neben dem
             Lernstand, dort sieht man, ob das Üben ankommt.
           </p>
-          <select className="feld" style={{ maxWidth: 320, marginBottom: 26 }}
+          <select className="feld" style={{ maxWidth: 320, marginBottom: "var(--a-5)" }}
             value={notenfach.subjectId || ""}
             onChange={(e) => notenfachAendern(notenfach.id,
               { subjectId: e.target.value || null })}>
@@ -613,7 +613,7 @@ function NotenSeite() {
       {/* --------------------------- Der Schnitt -------------------------- */}
       {alles.gesamt && (
         <div className="gitter"
-          style={{ gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", marginBottom: 24 }}>
+          style={{ gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", marginBottom: "var(--a-5)" }}>
           <div className="zahl-kachel">
             <div className="klein matt">Schnitt über alles</div>
             <Punkte wert={gesamtZeige.haupt} genau={gesamtZeige.neben} gross />
@@ -630,7 +630,7 @@ function NotenSeite() {
       )}
 
       {/* -------------------------- Die Halbjahre ------------------------- */}
-      <div className="reihe umbruch" style={{ marginBottom: 18, gap: 8 }}>
+      <div className="reihe umbruch" style={{ marginBottom: "var(--a-4)", gap: "var(--a-2)" }}>
         {alles.halbjahre.map((h) => (
           <button key={h.id}
             className={"knopf klein" + (h.id === halbjahr ? " voll" : "")}
@@ -667,7 +667,7 @@ function NotenSeite() {
       {!gewaehlt || gewaehlt.faecher.length === 0 ? (
         <Leer symbol="statistik" titel="Noch keine Fächer in diesem Halbjahr"
           text={vorschlaege.length ? "Übernimm deine Fächer oder leg sie einzeln an." : "Leg deine Fächer an."}>
-          <div className="reihe umbruch" style={{ justifyContent: "center", gap: 8 }}>
+          <div className="reihe umbruch" style={{ justifyContent: "center", gap: "var(--a-2)" }}>
             {vorschlaege.length > 0 && (
               <Knopf art="voll gross" symbol="herunter" onClick={uebernahmeOeffnen}>
                 Fächer übernehmen
@@ -679,7 +679,7 @@ function NotenSeite() {
           </div>
         </Leer>
       ) : (
-        <div style={{ display: "grid", gap: 8 }}>
+        <div style={{ display: "grid", gap: "var(--a-2)" }}>
           {gewaehlt.faecher.map((f) => (
             <FachZeile key={f.id} notenfach={f} aufOeffnen={() => setOffen(f.id)} halbjahrFaecher={gewaehlt.faecher}
               ziel={halbjahrZielWert} offeneBrauchen={bedarf?.offeneBrauchen ?? null} />
@@ -690,7 +690,7 @@ function NotenSeite() {
       {/* ---------------- Wie die Fachpunkte erscheinen (3.12.2026) -------- */}
       <div className="oben-24">
         <div className="klein matt unten-8">Fachpunkte anzeigen</div>
-        <div className="reihe umbruch" style={{ gap: 8 }} role="group" aria-label="Fachpunkte anzeigen">
+        <div className="reihe umbruch" style={{ gap: "var(--a-2)" }} role="group" aria-label="Fachpunkte anzeigen">
           {PUNKTE_ANZEIGEN.map((a) => (
             <button key={a.id} type="button" aria-pressed={(einstellungen.punkteAnzeige || "beide") === a.id}
               className={"knopf klein" + ((einstellungen.punkteAnzeige || "beide") === a.id ? " voll" : "")}
@@ -705,7 +705,7 @@ function NotenSeite() {
       </div>
 
       {/* ---------------------------- Der Hinweis ------------------------- */}
-      <p className="klein blass" style={{ marginTop: 28 }}>
+      <p className="klein blass" style={{ marginTop: "var(--a-6)" }}>
         Ein Richtwert, <strong>nicht</strong> die Abiturnote.
         <HilfeLink frage="punkte-schnitt" titel="Wie werden die Punkte gerechnet?" />
       </p>
@@ -724,7 +724,7 @@ function NotenSeite() {
             onKeyDown={(e) => { if (e.key === "Enter") anlegenAusfuehren(neuerName); }} />
           {vorschlaege.length > 0 && (
             <>
-              <div className="klein matt" style={{ margin: "14px 0 6px" }}>
+              <div className="klein matt" style={{ margin: "var(--a-4) 0 var(--a-2)" }}>
                 Oder antippen:
               </div>
               <div className="reihe umbruch">
@@ -750,7 +750,7 @@ function NotenSeite() {
             Übernommen werden Name, Sorten mit ihren Gewichten und die
             Verknüpfung zum Lernfach, keine Punkte.
           </p>
-          <div className="reihe unten-8" style={{ gap: 8 }}>
+          <div className="reihe unten-8" style={{ gap: "var(--a-2)" }}>
             <Knopf art="klein leer" onClick={() => setUebernahme(new Set(vorschlaege.map((v) => v.fach)))}>Alle</Knopf>
             <Knopf art="klein leer" onClick={() => setUebernahme(new Set())}>Keines</Knopf>
           </div>

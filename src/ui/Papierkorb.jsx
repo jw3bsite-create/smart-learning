@@ -48,7 +48,7 @@ const Kopf = ({ titel, ersatz = "/papierkorb", children }) => (
 function Zeile({ art, name, zusatz, rec, aufOeffnen, aufZurueck }) {
   return (
     <div {...KLICKBAR} className="karten-zeile korb-zeile" onClick={aufOeffnen}>
-      <div className="seite reihe" style={{ gap: 8 }}>
+      <div className="seite reihe" style={{ gap: "var(--a-2)" }}>
         <Symbol name={art === "ordner" ? "ordner" : art === "stapel" ? "stapel" : "papier"} groesse={16} />
         <span>{name || "Ohne Titel"}</span>
       </div>
@@ -100,7 +100,7 @@ function Uebersicht({ inhalt, laden }) {
         <Leer symbol="papierkorb" titel="Nichts gelöscht"
           text="Gelöschtes bleibt hier sechzig Tage." />
       ) : (
-        <div style={{ display: "grid", gap: 8, gridTemplateColumns: "minmax(0, 1fr)" }}>
+        <div style={{ display: "grid", gap: "var(--a-2)", gridTemplateColumns: "minmax(0, 1fr)" }}>
           {inhalt.ordner.map((o) => (
             <Zeile key={o.id} art="ordner" name={o.name} zusatz="Ordner" rec={o}
               aufOeffnen={() => gehe("/papierkorb/ordner/" + o.id)}
@@ -163,7 +163,7 @@ function OrdnerAnsicht({ inhalt, kennung, laden }) {
       {!o.unterordner.length && !o.stapel.length ? (
         <Leer symbol="ordner" titel="Der Ordner war leer" text="" />
       ) : (
-        <div style={{ display: "grid", gap: 8, gridTemplateColumns: "minmax(0, 1fr)" }}>
+        <div style={{ display: "grid", gap: "var(--a-2)", gridTemplateColumns: "minmax(0, 1fr)" }}>
           {o.unterordner.map((u) => (
             <Zeile key={u.id} art="ordner" name={u.name} zusatz="Ordner" rec={u}
               aufOeffnen={() => gehe("/papierkorb/ordner/" + u.id)} />
@@ -237,7 +237,7 @@ function StapelAnsicht({ inhalt, kennung }) {
         <>
           {aufgabe && (
             <div className="kachel abruf-einstieg">
-              <div className="reihe unten-8" style={{ gap: 8 }}>
+              <div className="reihe unten-8" style={{ gap: "var(--a-2)" }}>
                 <Sinnbild name="blitz" ton="blau" />
                 <span className="dehnen klein matt">Wie sicher bist du dir?</span>
               </div>
@@ -264,7 +264,7 @@ function StapelAnsicht({ inhalt, kennung }) {
             ))}
           </div>
 
-          <div style={{ display: "grid", gap: 8, gridTemplateColumns: "minmax(0, 1fr)" }}>
+          <div style={{ display: "grid", gap: "var(--a-2)", gridTemplateColumns: "minmax(0, 1fr)" }}>
             {karten.map((k) => (
               <button key={k.id} type="button" className="listenzeile korb-karte" onClick={() => setKarte(k)}>
                 <span className="dehnen eine-zeile"><Vorderseite karte={k} ersatz="—" /></span>

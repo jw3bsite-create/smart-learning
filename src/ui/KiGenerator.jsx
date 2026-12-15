@@ -152,7 +152,7 @@ export default function KiGenerator({ setId, anfang = "", aufSchliessen }) {
             placeholder="Text der Vorlage hier einfügen …"
             onChange={(e) => { setVorlage(e.target.value); setBericht(null); }} />
 
-          <div className="reihe umbruch" style={{ marginTop: 12, gap: 10 }}>
+          <div className="reihe umbruch" style={{ marginTop: "var(--a-3)", gap: "var(--a-3)" }}>
             <input ref={waehler} type="file" accept="image/*" style={{ display: "none" }}
               onChange={(e) => bildLesen(e.target.files[0])} />
             <Knopf art="klein" symbol="kamera" onClick={() => waehler.current?.click()}>
@@ -163,7 +163,7 @@ export default function KiGenerator({ setId, anfang = "", aufSchliessen }) {
             <Knopf art="klein" symbol="hinauf" onClick={() => dateiWaehler.current?.click()}>
               Aus einer Datei lesen
             </Knopf>
-            <label className="reihe klein matt" style={{ gap: 6 }}>
+            <label className="reihe klein matt" style={{ gap: "var(--a-2)" }}>
               Höchstens
               <input className="feld" type="number" min="1" max="40" value={wieViele}
                 style={{ width: 70 }}
@@ -231,9 +231,9 @@ export default function KiGenerator({ setId, anfang = "", aufSchliessen }) {
                 )}
               </div>
 
-              <div style={{ display: "grid", gap: 6, maxHeight: 260, overflow: "auto" }}>
+              <div style={{ display: "grid", gap: "var(--a-2)", maxHeight: 260, overflow: "auto" }}>
                 {bericht.brauchbar.map((v, i) => (
-                  <div key={i} className="karten-zeile" style={{ padding: "10px 14px" }}>
+                  <div key={i} className="karten-zeile" style={{ padding: "var(--a-3) var(--a-4)" }}>
                     <div className="seite">{v.frage}</div>
                     <div className="seite klein blass" style={{ fontStyle: "italic" }}>
                       {v.quelle}
@@ -250,7 +250,7 @@ export default function KiGenerator({ setId, anfang = "", aufSchliessen }) {
                   <summary className="klein matt" style={{ cursor: "pointer" }}>
                     Was ausgesiebt wurde und warum
                   </summary>
-                  <div className="klein blass" style={{ marginTop: 8, display: "grid", gap: 4 }}>
+                  <div className="klein blass" style={{ marginTop: "var(--a-2)", display: "grid", gap: "var(--a-1)" }}>
                     {bericht.verworfen.map((v, i) => (
                       <div key={i}>
                         <span className="marke">{v.grund}</span>{" "}
@@ -275,12 +275,12 @@ export default function KiGenerator({ setId, anfang = "", aufSchliessen }) {
           fuss={<Knopf art="voll" onClick={() => setZeigeVorschau(false)}>Verstanden</Knopf>}>
           <label className="beschriftung">Anweisung ({vorschau.anweisungName})</label>
           <pre className="klein matt" style={{ whiteSpace: "pre-wrap", background: "var(--grund-3)",
-            padding: 12, borderRadius: 8, maxHeight: 220, overflow: "auto" }}>
+            padding: "var(--a-3)", borderRadius: "var(--r-1)", maxHeight: 220, overflow: "auto" }}>
             {vorschau.anweisung}
           </pre>
           <label className="beschriftung oben-12">Deine Vorlage</label>
           <pre className="klein" style={{ whiteSpace: "pre-wrap", background: "var(--grund-3)",
-            padding: 12, borderRadius: 8, maxHeight: 220, overflow: "auto" }}>
+            padding: "var(--a-3)", borderRadius: "var(--r-1)", maxHeight: 220, overflow: "auto" }}>
             {vorschau.nutzerText}
           </pre>
         </Dialog>

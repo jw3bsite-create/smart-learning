@@ -104,7 +104,7 @@ export default function Zuordnen({ setId, aufSchliessen }) {
             onChange={(e) => setNurMarkierte(e.target.checked)} />
           <span>Nur markierte Karten</span>
         </label>
-        <Knopf art="voll gross" symbol="raster" style={{ marginTop: 24 }} onClick={beginnen}>
+        <Knopf art="voll gross" symbol="raster" style={{ marginTop: "var(--a-5)" }} onClick={beginnen}>
           Los
         </Knopf>
       </ModusRahmen>
@@ -124,14 +124,14 @@ export default function Zuordnen({ setId, aufSchliessen }) {
       </>}>
 
       {zeit !== null ? (
-        <div style={{ textAlign: "center", paddingTop: 24 }}>
+        <div style={{ textAlign: "center", paddingTop: "var(--a-5)" }}>
           <Symbol name="uhr" groesse={38} />
           <h1 className="oben-12 mono">{zeitGenau(zeit)}</h1>
           <p className="matt">
             {bestzeit !== null && zeit <= bestzeit ? "Neue Bestzeit!" : `Bestzeit: ${zeitGenau(bestzeit)}`}
             {strafe > 0 && ` · ${Math.round(strafe / 1000)} Sekunden Strafe`}
           </p>
-          <div className="reihe" style={{ justifyContent: "center", marginTop: 20, flexWrap: "wrap" }}>
+          <div className="reihe" style={{ justifyContent: "center", marginTop: "var(--a-5)", flexWrap: "wrap" }}>
             <Knopf art="voll gross" symbol="zurueckSetzen" onClick={beginnen}>Noch einmal</Knopf>
             <Knopf art="gross" onClick={() => gehe("/stapel/" + setId)}>Zum Stapel</Knopf>
           </div>
