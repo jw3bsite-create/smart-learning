@@ -104,7 +104,7 @@ export default function FormelEditor({ anfang = "", titel = "Formel", aufFertig,
       </div>
       {fehler && <div className="rueckmeldung schlecht klein">{fehler}</div>}
 
-      <div className="reihe umbruch" style={{ margin: "8px 0 10px", gap: 6 }}>
+      <div className="reihe umbruch" style={{ margin: "var(--a-2) 0 var(--a-3)", gap: "var(--a-2)" }}>
         <span className="klein blass dehnen">Tippe in das Feld, dann auf einen Baustein.</span>
         <Tipp kennung="formeleditor">
           Mit der Tastatur geht es schneller: <strong>/</strong> macht einen Bruch,

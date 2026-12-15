@@ -56,13 +56,13 @@ function EntwurfKarte({ entwurf, aufFertig }) {
   };
 
   return (
-    <div className="karten-zeile" style={{ display: "block", padding: 18 }}>
+    <div className="karten-zeile" style={{ display: "block", padding: "var(--a-4)" }}>
       {/* Vorderseite und Quelle */}
-      <div className="antwort-gitter" style={{ gap: 16, marginBottom: 14 }}>
+      <div className="antwort-gitter" style={{ gap: "var(--a-4)", marginBottom: "var(--a-4)" }}>
         <div>
           <label className="beschriftung">Vorderseite</label>
           <WachsFeld rows={2} value={term}
-            style={{ minHeight: 54, fontSize: 16 }}
+            style={{ minHeight: 54, fontSize: "max(16px, var(--s-4))" }}
             onChange={(e) => setTerm(e.target.value)}
             onBlur={(e) => entwurfAendern(entwurf.id, { term: e.target.value })} />
           {entwurf.termImage && <Bild kennung={entwurf.termImage} klasse=""
@@ -71,7 +71,7 @@ function EntwurfKarte({ entwurf, aufFertig }) {
         <div>
           <label className="beschriftung">Aus der Vorlage</label>
           <div className="klein matt" style={{
-            borderLeft: "3px solid var(--rand)", paddingLeft: 12, minHeight: 54,
+            borderLeft: "3px solid var(--rand)", paddingLeft: "var(--a-3)", minHeight: 54,
             fontStyle: entwurf.quelle ? "italic" : "normal",
           }}>
             {entwurf.quelle || <span className="blass">kein Auszug hinterlegt</span>}
@@ -84,7 +84,7 @@ function EntwurfKarte({ entwurf, aufFertig }) {
         Rückseite, schreib sie in deinen eigenen Worten
       </label>
       <WachsFeld rows={2} value={eigene} placeholder="Was gehört auf die Rückseite?"
-        style={{ minHeight: 54, fontSize: 16 }}
+        style={{ minHeight: 54, fontSize: "max(16px, var(--s-4))" }}
         onChange={(e) => setEigene(e.target.value)}
         onBlur={(e) => entwurfAendern(entwurf.id, { eigene: e.target.value })} />
 
@@ -101,8 +101,8 @@ function EntwurfKarte({ entwurf, aufFertig }) {
               <Symbol name="auge" groesse={15} />
               <span>Vorschlag der KI</span>
             </div>
-            <div style={{ fontSize: 16 }}>{entwurf.vorschlag}</div>
-            {!nurFragen && <div className="reihe" style={{ marginTop: 10, flexWrap: "wrap" }}>
+            <div style={{ fontSize: "var(--s-4)" }}>{entwurf.vorschlag}</div>
+            {!nurFragen && <div className="reihe" style={{ marginTop: "var(--a-3)", flexWrap: "wrap" }}>
               <Knopf art="klein" onClick={() => setEigene(entwurf.vorschlag)}>
                 In mein Feld übernehmen
               </Knopf>
@@ -188,12 +188,12 @@ export default function Entwuerfe({ setId }) {
         </Leer>
       ) : (
         <>
-          <p className="matt" style={{ marginTop: -6, marginBottom: 18 }}>
+          <p className="matt" style={{ marginTop: "calc(-1 * var(--a-2))", marginBottom: "var(--a-4)" }}>
             {anzahl(meine.length, "Entwurf wartet", "Entwürfe warten")} auf eine
             Rückseite. Schreib sie selbst
             {meine.some((e) => e.vorschlag) ? ", den Vorschlag kannst du danach zum Vergleich einblenden." : "."}
           </p>
-          <div style={{ display: "grid", gap: 14 }}>
+          <div style={{ display: "grid", gap: "var(--a-4)" }}>
             {meine.map((e) => <EntwurfKarte key={e.id} entwurf={e} />)}
           </div>
         </>

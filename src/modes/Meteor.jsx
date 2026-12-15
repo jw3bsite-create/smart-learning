@@ -157,7 +157,7 @@ export default function Meteor({ setId, aufSchliessen }) {
           ein Brocken den Boden erreicht. Drei Aufschläge, dann ist Schluss.
         </p>
         {bestwert > 0 && <p className="marke gelb"><Symbol name="feuer" groesse={14} /> Bestwert {bestwert}</p>}
-        <div style={{ display: "grid", gap: 12, marginTop: 18, maxWidth: 420 }}>
+        <div style={{ display: "grid", gap: "var(--a-3)", marginTop: "var(--a-4)", maxWidth: 420 }}>
           <Wahl beschriftung="Abfrage" wert={richtung} setzen={setRichtung}
             moeglichkeiten={RICHTUNGEN(derStapel)} />
           <label className="schalter">
@@ -166,7 +166,7 @@ export default function Meteor({ setId, aufSchliessen }) {
             <span>Nur markierte Karten</span>
           </label>
         </div>
-        <Knopf art="voll gross" symbol="rakete" style={{ marginTop: 24 }} onClick={beginnen}>
+        <Knopf art="voll gross" symbol="rakete" style={{ marginTop: "var(--a-5)" }} onClick={beginnen}>
           Spiel beginnen
         </Knopf>
       </ModusRahmen>
@@ -176,14 +176,14 @@ export default function Meteor({ setId, aufSchliessen }) {
   if (aus) {
     return (
       <ModusRahmen titel="Meteor" symbol="rakete" aufSchliessen={aufSchliessen}>
-        <div style={{ textAlign: "center", paddingTop: 24 }}>
+        <div style={{ textAlign: "center", paddingTop: "var(--a-5)" }}>
           <Symbol name="rakete" groesse={38} />
           <h1 className="oben-12">{punkte} Punkte</h1>
           <p className="matt">
             {treffer} Begriffe abgewehrt, Stufe {stufe} erreicht
             {punkte >= bestwert && punkte > 0 ? " · neuer Bestwert!" : bestwert ? ` · Bestwert ${bestwert}` : ""}
           </p>
-          <div className="reihe" style={{ justifyContent: "center", marginTop: 20, flexWrap: "wrap" }}>
+          <div className="reihe" style={{ justifyContent: "center", marginTop: "var(--a-5)", flexWrap: "wrap" }}>
             <Knopf art="voll gross" symbol="zurueckSetzen" onClick={beginnen}>Noch einmal</Knopf>
             <Knopf art="gross" onClick={() => gehe("/stapel/" + setId)}>Zum Stapel</Knopf>
           </div>
@@ -197,7 +197,7 @@ export default function Meteor({ setId, aufSchliessen }) {
       rechts={<>
         <span className="marke">Stufe {stufe}</span>
         <span className="marke gelb mono">{punkte}</span>
-        <span className="reihe" style={{ gap: 3 }}>
+        <span className="reihe" style={{ gap: "var(--a-1)" }}>
           {Array.from({ length: LEBEN }, (_, i) => (
             <Symbol key={i} name="feuer" groesse={16}
               fuell={i < leben} style={{ opacity: i < leben ? 1 : 0.25 }} />
@@ -215,7 +215,7 @@ export default function Meteor({ setId, aufSchliessen }) {
         <div className="boden" />
       </div>
 
-      <input ref={feld} className="feld" style={{ fontSize: 18, padding: "14px 16px", marginTop: 14 }}
+      <input ref={feld} className="feld" style={{ fontSize: "max(16px, var(--s-4))", padding: "var(--a-4) var(--a-4)", marginTop: "var(--a-4)" }}
         placeholder="Antwort tippen und Eingabetaste" value={eingabe}
         onChange={(e) => setEingabe(e.target.value)}
         onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); abschicken(); } }}

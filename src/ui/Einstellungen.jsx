@@ -56,7 +56,7 @@ function Abschnitt({ titel, hinweis, children }) {
     <section className="unten-32">
       {!ohneTitel && <h2 style={{ marginBottom: hinweis ? 4 : 12 }}>{titel}</h2>}
       {hinweis && (
-        <p className="klein matt erklaerung" style={{ marginTop: 0, marginBottom: 12 }}>{hinweis}</p>
+        <p className="klein matt erklaerung" style={{ marginTop: 0, marginBottom: "var(--a-3)" }}>{hinweis}</p>
       )}
       {children}
     </section>
@@ -338,7 +338,7 @@ function Wolkenteil({ aufAbgleich }) {
             </Knopf>
             <Knopf art="klein leer" onClick={() => abmelden(true)}>Auf allen Geräten abmelden</Knopf>
           </div>
-          <p className="klein blass" style={{ margin: "8px 0 0" }}>
+          <p className="klein blass" style={{ margin: "var(--a-2) 0 0" }}>
             „Abgleich neu beginnen“ holt und schickt alles noch einmal. Nichts geht dabei
             verloren; bei viel Bestand dauert es ein paar Minuten. Sinnvoll, wenn ein Gerät
             Änderungen eines anderen nicht bekommt.
@@ -400,7 +400,7 @@ function Wolkenteil({ aufAbgleich }) {
           </div>
 
           {wolke.eingerichtet(zugang) && (
-            <form onSubmit={anmelden} style={{ marginTop: 18, maxWidth: 420 }}>
+            <form onSubmit={anmelden} style={{ marginTop: "var(--a-4)", maxWidth: 420 }}>
               <label className="beschriftung">Kennung (E-Mail)</label>
               <input className="feld" type="email" autoComplete="username" value={kennung}
                 onChange={(e) => setKennung(e.target.value)} />
@@ -428,7 +428,7 @@ function Wolkenteil({ aufAbgleich }) {
 
       {link && (
         <div className="zahl-kachel oben-12">
-          <div className="reihe umbruch" style={{ gap: 8 }}>
+          <div className="reihe umbruch" style={{ gap: "var(--a-2)" }}>
             <strong className="dehnen">Einrichtung für iPad und Handy</strong>
             <Knopf art="klein leer" onClick={() => setLink("")}>Schließen</Knopf>
           </div>
@@ -504,7 +504,7 @@ function Wolkenteil({ aufAbgleich }) {
       {anleitung && (
         <Dialog weit titel="Abgleich einrichten" aufSchliessen={() => setAnleitung(false)}
           fuss={<Knopf art="voll" onClick={() => setAnleitung(false)}>Verstanden</Knopf>}>
-          <ol style={{ lineHeight: 1.7, paddingLeft: 20 }}>
+          <ol style={{ lineHeight: 1.7, paddingLeft: "var(--a-5)" }}>
             <li>Bei <a href="https://supabase.com" target="_blank" rel="noreferrer">supabase.com</a> ein
               kostenloses Projekt anlegen.</li>
             <li>Im Projekt unter <em>SQL Editor</em> den Inhalt der Datei <code>wolke.sql</code> aus
@@ -712,7 +712,7 @@ function Sprachmodellteil() {
             </>
           )}
 
-          <div className="reihe umbruch" style={{ marginTop: 14, gap: 10 }}>
+          <div className="reihe umbruch" style={{ marginTop: "var(--a-4)", gap: "var(--a-3)" }}>
             <Knopf art="klein" onClick={pruefen} disabled={prueft}>
               {prueft ? "Prüft …" : "Verbindung prüfen"}
             </Knopf>
@@ -723,7 +723,7 @@ function Sprachmodellteil() {
               </span>
             )}
             <div className="dehnen" />
-            <label className="reihe klein matt" style={{ gap: 6 }}>
+            <label className="reihe klein matt" style={{ gap: "var(--a-2)" }}>
               Höchstens
               <input className="feld" type="number" min="1" max="1000" style={{ width: 80 }}
                 value={zugang.tagesbudget}
@@ -741,9 +741,9 @@ function Sprachmodellteil() {
               <summary className="klein matt" style={{ cursor: "pointer" }}>
                 Protokoll der letzten Aufrufe
               </summary>
-              <div className="klein blass" style={{ marginTop: 8, display: "grid", gap: 4 }}>
+              <div className="klein blass" style={{ marginTop: "var(--a-2)", display: "grid", gap: "var(--a-1)" }}>
                 {protokoll.map((p) => (
-                  <div key={p.id} className="reihe" style={{ gap: 8 }}>
+                  <div key={p.id} className="reihe" style={{ gap: "var(--a-2)" }}>
                     <span className="mono">
                       {new Date(p.zeit).toLocaleString("de-DE", {
                         day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}
@@ -836,7 +836,7 @@ function Erinnerungsteil() {
         * kommen, denn es gibt keinen Server, der sie verschickt. Der Kalender
         * des Geraets kann es, und darum steht der Weg hier daneben.
         */}
-      <div className="reihe umbruch" style={{ gap: 10, marginTop: 14 }}>
+      <div className="reihe umbruch" style={{ gap: "var(--a-3)", marginTop: "var(--a-4)" }}>
         <Knopf art="klein" symbol="papier" onClick={() => setKalender(true)}>
           Erinnerung in den Kalender legen
         </Knopf>
@@ -847,7 +847,7 @@ function Erinnerungsteil() {
       {kalender && <Kalenderausfuhr aufSchliessen={() => setKalender(false)} />}
 
       {erlaubnis !== "geht nicht" && (
-        <div className="reihe umbruch" style={{ gap: 10, marginTop: 10 }}>
+        <div className="reihe umbruch" style={{ gap: "var(--a-3)", marginTop: "var(--a-3)" }}>
           <Knopf art="klein" onClick={async () => {
             setProbe("");
             try {
@@ -938,7 +938,7 @@ function KurzbefehlTeil() {
   return (
     <div className="zahl-kachel oben-16">
       <strong>Auf dem iPhone, auch bei geschlossener App</strong>
-      <p className="klein matt" style={{ margin: "6px 0 10px" }}>
+      <p className="klein matt" style={{ margin: "var(--a-2) 0 var(--a-3)" }}>
         Über die App <strong>Kurzbefehle</strong>, die auf jedem iPhone ist. Sie erinnert auf die
         Minute genau, an den Tagen und zu den Uhrzeiten, die du dort einstellst — und nur, wenn
         Karten fällig sind. Einmal einrichten, etwa fünf Minuten.
@@ -950,7 +950,7 @@ function KurzbefehlTeil() {
         </Knopf>
       ) : (
         <>
-          <div className="reihe umbruch" style={{ gap: 8 }}>
+          <div className="reihe umbruch" style={{ gap: "var(--a-2)" }}>
             <Knopf art="klein voll" symbol="papier"
               onClick={() => kopieren(mitKopf ? kurzbefehl.ohneApikey(adresse) : adresse, "adresse")}>
               {kopiert === "adresse" ? "Adresse kopiert" : "Adresse kopieren"}
@@ -974,7 +974,7 @@ function KurzbefehlTeil() {
       {adresse && offen && (
         <div className="klein oben-12">
           <strong>1. Den Kurzbefehl anlegen (einmal)</strong>
-          <ol style={{ paddingLeft: 20 }}>
+          <ol style={{ paddingLeft: "var(--a-5)" }}>
             {aufgabe(1, <>App <strong>Kurzbefehle</strong> öffnen, unten <strong>Kurzbefehle</strong>,
               oben rechts <strong>+</strong>. Oben als Namen <strong>Anchor</strong> eintragen.</>)}
             {aufgabe(2, <>Aktion suchen: <strong>Inhalte von URL abrufen</strong>. Auf das blaue
@@ -997,7 +997,7 @@ function KurzbefehlTeil() {
           </ol>
 
           <strong>2. Die Uhrzeiten festlegen</strong>
-          <ol style={{ paddingLeft: 20 }}>
+          <ol style={{ paddingLeft: "var(--a-5)" }}>
             {aufgabe(1, <>In Kurzbefehle unten <strong>Automation</strong>, dann <strong>+</strong> bzw.
               <strong> Neue Automation</strong>.</>)}
             {aufgabe(2, <><strong>Tageszeit</strong> wählen, die Uhrzeit einstellen, darunter
@@ -1062,7 +1062,7 @@ function Zeitplan({ plan, setzen }) {
           </div>
         ))}
       </div>
-      <div className="reihe umbruch oben-8" style={{ gap: 8 }}>
+      <div className="reihe umbruch oben-8" style={{ gap: "var(--a-2)" }}>
         <Knopf art="klein" disabled={!plan[1].length} onClick={() => uebertragen([2, 3, 4, 5])}>
           Montag auf Di–Fr übertragen
         </Knopf>
@@ -1093,14 +1093,14 @@ function PushEinblick() {
   const heuteZahl = e.plan?.[heute];
   const alter = e.vorschauZeit ? Math.round((Date.now() - e.vorschauZeit) / 60000) : null;
   const zeile = (gut, text) => (
-    <div className="reihe klein" style={{ gap: 6 }}>
+    <div className="reihe klein" style={{ gap: "var(--a-2)" }}>
       <Symbol name={gut ? "haken" : "kreuz"} groesse={14}
         style={{ color: gut ? "var(--gruen)" : "var(--gelb)" }} />
       <span className="matt">{text}</span>
     </div>
   );
   return (
-    <div className="oben-8 unten-8" style={{ display: "grid", gap: 4 }}>
+    <div className="oben-8 unten-8" style={{ display: "grid", gap: "var(--a-1)" }}>
       {zeile(e.eingetragen && !e.zeitplanFehlt, !e.eingetragen
         ? "Beim Absender nicht eingetragen. Schalter einmal aus- und wieder einschalten."
         : e.zeitplanFehlt
@@ -1199,7 +1199,7 @@ function PushTeil({ stunde, zeitplan, aktivHier, setzeAktivHier }) {
   return (
     <div className="zahl-kachel oben-16">
       <strong>Auch bei geschlossener App</strong>
-      <p className="klein matt" style={{ margin: "6px 0 10px" }}>
+      <p className="klein matt" style={{ margin: "var(--a-2) 0 var(--a-3)" }}>
         Als echte Push-Nachricht, verschickt über GitHub, zu den Uhrzeiten oben und nur,
         wenn Karten warten. Pünktlich ist das nicht: GitHub lässt den Absender oft nur alle
         paar Stunden laufen. Auf dem iPhone ist der Weg über Kurzbefehle (oben) verlässlicher.
@@ -1262,7 +1262,7 @@ function PushTeil({ stunde, zeitplan, aktivHier, setzeAktivHier }) {
               catch (f) { setKopiert(false); }
             }}>{kopiert ? "Kopiert" : "Kopieren"}</Knopf>
           </div>
-          <ol className="klein matt" style={{ paddingLeft: 18, marginBottom: 0 }}>
+          <ol className="klein matt" style={{ paddingLeft: "var(--a-4)", marginBottom: 0 }}>
             <li>Auf GitHub dein Projekt <strong>smart-learning</strong> öffnen.</li>
             <li><strong>Settings</strong> → links <strong>Secrets and variables</strong> →
               <strong> Actions</strong> → <strong>New repository secret</strong>.</li>
@@ -1361,7 +1361,7 @@ function Beispielteil() {
       {meldung && (
         <div className={"rueckmeldung klein "
           + (meldung.startsWith("Das ist schief") ? "schlecht" : "gut")}
-        style={{ marginTop: 12 }}>{meldung}</div>
+        style={{ marginTop: "var(--a-3)" }}>{meldung}</div>
       )}
     </Abschnitt>
   );
@@ -1401,14 +1401,14 @@ function Wolkensicherungen({ ausSicherung, setMeldung, setFehler }) {
       <summary className="klein matt" style={{ cursor: "pointer" }}>
         Tägliche Sicherungen in der Cloud ({liste.length})
       </summary>
-      <p className="klein blass" style={{ margin: "8px 0" }}>
+      <p className="klein blass" style={{ margin: "var(--a-2) 0" }}>
         Nach dem ersten Abgleich eines Tages legt die App eine Sicherung ohne Bilder in
         deinem Supabase-Speicher ab und behält die letzten {tagessicherung.WOLKE_TAGE} Tage.
         Sie bleibt, auch wenn der Browser seinen Speicher räumt.
       </p>
-      <div style={{ display: "grid", gap: 6 }}>
+      <div style={{ display: "grid", gap: "var(--a-2)" }}>
         {liste.map((s) => (
-          <div key={s.name} className="reihe klein" style={{ gap: 8 }}>
+          <div key={s.name} className="reihe klein" style={{ gap: "var(--a-2)" }}>
             <span className="dehnen">
               {new Date(s.tag + "T12:00").toLocaleDateString("de-DE",
                 { weekday: "short", day: "2-digit", month: "2-digit", year: "numeric" })}
@@ -1561,7 +1561,7 @@ function Sicherungsteil() {
   return (
     <Abschnitt titel="Sicherung als Datei"
       hinweis="Für den schlimmsten Fall: eine Datei mit allem, die du selbst aufbewahrst.">
-      <div className={"zahl-kachel" + (faellig ? "" : "")} style={{ marginBottom: 16 }}>
+      <div className={"zahl-kachel" + (faellig ? "" : "")} style={{ marginBottom: "var(--a-4)" }}>
         <div className="reihe umbruch">
           <div className="dehnen">
             <div className="klein matt">Letzte Sicherung</div>
@@ -1590,7 +1590,7 @@ function Sicherungsteil() {
           </Knopf>
         </div>
         {faellig && (
-          <p className="klein matt" style={{ margin: "10px 0 0" }}>
+          <p className="klein matt" style={{ margin: "var(--a-3) 0 0" }}>
             {einstellungen.letzteSicherung
               ? "Länger als " + ERINNERUNG_TAGE + " Tage her. Ein guter Zeitpunkt."
               : "Noch nie gesichert. Lade die Datei einmal herunter und lege sie irgendwohin, wo sie bleibt."}
@@ -1639,14 +1639,14 @@ function Sicherungsteil() {
           <summary className="klein matt" style={{ cursor: "pointer" }}>
             Automatische Kopien im Browser ({kopien.length})
           </summary>
-          <p className="klein blass" style={{ margin: "8px 0" }}>
+          <p className="klein blass" style={{ margin: "var(--a-2) 0" }}>
             Einmal am Tag, vor jeder Umstellung der Daten und vor jedem Einlesen legt die
             App selbst eine Kopie ab, ohne Bilder und Aufnahmen. Sie liegt im selben
             Browser, ersetzt also keine Datei, hilft aber, wenn etwas schiefgeht.
           </p>
-          <div style={{ display: "grid", gap: 6 }}>
+          <div style={{ display: "grid", gap: "var(--a-2)" }}>
             {kopien.map((k) => (
-              <div key={k.id} className="reihe klein" style={{ gap: 8 }}>
+              <div key={k.id} className="reihe klein" style={{ gap: "var(--a-2)" }}>
                 <span className="dehnen">
                   {new Date(k.zeit).toLocaleString("de-DE", { day: "2-digit", month: "2-digit",
                     year: "numeric", hour: "2-digit", minute: "2-digit" })}
@@ -1731,7 +1731,7 @@ function StimmenWahl({ tempo }) {
   }
 
   return (
-    <div style={{ display: "grid", gap: 14 }}>
+    <div style={{ display: "grid", gap: "var(--a-4)" }}>
       {sprachen.map(([kurz, name]) => {
         const alle = stimmenFuer(kurz, liste);
         const aktiv = stimmeFuer(kurz, liste);
@@ -1741,7 +1741,7 @@ function StimmenWahl({ tempo }) {
         return (
           <div key={kurz}>
             <label className="beschriftung">{name}</label>
-            <div className="reihe" style={{ gap: 8 }}>
+            <div className="reihe" style={{ gap: "var(--a-2)" }}>
               <select className="feld dehnen" style={{ minWidth: 0 }}
                 value={eigene && alle.some((x) => kennungVon(x) === eigene) ? eigene : ""}
                 onChange={(e) => { waehle(kurz, e.target.value || null); setListe([...liste]); }}>
@@ -1822,7 +1822,7 @@ function ReaktionenPrompt({ stufe }) {
       <label className="beschriftung" htmlFor="reaktion-themen">Mehr Aufgaben: gerade im Unterricht</label>
       <input id="reaktion-themen" className="feld" value={themen} placeholder="z. B. Redoxreihe, Elektrolyse"
         onChange={(e) => { setThemen(e.target.value); setLage(null); }} />
-      <div className="reihe oben-8" style={{ gap: 8, flexWrap: "wrap" }}>
+      <div className="reihe oben-8" style={{ gap: "var(--a-2)", flexWrap: "wrap" }}>
         <Knopf art="klein" onClick={kopieren}>Prompt für mehr Aufgaben kopieren</Knopf>
         <Knopf art="klein leer" onClick={() => setLage(lage === "zeigen" ? null : "zeigen")}>
           {lage === "zeigen" ? "Ausblenden" : "Ansehen"}</Knopf>
@@ -1945,7 +1945,7 @@ export default function Einstellungen({ aufAbgleich, teil = null }) {
 
             <Abschnitt titel="Oben im Stapel"
               hinweis="Zum Ausprobieren: Was beim Öffnen eines Stapels ganz oben steht.">
-              <div className="reihe umbruch" style={{ gap: 8 }} role="radiogroup" aria-label="Oben im Stapel">
+              <div className="reihe umbruch" style={{ gap: "var(--a-2)" }} role="radiogroup" aria-label="Oben im Stapel">
                 {[["abrufen", "Abrufen"], ["karteikarten", "Karteikarten wie bei Quizlet"]].map(([wert, name]) => {
                   const an = (einstellungen.stapelOben || "abrufen") === wert;
                   return (
@@ -1958,7 +1958,7 @@ export default function Einstellungen({ aufAbgleich, teil = null }) {
 
             <Abschnitt titel="Bewertungsknöpfe"
               hinweis="Übereinander: breite Zeilen, für jede Hand gleich gut erreichbar und weg vom ungenauen Rand. Nebeneinander passt zu den Tasten 1 bis 4 und liest sich wie eine Skala. 2 × 2: Nochmal und Schwer oben, Gut und Leicht unten (im Abrufen, sonst nebeneinander). Automatisch: am Handy übereinander, am PC nebeneinander. Gilt für Einschätzung und Bewertung, im Abrufen und auf der Startseite.">
-              <div className="reihe umbruch" style={{ gap: 8 }} role="radiogroup" aria-label="Bewertungsknöpfe">
+              <div className="reihe umbruch" style={{ gap: "var(--a-2)" }} role="radiogroup" aria-label="Bewertungsknöpfe">
                 {[["automatisch", "Automatisch"], ["uebereinander", "Übereinander"], ["nebeneinander", "Nebeneinander"], ["raster", "2 × 2"]].map(([wert, name]) => {
                   const an = (einstellungen.bewertungKnoepfe || "automatisch") === wert;
                   return (
@@ -1971,7 +1971,7 @@ export default function Einstellungen({ aufAbgleich, teil = null }) {
 
             <Abschnitt titel="Schutz vor Doppeltipp"
               hinweis="Gleich nachdem neue Knöpfe erscheinen (Einschätzung, Aufdecken, Bewertung), zählen Tipps kurz nicht. So bewertet ein Doppeltipp auf „Aufdecken“ nicht versehentlich mit.">
-              <div className="reihe umbruch" style={{ gap: 8 }} role="radiogroup" aria-label="Schutz vor Doppeltipp">
+              <div className="reihe umbruch" style={{ gap: "var(--a-2)" }} role="radiogroup" aria-label="Schutz vor Doppeltipp">
                 {[["aus", "Aus"], ["kurz", "Kurz"], ["normal", "Normal"], ["lang", "Lang"]].map(([wert, name]) => {
                   const an = (einstellungen.tippSchutz || "normal") === wert;
                   return (
@@ -1984,7 +1984,7 @@ export default function Einstellungen({ aufAbgleich, teil = null }) {
 
             <Abschnitt titel="Auf der Startseite"
               hinweis="Zum Ausprobieren: Abrufen im kleinen Fenster oder die anstehenden Karten zum Durchblättern.">
-              <div className="reihe umbruch" style={{ gap: 8 }} role="radiogroup" aria-label="Auf der Startseite">
+              <div className="reihe umbruch" style={{ gap: "var(--a-2)" }} role="radiogroup" aria-label="Auf der Startseite">
                 {[["abrufen", "Abrufen"], ["karteikarten", "Karteikarten"]].map(([wert, name]) => {
                   const an = (einstellungen.startseiteModus || "abrufen") === wert;
                   return (
@@ -2044,7 +2044,7 @@ export default function Einstellungen({ aufAbgleich, teil = null }) {
               );
             })}
             <label className="beschriftung oben-16">Neue Karten je Tag über alle Fächer</label>
-            <div className="reihe" style={{ gap: 8 }}>
+            <div className="reihe" style={{ gap: "var(--a-2)" }}>
               <input className="feld" inputMode="numeric" style={{ width: 90 }}
                 value={einstellungen.neuGesamtProTag || ""} placeholder="aus"
                 onChange={(e) => setzeEinstellung("neuGesamtProTag",
@@ -2053,7 +2053,7 @@ export default function Einstellungen({ aufAbgleich, teil = null }) {
             </div>
             {massnahmeAktiv(einstellungen, "f7") && <>
               <label className="beschriftung oben-16">Tagesportion bei Rückstau</label>
-              <div className="reihe" style={{ gap: 8 }}>
+              <div className="reihe" style={{ gap: "var(--a-2)" }}>
                 <input className="feld" inputMode="numeric" style={{ width: 90 }}
                   value={einstellungen.tagesportion || ""} placeholder={String(TAGESPORTION)}
                   onChange={(e) => setzeEinstellung("tagesportion",
@@ -2062,7 +2062,7 @@ export default function Einstellungen({ aufAbgleich, teil = null }) {
               </div>
             </>}
             <label className="beschriftung oben-16">Strähne gehalten ab so vielen echten Abrufen</label>
-            <div className="reihe" style={{ gap: 8 }}>
+            <div className="reihe" style={{ gap: "var(--a-2)" }}>
               <input className="feld" inputMode="numeric" style={{ width: 90 }}
                 value={einstellungen.mindesttagAbrufe ?? 5}
                 onChange={(e) => setzeEinstellung("mindesttagAbrufe",

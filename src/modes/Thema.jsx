@@ -44,7 +44,7 @@ function Sprechen() {
   };
   const stopp = () => { lauf?.stop(); setLauf(null); };
   return (
-    <div className="reihe oben-8" style={{ gap: 8, flexWrap: "wrap" }}>
+    <div className="reihe oben-8" style={{ gap: "var(--a-2)", flexWrap: "wrap" }}>
       {lauf
         ? <Knopf art="klein voll" symbol="stopp" onClick={stopp}>Aufnahme beenden</Knopf>
         : <Knopf art="klein" symbol="mikro" onClick={start}>{url ? "Neu sprechen" : "Laut sprechen"}</Knopf>}
@@ -122,7 +122,7 @@ export default function Thema({ setId, aufSchliessen }) {
       {phase === "abgleich" && (
         <>
           {text.trim() && (
-            <div className="eigene-antwort" style={{ whiteSpace: "pre-wrap", fontSize: 16 }}>
+            <div className="eigene-antwort" style={{ whiteSpace: "pre-wrap", fontSize: "var(--s-4)" }}>
               <span className="klein matt">Deine Fassung</span>{text}
             </div>
           )}
@@ -152,8 +152,8 @@ export default function Thema({ setId, aufSchliessen }) {
 
       {phase === "fertig" && ergebnis && (
         <div style={{ textAlign: "center" }} className="oben-16">
-          <div style={{ fontFamily: "var(--schrift-karten)", fontSize: 48 }}>
-            {ergebnis.richtig}<span className="matt" style={{ fontSize: 24 }}> / {ergebnis.gesamt}</span>
+          <div style={{ fontFamily: "var(--schrift-karten)", fontSize: "var(--s-zahl)" }}>
+            {ergebnis.richtig}<span className="matt" style={{ fontSize: "var(--s-6)" }}> / {ergebnis.gesamt}</span>
           </div>
           <p className="matt">Kernpunkte aus dem Gedächtnis. Gespeichert, ohne Wirkung auf den Plan.</p>
           {frueher.length > 1 && (

@@ -125,7 +125,7 @@ export default function Feynman({ erklaerungId, aufSchliessen }) {
       </p>
 
       <textarea ref={feld} className="feld"
-        style={{ minHeight: 260, fontSize: 16, lineHeight: 1.7 }}
+        style={{ minHeight: 260, fontSize: "max(16px, var(--s-4))", lineHeight: 1.7 }}
         placeholder="Schreib los …"
         value={text} onChange={(e) => setText(e.target.value)} />
 
@@ -161,7 +161,7 @@ export default function Feynman({ erklaerungId, aufSchliessen }) {
             <Symbol name="haken" />
             <strong>Nichts mehr offen.</strong>
           </div>
-          <p className="klein" style={{ marginTop: 6, marginBottom: 0 }}>
+          <p className="klein" style={{ marginTop: "var(--a-2)", marginBottom: 0 }}>
             Das heißt nicht, dass die Erklärung vollständig ist, nur, dass die
             Prüfung nichts mehr gefunden hat. Der beste nächste Schritt: das
             Thema in ein paar Tagen noch einmal erklären, ohne vorher
@@ -182,9 +182,9 @@ export default function Feynman({ erklaerungId, aufSchliessen }) {
               </Knopf>
             )}
           </div>
-          <div style={{ display: "grid", gap: 10 }}>
+          <div style={{ display: "grid", gap: "var(--a-3)" }}>
             {luecken.map((l, i) => (
-              <div key={i} className="karten-zeile" style={{ display: "block", padding: 14 }}>
+              <div key={i} className="karten-zeile" style={{ display: "block", padding: "var(--a-4)" }}>
                 <div className="reihe klein unten-8">
                   <span className="marke" style={{ color: ART_FARBE[l.art] || undefined }}>
                     {ART_NAME[l.art] || "unklar"}
@@ -193,7 +193,7 @@ export default function Feynman({ erklaerungId, aufSchliessen }) {
                     „{l.stelle}“
                   </span>}
                 </div>
-                <div style={{ fontSize: 16 }}>{l.frage}</div>
+                <div style={{ fontSize: "var(--s-4)" }}>{l.frage}</div>
               </div>
             ))}
           </div>
@@ -212,7 +212,7 @@ export default function Feynman({ erklaerungId, aufSchliessen }) {
             Wie sich deine Erklärung entwickelt hat. Das ist der ehrlichste
             Fortschrittsmesser, den diese App kennt.
           </p>
-          <div style={{ display: "grid", gap: 12 }}>
+          <div style={{ display: "grid", gap: "var(--a-3)" }}>
             {[...erklaerung.fassungen].reverse().map((f, i) => (
               <div key={i} className="zahl-kachel">
                 <div className="reihe klein matt unten-8">
@@ -278,7 +278,7 @@ function Uebersicht({ faecher, erklaerungen, aufAnlegen, aufLoeschen, aufSchlies
         aber nicht, wie es weitergeht. Das Nachdenken bleibt bei dir.
       </p>
 
-      <div className="reihe umbruch" style={{ marginTop: 18, marginBottom: 26 }}>
+      <div className="reihe umbruch" style={{ marginTop: "var(--a-4)", marginBottom: "var(--a-5)" }}>
         <input className="feld" style={{ flex: 1, minWidth: 220 }} value={thema}
           placeholder="Welches Thema? Etwa „Ableitung der Kettenregel“"
           onChange={(e) => setThema(e.target.value)}
@@ -297,14 +297,14 @@ function Uebersicht({ faecher, erklaerungen, aufAnlegen, aufLoeschen, aufSchlies
         <Leer symbol="buch" titel="Noch nichts erklärt"
           text="Schreib ein Thema auf, ohne nachzusehen. Wo du stockst, fehlt etwas." />
       ) : (
-        <div style={{ display: "grid", gap: 10 }}>
+        <div style={{ display: "grid", gap: "var(--a-3)" }}>
           {[...erklaerungen].sort((a, b) => b.updatedAt - a.updatedAt).map((x) => {
             const f = faecher.find((y) => y.id === x.subjectId);
             return (
               <div key={x.id} className="karten-zeile" style={{ cursor: "pointer" }}
                 onClick={() => gehe("/erklaeren/" + x.id)}>
                 <div className="seite">
-                  <div style={{ fontSize: 16 }}>{x.thema}</div>
+                  <div style={{ fontSize: "var(--s-4)" }}>{x.thema}</div>
                   <div className="klein blass">
                     {f ? f.name + " · " : ""}
                     {anzahl(x.fassungen.length, "Fassung", "Fassungen")}

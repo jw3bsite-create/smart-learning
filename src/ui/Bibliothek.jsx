@@ -132,7 +132,7 @@ function Suchergebnis({ begriff }) {
           <h3 className="matt unten-12">
             Karten ({treffer.kartenTreffer.length})
           </h3>
-          <div style={{ display: "grid", gap: 8 }}>
+          <div style={{ display: "grid", gap: "var(--a-2)" }}>
             {treffer.kartenTreffer.map((k) => (
               <div key={k.id} className="karten-zeile" style={{ cursor: "pointer" }}
                 onClick={() => gehe("/stapel/" + k.setId)}>
@@ -387,7 +387,7 @@ export default function Bibliothek({ ordnerId = null, suchbegriff = null }) {
       )}
 
       {(sichtbareStapel.length > 0 || aufraeumen) && (
-        <div className="reihe umbruch unten-12" style={{ gap: 8 }}>
+        <div className="reihe umbruch unten-12" style={{ gap: "var(--a-2)" }}>
           <h3 className="dehnen" style={{ margin: 0 }}>{anzahl(sichtbareStapel.length, "Stapel", "Stapel")}</h3>
           <select className="feld" style={{ width: "auto" }} value={zeigen} aria-label="Zeigen"
             onChange={(e) => setZeigen(e.target.value)}>
@@ -402,7 +402,7 @@ export default function Bibliothek({ ordnerId = null, suchbegriff = null }) {
         </div>
       )}
       {aufraeumen && sichtbareStapel.length > 1 && (
-        <div className="reihe unten-12" style={{ gap: 8 }}>
+        <div className="reihe unten-12" style={{ gap: "var(--a-2)" }}>
           <span className="klein matt dehnen">
             {zeigen === "ohneFach" ? "Stapel ohne Fach kommen im Abrufen nicht vor." : "Aus diesen Stapeln wurde noch nie etwas gelernt oder abgerufen."}
           </span>

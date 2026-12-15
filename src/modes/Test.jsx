@@ -157,7 +157,7 @@ export default function Test({ setId, aufSchliessen }) {
       <ModusRahmen titel="Test" symbol="papier" aufSchliessen={aufSchliessen}>
         <h1>{derStapel.title}</h1>
         <p className="matt">Aufgaben zusammenstellen und ohne Zwischenrufe durcharbeiten.</p>
-        <div style={{ display: "grid", gap: 12, marginTop: 20, maxWidth: 460 }}>
+        <div style={{ display: "grid", gap: "var(--a-3)", marginTop: "var(--a-5)", maxWidth: 460 }}>
           <label>
             <span className="beschriftung">Anzahl der Fragen (höchstens {hoechstzahl})</span>
             <input className="feld" type="number" min="1" max={hoechstzahl} value={wieViele}
@@ -182,7 +182,7 @@ export default function Test({ setId, aufSchliessen }) {
             <span>Nur markierte Karten</span>
           </label>
         </div>
-        <Knopf art="voll gross" symbol="papier" style={{ marginTop: 24 }} onClick={beginnen}>
+        <Knopf art="voll gross" symbol="papier" style={{ marginTop: "var(--a-5)" }} onClick={beginnen}>
           Test beginnen
         </Knopf>
       </ModusRahmen>
@@ -202,10 +202,10 @@ export default function Test({ setId, aufSchliessen }) {
         : <span className="klein matt mono">{beantwortet} / {fragen.length}</span>}>
 
       {auswertung && (
-        <div style={{ textAlign: "center", marginBottom: 26 }}>
-          <div style={{ fontFamily: "var(--schrift-karten)", fontSize: 52 }}>
+        <div style={{ textAlign: "center", marginBottom: "var(--a-5)" }}>
+          <div style={{ fontFamily: "var(--schrift-karten)", fontSize: "var(--s-zahl)" }}>
             {Math.round(100 * auswertung.richtig / auswertung.gesamt)}
-            <span style={{ fontSize: 24 }}>%</span>
+            <span style={{ fontSize: "var(--s-6)" }}>%</span>
           </div>
           <p className="matt">{auswertung.richtig} von {auswertung.gesamt} richtig</p>
           {offen > 0 && (
@@ -224,7 +224,7 @@ export default function Test({ setId, aufSchliessen }) {
         </div>
       )}
 
-      <div style={{ display: "grid", gap: 16 }}>
+      <div style={{ display: "grid", gap: "var(--a-4)" }}>
         {fragen.map((frage, nummer) => {
           const bewertet = auswertung ? auswertung.einzeln[frage.id] : null;
           const rahmen = auswertung && frage.art !== "zuordnen"
@@ -246,12 +246,12 @@ export default function Test({ setId, aufSchliessen }) {
               </div>
 
               {frage.art === "zuordnen" ? (
-                <div style={{ display: "grid", gap: 10 }}>
+                <div style={{ display: "grid", gap: "var(--a-3)" }}>
                   {frage.paare.map((paar) => {
                     const gewaehlt = antworten[frage.id]?.[paar.karte.id] || "";
                     const gut = auswertung ? auswertung.einzeln[frage.id + ":" + paar.karte.id] : null;
                     return (
-                      <div key={paar.karte.id} className="reihe umbruch" style={{ gap: 10 }}>
+                      <div key={paar.karte.id} className="reihe umbruch" style={{ gap: "var(--a-3)" }}>
                         <div style={{ flex: 1, minWidth: 140 }}>
                           <Formel text={paar.frage} />
                           {paar.frageBild && <Bild kennung={paar.frageBild} klasse=""
@@ -288,7 +288,7 @@ export default function Test({ setId, aufSchliessen }) {
                         disabled={Boolean(auswertung)}
                         onChange={(e) => antwortSetzen(frage.id, e.target.value)} />
                       {auswertung && bewertet === false && (
-                        <div className="klein" style={{ marginTop: 8, color: "var(--gruen)" }}>
+                        <div className="klein" style={{ marginTop: "var(--a-2)", color: "var(--gruen)" }}>
                           Richtig wäre: <Formel text={frage.seiten.antwort} />
                         </div>
                       )}
@@ -322,7 +322,7 @@ export default function Test({ setId, aufSchliessen }) {
 
                   {frage.art === "wahrFalsch" && (
                     <>
-                      <div className="frage-block" style={{ minHeight: 60, padding: 16, marginBottom: 12 }}>
+                      <div className="frage-block" style={{ minHeight: 60, padding: "var(--a-4)", marginBottom: "var(--a-3)" }}>
                         <div className="frage-text lang"><Formel text={frage.behauptung.text} /></div>
                         {frage.behauptung.bild && <Bild kennung={frage.behauptung.bild} />}
                       </div>
@@ -351,7 +351,7 @@ export default function Test({ setId, aufSchliessen }) {
       </div>
 
       {!auswertung && (
-        <div className="reihe" style={{ marginTop: 24, justifyContent: "center" }}>
+        <div className="reihe" style={{ marginTop: "var(--a-5)", justifyContent: "center" }}>
           <Knopf art="voll gross" symbol="haken" onClick={abgeben}>
             Abgeben {beantwortet < fragen.length && `(${fragen.length - beantwortet} offen)`}
           </Knopf>

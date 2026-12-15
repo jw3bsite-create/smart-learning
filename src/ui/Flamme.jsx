@@ -97,7 +97,7 @@ export default function Flamme({ knapp = false }) {
 
   return (
     <div className="zahl-kachel">
-      <div className="reihe umbruch" style={{ gap: 24 }}>
+      <div className="reihe umbruch" style={{ gap: "var(--a-5)" }}>
         {/* Beharrlichkeit */}
         <div style={{ minWidth: 150 }}>
           <div className="reihe klein matt">
@@ -130,7 +130,7 @@ export default function Flamme({ knapp = false }) {
         {/* Heute */}
         <div style={{ minWidth: 190 }}>
           <div className="klein matt">Heute</div>
-          <div className="balken" style={{ height: 10, marginTop: 6 }}>
+          <div className="balken" style={{ height: 10, marginTop: "var(--a-2)" }}>
             <span className="fest" style={{
               width: Math.min(100, 100 * stand.heuteAbrufe / TAGESPENSUM) + "%" }} />
           </div>
@@ -145,7 +145,7 @@ export default function Flamme({ knapp = false }) {
         </div>
       </div>
 
-      <p className="klein blass" style={{ marginTop: 12, marginBottom: 0 }}>
+      <p className="klein blass" style={{ marginTop: "var(--a-3)", marginBottom: 0 }}>
         Gezählt werden abgerufene Karten, nicht geöffnete Fenster. Zu schnell
         Beantwortetes zählt nicht.
         {stand.verbrauchteRuhetage > 0
@@ -155,7 +155,7 @@ export default function Flamme({ knapp = false }) {
       </p>
 
       {!stand.heuteGeschafft && faellig > 0 && (
-        <Knopf art="voll" symbol="blitz" style={{ marginTop: 16 }}
+        <Knopf art="voll" symbol="blitz" style={{ marginTop: "var(--a-4)" }}
           onClick={() => gehe("/abrufen")}>
           {anzahl(faellig, "Karte abrufen", "Karten abrufen")}
         </Knopf>

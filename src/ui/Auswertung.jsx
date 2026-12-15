@@ -196,7 +196,7 @@ function Planer() {
           </div>
         )}
 
-        <div className="reihe umbruch" style={{ gap: 8 }}>
+        <div className="reihe umbruch" style={{ gap: "var(--a-2)" }}>
           <Knopf art={ergebnis?.empfohlen ? "" : "voll"} disabled={laeuft || vorhanden < MINDEST_WIEDERHOLUNGEN}
             onClick={rechnen}>{ergebnis ? "Noch einmal rechnen" : "Anpassen ausrechnen"}</Knopf>
           {ergebnis?.empfohlen && <Knopf art="voll" onClick={uebernehmen}>Übernehmen</Knopf>}

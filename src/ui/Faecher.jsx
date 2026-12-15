@@ -66,7 +66,7 @@ export function freieFarbe(faecher) {
 export function Farbwahl({ wert, setzen }) {
   const eigene = wert && !FACHFARBEN.some(([f]) => f.toLowerCase() === wert.toLowerCase());
   return (
-    <div className="reihe umbruch" style={{ gap: 8 }}>
+    <div className="reihe umbruch" style={{ gap: "var(--a-2)" }}>
       {FACHFARBEN.map(([farbe, name]) => (
         <button key={farbe} type="button" title={name} aria-label={name}
           aria-pressed={(wert || "").toLowerCase() === farbe}
@@ -105,7 +105,7 @@ export function NeuesFach({ aufSchliessen }) {
           onChange={(e) => setName(e.target.value)} />
         <label className="beschriftung oben-16">Farbe</label>
         <Farbwahl wert={farbe} setzen={setFarbe} />
-        <div className="reihe" style={{ gap: 8, marginTop: 14 }}>
+        <div className="reihe" style={{ gap: "var(--a-2)", marginTop: "var(--a-4)" }}>
           <FachPunkt farbe={farbe} />
           <span className="klein matt">{name.trim() || "So erscheint das Fach"}</span>
         </div>
@@ -190,14 +190,14 @@ export function FachEinstellungen({ fach, aufSchliessen }) {
               </div>
             </div>
             <span style={{
-              fontFamily: "var(--schrift-karten)", fontSize: 24, fontWeight: 600,
+              fontFamily: "var(--schrift-karten)", fontSize: "var(--s-6)", fontWeight: 600,
               color: PUNKTFARBE[punkteStufe(punkte.juengste.punkte)],
             }}>
               {punkteText(punkte.juengste.punkte)}
             </span>
           </div>
           {punkte.juengste.punkte < 8 && (
-            <p className="klein" style={{ marginTop: 8, marginBottom: 0 }}>
+            <p className="klein" style={{ marginTop: "var(--a-2)", marginBottom: 0 }}>
               Hier ist am meisten zu holen. Im Fragemodus kommt dieses Fach
               deshalb von allein häufiger dran.
             </p>
@@ -243,7 +243,7 @@ function RetentionVorschlag() {
       </p>
       <div className="liste unten-12">
         {liste.map(({ fach, bisher, neu }) => (
-          <div key={fach.id} className="reihe klein" style={{ gap: 8 }}>
+          <div key={fach.id} className="reihe klein" style={{ gap: "var(--a-2)" }}>
             <FachPunkt farbe={fach.farbe} />
             <span className="dehnen">{fach.name}</span>
             <span className="matt">{Math.round(bisher * 100)} %</span>
@@ -252,7 +252,7 @@ function RetentionVorschlag() {
           </div>
         ))}
       </div>
-      <div className="reihe" style={{ gap: 8, flexWrap: "wrap" }}>
+      <div className="reihe" style={{ gap: "var(--a-2)", flexWrap: "wrap" }}>
         <Knopf art="voll klein" onClick={uebernehmen}>Übernehmen</Knopf>
         <Knopf art="klein" onClick={() => setzeEinstellung("retentionEmpfehlungGezeigt", true)}>
           Nicht übernehmen</Knopf>
@@ -477,7 +477,7 @@ export default function Faecher() {
                 </Menue>
               </div>
 
-              <div className="reihe klein" style={{ gap: 6, flexWrap: "wrap" }}>
+              <div className="reihe klein" style={{ gap: "var(--a-2)", flexWrap: "wrap" }}>
                 {z.faellig > 0 && <span className="marke gelb">{z.faellig} fällig</span>}
                 {heuteJeFach[f.id]?.neu > 0 && <span className="marke">{heuteJeFach[f.id].neu} neu</span>}
                 {z.gesperrtKarten > 0 && (
@@ -513,7 +513,7 @@ export default function Faecher() {
                 )}
               </div>
               {pensum && pensum.offen > 0 && (
-                <div className="klein" style={{ marginTop: 6,
+                <div className="klein" style={{ marginTop: "var(--a-2)",
                   color: pensum.machbar ? "var(--schrift-matt)" : "var(--rot)" }}>
                   {pensum.text}
                 </div>
@@ -533,14 +533,14 @@ export default function Faecher() {
             <h3 style={{ margin: 0 }}>Stapel ohne Fach ({ohneFach.length})</h3>
             <div className="klein matt erklaerung">Ohne Fach kommen sie im Abrufen nicht vor.</div>
           </div>
-          <div style={{ display: "grid", gap: 8 }}>
+          <div style={{ display: "grid", gap: "var(--a-2)" }}>
             {/* Der Stapel lässt sich von hier aus öffnen und wegwerfen
                 (Wunsch des Nutzers, 27.11.2026); Auswahlfeld und Papierkorb
                 behalten ihre eigene Wirkung. */}
             {ohneFach.map((s) => (
-              <div key={s.id} className="karten-zeile zeile-tippbar ohne-fach-zeile" style={{ padding: "10px 14px" }}
+              <div key={s.id} className="karten-zeile zeile-tippbar ohne-fach-zeile" style={{ padding: "var(--a-3) var(--a-4)" }}
                 {...KLICKBAR} title="Stapel öffnen" onClick={() => gehe("/stapel/" + s.id)}>
-                <div className="seite reihe" style={{ gap: 8 }}>
+                <div className="seite reihe" style={{ gap: "var(--a-2)" }}>
                   <Symbol name="stapel" groesse={16} />
                   <span>{s.title || "Ohne Titel"}</span>
                 </div>
@@ -583,9 +583,9 @@ export default function Faecher() {
       {zuordnen && (
         <Dialog weit titel="Stapel den Fächern zuordnen" aufSchliessen={() => setZuordnen(false)}
           fuss={<Knopf art="voll" onClick={() => setZuordnen(false)}>Fertig</Knopf>}>
-          <div style={{ display: "grid", gap: 8 }}>
+          <div style={{ display: "grid", gap: "var(--a-2)" }}>
             {stapel.map((s) => (
-              <div key={s.id} className="reihe" style={{ gap: 10 }}>
+              <div key={s.id} className="reihe" style={{ gap: "var(--a-3)" }}>
                 <span className="dehnen">{s.title || "Ohne Titel"}</span>
                 <select className="feld" style={{ width: 200 }} value={s.subjectId || ""}
                   onChange={(e) => stapelAendern(s.id, { subjectId: e.target.value || null })}>

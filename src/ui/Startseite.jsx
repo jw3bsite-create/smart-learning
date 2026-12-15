@@ -125,7 +125,7 @@ function Weitermachen({ zuletzt }) {
           <div className="oben-8">
             <KartenVorschau key={gewaehlt.id} karten={feld.karten} reihenfolgeBehalten start={feld.start} />
           </div>
-          <div className="reihe oben-8" style={{ gap: 8, flexWrap: "wrap" }}>
+          <div className="reihe oben-8" style={{ gap: "var(--a-2)", flexWrap: "wrap" }}>
             <Knopf art="voll" onClick={() => gehe("/stapel/" + gewaehlt.id + "/karten")}>
               {feld.art === "karteikarten"
                 ? "Karteikarten · Karte " + (feld.stelle + 1) + " von " + feld.gesamt
@@ -232,7 +232,7 @@ function Nachpruefung() {
   if (!liste.length) return null;
   return (
     <div className="kachel nachpruefung oben-12">
-      <div className="reihe" style={{ gap: 10 }}>
+      <div className="reihe" style={{ gap: "var(--a-3)" }}>
         <Sinnbild name="kreuz" ton="rot" />
         <span className="dehnen">
           <strong>{ausWoche === liste.length ? "Vor einer Woche sicher, aber falsch"
@@ -407,7 +407,7 @@ export default function Startseite() {
               <div className="start-faecher">
                 {faecherSortiert.map(({ fach, z, h }) => (
                   <div {...KLICKBAR} key={fach.id} className="kachel" onClick={() => gehe("/fach/" + fach.id)}>
-                    <div className="reihe" style={{ gap: 8 }}>
+                    <div className="reihe" style={{ gap: "var(--a-2)" }}>
                       <FachPunkt farbe={fach.farbe} />
                       <span className="titel dehnen">{fach.name}</span>
                     </div>

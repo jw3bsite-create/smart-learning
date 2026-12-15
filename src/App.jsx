@@ -439,8 +439,8 @@ export default function App() {
 
   if (!bereit) {
     return (
-      <div style={{ display: "grid", placeItems: "center", height: "100vh", gap: 10 }}>
-        <img src="./logo-96.png" alt="" style={{ width: 64, height: 64, borderRadius: 16 }} />
+      <div style={{ display: "grid", placeItems: "center", height: "100vh", gap: "var(--a-3)" }}>
+        <img src="./logo-96.png" alt="" style={{ width: 64, height: 64, borderRadius: "var(--r-2)" }} />
         <div className="matt">Anchor wird geöffnet …</div>
       </div>
     );

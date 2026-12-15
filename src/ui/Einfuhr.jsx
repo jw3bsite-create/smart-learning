@@ -42,10 +42,10 @@ export function Durchsicht({ paare, setPaare }) {
       )}
       {/* Kein eigener Scrollbereich: Der Dialog scrollt, und das Menü der
           Zeile würde sonst am Rand abgeschnitten. */}
-      <div style={{ display: "grid", gap: 6, gridTemplateColumns: "minmax(0, 1fr)" }}>
+      <div style={{ display: "grid", gap: "var(--a-2)", gridTemplateColumns: "minmax(0, 1fr)" }}>
         {paare.map((p, i) => (
           <div key={i} className={"karten-zeile durchsicht-zeile" + (halbleer(p) ? " halbleer" : "")}
-            style={{ padding: "8px 10px", gap: 8 }}>
+            style={{ padding: "var(--a-2) var(--a-3)", gap: "var(--a-2)" }}>
             <WachsFeld rows={1} style={{ minHeight: 0 }} value={p.term} placeholder="Vorderseite"
               onChange={(e) => setPaare(paare.map((q, j) =>
                 j === i ? { ...q, term: e.target.value } : q))} />
@@ -105,7 +105,7 @@ const AM_TELEFON = typeof window !== "undefined" && Boolean(window.matchMedia?.(
 /* Webarchiv vor PDF (01.12.2026): Darin steckt die Seite selbst, Anchor liest
    die Karten wie der Quizlet-Knopf — sicherer als die Lage der Wörter einer PDF. */
 const DATEI_IPHONE = (
-  <ol className="oben-8 unten-0" style={{ paddingLeft: 20 }}>
+  <ol className="oben-8 unten-0" style={{ paddingLeft: "var(--a-5)" }}>
     <li className="unten-4">Den Stapel in <strong>Safari</strong> öffnen, nicht in der Quizlet-App —
       aus der App kommt beim Sichern nur der Link. In der App: Teilen → <strong>Link kopieren</strong>,
       dann in Safari oben in die Adresszeile tippen und einsetzen. Will Quizlet in die App
@@ -122,7 +122,7 @@ const DATEI_IPHONE = (
   </ol>
 );
 const DATEI_PC = (
-  <ol className="oben-8 unten-0" style={{ paddingLeft: 20 }}>
+  <ol className="oben-8 unten-0" style={{ paddingLeft: "var(--a-5)" }}>
     <li className="unten-4">Den Stapel im Browser öffnen und bis zur Liste aller Begriffe scrollen.</li>
     <li className="unten-4"><strong>Strg + P</strong>, als Drucker <strong>Als PDF speichern</strong>
       wählen, Speichern. (Oder Strg + S als Webseite.)</li>
@@ -229,7 +229,7 @@ export function QuizletEinfuhr({ setId, aufSchliessen }) {
         Die Karten selbst müssen herüber — auf einem dieser Wege:
       </p>
 
-      <div className="reihe umbruch unten-12" style={{ gap: 6 }}>
+      <div className="reihe umbruch unten-12" style={{ gap: "var(--a-2)" }}>
         {WEGE.map(([schluessel, name]) => (
           <button key={schluessel} type="button"
             className={"knopf klein" + (weg === schluessel ? " voll" : "")}
@@ -250,7 +250,7 @@ export function QuizletEinfuhr({ setId, aufSchliessen }) {
       {weg === "knopf" && (
         <div className="zahl-kachel klein unten-12">
           <strong>Jeder Stapel, am einfachsten am Rechner.</strong> Einmal einrichten:
-          <ol className="oben-8 unten-8" style={{ paddingLeft: 20 }}>
+          <ol className="oben-8 unten-8" style={{ paddingLeft: "var(--a-5)" }}>
             <li className="unten-4">Die Favoritenleiste einblenden (in Edge: Strg + Umschalt + B).</li>
             <li className="unten-4">Diesen Knopf mit der Maus in die Leiste ziehen: <KnopfZumZiehen /></li>
           </ol>
@@ -259,7 +259,7 @@ export function QuizletEinfuhr({ setId, aufSchliessen }) {
           unten <strong>Einfügen</strong>.
           <details className="oben-8">
             <summary className="matt" style={{ cursor: "pointer" }}>Auf dem iPhone (Safari)</summary>
-            <ol className="oben-8 unten-0" style={{ paddingLeft: 20 }}>
+            <ol className="oben-8 unten-0" style={{ paddingLeft: "var(--a-5)" }}>
               <li className="unten-4">
                 <button type="button" className="pfad-verweis" onClick={codeKopieren}>
                   {kopiert ? "Code kopiert" : "Code des Knopfs kopieren"}</button>.
@@ -277,7 +277,7 @@ export function QuizletEinfuhr({ setId, aufSchliessen }) {
       {weg === "export" && (
         <div className="zahl-kachel klein unten-12">
           <strong>Nur für eigene Stapel und nur auf der Quizlet-Webseite</strong> (in der App fehlt es):
-          <ol className="oben-8 unten-0" style={{ paddingLeft: 20 }}>
+          <ol className="oben-8 unten-0" style={{ paddingLeft: "var(--a-5)" }}>
             <li className="unten-4">Den Stapel bei Quizlet im Browser öffnen.</li>
             <li className="unten-4">Auf die drei Punkte ··· neben dem Stapel tippen und
               <strong> Exportieren</strong> wählen.</li>
@@ -288,7 +288,7 @@ export function QuizletEinfuhr({ setId, aufSchliessen }) {
       {weg === "markieren" && (
         <div className="zahl-kachel klein unten-12">
           <strong>Geht immer, ist aber Handarbeit.</strong>
-          <ol className="oben-8 unten-0" style={{ paddingLeft: 20 }}>
+          <ol className="oben-8 unten-0" style={{ paddingLeft: "var(--a-5)" }}>
             <li className="unten-4">Den Stapel bei Quizlet im Browser öffnen und nach unten zur
               Liste aller Begriffe scrollen.</li>
             <li className="unten-4">Die Liste von der Überschrift (Begriffe in diesem Set) bis zum
@@ -303,7 +303,7 @@ export function QuizletEinfuhr({ setId, aufSchliessen }) {
           Abfangung öffnete der Browser sie selbst und Anchor wäre weg. */}
       <div onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => { e.preventDefault(); dateiGewaehlt(e.dataTransfer?.files?.[0]); }}>
-        <div className="reihe umbruch unten-8" style={{ gap: 8 }}>
+        <div className="reihe umbruch unten-8" style={{ gap: "var(--a-2)" }}>
           <Knopf art={"klein" + (weg === "datei" ? " voll" : "")} symbol="hinauf" disabled={liest}
             onClick={() => datei.current?.click()}>
             {liest ? "Lese die Datei …" : "Datei auswählen"}
@@ -453,7 +453,7 @@ export function TextEinfuhr({ setId, aufSchliessen }) {
         Tabulator, Komma oder Gedankenstrich. So kommen auch Stapel aus Quizlet
         herüber: dort „Exportieren“ wählen und den Text hier einsetzen.
       </p>
-      <div className="reihe umbruch unten-8" style={{ gap: 8 }}>
+      <div className="reihe umbruch unten-8" style={{ gap: "var(--a-2)" }}>
         <input ref={dateiWaehler} type="file" accept={DATEI_ANNAHME} style={{ display: "none" }}
           onChange={(e) => dateiGewaehlt(e.target.files[0])} />
         <Knopf art="klein" symbol="hinauf" onClick={() => dateiWaehler.current?.click()}>
@@ -478,7 +478,7 @@ export function TextEinfuhr({ setId, aufSchliessen }) {
         </div>
       )}
 
-      <div className="antwort-gitter" style={{ marginTop: 14,
+      <div className="antwort-gitter" style={{ marginTop: "var(--a-4)",
         opacity: istAnki ? 0.4 : 1, pointerEvents: istAnki ? "none" : "auto" }}>
         <div>
           <label className="beschriftung">Zwischen Vorder- und Rückseite</label>
@@ -518,7 +518,7 @@ export function TextEinfuhr({ setId, aufSchliessen }) {
         </div>
       )}
 
-      <h3 style={{ margin: "16px 0 8px" }}>Durchsicht</h3>
+      <h3 style={{ margin: "var(--a-4) 0 var(--a-2)" }}>Durchsicht</h3>
       <Durchsicht paare={paare} setPaare={setBearbeitet} />
     </Dialog>
   );
@@ -622,7 +622,7 @@ export function BildEinfuhr({ setId, aufSchliessen }) {
 
       {vorschau && (
         <img src={vorschau} alt="" style={{
-          maxHeight: 200, maxWidth: "100%", borderRadius: 10, marginTop: 14,
+          maxHeight: 200, maxWidth: "100%", borderRadius: "var(--r-1)", marginTop: "var(--a-4)",
           border: "1px solid var(--rand)",
         }} />
       )}
@@ -640,7 +640,7 @@ export function BildEinfuhr({ setId, aufSchliessen }) {
 
       {roh && (
         <>
-          <div className="reihe" style={{ margin: "18px 0 8px" }}>
+          <div className="reihe" style={{ margin: "var(--a-4) 0 var(--a-2)" }}>
             <h3 className="dehnen">Durchsicht</h3>
             <select className="feld" style={{ width: "auto" }} value={art}
               onChange={(e) => { setArt(e.target.value); setPaare(zuKarten(erkannt, e.target.value)); }}>
@@ -653,7 +653,7 @@ export function BildEinfuhr({ setId, aufSchliessen }) {
           </div>
           <details className="unten-12">
             <summary className="klein matt" style={{ cursor: "pointer" }}>Erkannten Rohtext ansehen</summary>
-            <textarea className="feld" style={{ minHeight: 120, marginTop: 8 }} value={roh}
+            <textarea className="feld" style={{ minHeight: 120, marginTop: "var(--a-2)" }} value={roh}
               onChange={(e) => {
                 setRoh(e.target.value);
                 setPaare(ausText(e.target.value, art === "wechselnd" ? "wechselnd" : "zeichen"));
@@ -664,7 +664,7 @@ export function BildEinfuhr({ setId, aufSchliessen }) {
       )}
 
       {!roh && !laeuft && !dateien.length && (
-        <div className="leerer-zustand" style={{ padding: 30 }}>
+        <div className="leerer-zustand" style={{ padding: "var(--a-6)" }}>
           <Symbol name="bild" groesse={30} />
           <div className="klein oben-8">Noch kein Bild gewählt.</div>
         </div>

@@ -83,7 +83,7 @@ export default function Kalibrierung() {
 
       {neueDa && alteDa && (
         <div className="unten-16">
-          <div className="reihe" style={{ gap: 8, flexWrap: "wrap" }} role="radiogroup" aria-label="Welche Einschätzungen">
+          <div className="reihe" style={{ gap: "var(--a-2)", flexWrap: "wrap" }} role="radiogroup" aria-label="Welche Einschätzungen">
             {[["danach", "Nach dem Antworten"], ["davor", "Vor dem Antworten"]].map(([wert, name]) => (
               <Knopf key={wert} art={"klein" + (gewaehlt === wert ? " voll" : "")} role="radio"
                 aria-checked={gewaehlt === wert} onClick={() => setTeil(wert)}>{name}</Knopf>
@@ -96,14 +96,14 @@ export default function Kalibrierung() {
         </div>
       )}
 
-      <div className="zahl-kachel" style={{ marginBottom: 24, textAlign: "center", padding: 26 }}>
+      <div className="zahl-kachel" style={{ marginBottom: "var(--a-5)", textAlign: "center", padding: "var(--a-5)" }}>
         <div className="klein matt">Wenn du „sicher" sagst, stimmt es</div>
-        <div style={{ fontFamily: "var(--schrift-karten)", fontSize: 58, lineHeight: 1.1,
+        <div style={{ fontFamily: "var(--schrift-karten)", fontSize: "var(--s-zahl)", lineHeight: 1.1,
           color: treffer === null ? undefined
             : treffer >= 0.9 ? "var(--gruen)" : treffer >= 0.75 ? "var(--gelb)" : "var(--rot)" }}>
           {treffer === null ? "—" : Math.round(treffer * 100) + " %"}
         </div>
-        <p className="matt" style={{ maxWidth: 460, margin: "8px auto 0" }}>
+        <p className="matt" style={{ maxWidth: 460, margin: "var(--a-2) auto 0" }}>
           {treffer === null ? "Noch keine Einschätzungen."
             : treffer >= 0.9
               ? "Dein Gefühl ist verlässlich. Du darfst dir glauben."
@@ -129,15 +129,15 @@ export default function Kalibrierung() {
       {faecher.length > 0 && (
         <>
           <h3 className="unten-12">Nach Fach</h3>
-          <div style={{ display: "grid", gap: 8, marginBottom: 24 }}>
+          <div style={{ display: "grid", gap: "var(--a-2)", marginBottom: "var(--a-5)" }}>
             {faecher.map((f) => {
               const k = jeFach[f.id];
               if (!k || !k.stufen[1].anzahl) return null;
               const t = 1 - k.ueberschaetzung;
               return (
-                <div key={f.id} className="karten-zeile" style={{ padding: "12px 16px" }}>
-                  <div className="seite reihe" style={{ gap: 8 }}>
-                    <span style={{ width: 10, height: 10, borderRadius: 3,
+                <div key={f.id} className="karten-zeile" style={{ padding: "var(--a-3) var(--a-4)" }}>
+                  <div className="seite reihe" style={{ gap: "var(--a-2)" }}>
+                    <span style={{ width: 10, height: 10, borderRadius: "var(--r-1)",
                       background: f.farbe || "var(--akzent)", display: "block" }} />
                     <span>{f.name}</span>
                   </div>
@@ -172,7 +172,7 @@ export default function Kalibrierung() {
 
       <h3 className="unten-12">Sauberkeit der Daten</h3>
       <div className="zahl-kachel">
-        <div className="reihe umbruch" style={{ gap: 24 }}>
+        <div className="reihe umbruch" style={{ gap: "var(--a-5)" }}>
           <div>
             <div className="klein matt">Gewertete Abrufe</div>
             <div className="zahl">{gesamt.gesamt}</div>

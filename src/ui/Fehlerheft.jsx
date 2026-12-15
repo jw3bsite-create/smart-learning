@@ -24,7 +24,7 @@ import Formel, { Vorderseite } from "./Formel.jsx";
 
 function Wahl({ werte, wert, setWert }) {
   return (
-    <div className="reihe" style={{ gap: 4, flexWrap: "wrap" }} role="group">
+    <div className="reihe" style={{ gap: "var(--a-1)", flexWrap: "wrap" }} role="group">
       {werte.map(([schluessel, name]) => (
         <Knopf key={schluessel} art={"klein" + (wert === schluessel ? " voll" : "")}
           aria-pressed={wert === schluessel} onClick={() => setWert(schluessel)}>
@@ -101,7 +101,7 @@ export default function Fehlerheft({ fachId = null }) {
         Termine.
       </p>
 
-      <div className="reihe umbruch" style={{ gap: 12, margin: "16px 0 18px" }}>
+      <div className="reihe umbruch" style={{ gap: "var(--a-3)", margin: "var(--a-4) 0 var(--a-4)" }}>
         <Wahl werte={Object.entries(ZEITRAEUME).map(([k, v]) => [k, v.name])}
           wert={zeitraum} setWert={setZeitraum} />
         <div className="dehnen" />
@@ -132,9 +132,9 @@ export default function Fehlerheft({ fachId = null }) {
             schlecht. Teile sie auf oder formuliere sie um, dann kommen sie von selbst
             wieder dran. Oder gib sie unverändert frei.
           </p>
-          <div style={{ display: "grid", gap: 8 }}>
+          <div style={{ display: "grid", gap: "var(--a-2)" }}>
             {haengend.map(({ karte, stapel, rueckfaelle }) => (
-              <div key={karte.id} className="reihe umbruch" style={{ gap: 8 }}>
+              <div key={karte.id} className="reihe umbruch" style={{ gap: "var(--a-2)" }}>
                 <span className="dehnen"><Vorderseite karte={karte} ersatz="(ohne Text)" /></span>
                 <span className="klein blass">
                   {stapel?.title || "Stapel gelöscht"} · {anzahl(rueckfaelle, "Rückfall", "Rückfälle")}
@@ -162,7 +162,7 @@ export default function Fehlerheft({ fachId = null }) {
       ) : (
         <>
           <div className="gitter" style={{ gridTemplateColumns:
-            "repeat(auto-fit, minmax(150px, 1fr))", marginBottom: 22 }}>
+            "repeat(auto-fit, minmax(150px, 1fr))", marginBottom: "var(--a-5)" }}>
             <div className="zahl-kachel">
               <div className="reihe klein matt" title="Je Abfragerichtung gezählt, wie die Zeilen unten">
                 <Symbol name="kreuz" groesse={15} /> Abfragen</div>
@@ -179,7 +179,7 @@ export default function Fehlerheft({ fachId = null }) {
           </div>
 
           {!nurTeuer && teuer > 0 && (
-            <p className="klein matt" style={{ marginTop: -10, marginBottom: 18 }}>
+            <p className="klein matt" style={{ marginTop: "calc(-1 * var(--a-3))", marginBottom: "var(--a-4)" }}>
               Wenig Zeit? {anzahl(teuer, "Karte", "Karten")} davon sind überschätzt,
               die lohnen zuerst.
             </p>
@@ -193,7 +193,7 @@ export default function Fehlerheft({ fachId = null }) {
                 <span className="klein blass">{anzahl(g.fehler, "Fehler", "Fehler")}</span>
               </div>
 
-              <div style={{ display: "grid", gap: 8 }}>
+              <div style={{ display: "grid", gap: "var(--a-2)" }}>
                 {g.eintraege.map((e) => {
                   const karte = kartenNachId.get(e.cardId);
                   const stapel = stapelVon(e.setId);
@@ -201,7 +201,7 @@ export default function Fehlerheft({ fachId = null }) {
                   const loesung = e.richtung === "dt" ? karte.term : karte.definition;
                   return (
                     <div key={e.schluessel} className="kachel" style={{ cursor: "default" }}>
-                      <div className="reihe umbruch" style={{ gap: 8 }}>
+                      <div className="reihe umbruch" style={{ gap: "var(--a-2)" }}>
                         <strong className="dehnen"><Formel text={frage || "(ohne Text)"} /></strong>
                         {e.ueberschaetzt > 0 && (
                           <span className="marke rot">
@@ -211,7 +211,7 @@ export default function Fehlerheft({ fachId = null }) {
                         <span className="marke">{anzahl(e.fehler, "Fehler", "Fehler")}</span>
                       </div>
                       <div className="matt"><Formel text={loesung} /></div>
-                      <div className="reihe umbruch klein blass" style={{ gap: 8 }}>
+                      <div className="reihe umbruch klein blass" style={{ gap: "var(--a-2)" }}>
                         <span>{stapel?.title || "Stapel gelöscht"}</span>
                         <span>· {richtungName(e.richtung, stapel)}</span>
                         <span>· zuletzt {datumKurz(e.zuletzt)}</span>

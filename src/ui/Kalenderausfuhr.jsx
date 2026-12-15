@@ -52,7 +52,7 @@ export default function Kalenderausfuhr({ aufSchliessen }) {
         Outlook oder der Google Kalender.
       </p>
 
-      <div style={{ display: "grid", gap: 6, marginBottom: 14 }}>
+      <div style={{ display: "grid", gap: "var(--a-2)", marginBottom: "var(--a-4)" }}>
         {mitTermin.length === 0 ? (
           <div className="klein blass">
             Noch kein Prüfungstermin eingetragen. Das geht bei jedem Fach unter
@@ -62,7 +62,7 @@ export default function Kalenderausfuhr({ aufSchliessen }) {
           .slice()
           .sort((a, b) => a.pruefungsdatum - b.pruefungsdatum)
           .map((f) => (
-            <div key={f.id} className="reihe klein" style={{ gap: 8 }}>
+            <div key={f.id} className="reihe klein" style={{ gap: "var(--a-2)" }}>
               <Symbol name="papier" groesse={15} />
               <span className="dehnen">{f.name}</span>
               <span className="matt">{datumKurz(f.pruefungsdatum)}</span>
@@ -84,7 +84,7 @@ export default function Kalenderausfuhr({ aufSchliessen }) {
         </span>
       </label>
       {mitErinnerung && (
-        <label className="reihe klein matt" style={{ gap: 8, marginTop: 8 }}>
+        <label className="reihe klein matt" style={{ gap: "var(--a-2)", marginTop: "var(--a-2)" }}>
           Täglich um
           <input className="feld" type="number" min="0" max="23" style={{ width: 90 }}
             value={stunde} onChange={(e) => setStunde(Number(e.target.value))} />

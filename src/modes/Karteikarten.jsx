@@ -421,7 +421,7 @@ export default function Karteikarten({ setId, aufSchliessen }) {
         <ModusMenue kuerzel={KARTEN_KUERZEL} />
       </>}>
       {fortgesetzt && (
-        <div className="reihe klein matt unten-8" style={{ gap: 8, justifyContent: "center", flexWrap: "wrap" }}>
+        <div className="reihe klein matt unten-8" style={{ gap: "var(--a-2)", justifyContent: "center", flexWrap: "wrap" }}>
           <span>Fortgesetzt, wo du heute aufgehört hast.</span>
           <button type="button" className="pfad-verweis" onClick={() => {
             setWv(neueSitzung()); setStelle(0); setUrteile([]); setGedreht(false); setFertig(false); setFortgesetzt(false);
@@ -437,7 +437,7 @@ export default function Karteikarten({ setId, aufSchliessen }) {
         <Wahl beschriftung="Abfrage" wert={richtung} setzen={(w) => { setRichtung(w); setGedreht(false); }}
           moeglichkeiten={RICHTUNGEN(derStapel).map(([w, name]) =>
             [w, w === "beide" ? "Zufällig je Karte" : name])} />
-        <label className="reihe klein matt" style={{ gap: 6, cursor: "pointer" }}>
+        <label className="reihe klein matt" style={{ gap: "var(--a-2)", cursor: "pointer" }}>
           <input type="checkbox" checked={nurMarkierte}
             onChange={(e) => { setNurMarkierte(e.target.checked); setStelle(0); setGedreht(false); }} />
           Nur Markierte
@@ -531,7 +531,7 @@ export default function Karteikarten({ setId, aufSchliessen }) {
       </div>
 
       {rueckLeiste}
-      <p className="klein blass" style={{ textAlign: "center", marginTop: 18 }}>
+      <p className="klein blass" style={{ textAlign: "center", marginTop: "var(--a-4)" }}>
         {stand.richtig} richtig ·
         {" " + stand.falsch} falsch
         {offeneWieder > 0 && " · " + anzahl(offeneWieder, "kommt noch einmal", "kommen noch einmal")}

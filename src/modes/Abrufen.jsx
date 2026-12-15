@@ -112,7 +112,7 @@ function WeiterFrage({ zahlen, aufWeiter }) {
   return (
     <div className="weiter-frage">
       <div className="matt unten-12">Alles Fällige ist durch. Mit anderen Karten weitermachen?</div>
-      <div className="reihe" style={{ justifyContent: "center", flexWrap: "wrap", gap: 8 }}>
+      <div className="reihe" style={{ justifyContent: "center", flexWrap: "wrap", gap: "var(--a-2)" }}>
         {zahlen.neu > 0 && (
           <Knopf art="voll" symbol="plus" onClick={() => aufWeiter("neu")}>
             {Math.min(10, zahlen.neu)} neue Karten
@@ -183,7 +183,7 @@ function ClozeText({ stuecke, luecke, aufgedeckt, eingabe }) {
         return (
           <span key={i} style={{
             borderBottom: "2px solid var(--akzent)",
-            padding: "0 8px", margin: "0 2px",
+            padding: "0 var(--a-2)", margin: "0 2px",
             color: aufgedeckt ? "var(--gruen)" : "var(--schrift-blass)",
             fontWeight: aufgedeckt ? 600 : 400,
           }}>
@@ -1174,7 +1174,7 @@ export default function Abrufen({
           </Leer>
         ) : (
           <>
-            <div className="reihe oben-16" style={{ gap: 8 }}>
+            <div className="reihe oben-16" style={{ gap: "var(--a-2)" }}>
               <label className="beschriftung dehnen" style={{ margin: 0 }}>Welche Fächer?</label>
               <Knopf art="klein leer"
                 onClick={() => setGewaehlteFaecher(mitKarten.map((f) => f.id))}>
@@ -1241,7 +1241,7 @@ export default function Abrufen({
             )}
           </div>
           {cramMoeglich && (
-            <p className="klein blass" style={{ maxWidth: 460, margin: "14px auto 0" }}>
+            <p className="klein blass" style={{ maxWidth: 460, margin: "var(--a-4) auto 0" }}>
               In {restTage === 0 ? "null" : restTage} Tagen ist deine Prüfung. Der
               Endspurt geht den ganzen Stoff durch, ohne Rücksicht auf Termine,
               und ohne den Plan zu verstellen: Was hier geschieht, zählt nicht
@@ -1330,9 +1330,9 @@ export default function Abrufen({
     const gewusst = erste.filter((e) => e.note >= NOTEN.GUT).length;
     return (
       <ModusRahmen titel={titel} symbol="blitz" aufSchliessen={aufSchliessen} anteil={1}>
-        <div style={{ textAlign: "center", paddingTop: 20 }}>
-          <div style={{ fontFamily: "var(--schrift-karten)", fontSize: 52 }}>
-            {gewusst}<span style={{ fontSize: 24 }}> / {erste.length}</span>
+        <div style={{ textAlign: "center", paddingTop: "var(--a-5)" }}>
+          <div style={{ fontFamily: "var(--schrift-karten)", fontSize: "var(--s-zahl)" }}>
+            {gewusst}<span style={{ fontSize: "var(--s-6)" }}> / {erste.length}</span>
           </div>
           <h1 className="oben-8">{ende?.tagFertig ? "Für heute fertig" : "Sitzung beendet"}</h1>
           {/* Was die Runde bewirkt hat, in Tagen statt Prozent (Flow-Recherche). */}
@@ -1434,7 +1434,7 @@ export default function Abrufen({
               </>
             );
           })()}
-          <div className="gitter" style={{ maxWidth: 620, margin: "24px auto",
+          <div className="gitter" style={{ maxWidth: 620, margin: "var(--a-5) auto",
             gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))" }}>
             {[[KONFIDENZ.SICHER, "sicher"], [KONFIDENZ.UNSICHER, "unsicher"],
               [KONFIDENZ.KEINE_AHNUNG, "keine Ahnung"]].map(([stufe, name]) => {
@@ -1573,9 +1573,9 @@ export default function Abrufen({
         <>
           {/* Was schon steht, bleibt sichtbar — ein Rechenweg baut aufeinander auf. */}
           {schrittErgebnisse.length > 0 && (
-            <div style={{ display: "grid", gap: 6, marginBottom: 14 }}>
+            <div style={{ display: "grid", gap: "var(--a-2)", marginBottom: "var(--a-4)" }}>
               {teile.schritte.slice(0, schrittNr).map((s, i) => (
-                <div key={i} className="reihe klein" style={{ gap: 8 }}>
+                <div key={i} className="reihe klein" style={{ gap: "var(--a-2)" }}>
                   <Symbol name={schrittErgebnisse[i] ? "haken" : "kreuz"} groesse={15}
                     style={{ color: schrittErgebnisse[i] ? "var(--gruen)" : "var(--rot)" }} />
                   <span className="matt">{s.frage || "Schritt " + (i + 1)}</span>
@@ -1590,7 +1590,7 @@ export default function Abrufen({
             {derSchritt?.frage ? " — " + derSchritt.frage : ""}
           </div>
           <input ref={feld} className="feld" {...ANTWORTFELD}
-            style={{ fontSize: 19, padding: "14px 16px", fontFamily: "ui-monospace, monospace" }}
+            style={{ fontSize: "max(16px, var(--s-4))", padding: "var(--a-4) var(--a-4)", fontFamily: "ui-monospace, monospace" }}
             placeholder="Diesen Schritt schreiben"
             value={eingabe} onChange={(e) => setEingabe(e.target.value)} />
           <Antwortvorschau eingabe={eingabe} />
@@ -1614,7 +1614,7 @@ export default function Abrufen({
 
       {phase === "tippen" && !istMehrschritt && (
         <>
-          <input ref={feld} className="feld" {...ANTWORTFELD} style={{ fontSize: 19, padding: "14px 16px" }}
+          <input ref={feld} className="feld" {...ANTWORTFELD} style={{ fontSize: "max(16px, var(--s-4))", padding: "var(--a-4) var(--a-4)" }}
             placeholder={danach && !aufgabe?.wiederholung ? "Antwort schreiben, dann Enter" : "Antwort schreiben, dann Enter zum Aufdecken"}
             value={eingabe} onChange={(e) => setEingabe(e.target.value)} />
           <Antwortvorschau eingabe={eingabe} />
@@ -1637,7 +1637,7 @@ export default function Abrufen({
           die Lösung noch nicht. */}
       {danach && phase === "konfidenz" && (
         <div className="eigene-antwort">
-          <div className="reihe" style={{ gap: 8 }}>
+          <div className="reihe" style={{ gap: "var(--a-2)" }}>
             <span className="klein matt dehnen">Deine Antwort</span>
             {zurueckOffen && (
               <button type="button" className="pfad-verweis klein" onClick={zurueckZurEingabe}
@@ -1668,20 +1668,20 @@ export default function Abrufen({
                   {schrittBilanz(schrittErgebnisse).richtig} von {teile.schritte.length}
                 </span>
               </div>
-              <div style={{ display: "grid", gap: 8 }}>
+              <div style={{ display: "grid", gap: "var(--a-2)" }}>
                 {teile.schritte.map((s, i) => (
-                  <div key={i} className="reihe klein" style={{ gap: 8, alignItems: "flex-start" }}>
+                  <div key={i} className="reihe klein" style={{ gap: "var(--a-2)", alignItems: "flex-start" }}>
                     <Symbol name={schrittErgebnisse[i] ? "haken" : "kreuz"} groesse={15}
                       style={{ color: schrittErgebnisse[i] ? "var(--gruen)" : "var(--rot)",
-                        marginTop: 3 }} />
+                        marginTop: "var(--a-1)" }} />
                     <div className="dehnen">
                       {s.frage && <div className="blass"><Formel text={s.frage} /></div>}
-                      <div className="mono" style={{ fontSize: 15 }}><Formel text={s.antwort} /></div>
+                      <div className="mono" style={{ fontSize: "var(--s-3)" }}><Formel text={s.antwort} /></div>
                     </div>
                   </div>
                 ))}
               </div>
-              <p className="klein matt" style={{ marginTop: 10, marginBottom: 0 }}>
+              <p className="klein matt" style={{ marginTop: "var(--a-3)", marginBottom: 0 }}>
                 Ein Weg, der an einer Stelle kippt, ist nicht halb richtig,
                 aber du siehst, wo. Bewerte danach.
               </p>
@@ -1694,15 +1694,15 @@ export default function Abrufen({
                 <strong>Wort für Wort richtig</strong>
               </div>
             ) : (
-              <div className="antwort-gitter" style={{ gap: 14 }}>
+              <div className="antwort-gitter" style={{ gap: "var(--a-4)" }}>
                 <div>
                   <div className="klein matt">Deine Antwort</div>
-                  <div style={{ fontSize: 17 }}>{getippt ? <Formel text={getippt} /> : <em className="blass">nichts geschrieben</em>}</div>
+                  <div style={{ fontSize: "var(--s-4)" }}>{getippt ? <Formel text={getippt} /> : <em className="blass">nichts geschrieben</em>}</div>
                 </div>
                 <div>
                   <div className="klein matt">Lösung</div>
                   {/* Mit Kernpunkten stehen die Punkte unten zum Abhaken, hier nur der Rest. */}
-                  <div style={{ fontSize: 17 }}>{kp.length
+                  <div style={{ fontSize: "var(--s-4)" }}>{kp.length
                     ? (ohneKernpunkte(teile.loesung) ? <Formel text={ohneKernpunkte(teile.loesung)} /> : <span className="matt">die Kernpunkte unten</span>)
                     : <Formel text={teile.loesung} />}</div>
                   {/* Antippen vergrößert (8.12.2026, Wunsch des Nutzers). */}
@@ -1767,7 +1767,7 @@ export default function Abrufen({
         {umbau && (
           <div className="umbau-frage">
             <span className="klein"><strong>Diese Karte fällt immer wieder durch.</strong> Umbauen?</span>
-            <div className="reihe" style={{ gap: 6, flexWrap: "wrap" }}>
+            <div className="reihe" style={{ gap: "var(--a-2)", flexWrap: "wrap" }}>
               <Knopf art="klein" onClick={() => { setUmbau(null); gehe("/stapel/" + umbau.karte.setId + "/bearbeiten/" + umbau.karte.id); }}>
                 Karte zerlegen</Knopf>
               <Knopf art="klein" onClick={() => { setProblemKarte(umbau.karte); setUmbau(null); }}>Merkhilfe ergänzen</Knopf>

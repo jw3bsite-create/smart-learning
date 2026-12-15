@@ -120,7 +120,7 @@ function SchriftWahl({ beschriftung, wert, setzen }) {
         <button type="button" className="feld schriftwahl-knopf"
           aria-expanded={offen} aria-haspopup="listbox"
           onClick={() => setOffen((o) => !o)}>
-          <span className="dehnen" style={{ fontFamily: gewaehlt.stapel, fontSize: 16 }}>
+          <span className="dehnen" style={{ fontFamily: gewaehlt.stapel, fontSize: "var(--s-4)" }}>
             {gewaehlt.name}
           </span>
           <Symbol name={offen ? "runter" : "weiter"} groesse={14} />
@@ -138,7 +138,7 @@ function SchriftWahl({ beschriftung, wert, setzen }) {
                       aria-selected={s.schluessel === wert}
                       className={"schriftwahl-zeile" + (s.schluessel === wert ? " aktiv" : "")}
                       onClick={() => waehlen(s.schluessel)}>
-                      <span style={{ fontFamily: s.stapel, fontSize: 17 }}>{s.name}</span>
+                      <span style={{ fontFamily: s.stapel, fontSize: "var(--s-4)" }}>{s.name}</span>
                       {!vorhanden && (
                         <span className="klein blass">nicht auf diesem Gerät</span>
                       )}
@@ -152,7 +152,7 @@ function SchriftWahl({ beschriftung, wert, setzen }) {
         )}
       </div>
 
-      <div style={{ fontFamily: gewaehlt.stapel, fontSize: 17, marginTop: 6 }}>
+      <div style={{ fontFamily: gewaehlt.stapel, fontSize: "var(--s-4)", marginTop: "var(--a-2)" }}>
         Franz jagt im Taxi quer durch Bayern. 0123
       </div>
       {!da && (
@@ -186,7 +186,7 @@ function Wahlreihe({ beschriftung, wert, moeglichkeiten, setzen }) {
   return (
     <div className="unten-16">
       <label className="beschriftung">{beschriftung}</label>
-      <div className="reihe umbruch" style={{ gap: 6 }}>
+      <div className="reihe umbruch" style={{ gap: "var(--a-2)" }}>
         {moeglichkeiten.map(([schluessel, name]) => (
           <button key={schluessel}
             className={"knopf klein" + (wert === schluessel ? " voll" : "")}
@@ -214,50 +214,50 @@ function Vorschau({ werte }) {
     <div ref={rahmen} style={{
       background: "var(--grund)", color: "var(--schrift)",
       border: "1px solid var(--rand)", borderRadius: "var(--rund)",
-      padding: 18, fontFamily: "var(--schrift-oberflaeche)",
+      padding: "var(--a-4)", fontFamily: "var(--schrift-oberflaeche)",
       fontSize: "var(--schriftgroesse)", lineHeight: "var(--zeilenhoehe)",
     }}>
-      <div style={{ fontFamily: "var(--schrift-karten)", fontSize: 21,
-        fontWeight: 600, marginBottom: 4 }}>
+      <div style={{ fontFamily: "var(--schrift-karten)", fontSize: "var(--s-5)",
+        fontWeight: 600, marginBottom: "var(--a-1)" }}>
         So sieht es aus
       </div>
-      <div style={{ color: "var(--schrift-matt)", fontSize: 13, marginBottom: 14 }}>
+      <div style={{ color: "var(--schrift-matt)", fontSize: "var(--s-2)", marginBottom: "var(--a-4)" }}>
         Überschriften und Karten in der einen Schrift, alles Übrige in der anderen.
       </div>
 
       {/* Eine Karteikarte im Kleinen */}
       <div style={{
         background: "var(--grund-2)", border: "1px solid var(--rand)",
-        borderRadius: "calc(var(--rund) * 1.3)", padding: 20, textAlign: "center",
-        marginBottom: 14,
+        borderRadius: "calc(var(--rund) * 1.3)", padding: "var(--a-5)", textAlign: "center",
+        marginBottom: "var(--a-4)",
       }}>
-        <div style={{ fontFamily: "var(--schrift-karten)", fontSize: 24, lineHeight: 1.35 }}>
+        <div style={{ fontFamily: "var(--schrift-karten)", fontSize: "var(--s-6)", lineHeight: 1.35 }}>
           Kettenregel
         </div>
-        <div style={{ color: "var(--schrift-blass)", fontSize: 12, marginTop: 8 }}>
+        <div style={{ color: "var(--schrift-blass)", fontSize: "var(--s-1)", marginTop: "var(--a-2)" }}>
           Vorderseite
         </div>
       </div>
 
       {/* Knöpfe und Marken */}
-      <div className="reihe umbruch" style={{ gap: 8, marginBottom: 14 }}>
+      <div className="reihe umbruch" style={{ gap: "var(--a-2)", marginBottom: "var(--a-4)" }}>
         <span style={{
           background: "var(--akzent)", color: "var(--akzent-schrift)",
-          padding: "9px 14px", borderRadius: "calc(var(--rund) * 0.7)",
+          padding: "var(--a-2) var(--a-4)", borderRadius: "calc(var(--rund) * 0.7)",
           fontSize: "var(--schriftgroesse)",
         }}>Gut</span>
         <span style={{
           background: "var(--grund-2)", border: "1px solid var(--rand)",
-          padding: "9px 14px", borderRadius: "calc(var(--rund) * 0.7)",
+          padding: "var(--a-2) var(--a-4)", borderRadius: "calc(var(--rund) * 0.7)",
         }}>Nochmal</span>
         <span style={{
           border: "1px solid rgba(63,191,127,.35)", color: "var(--gruen)",
-          padding: "2px 8px", borderRadius: 999, fontSize: 12,
+          padding: "2px var(--a-2)", borderRadius: 999, fontSize: "var(--s-1)",
           display: "inline-flex", alignItems: "center",
         }}>richtig</span>
         <span style={{
           border: "1px solid rgba(239,91,107,.35)", color: "var(--rot)",
-          padding: "2px 8px", borderRadius: 999, fontSize: 12,
+          padding: "2px var(--a-2)", borderRadius: 999, fontSize: "var(--s-1)",
           display: "inline-flex", alignItems: "center",
         }}>falsch</span>
       </div>
@@ -265,14 +265,14 @@ function Vorschau({ werte }) {
       {/* Eine Kachel */}
       <div style={{
         background: "var(--grund-2)", border: "1px solid var(--rand)",
-        borderRadius: "var(--rund)", padding: "calc(16px * var(--dichte))",
+        borderRadius: "var(--rund)", padding: "calc(var(--a-4) * var(--dichte))",
       }}>
-        <div style={{ fontFamily: "var(--schrift-karten)", fontSize: 17 }}>Mathematik</div>
-        <div style={{ color: "var(--schrift-matt)", fontSize: 13, marginTop: 4 }}>
+        <div style={{ fontFamily: "var(--schrift-karten)", fontSize: "var(--s-4)" }}>Mathematik</div>
+        <div style={{ color: "var(--schrift-matt)", fontSize: "var(--s-2)", marginTop: "var(--a-1)" }}>
           24 Karten · 6 fällig
         </div>
         <div style={{ height: 8, borderRadius: 999, background: "var(--grund-3)",
-          marginTop: 10, overflow: "hidden", display: "flex" }}>
+          marginTop: "var(--a-3)", overflow: "hidden", display: "flex" }}>
           <span style={{ width: "45%", background: "var(--gruen)" }} />
           <span style={{ width: "25%", background: "var(--akzent-rand)" }} />
           <span style={{ width: "15%", background: "var(--gelb)" }} />
@@ -335,18 +335,18 @@ function ZwischenGeraeten({ einstellungen, paletteAnlegen }) {
     <div className="zahl-kachel oben-24">
       <strong>Auf ein anderes Gerät übertragen</strong>
       {lage.stand === "ohne" ? (
-        <p className="klein matt" style={{ margin: "6px 0 0" }}>
+        <p className="klein matt" style={{ margin: "var(--a-2) 0 0" }}>
           Dafür muss die Cloud eingerichtet und angemeldet sein (weiter unten in den Einstellungen).
         </p>
       ) : (
         <>
-          <p className="klein matt" style={{ margin: "6px 0 10px" }}>
+          <p className="klein matt" style={{ margin: "var(--a-2) 0 var(--a-3)" }}>
             Auf dem einen Gerät ablegen, auf dem anderen übernehmen. Von selbst gleicht sich die
             Gestaltung nicht ab — am Handy darf die Schrift ruhig anders sein als am Rechner.
             {a && <> Zuletzt abgelegt: {a.geraet}, {new Date(a.zeit).toLocaleString("de-DE",
               { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}.</>}
           </p>
-          <div className="reihe umbruch" style={{ gap: 8 }}>
+          <div className="reihe umbruch" style={{ gap: "var(--a-2)" }}>
             <Knopf art="klein" symbol="hoch" onClick={ablegen}>Diese Gestaltung ablegen</Knopf>
             <Knopf art="klein" symbol="runter" disabled={!a} onClick={uebernehmen}>
               {a ? "Von „" + a.geraet + "“ übernehmen" : "Übernehmen"}
@@ -382,7 +382,7 @@ function BildFormular({ titel, knopf, anfang, aufFertig, aufAbbrechen }) {
         <input type="checkbox" checked={logo} onChange={(e) => setLogo(e.target.checked)} />
         <span>Logo auf Grün<span className="klein blass"> · sonst nur der Buchstabe</span></span>
       </label>
-      <div className="reihe" style={{ gap: 8 }}>
+      <div className="reihe" style={{ gap: "var(--a-2)" }}>
         <Knopf art="voll" type="submit" disabled={!name.trim()}>{knopf}</Knopf>
         <Knopf onClick={aufAbbrechen}>Abbrechen</Knopf>
       </div>
@@ -436,7 +436,7 @@ export default function Gestaltung() {
   return (
     <>
       {/* ------------------------ Erscheinungsbilder ---------------------- */}
-      <div className="reihe umbruch" style={{ gap: 8, marginBottom: 8 }}>
+      <div className="reihe umbruch" style={{ gap: "var(--a-2)", marginBottom: "var(--a-2)" }}>
         <label className="beschriftung dehnen" style={{ margin: 0 }}>Erscheinungsbilder</label>
         {formular !== "neu" && (
           <Knopf art="klein" symbol="plus" onClick={() => setFormular("neu")}>
@@ -458,18 +458,18 @@ export default function Gestaltung() {
       )}
 
       <div className="gitter" style={{ gridTemplateColumns:
-        "repeat(auto-fill, minmax(170px, 1fr))", gap: 8, marginBottom: 8 }}>
+        "repeat(auto-fill, minmax(170px, 1fr))", gap: "var(--a-2)", marginBottom: "var(--a-2)" }}>
         {bilder.map((b) => {
           const aktiv = istAktiv(b.werte, einstellungen);
           return (
             <div key={b.id} role="button" tabIndex={0}
               className={"kachel erscheinungsbild" + (aktiv ? " aktiv" : "")}
-              style={{ minHeight: 0, padding: 12 }}
+              style={{ minHeight: 0, padding: "var(--a-3)" }}
               /* Das Logo gehört zum Bild — auch bei älteren ohne Angabe (logoVon). */
               onClick={() => paletteAnlegen({ ...b.werte, logoHintergrund: logoVon(b.werte) })}
               onKeyDown={(e) => { if (e.key === "Enter") paletteAnlegen({ ...b.werte, logoHintergrund: logoVon(b.werte) }); }}>
-              <div className="reihe" style={{ gap: 8 }}>
-                <span style={{ width: 14, height: 14, borderRadius: 4, flex: "none",
+              <div className="reihe" style={{ gap: "var(--a-2)" }}>
+                <span style={{ width: 14, height: 14, borderRadius: "var(--r-1)", flex: "none",
                   background: b.werte.akzent, display: "block" }} />
                 <strong className="dehnen">{b.name}</strong>
                 {b.eigenes && (
@@ -508,7 +508,7 @@ export default function Gestaltung() {
       )}
       {/* Als Datei: herunterladen und schicken, dann werden sie zu Vorgaben;
           oder auf einem anderen Gerät einlesen (1.12.2026). */}
-      <div className="reihe umbruch unten-8" style={{ gap: 8 }}>
+      <div className="reihe umbruch unten-8" style={{ gap: "var(--a-2)" }}>
         {eigene.length > 0 && (
           <Knopf art="klein" symbol="herunter"
             onClick={() => herunterladen("anchor-erscheinungsbilder.json", bilderAlsDatei(eigene), "application/json")}>
@@ -534,7 +534,7 @@ export default function Gestaltung() {
       </p>
       <div className="unten-16" />
 
-      <div className="antwort-gitter" style={{ gap: 26, alignItems: "start" }}>
+      <div className="antwort-gitter" style={{ gap: "var(--a-5)", alignItems: "start" }}>
         {/* ------------------------ Die Stellschrauben ------------------- */}
         <div>
           {/* ----------------------------- Farben ----------------------- */}
@@ -550,16 +550,16 @@ export default function Gestaltung() {
               moeglichkeiten={DESIGNS.map(([k, n]) => [k, n])} />
 
             <label className="beschriftung">Akzentfarbe</label>
-            <div className="reihe umbruch" style={{ gap: 8, marginBottom: 8 }}>
+            <div className="reihe umbruch" style={{ gap: "var(--a-2)", marginBottom: "var(--a-2)" }}>
               {AKZENTE.map(([farbe, name]) => (
                 <button key={farbe} title={name} onClick={() => setzen("akzent", farbe)}
-                  style={{ width: 30, height: 30, borderRadius: 9, background: farbe,
+                  style={{ width: 30, height: 30, borderRadius: "var(--r-1)", background: farbe,
                     cursor: "pointer",
                     border: einstellungen.akzent === farbe
                       ? "2px solid var(--schrift)" : "1px solid var(--rand)" }} />
               ))}
               <EigeneFarbe wert={einstellungen.akzent} setzen={(f) => setzen("akzent", f)}
-                style={{ width: 30, height: 30, borderRadius: 9,
+                style={{ width: 30, height: 30, borderRadius: "var(--r-1)",
                   border: eigeneFarbe ? "2px solid var(--schrift)" : "1px solid var(--rand)",
                   background: eigeneFarbe ? einstellungen.akzent
                     : "conic-gradient(#ef5b6b,#e8b84b,#3fbf7f,#4bc6d8,#5b8bff,#a97bf0,#ef5b6b)" }}>
@@ -574,16 +574,16 @@ export default function Gestaltung() {
 
             {/* Eigener Grundton: die Hintergrundfarbe selbst wählen (26.11.2026). */}
             <label className="beschriftung oben-16">Grundfarbe</label>
-            <div className="reihe umbruch" style={{ gap: 8, marginBottom: 4 }}>
+            <div className="reihe umbruch" style={{ gap: "var(--a-2)", marginBottom: "var(--a-1)" }}>
               {GRUNDTOENE.map(([farbe, name]) => (
                 <button key={name} title={name} onClick={() => setzen("grundton", farbe)}
-                  style={{ width: 30, height: 30, borderRadius: 9, cursor: "pointer",
+                  style={{ width: 30, height: 30, borderRadius: "var(--r-1)", cursor: "pointer",
                     background: farbe || "linear-gradient(135deg, var(--grund) 50%, #f6f7fa 50%)",
                     border: (einstellungen.grundton || null) === farbe
                       ? "2px solid var(--schrift)" : "1px solid var(--rand)" }} />
               ))}
               <EigeneFarbe wert={einstellungen.grundton || "#14171d"} setzen={(f) => setzen("grundton", f)}
-                style={{ width: 30, height: 30, borderRadius: 9,
+                style={{ width: 30, height: 30, borderRadius: "var(--r-1)",
                   border: eigenerGrundton ? "2px solid var(--schrift)" : "1px solid var(--rand)",
                   background: eigenerGrundton ? einstellungen.grundton
                     : "conic-gradient(#2a1f3d,#1d2b3a,#203a2c,#3a2f1d,#f3efe6,#2a1f3d)" }}>
@@ -661,7 +661,7 @@ export default function Gestaltung() {
             </label>
           </Klappe>
 
-          <Knopf art="klein leer" symbol="zurueckSetzen" style={{ marginTop: 16 }}
+          <Knopf art="klein leer" symbol="zurueckSetzen" style={{ marginTop: "var(--a-4)" }}
             onClick={() => setZuruecksetzen(true)}>
             Auf die Vorgaben zurücksetzen
           </Knopf>

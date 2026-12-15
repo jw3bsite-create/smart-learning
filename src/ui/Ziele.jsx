@@ -264,7 +264,7 @@ export function HalbjahrZiel({ halbjahr, schnitt }) {
       {/* Ohne Ziel-Strich (Wunsch des Nutzers, 26.11.): das Ziel steht darunter in Worten. */}
       <ZielBalken erreicht={schnitt ?? 0} verschenkt={halbjahrVerschenkt(faecherIm(notenfaecher, halbjahr))}
         max={PUNKTE_MAX} titel={"Schnitt " + name} />
-      <div className="reihe klein oben-8" style={{ gap: 8, flexWrap: "wrap" }}>
+      <div className="reihe klein oben-8" style={{ gap: "var(--a-2)", flexWrap: "wrap" }}>
         <span className="dehnen matt">
           {ziel === null ? "Kein Ziel für dieses Halbjahr"
             : ziel > PUNKTE_MAX ? <>Fürs Abi-Ziel wären hier über 15 P nötig</>
@@ -304,7 +304,7 @@ export function ZielStreifen({ aufOeffnen }) {
   return (
     <div className={"ziel-streifen unten-16" + (auf ? " offen" : "")}>
       <button type="button" className="ziel-streifen-kopf" aria-expanded={auf} onClick={() => setAuf((x) => !x)}>
-        <div className="reihe" style={{ gap: 10, marginBottom: 8 }}>
+        <div className="reihe" style={{ gap: "var(--a-3)", marginBottom: "var(--a-2)" }}>
           <span className="klein dehnen" style={{ textAlign: "left" }}>
             <span className="matt">Abi {Math.round(stand.erreicht)} / {ABI_MAX}</span>
             {stand.ziel !== null && <> · Ziel <strong>{stand.ziel}</strong>
@@ -354,7 +354,7 @@ function LaufendesHalbjahr({ ziele, kopf = false }) {
   if (kopf) {
     return (
       <div className="oben-12">
-        <div className="reihe klein" style={{ gap: 10, marginBottom: 6 }}>
+        <div className="reihe klein" style={{ gap: "var(--a-3)", marginBottom: "var(--a-2)" }}>
           <span className="matt dehnen" style={{ textAlign: "left" }}>
             {h.name}{ziel !== null && <> · Ziel {punkteText(ziel)} P</>}
           </span>

@@ -142,7 +142,7 @@ export default function Schreiben({ setId, aufSchliessen }) {
           Alle {brauchbare.length} Karten der Reihe nach, falsch Beantwortetes kommt
           am Ende noch einmal.
         </p>
-        <div style={{ display: "grid", gap: 12, marginTop: 20 }}>
+        <div style={{ display: "grid", gap: "var(--a-3)", marginTop: "var(--a-5)" }}>
           <Wahl beschriftung="Abfrage" wert={richtung} setzen={setRichtung}
             moeglichkeiten={RICHTUNGEN(derStapel)} />
           <label className="schalter">
@@ -151,7 +151,7 @@ export default function Schreiben({ setId, aufSchliessen }) {
             <span>Nur markierte Karten</span>
           </label>
         </div>
-        <Knopf art="voll gross" symbol="schreiben" style={{ marginTop: 24 }} onClick={beginnen}>
+        <Knopf art="voll gross" symbol="schreiben" style={{ marginTop: "var(--a-5)" }} onClick={beginnen}>
           Losschreiben
         </Knopf>
       </ModusRahmen>
@@ -185,7 +185,7 @@ export default function Schreiben({ setId, aufSchliessen }) {
         <Hinweis text={aufgabe.karte.hint} />
       </div>
 
-      <input ref={feld} className="feld" {...ANTWORTFELD} style={{ fontSize: 18, padding: "14px 16px" }}
+      <input ref={feld} className="feld" {...ANTWORTFELD} style={{ fontSize: "max(16px, var(--s-4))", padding: "var(--a-4) var(--a-4)" }}
         placeholder="Antwort eingeben" value={eingabe} disabled={Boolean(urteil)}
         onChange={(e) => setEingabe(e.target.value)} />
 
@@ -228,7 +228,7 @@ export default function Schreiben({ setId, aufSchliessen }) {
             <Stern an={markiert(aufgabe.karte)}
               aufKlick={() => karteAendern(aufgabe.karte.id, { starred: !markiert(aufgabe.karte) })} />
           </div>
-          <div style={{ marginTop: 8, fontSize: 17 }}><Formel text={seiten.antwort} /></div>
+          <div style={{ marginTop: "var(--a-2)", fontSize: "var(--s-4)" }}><Formel text={seiten.antwort} /></div>
           <PflichtZeile pflicht={urteil.pflicht} />
           {urteil.status !== "richtig" && (
             <div className="reihe oben-12">

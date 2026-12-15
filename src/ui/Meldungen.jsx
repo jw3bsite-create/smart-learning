@@ -17,19 +17,19 @@ import { Knopf } from "./basis.jsx";
 /** Die Seite, wenn der Speicher sich nicht öffnen lässt. */
 export function Ladefehler({ text }) {
   return (
-    <div style={{ maxWidth: 620, margin: "60px auto", padding: "0 20px" }}>
-      <h1 style={{ fontFamily: "var(--schrift-karten, serif)", fontSize: 28 }}>
+    <div style={{ maxWidth: 620, margin: "60px auto", padding: "0 var(--a-5)" }}>
+      <h1 style={{ fontFamily: "var(--schrift-karten, serif)", fontSize: "var(--s-7)" }}>
         Anchor lässt sich gerade nicht öffnen
       </h1>
       <p className="matt">
         Der Speicher des Browsers hat nicht geantwortet. Deine Daten liegen dort
         weiter, nur kommt die App gerade nicht heran.
       </p>
-      <div className="rueckmeldung schlecht klein" style={{ margin: "14px 0" }}>{text}</div>
+      <div className="rueckmeldung schlecht klein" style={{ margin: "var(--a-4) 0" }}>{text}</div>
       <p className="klein matt">
         Oft hilft es, andere Fenster mit Anchor zu schließen und neu zu laden.
       </p>
-      <div className="reihe umbruch" style={{ gap: 10, marginTop: 18 }}>
+      <div className="reihe umbruch" style={{ gap: "var(--a-3)", marginTop: "var(--a-4)" }}>
         <Knopf art="voll" onClick={() => window.location.reload()}>Neu laden</Knopf>
         <Knopf onClick={() => notsicherungHerunterladen().catch(() => {})}>
           Notsicherung versuchen
