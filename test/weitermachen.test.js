@@ -21,3 +21,48 @@ test("nichts bei verfallenem, fertigem oder fehlendem Stand", () => {
   assert.equal(offeneKarteikarten(speicher({}), "2026-12-10"), null);
   assert.equal(offeneKarteikarten(() => "{kaputt", "2026-12-10"), null);
 });
+
+import { karteikartenStand, weitermachenFeld } from "../src/core/weitermachen.js";
+
+const k = (id, abschnitt) => ({ id, abschnitt });
+const stapelKarten = [k("a", "s1"), k("b", "s1"), k("c", "s2"), k("d", "s2")];
+const abschnitte = [{ id: "s1", titel: "Grundlagen" }, { id: "s2", titel: "Wahlen" }];
+
+test("karteikartenStand: nur von heute und nicht durch", () => {
+  const roh = { "kk:karteikarten:x": JSON.stringify({ lerntag: "T", stelle: 2,
+    wv: { folge: [{ id: "a" }, { id: "b" }, { id: "a" }, { id: "c" }] } }) };
+  const lesen = (s) => roh[s] ?? null;
+  assert.deepEqual(karteikartenStand(lesen, "x", "T"), { stelle: 2, gesamt: 4, ids: ["a", "b", "c"], start: 0 });
+  assert.equal(karteikartenStand(lesen, "x", "U"), null);
+  assert.equal(karteikartenStand(lesen, "y", "T"), null);
+});
+
+test("weitermachenFeld: Karteikarten an ihrer Stelle, mit Abschnitt", () => {
+  const f = weitermachenFeld({ eintrag: { setId: "x", modus: "karteikarten" },
+    kk: { stelle: 3, gesamt: 4, ids: ["a", "b", "c"], start: 2 }, karten: stapelKarten, abschnitte });
+  assert.equal(f.art, "karteikarten");
+  assert.equal(f.karten[f.start].id, "c");
+  assert.equal(f.abschnitt, "Wahlen");
+});
+
+test("weitermachenFeld: Karteikarten ohne Stand von heute → Stapel ab der letzten Karte", () => {
+  const f = weitermachenFeld({ eintrag: { setId: "x", modus: "karteikarten", karteId: "b" },
+    kk: null, karten: stapelKarten, abschnitte });
+  assert.equal(f.art, "stapel");
+  assert.equal(f.start, 1);
+  assert.equal(f.abschnitt, "Grundlagen");
+});
+
+test("weitermachenFeld: Abrufen zeigt nur die Karte und den Weg zurück", () => {
+  const f = weitermachenFeld({ eintrag: { setId: "x", modus: "abrufen", karteId: "d", weg: "/abrufen/f/stapel/x" },
+    karten: stapelKarten, abschnitte });
+  assert.equal(f.art, "abrufen");
+  assert.equal(f.karte.id, "d");
+  assert.equal(f.weg, "/abrufen/f/stapel/x");
+  assert.equal(f.karten, undefined);   // keine Vorschau zum Umdrehen
+});
+
+test("weitermachenFeld: gelöschte letzte Karte → Stapel von vorn; leerer Stapel → nichts", () => {
+  assert.equal(weitermachenFeld({ eintrag: { setId: "x", karteId: "weg" }, karten: stapelKarten }).start, 0);
+  assert.equal(weitermachenFeld({ eintrag: { setId: "x" }, karten: [] }), null);
+});

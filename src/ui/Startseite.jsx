@@ -11,12 +11,15 @@
  * Prüfungen, Fächer, Wochenbild, Lernvorschläge, Schnell.
  */
 
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import { useDaten } from "../core/store.jsx";
 import { fachZaehlung, heuteAnstehend, tageBisPruefung } from "../core/warteschlange.js";
 import { straehne } from "../core/straehne.js";
 import { anzahl, datumKurz, tagesSchluessel } from "../core/util.js";
-import { offeneKarteikarten } from "../core/weitermachen.js";
+import { karteikartenStand, weitermachenFeld } from "../core/weitermachen.js";
+import { useRunde } from "./runde.js";
+import { rundeGilt } from "../core/runde.js";
+import Formel, { Vorderseite } from "./Formel.jsx";
 import { gehe } from "../App.jsx";
 import { Symbol, Sinnbild, Knopf, Leer, KLICKBAR, FachPunkt } from "./basis.jsx";
 import { FlammeZeichen } from "./Flamme.jsx";
@@ -55,28 +58,83 @@ function Abschnitt({ titel, children, rechts }) {
   );
 }
 
-/* Weitermachen: der zuletzt in den Karteikarten offene Stapel, an seiner Stelle. */
-function WeiterKarteikarten() {
-  const { stapelVon, karten } = useDaten();
-  const offen = useMemo(() => {
-    try { return offeneKarteikarten((k) => localStorage.getItem(k), tagesSchluessel()); } catch (e) { return null; }
-  }, []);
-  const s = offen && stapelVon(offen.setId);
-  const liste = useMemo(() => {
-    if (!offen) return [];
-    const nachId = new Map(karten.filter((k) => k.setId === offen.setId && !k.deleted).map((k) => [k.id, k]));
-    return offen.ids.map((id) => nachId.get(id)).filter(Boolean);
-  }, [offen, karten]);
-  if (!s || s.deleted || !liste.length) return null;
+/*
+ * Weitermachen (15.12.2026, Wunsch des Nutzers; vorher „Zuletzt gelernt“
+ * als vier Kacheln und darunter nur der letzte Karteikarten-Stapel): oben
+ * die zuletzt gelernten Stapel als Reiter, darunter für den gewählten genau
+ * die Stelle, an der man aufgehört hat — in den Karteikarten die Karte, im
+ * Abrufen die Frage (nur die Frage, Leitsatz), sonst der Stapel ab der
+ * zuletzt gesehenen Karte, jeweils mit ihrem Abschnitt. Gerechnet in
+ * `weitermachenFeld` (core/weitermachen.js).
+ */
+function Weitermachen({ zuletzt }) {
+  const { kartenVon } = useDaten();
+  const runde = useRunde();
+  const [wahl, setWahl] = useState(null);
+  const eintraege = useMemo(() => new Map(zuletztLesen().map((e) => [e.setId, e])), []);
+  const gewaehlt = (zuletzt.find((x) => x.s.id === wahl) || zuletzt[0])?.s;
+  const feld = useMemo(() => {
+    if (!gewaehlt) return null;
+    let kk = null;
+    try { kk = karteikartenStand((k) => localStorage.getItem(k), gewaehlt.id, tagesSchluessel()); } catch (e) { /* gesperrt */ }
+    return weitermachenFeld({ eintrag: eintraege.get(gewaehlt.id) || { setId: gewaehlt.id }, kk,
+      karten: kartenVon(gewaehlt.id).filter((k) => !k.deleted), abschnitte: gewaehlt.abschnitte || [] });
+  }, [gewaehlt, eintraege, kartenVon]);
+  if (!gewaehlt) return null;
+  const offeneRunde = feld?.art === "abrufen" && runde && rundeGilt(runde) && runde.weg === feld.weg ? runde : null;
+  const abrufWeiter = () => gehe(feld.weg);
+
   return (
-    <Abschnitt titel={"Weitermachen · " + (s.title || "Ohne Titel")}
-      rechts={<span className="klein blass">zählt nicht als Abruf</span>}>
-      <KartenVorschau karten={liste} reihenfolgeBehalten start={Math.min(offen.start, liste.length - 1)} />
-      <div className="oben-8">
-        <Knopf onClick={() => gehe("/stapel/" + s.id + "/karten")}>
-          Weitermachen · Karte {offen.stelle + 1} von {offen.gesamt}
-        </Knopf>
+    <Abschnitt titel="Weitermachen"
+      rechts={feld && feld.art !== "abrufen" ? <span className="klein blass">zählt nicht als Abruf</span> : null}>
+      <div className="weiter-reiter" role="tablist">
+        {zuletzt.map(({ s, zeit }) => (
+          <button type="button" key={s.id} role="tab" aria-selected={s.id === gewaehlt.id}
+            className={"weiter-reiter-knopf" + (s.id === gewaehlt.id ? " aktiv" : "")}
+            onClick={() => setWahl(s.id)} title={s.title || "Ohne Titel"}>
+            <span className="zuletzt-name">{s.title || "Ohne Titel"}</span>
+            <span className="klein blass">{datumKurz(zeit)}</span>
+          </button>
+        ))}
       </div>
+      {feld?.abschnitt && <div className="klein matt oben-8">Abschnitt · {feld.abschnitt}</div>}
+      {!feld && (
+        <div className="oben-8"><Knopf onClick={() => gehe("/stapel/" + gewaehlt.id)}>Stapel öffnen</Knopf></div>
+      )}
+      {feld?.art === "abrufen" && (
+        <>
+          <button type="button" className="weiter-frage oben-8" onClick={abrufWeiter}>
+            <span className="klein blass">Zuletzt im Abrufen gefragt</span>
+            <span className="weiter-frage-text">
+              {feld.karte
+                ? (feld.richtung === "dt" ? <Formel text={feld.karte.definition || ""} /> : <Vorderseite karte={feld.karte} />)
+                : "Die Karte gibt es nicht mehr."}
+            </span>
+          </button>
+          <div className="oben-8">
+            <Knopf art="voll" onClick={abrufWeiter}>
+              {offeneRunde
+                ? "Abrufen fortsetzen · " + Math.min(offeneRunde.stelle + 1, offeneRunde.aufgaben.length) + " von " + offeneRunde.aufgaben.length
+                : "Weiter abrufen"}
+            </Knopf>
+          </div>
+        </>
+      )}
+      {feld && feld.art !== "abrufen" && (
+        <>
+          <div className="oben-8">
+            <KartenVorschau key={gewaehlt.id} karten={feld.karten} reihenfolgeBehalten start={feld.start} />
+          </div>
+          <div className="reihe oben-8" style={{ gap: 8, flexWrap: "wrap" }}>
+            <Knopf art="voll" onClick={() => gehe("/stapel/" + gewaehlt.id + "/karten")}>
+              {feld.art === "karteikarten"
+                ? "Karteikarten · Karte " + (feld.stelle + 1) + " von " + feld.gesamt
+                : "Karteikarten"}
+            </Knopf>
+            <Knopf onClick={() => gehe("/stapel/" + gewaehlt.id)}>Stapel öffnen</Knopf>
+          </div>
+        </>
+      )}
     </Abschnitt>
   );
 }
@@ -305,27 +363,10 @@ export default function Startseite() {
           {/* Nachprüfung unter der Heute-Zeile — auch, wenn sonst nichts offen ist. */}
           <Nachpruefung />
 
-          {/* ---------------------------- Zuletzt ----------------------------- */}
-          {/* Nach oben gerückt und kompakt, zwei mal zwei (Wunsch des Nutzers,
-              26.11.2026): der schnelle Wiedereinstieg. */}
-          {zuletzt.length > 0 && (
-            <Abschnitt titel="Zuletzt gelernt">
-              <div className="zuletzt-raster">
-                {zuletzt.map(({ s, zeit }) => (
-                  <button type="button" key={s.id} className="zuletzt-kachel"
-                    onClick={() => gehe("/stapel/" + s.id)} title={s.title || "Ohne Titel"}>
-                    <span className="zuletzt-name">{s.title || "Ohne Titel"}</span>
-                    <span className="klein blass">{datumKurz(zeit)}</span>
-                  </button>
-                ))}
-              </div>
-            </Abschnitt>
-          )}
-
-          {/* ------------------- Weitermachen mit den Karteikarten --------------- */}
-          {/* Wo man in den Karteikarten aufgehört hat (Wunsch des Nutzers,
-              10.12.2026). Die anstehenden Karten stehen dafür weiter unten. */}
-          <WeiterKarteikarten />
+          {/* --------------------------- Weitermachen --------------------------- */}
+          {/* Zuletzt gelernt und Weitermachen in einem (15.12.2026): je Stapel
+              genau die Stelle, an der man aufgehört hat. */}
+          {zuletzt.length > 0 && <Weitermachen zuletzt={zuletzt} />}
 
           {/* ---------------------------- Prüfungen --------------------------- */}
           {pruefungen.length > 0 && (

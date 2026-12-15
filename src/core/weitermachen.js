@@ -31,3 +31,59 @@ export function offeneKarteikarten(lesen, lerntag) {
     return null;
   }
 }
+
+/** Der Karteikarten-Stand eines Stapels von heute, oder null (verfallen, durch, fehlt). */
+export function karteikartenStand(lesen, setId, lerntag) {
+  try {
+    const s = JSON.parse(lesen("kk:karteikarten:" + setId));
+    if (!s || s.lerntag !== lerntag) return null;
+    const folge = s.wv?.folge || [];
+    const gesamt = folge.length;
+    const stelle = Math.max(0, Math.min(s.stelle || 0, gesamt));
+    if (!gesamt || stelle >= gesamt) return null;
+    const ids = [];
+    for (const e of folge) if (e?.id && !ids.includes(e.id)) ids.push(e.id);
+    return { stelle, gesamt, ids, start: Math.max(0, ids.indexOf(folge[stelle]?.id)) };
+  } catch (e) {
+    return null;
+  }
+}
+
+/*
+ * „Weitermachen“ je zuletzt gelerntem Stapel (15.12.2026, Wunsch des
+ * Nutzers): Wo war ich zuletzt in diesem Stapel, und wie geht es dort
+ * weiter?
+ *
+ * - karteikarten: Ein offener Stand von heute → die Karteikarten an dieser
+ *   Stelle (Vorschau zum Blättern, sie verbucht nichts).
+ * - abrufen: Die zuletzt gefragte Karte, **nur ihre Frage** — die Antwort
+ *   zu zeigen hieße, die Lösung vor dem Abruf zu sehen (Leitsatz). Weiter geht
+ *   es über den gemerkten Weg; das Abrufen setzt eine gespeicherte Runde von
+ *   heute dort von selbst fort (Regel 93).
+ * - sonst: der Stapel ab der zuletzt gesehenen Karte, samt ihrem Abschnitt.
+ *
+ * @param eintrag  aus ui/zuletzt.js: { setId, zeit, modus?, karteId?, weg? }
+ * @param kk       karteikartenStand(…) des Stapels oder null
+ * @param karten   die lebenden Karten des Stapels in Anzeigefolge
+ * @param abschnitte  stapel.abschnitte
+ */
+export function weitermachenFeld({ eintrag, kk = null, karten = [], abschnitte = [] }) {
+  if (!eintrag || !karten.length) return null;
+  const nachId = new Map(karten.map((k) => [k.id, k]));
+  const abschnittVon = (k) => (k?.abschnitt && abschnitte.find((a) => a.id === k.abschnitt)?.titel) || null;
+
+  if (eintrag.modus === "karteikarten" && kk) {
+    const liste = kk.ids.map((id) => nachId.get(id)).filter(Boolean);
+    if (liste.length) {
+      const start = Math.min(kk.start, liste.length - 1);
+      return { art: "karteikarten", karten: liste, start, stelle: kk.stelle, gesamt: kk.gesamt,
+        abschnitt: abschnittVon(liste[start]) };
+    }
+  }
+  if (eintrag.modus === "abrufen" && eintrag.weg) {
+    const karte = nachId.get(eintrag.karteId) || null;
+    return { art: "abrufen", karte, richtung: eintrag.richtung || null, weg: eintrag.weg, abschnitt: abschnittVon(karte) };
+  }
+  const i = Math.max(0, karten.findIndex((k) => k.id === eintrag.karteId));
+  return { art: "stapel", karten, start: i, abschnitt: abschnittVon(karten[i]) };
+}

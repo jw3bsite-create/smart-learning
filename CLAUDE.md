@@ -27,7 +27,7 @@ Sprache, soweit sie die Sache benennen (`karten`, `zustaende`, `abrufVerbuchen`)
 ```
 npm install
 npm run dev      # http://localhost:5180
-npm test         # 802 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
+npm test         # 812 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
 npm run test:oberflaeche   # die gebaute App in Edge, am Handymaß (playwright-core)
                  # in der Cloud: BROWSER_PFAD=/opt/pw-browsers/chromium davor
 node werkzeug/stapeldatei-pruefen.mjs <stapel.json|.csv>
@@ -101,7 +101,7 @@ prompts/      Die Systemanweisungen als eigene Dateien, versioniert
 src/modes/    Abrufen, Fragen, Feynman, Pretest, Tutor, Pruefung + die sieben
               Übungsmodi
 src/ui/       Bildschirme und Bausteine
-test/         802 Prüfungen (npm test), darunter der ganze Weg der Daten
+test/         812 Prüfungen (npm test), darunter der ganze Weg der Daten
               gegen einen Testspeicher (fake-indexeddb)
 werkzeug/     Erzeugt die Symbole aus dem Logo (Python: pymupdf, pillow)
 ```
@@ -1443,6 +1443,28 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
     neues Fach, das mehrere Dateien nennen, entsteht nur einmal. Nichts ist
     gespeichert, bis „N Stapel anlegen“ gedrückt wird. `webkitGetAsEntry`-Einträge
     müssen vor dem ersten `await` geholt werden, sonst ist die Liste leer.
+188. **Bei offener Tastatur steht die Knopfzone im Fluss** (`.ueber-tastatur`,
+    15.12.2026, Nutzer mit Bildschirmvideos: bei Rechenweg-Karten sprang die
+    Seite beim Tippen auf und ab, das Feld verschwand hinter der Zone). Regel
+    184 setzte die feste Zone bei jedem Rollen des sichtbaren Ausschnitts neu
+    und rollte die Seite nach; das Nachrollen löste das nächste Rollen aus,
+    und Safari rollte zugleich zur Schreibmarke. Jetzt rollt Safari allein
+    zum Feld, die Zone steht direkt darunter, und nur einmal je Karte,
+    Schritt und Öffnen der Tastatur holt `zoneNachholen`
+    (`core/zonenlage.js`) sie dazu — nie so weit, dass das Feld unter den
+    Kopf rutscht. **Nie auf `visualViewport`-`scroll` hin rollen.** Der Kopf
+    folgt weiter `--vv-oben` (setzt nur eine Variable).
+189. **Weitermachen je Stapel** (`weitermachenFeld` in `core/weitermachen.js`,
+    `Weitermachen` in `ui/Startseite.jsx`, 15.12.2026, Wunsch des Nutzers):
+    „Zuletzt gelernt“ und „Weitermachen“ (Regel 186) sind eins. Oben die
+    Stapel als Reiter, darunter die Stelle des gewählten: Karteikarten von
+    heute an ihrer Karte (Vorschau, verbucht nichts), Abrufen mit der zuletzt
+    gefragten Karte — **nur die Frage**, in ihrer Richtung, ein Tipp führt
+    über den gemerkten Weg zurück, wo das Abrufen die Runde fortsetzt —,
+    sonst der Stapel ab der zuletzt gesehenen Karte; jeweils mit Abschnitt.
+    Gemerkt in `kk:zuletztStapel` (`stapelStelle` in `ui/zuletzt.js`:
+    `modus`, `karteId`, `richtung`, `weg`); ein bloßes Öffnen behält die
+    Stelle.
 
 ## Notizen (`notizen/`)
 
