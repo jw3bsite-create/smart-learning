@@ -18,7 +18,8 @@ import { punkteZuLernfach } from "./Noten.jsx";
 import { gehe } from "../App.jsx";
 import { Symbol, Balken, Leer, Knopf } from "./basis.jsx";
 import Flamme from "./Flamme.jsx";
-import Lernzeit from "./Lernzeit.jsx";
+import Lernzeit, { useLernzeiten } from "./Lernzeit.jsx";
+import Wochenbild from "./Wochenbild.jsx";
 
 const MODUS_NAME = {
   karten: "Karteikarten", lernen: "Lernen", schreiben: "Schreiben",
@@ -146,6 +147,7 @@ export default function Statistik() {
   const kurve = useMemo(() => behaltenskurve(reviews), [reviews]);
   const eigen = useMemo(() => eigenleistung(karten), [karten]);
   const heute = tage.get(tagesSchluessel()) || 0;
+  const bloecke = useLernzeiten();
 
   /*
    * Ohne Karten gibt es keinen Lernstand — Punkte aber schon. Wer seine
@@ -174,6 +176,10 @@ export default function Statistik() {
       <div className="unten-24"><Flamme /></div>
 
       <Lernzeit />
+
+      {/* Von der Startseite hierher (Design Phase 2, 15.12.2026). */}
+      <h3 className="unten-12">Letzte 7 Tage</h3>
+      <div className="unten-24"><Wochenbild bloecke={bloecke} /></div>
 
       <div className="gitter" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", marginBottom: "var(--a-5)" }}>
         <div className="zahl-kachel">

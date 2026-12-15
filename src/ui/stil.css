@@ -719,14 +719,10 @@ select.feld { appearance: none; padding-right: var(--a-6);
   font-family: var(--schrift-karten); font-size: var(--s-4); margin: 0; gap: var(--a-2);
 }
 
-.start-faecher { display: grid; gap: var(--a-3);
-  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); }
-/* minmax(0, …): Sonst schiebt ein langes Wort wie „Gemeinschaftskunde" die
-   Spalte breiter als den Bildschirm, und die rechte Kachel wird abgeschnitten. */
-.start-faecher .titel { overflow-wrap: anywhere; min-width: 0; }
-@media (max-width: 480px) {
-  .start-faecher { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
+/* „Mehr“ auf der Startseite (Design Phase 2): eine gewöhnliche Klappe. Der
+   erste Abschnitt darin braucht keinen eigenen Abstand nach oben. */
+.start-mehr .klappe-inhalt > section:first-child { margin-top: 0; }
+.start-mehr .klappe-inhalt:empty::before { content: "Gerade nichts weiter."; color: var(--schrift-matt); }
 
 /* ------------------------------- Lernzeit ----------------------------- */
 
@@ -1177,15 +1173,6 @@ html.dialog-offen { overflow: hidden; }
 @media (pointer: coarse) { .listenzeile:hover { border-color: var(--rand); } }
 .listenzeile:active { background: var(--grund-3); }
 
-/* Schnellzugriff: gleich breite Felder statt einer Reihe verschieden langer
-   Knöpfe. Bleibt am Ende eines übrig, nimmt es die ganze Zeile. */
-.schnell-raster { display: grid; gap: var(--a-2); grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
-@media (max-width: 480px) {
-  .schnell-raster { grid-template-columns: 1fr 1fr; }
-  .schnell-raster > :last-child:nth-child(odd) { grid-column: 1 / -1; }
-}
-.schnell-raster > .knopf { justify-content: flex-start; }
-
 /* Eine Kennzahl, die zu mehr führt. */
 .zahl-verweis { cursor: pointer; border-radius: var(--r-2); }
 
@@ -1517,7 +1504,7 @@ html.tastatur-offen .runden-leiste { display: none; }
 .baum-zeile.aktiv .sinnbild { background: color-mix(in srgb, var(--ton, var(--akzent)) 26%, transparent); }
 .knopf .sinnbild { margin-left: calc(-1 * var(--a-1)); }
 /* Ein Knopf mit Sinnbild steht links bündig: Zeichen, dann Name. */
-.schnell-raster .knopf, .modus-raster .knopf { justify-content: flex-start; }
+.modus-raster .knopf { justify-content: flex-start; }
 
 /* Die Leiste unten: der aktive Reiter in seinem Ton. */
 .fuss-knopf.aktiv { color: var(--ton, var(--akzent-text)); }
