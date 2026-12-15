@@ -6,6 +6,9 @@ Arbeitssystem für die Abiturvorbereitung 2028 (Technisches Gymnasium
 Baden-Württemberg). Läuft im Browser, Daten in IndexedDB, freiwilliger Abgleich
 über Supabase, freiwilliges Sprachmodell über LM Studio oder einen Anbieter.
 
+**Gestaltung:** Schrift, Rundung, Abstände, Schatten und Dauern nur in den
+Stufen aus [DESIGN.md](DESIGN.md) (Regel 191).
+
 ## Der Leitsatz
 
 Die App ist kein Wissensspeicher und kein Erklärautomat. Sie zwingt zum
@@ -27,7 +30,7 @@ Sprache, soweit sie die Sache benennen (`karten`, `zustaende`, `abrufVerbuchen`)
 ```
 npm install
 npm run dev      # http://localhost:5180
-npm test         # 814 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
+npm test         # 820 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
 npm run test:oberflaeche   # die gebaute App in Edge, am Handymaß (playwright-core)
                  # in der Cloud: BROWSER_PFAD=/opt/pw-browsers/chromium davor
 node werkzeug/stapeldatei-pruefen.mjs <stapel.json|.csv>
@@ -101,7 +104,7 @@ prompts/      Die Systemanweisungen als eigene Dateien, versioniert
 src/modes/    Abrufen, Fragen, Feynman, Pretest, Tutor, Pruefung + die sieben
               Übungsmodi
 src/ui/       Bildschirme und Bausteine
-test/         814 Prüfungen (npm test), darunter der ganze Weg der Daten
+test/         820 Prüfungen (npm test), darunter der ganze Weg der Daten
               gegen einen Testspeicher (fake-indexeddb)
 werkzeug/     Erzeugt die Symbole aus dem Logo (Python: pymupdf, pillow)
 ```
@@ -418,7 +421,8 @@ Die Einstellung `datenFassung` sagt, welche Umstellungen aus
     machen. Ein statischer Import aus einer eifrigen Datei hebt das Aufteilen
     auf (Rolldown warnt: INEFFECTIVE_DYNAMIC_IMPORT).
 58. **Abstände nur in Stufen**: Klassen `oben-N`/`unten-N` mit N aus 0, 4, 8,
-    12, 16, 24, 32. Keine neuen Einzelwerte in `style`.
+    12, 16, 24, 32 (`--a-1` … `--a-6`, mit der Dichte). Keine neuen Einzelwerte
+    in `style` — seit dem 15.12.2026 für alle Größen, siehe Regel 191.
 59. **Vor größeren Umbauten `npm run test:oberflaeche`.** Er klickt die
     Hauptwege durch und misst, ob am Handy etwas über den Rand ragt.
 60. **Am PC ist die veröffentlichte Seite die App** (in Edge installiert).
@@ -1507,6 +1511,21 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
     **Vorsprung** — was im Lernsnack schon beantwortet ist (`vorsprung` in
     der Übergabe und im Rundenschnappschuss), zählt im großen Abrufen als
     geschafft, die Runde ist um so viel kürzer. `test/flow.test.js`.
+
+191. **Die Stufen** (DESIGN.md, `test/stufen.test.js`, 15.12.2026, Wunsch des
+    Nutzers: ruhiger, einheitlicher, erkennbar Anchor). Schrift 7 Stufen aus
+    `--schriftgroesse` (`--s-1` … `--s-7`, nie unter 12 px, Felder
+    `max(16px, …)`), Rundung 4 aus `--rund` (`--r-1` … `--r-4`), Abstände
+    `--a-1` … `--a-6` × `--dichte`, zwei Schatten (`--schatten-kachel`,
+    `--schatten-fenster`, `--schatten` gibt es nicht mehr), drei Dauern aus
+    `--wechsel`. Angelegt an `:root, [data-design]`, damit die Vorschau
+    unter „Aussehen“ mit ihren eigenen Werten rechnet. Dadurch wirken Größe,
+    Dichte und „Ruhig“ jetzt überall: „Eng“ (Anchor grün) ist enger, „Groß“
+    größer als vorher. Im JSX dasselbe als Zeichenkette
+    (`style={{ gap: "var(--a-2)" }}`); eine begründete Ausnahme trägt
+    `/* Ausnahme … */` direkt hinter dem style. Im Modus-Kopf am Telefon
+    kürzt sich der Name, statt umzubrechen. Sicherung davor: Tag
+    `sicherung-2026-12-15-vor-design-aufraeumen`.
 
 ## Notizen (`notizen/`)
 
