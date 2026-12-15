@@ -61,8 +61,7 @@ import KarteBearbeiten from "../ui/KarteBearbeiten.jsx";
 import { bestaetigen } from "../ui/Rueckfragen.jsx";
 import Formel from "../ui/Formel.jsx";
 import Zeichenleiste from "../ui/Zeichenleiste.jsx";
-import { tastaturOffen } from "../ui/tastatur.js";
-import { zoneNachholen } from "../core/zonenlage.js";
+import { tippfeld } from "../ui/tastatur.js";
 import { hatFormel } from "../core/formel.js";
 
 /* ------------------------------ Rundengröße ----------------------------- */
@@ -395,73 +394,61 @@ export default function Abrufen({
       zonenBeobachter.current.observe(el);
     }
   }, []);
-  /* Ist am Handy die Tastatur offen, sitzt die Zone direkt über ihr
-     (10.12.2026, Nutzer: „ist nicht eigentlich genug Platz?“). Safari hängt
-     feste Elemente an den Layout-Ausschnitt, nicht an den sichtbaren; darum
-     wird die Lage aus dem visualViewport gerechnet (`ueberTastatur`). */
+  /*
+   * Schreibt man am Handy in ein Feld, steht die Zone im Fluss direkt unter
+   * ihm (`.ueber-tastatur`), sonst fest am unteren Rand.
+   *
+   * Entschieden wird **am Fokus, nicht an der Tastatur** (15.12.2026, zwei
+   * Bildschirmvideos: „nicht flüssig, das Logo zieht sich nach oben und
+   * unten“). Vorher hing es an der Größe des sichtbaren Ausschnitts: Während
+   * die Tastatur hochfuhr, wechselte die Zone mitten in Safaris eigenem
+   * Rollen von fest zu im Fluss, die Seite wurde kürzer, Safari rollte neu;
+   * dazu schob die App den Kopf der Bewegung hinterher (`--vv-oben`) und
+   * rollte selbst nach — alles einen Takt zu spät. Jetzt steht der Aufbau
+   * schon, bevor die Tastatur kommt (beim Fokus, auch wenn das Abrufen ihn
+   * selbst setzt), und beim Öffnen ändert sich nichts mehr: Safari rollt
+   * allein, Kopf und Zone gehen mit dem Inhalt. Nie wieder auf
+   * `visualViewport` hin etwas verschieben (Regel 188).
+   */
   const [tastatur, setTastatur] = useState(false);
+  const tastaturPruefen = useCallback(() => {
+    if (!window.matchMedia?.("(pointer: coarse)").matches) return;
+    const el = document.activeElement;
+    /* Ein Tipp auf einen Knopf der Zone holt den Fokus in die Zone. Dann
+       nichts umstellen: Sonst spränge die Zone unter dem Finger weg, und der
+       Tipp träfe ins Leere (Oberflächentest, „Rückgängig“). */
+    if (el && zoneEl.current?.contains(el)) return;
+    setTastatur(Boolean(tippfeld(el)));
+  }, []);
   useEffect(() => {
-    const vv = window.visualViewport;
-    const pruefen = () => setTastatur(tastaturOffen());
-    const spaeter = () => setTimeout(pruefen, 60);
-    vv?.addEventListener("resize", pruefen);
-    document.addEventListener("focusin", spaeter);
+    if (!window.matchMedia?.("(pointer: coarse)").matches) return undefined;
+    let t = null;
+    const pruefen = () => { clearTimeout(t); tastaturPruefen(); };
+    // Beim Wechsel von Feld zu Feld (Masken, Schritte) kommt erst focusout:
+    // kurz warten, sonst spränge die Zone dazwischen nach unten.
+    const spaeter = () => { clearTimeout(t); t = setTimeout(pruefen, 120); };
+    document.addEventListener("focusin", pruefen);
     document.addEventListener("focusout", spaeter);
     pruefen();
     return () => {
-      vv?.removeEventListener("resize", pruefen);
-      document.removeEventListener("focusin", spaeter);
+      clearTimeout(t);
+      document.removeEventListener("focusin", pruefen);
       document.removeEventListener("focusout", spaeter);
     };
-  }, []);
-  /* Bei offener Tastatur steht die Zone im Fluss, direkt unter dem Feld
-     (`.ueber-tastatur`, 15.12.2026, Nutzer mit Bildschirmvideos: Bei
-     Rechenweg-Karten sprang die Seite beim Tippen auf und ab, das Feld
-     verschwand hinter der Zone). Vorher wurde die feste Zone bei jedem
-     Rollen des sichtbaren Ausschnitts neu gesetzt und die Seite nachgerollt —
-     das Nachrollen löste selbst wieder ein Rollen aus, und Safari rollte
-     zugleich zur Schreibmarke: Die beiden schaukelten sich auf. Jetzt rollt
-     Safari allein zum Feld, und nur einmal je Karte, Schritt und Öffnen der
-     Tastatur holt die App die Zone dazu, ohne das Feld unter den Kopf zu
-     schieben (`zoneNachholen` in `core/zonenlage.js`). Der Kopf folgt weiter der
-     Oberkante des sichtbaren Teils (--vv-oben) — das setzt nur eine
-     Variable und rollt nichts. */
+  }, [tastaturPruefen]);
+  /* Nach jedem Schritt (Einschätzung, Aufdecken, nächste Karte) neu
+     entscheiden: Steht der Fokus dann auf einem Knopf der Zone, geht sie
+     zurück an den unteren Rand — für die Bewertung mit dem Daumen. Das ist
+     eine Folge des Tipps, nicht ein Sprung währenddessen. */
   useEffect(() => {
-    const vv = window.visualViewport;
-    const wurzel = document.documentElement;
-    if (!tastatur || !vv) {
-      wurzel.style.removeProperty("--vv-oben");
-      return undefined;
-    }
-    const kopf = () => wurzel.style.setProperty("--vv-oben", Math.max(0, vv.offsetTop) + "px");
-    kopf();
-    vv.addEventListener("resize", kopf);
-    vv.addEventListener("scroll", kopf);
-    return () => {
-      vv.removeEventListener("resize", kopf);
-      vv.removeEventListener("scroll", kopf);
-      wurzel.style.removeProperty("--vv-oben");
-    };
-  }, [tastatur]);
-  useEffect(() => {
-    if (!tastatur) return undefined;
-    const t = setTimeout(() => {
-      const zone = zoneEl.current;
-      const fokus = document.activeElement;
-      const vv = window.visualViewport;
-      if (!zone || !vv || !fokus?.getBoundingClientRect || zone.contains(fokus)) return;
-      const kopfEl = document.querySelector(".modus-oben");
-      const weg = zoneNachholen({
-        zoneUnten: zone.getBoundingClientRect().bottom,
-        feldOben: fokus.getBoundingClientRect().top,
-        sichtUnten: vv.offsetTop + vv.height,
-        sichtOben: vv.offsetTop,
-        kopfHoehe: kopfEl ? kopfEl.getBoundingClientRect().height : 0,
-      });
-      if (weg > 0) window.scrollBy(0, weg);
-    }, 300);    // Safari rollt nach dem Fokus selbst; erst danach
-    return () => clearTimeout(t);
-  }, [tastatur, stelle, schrittNr]);
+    if (!window.matchMedia?.("(pointer: coarse)").matches) return;
+    const el = document.activeElement;
+    const schreibt = Boolean(tippfeld(el) && !zoneEl.current?.contains(el));
+    // Beim Rechenweg geht es nach „Nächster Schritt“ gleich ins nächste Feld:
+    // solange getippt wird, nicht erst hinunter- und wieder hinaufspringen.
+    if (phase === "tippen" && !schreibt) return;
+    setTastatur(schreibt);
+  }, [phase, stelle, schrittNr]);
   /* Nach dem Aufdecken die Lösung über die Zone holen: Vier Bewertungen
      übereinander sind höher als „Aufdecken“, die Lösung läge sonst halb
      darunter. Nur so weit, dass oben die Frage nicht unter dem Kopf
