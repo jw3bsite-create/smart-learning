@@ -27,7 +27,7 @@ export const RUNDE_FASSUNG = 1;
 export function rundeSchnappschuss({
   id, basis, weg, titel, sitzung, stelle = 0, phase = "konfidenz", konfidenz = null, eingabe = "",
   schrittNr = 0, schrittErgebnisse = [], ergebnisse = [], groesse = null, cram = false, erinnert = null,
-  haken = [], zeit = Date.now(),
+  haken = [], vorsprung = 0, zeit = Date.now(),
 }) {
   return {
     fassung: RUNDE_FASSUNG, id, lerntag: tagesSchluessel(zeit), zeit, basis, weg, titel,
@@ -42,6 +42,7 @@ export function rundeSchnappschuss({
     /* Nur, was für Balken und Ergebnis zählt — keine Karteninhalte. */
     ergebnisse: ergebnisse.map((e) => ({ ...e })),
     groesse, cram,
+    vorsprung: Math.max(0, Number(vorsprung) || 0),   // aus dem Lernsnack geschafft
     /* Die schon gemessene Erinnerungszeit, wenn die Karte aufgedeckt ist —
        sonst mäße die Uhr nach dem Wiederkommen fast nichts. */
     erinnert: phase === "aufgedeckt" ? erinnert : null,

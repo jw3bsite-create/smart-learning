@@ -73,7 +73,7 @@ export default function Flamme({ knapp = false }) {
   /* Dieselbe Zahl wie überall (core/warteschlange.js, heuteAnstehend). Vorher
      zählten hier alle Lernstände, auch die gelöschter Karten und solcher
      ohne Fach — es stand „12 fällig“, und das Abrufen fand weniger. */
-  const faellig = offen?.gesamt || 0;
+  const faellig = offen?.heute ?? offen?.gesamt ?? 0;   // bei Rückstau die Tagesportion (f7)
 
   const treffer = kal.ueberschaetzung === null ? null : 1 - kal.ueberschaetzung;
   const farbe = stand.heuteGeschafft ? "var(--gelb)" : "var(--schrift-blass)";

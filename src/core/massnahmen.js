@@ -28,6 +28,15 @@ export const MASSNAHMEN = [
     text: "Fällt eine Karte nach vier Fehlern wieder durch, bietet Anchor an, sie zu zerlegen, eine Merkhilfe zu ergänzen oder die Frage zu schärfen." },
   { id: "m8", schalter: "kiNurFragen", titel: "KI schlägt nur Fragen vor",
     text: "Bei Entwürfen der KI schreibst du die Rückseite selbst. Den Vorschlag der KI siehst du erst danach zum Vergleich, übernehmen lässt er sich nicht." },
+  /* Aus der Flow-Recherche vom 15.12.2026 (core/flow.js). */
+  { id: "f1", schalter: "einTipp", titel: "Antworten und einschätzen in einem Tipp",
+    text: "Unter dem Antwortfeld stehen gleich Sicher, Unsicher und Keine Ahnung. Ein Tipp schließt die Antwort ab und deckt auf — ein Schritt weniger je Karte, die Einschätzung kommt weiter vor der Lösung." },
+  { id: "f5", schalter: "sanfterRahmen", titel: "Leicht, schwer, leicht",
+    text: "Aus den Karten der Runde kommt eine leichte zuerst und die leichteste zuletzt. Es kommt keine Karte dazu, nur die Reihenfolge ändert sich." },
+  { id: "f7", schalter: "rueckstauPortion", titel: "Rückstau in Tagesportionen",
+    text: "Liegen in einem Fach viele Karten seit Tagen offen, kommen dort keine neuen dazu, bis das abgebaut ist. Vorn steht dann die Tagesportion statt der ganzen Menge; fällig bleibt fällig." },
+  { id: "f8", schalter: "sicherFalschInnehalten", titel: "Innehalten bei sicher, aber falsch",
+    text: "Warst du dir sicher und lagst falsch, bleibt die Lösung nach der Bewertung noch einen Moment allein stehen. Genau dann wirkt eine Korrektur am besten." },
   /* Weitere Maßnahmen kommen mit ihrem Commit dazu — erst dann beginnt ihr
      Stichtag. Ein Eintrag vor dem Bau gäbe der Auswertung ein falsches Datum. */
 ];

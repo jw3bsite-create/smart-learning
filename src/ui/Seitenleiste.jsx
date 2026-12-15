@@ -69,7 +69,7 @@ export default function Seitenleiste({ offen, aufSchliessen, aufAbgleich }) {
 
   /* Dieselbe Zahl wie am Reiter und im Abrufen selbst: Fälliges plus neue
      Karten bis zum Tageslimit (core/warteschlange.js, heuteAnstehend). */
-  const faellig = anstehend.gesamt;
+  const faellig = anstehend.heute ?? anstehend.gesamt;   // bei Rückstau die Tagesportion (f7)
   /* Dieselbe Zahl wie im Fehlerheft: der dort gewählte Zeitraum, nur Karten,
      die es noch gibt. */
   const [fehlerZeitraum] = useMerker("fehlerZeitraum", "monat");

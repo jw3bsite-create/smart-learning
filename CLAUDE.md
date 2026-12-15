@@ -27,7 +27,7 @@ Sprache, soweit sie die Sache benennen (`karten`, `zustaende`, `abrufVerbuchen`)
 ```
 npm install
 npm run dev      # http://localhost:5180
-npm test         # 807 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
+npm test         # 814 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
 npm run test:oberflaeche   # die gebaute App in Edge, am Handymaß (playwright-core)
                  # in der Cloud: BROWSER_PFAD=/opt/pw-browsers/chromium davor
 node werkzeug/stapeldatei-pruefen.mjs <stapel.json|.csv>
@@ -101,7 +101,7 @@ prompts/      Die Systemanweisungen als eigene Dateien, versioniert
 src/modes/    Abrufen, Fragen, Feynman, Pretest, Tutor, Pruefung + die sieben
               Übungsmodi
 src/ui/       Bildschirme und Bausteine
-test/         807 Prüfungen (npm test), darunter der ganze Weg der Daten
+test/         814 Prüfungen (npm test), darunter der ganze Weg der Daten
               gegen einen Testspeicher (fake-indexeddb)
 werkzeug/     Erzeugt die Symbole aus dem Logo (Python: pymupdf, pillow)
 ```
@@ -793,6 +793,7 @@ Die Einstellung `datenFassung` sagt, welche Umstellungen aus
     `test/papierkorb.test.js`.
 100. **Start unter der Rundengröße** (Abrufen): ein Tipp startet mit der
     zuletzt gewählten Größe, Enter ebenso (Wunsch des Nutzers, 28.11.2026).
+    Seit dem 15.12.2026 gibt es die Wahl vor der Runde nicht mehr (Regel 190).
 
 101. **Logo oben links** (`ui/Logo.jsx`, Gestaltung `logoHintergrund`):
     mit grünem Grund (`logo-96.png`) oder nur der Buchstabe
@@ -826,7 +827,8 @@ Die Einstellung `datenFassung` sagt, welche Umstellungen aus
 107. **Navigierleiste fest auf 115 %** (`NAV_SKALA` in `App.jsx`). Pfeile,
     Leistengröße und die Erstellen-Wahl gibt es nicht mehr; der +-Knopf ist
     der einzige Erstellen-Weg.
-108. **Rundengröße mit Doppeltipp** (`RundenWahl` in `modes/Abrufen.jsx`):
+108. **Rundengröße mit Doppeltipp** (bis 15.12.2026, ersetzt durch Regel 190;
+    `RundenWahl` ist entfallen):
     ein Tipp wählt (wird Vorgabe), zwei Tipps binnen `DOPPELTIPP` (350 ms)
     starten, Start-Knopf und Enter starten mit der Vorgabe, 1–4 direkt.
 109. **Antwortvergleich in den Übungsmodi** (`urteilen` in `core/text.js`):
@@ -1468,6 +1470,43 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
     Gemerkt in `kk:zuletztStapel` (`stapelStelle` in `ui/zuletzt.js`:
     `modus`, `karteId`, `richtung`, `weg`); ein bloßes Öffnen behält die
     Stelle.
+
+190. **Flow-Recherche** (`core/flow.js`, 15.12.2026, vom Nutzer alle
+    beschlossen; Notiz `notizen/Analysen/2026-12-15 Flow-Recherche.md`). Die
+    Mühe beim Erinnern bleibt, die beim Bedienen geht. Vier neue Maßnahmen mit
+    Schalter und Stichtag in `MASSNAHMEN`:
+    - **f1 Ein Tipp**: Mit M2 stehen beim Tippen gleich Sicher / Unsicher /
+      Keine Ahnung in der Knopfzone (`einTipp`); die Wahl schließt ab und
+      deckt auf. Enter geht weiter über die Einschätzung als eigenen Schritt
+      (dort „Weiterschreiben“). Nicht beim Rechenweg, nicht bei Wiedervorlagen.
+      Der Lernsnack behält seinen Schritt (feste Höhen, Regel 83).
+    - **f5 Leicht, schwer, leicht** (`sanfterRahmen`): unter den gezogenen
+      Karten die mit der höchsten Behaltenswahrscheinlichkeit zuletzt, die
+      zweithöchste zuerst. Nur Reihenfolge, nur in `baueSitzung`-Runden (nicht
+      Endspurt, Brücke, ganzer Stapel); Wiedervorlagen können danach kommen.
+    - **f7 Rückstau**: Hat ein Fach ≥ `RUECKSTAU_AB` (20) Abfragen, die seit
+      einem früheren Lerntag fällig sind, bekommt es keine neuen Karten
+      (`rueckstauPause` in `PLAN_VORGABEN`, gesetzt im Datenspeicher, also in
+      jeder Zählung gleich). Dann steht vorn die **Tagesportion**
+      (`einstellungen.tagesportion`, Vorgabe 40, `portionHeute`) statt der
+      ganzen Menge: `offen.heute` (Reiter, Seitenleiste, Flamme, Startseite
+      mit „von N offen“), `offen.gesamt` bleibt die echte Zahl. Passt alles
+      in die Portion, gibt es keine. Eine Runde über alle Fächer nimmt
+      höchstens den Rest der Portion; Fachkacheln zeigen weiter ihr Fach.
+    - **f8 Innehalten**: „Nochmal“ nach „Sicher“ verbucht erst nach
+      „Weiter“ (1,5 s gesperrt, Enter); bis dahin steht die Lösung allein,
+      groß und rot umrandet. Erst dann verbucht — so bleibt nach Neuladen
+      nichts halb gebucht; die Antwortzeit gilt bis zum Tipp auf „Nochmal“.
+    Ohne Schalter, weil reine Oberfläche: **Frage zuerst** — das Abrufen
+    beginnt sofort mit der gemerkten Größe (`abrufGroesse`), geändert im
+    „···“ (vor der ersten Antwort sofort, danach ab der nächsten Runde);
+    **Für heute fertig** — ist nichts mehr fällig oder die Portion geschafft,
+    endet die Runde mit „Fertig“ (Enter, zur Startseite), „Noch eine Runde“
+    und das Weitermachen stehen kleiner darunter, dazu „morgen etwa N“;
+    **Fazit in Tagen** (`rundenFazit`, `fazitInWorten`) am Ende jeder Runde;
+    **Vorsprung** — was im Lernsnack schon beantwortet ist (`vorsprung` in
+    der Übergabe und im Rundenschnappschuss), zählt im großen Abrufen als
+    geschafft, die Runde ist um so viel kürzer. `test/flow.test.js`.
 
 ## Notizen (`notizen/`)
 

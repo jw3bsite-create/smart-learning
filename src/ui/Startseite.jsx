@@ -338,10 +338,21 @@ export default function Startseite() {
           <div className="zahl-kachel heute-zeile oben-16">
             {/* Zahlen mit Einheit (UX-Bericht): fällig und neu getrennt, zusammen
                 die Zahl am Reiter „Abrufen“. */}
-            <span className="heute-wert" title={"Zusammen " + offen + " im Abrufen"}>
-              <strong>{heute.faellig}</strong><span className="klein matt">fällig</span>
-              {heute.neu > 0 && <><strong>+{heute.neu}</strong><span className="klein matt">neu</span></>}
-            </span>
+            {/* Bei Rückstau (f7, core/flow.js) die Tagesportion vorn, die ganze
+                Menge daneben klein — ehrlich einsehbar, aber nicht erdrückend. */}
+            {heute.portion ? (
+              <span className="heute-wert" title={"Tagesportion " + heute.portion + ", zusammen " + offen + " im Abrufen"}>
+                {heute.portionGeschafft
+                  ? <><Symbol name="haken" groesse={14} /><strong>Für heute fertig</strong></>
+                  : <><strong>{heute.heute}</strong><span className="klein matt">heute</span></>}
+                <span className="klein blass">von {offen} offen</span>
+              </span>
+            ) : (
+              <span className="heute-wert" title={"Zusammen " + offen + " im Abrufen"}>
+                <strong>{heute.faellig}</strong><span className="klein matt">fällig</span>
+                {heute.neu > 0 && <><strong>+{heute.neu}</strong><span className="klein matt">neu</span></>}
+              </span>
+            )}
             <span className="heute-wert" title={stand.heuteGeschafft ? "heute geschafft"
               : stand.heuteGehalten ? "heute gehalten, " + anzahl(stand.fehlendHeute, "Abruf fehlt", "Abrufe fehlen") + " zum vollen Tag"
                 : anzahl(stand.fehlendGehalten, "Abruf hält", "Abrufe halten") + " die Strähne heute"}>

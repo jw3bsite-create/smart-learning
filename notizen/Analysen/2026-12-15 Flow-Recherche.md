@@ -109,9 +109,15 @@ Zuerst bauen (klein, ohne Rückfrage am Leitsatz): **1** (als Maßnahme), **2** 
 Erst nach Rückfrage: **3**, **5**, **7**.
 Nicht bauen: **6** als weitere Einstellung, **11**; **13** ist schon da.
 
-## 4. Vor dem Bau zu entscheiden
+## 4. Entschieden und gebaut (15.12.2026)
 
-- [ ] Nr. 3: Abrufen ohne Größenwahl sofort mit der letzten Größe starten?
-- [ ] Nr. 5: Leichtere Schlusskarte (nur Reihenfolge)?
-- [ ] Nr. 7: Rückstau in Portionen und neue Karten bei Rückstau pausieren?
-- [ ] Nr. 2: Bei „nichts mehr fällig“ Enter = „Für heute fertig“ statt „Noch eine Runde“?
+Der Nutzer hat alles freigegeben, auch 3, 5 und 7. Gebaut: 1, 2, 3, 4, 5, 7, 8, 9 (CLAUDE.md, Regel 190). Nicht gebaut: 6 (eine Anordnung mehr), 10 (Ton; am iPhone keine Vibration), 11, 12; 13 gab es schon.
+
+- [x] Nr. 3: Abrufen beginnt sofort mit der letzten Größe, Größe im „···“.
+- [x] Nr. 5: Gebaut als **leicht · schwer · leicht** — eine leichte Karte zum Einstieg, die leichteste zuletzt, die Mitte wie gezogen. Warum nicht nur das leichte Ende: Ein leichter Anfang bringt einen in Gang, und beides kostet keine zusätzliche Karte. Warum nicht mehr Wechsel: Jede weitere leichte Karte vorn oder hinten verschiebt den schweren Teil und macht die Runde im Schnitt leichter — genau das will der Leitsatz nicht. Maßnahme f5, abschaltbar.
+- [x] Nr. 7: Neue Karten pausieren im Fach mit Rückstau (ab 20 überfälligen Abfragen), vorn die Tagesportion (Vorgabe 40, einstellbar). Maßnahme f7.
+- [x] Nr. 2: Ist nichts mehr fällig oder die Portion geschafft, heißt Enter „Fertig“.
+
+## 5. Nach zwei Wochen ansehen
+
+Unter `#/auswertung` (Regel 138) erscheinen f1, f5, f7, f8 von selbst. Dazu laut Recherche: Sekunden je Karte (f1), Runden je Tag und abgebrochene Runden.
