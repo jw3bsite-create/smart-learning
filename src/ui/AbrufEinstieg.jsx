@@ -231,6 +231,9 @@ function Lernsnack({ setId = null, derStapel = null, auswahlFach = null }) {
         aufgedeckt: phase === "aufgedeckt", beginn: beginn.current,
         erinnert: meins ? stand.erinnert : null,
         groesse: SNACK_GROESSEN.find(([wert]) => wert === groesse)?.[2],
+        /* Vorsprung (Flow-Recherche): Was hier schon beantwortet ist, zählt
+           in der großen Runde als geschafft. */
+        vorsprung: geschafft,
       });
     }
     const k = konfidenz;

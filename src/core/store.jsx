@@ -20,6 +20,8 @@ import React, {
 import { stummeDb } from "./papierkorb.js";
 import { erzeugeBestand, STANDARD_EINSTELLUNGEN } from "./bestand.js";
 import { heuteAnstehend, planVorgabenSetzen } from "./warteschlange.js";
+import { aktiv as massnahmeAktiv } from "./massnahmen.js";
+import { portionHeute, heuteAbgerufen, TAGESPORTION } from "./flow.js";
 
 export { STANDARD_EINSTELLUNGEN };
 
@@ -94,7 +96,11 @@ function Bruecke({ bestand, probe = false, children }) {
   /* Das gemeinsame Tageslimit (M3) gilt für jede Zählung gleich: gesetzt
      vor dem ersten Zählen, in jedem Zeichnen (es ist nur eine Zahl). */
   const neuGesamt = zustand.einstellungen?.neuGesamtProTag || 0;
-  planVorgabenSetzen({ neuGesamt });
+  /* Rückstau in Tagesportionen (f7, core/flow.js): Neue Karten pausieren in
+     einem Fach im Rückstau — auch das für jede Zählung gleich. */
+  const portionAn = massnahmeAktiv(zustand.einstellungen, "f7");
+  const portion = Number(zustand.einstellungen?.tagesportion) || TAGESPORTION;
+  planVorgabenSetzen({ neuGesamt, rueckstauPause: portionAn });
 
   /* Die Zahl hängt auch an der Uhr: Karten werden im Lauf des Tages fällig,
      um 4 Uhr beginnt ein neuer Lerntag. Vorher wurde nur neu gezählt, wenn
@@ -117,12 +123,18 @@ function Bruecke({ bestand, probe = false, children }) {
       const s = stapelNachId.get(setId);
       return s && s.subjectId && fachNachId.has(s.subjectId) ? s : null;
     };
-    const neu = heuteAnstehend({ karten, zustaende, stapelVon: mitFach, faecherVon: () => faecher });
+    const h = heuteAnstehend({ karten, zustaende, stapelVon: mitFach, faecherVon: () => faecher });
+    /* Die Tagesportion (f7): Bei Rückstau steht vorn, was heute noch dran
+       ist (`heute`), nicht die ganze Menge (`gesamt`). Ohne Rückstau gleich. */
+    const p = portionHeute({ gesamt: h.gesamt, heuteSchon: portionAn && h.rueckstau ? heuteAbgerufen(zustand.reviews) : 0,
+      portion, rueckstau: portionAn && h.rueckstau });
+    const neu = { ...h, heute: p.heute, rest: p.rest, portion: p.portion, portionGeschafft: p.geschafft };
     const alt = offenVorher.current;
-    if (alt && ["gesamt", "faellig", "neu", "ungesehen"].every((x) => alt[x] === neu[x])) return alt;
+    if (alt && ["gesamt", "faellig", "neu", "ungesehen", "heute", "portion"].every((x) => alt[x] === neu[x])) return alt;
     offenVorher.current = neu;
     return neu;
-  }, [karten, zustaende, stapelNachId, fachNachId, faecher, neuGesamt, takt]);
+  }, [karten, zustaende, stapelNachId, fachNachId, faecher, neuGesamt, takt, portionAn, portion,
+    portionAn ? zustand.reviews : null]);
 
   const wert = useMemo(() => ({
     ...zustand, faecher, ...aktionen, ...nachschlagen, kartenNachStapel, offen, probe,

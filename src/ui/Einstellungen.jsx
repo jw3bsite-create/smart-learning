@@ -34,6 +34,7 @@ import { sicherungen as kopienLesen, kopieAlsSicherung } from "../core/db.js";
 import * as beispiel from "../core/beispiel.js";
 import { datumKurz, tagesSchluessel } from "../core/util.js";
 import { MASSNAHMEN, aktiv as massnahmeAktiv, umschalten as massnahmeUmschalten } from "../core/massnahmen.js";
+import { TAGESPORTION } from "../core/flow.js";
 import { Symbol, Knopf, SymbolKnopf, Dialog, Sinnbild, HilfeLink } from "./basis.jsx";
 import { gehe, zurueck } from "../App.jsx";
 import { bestaetigen, erfragen, hinweisen } from "./Rueckfragen.jsx";
@@ -2027,7 +2028,7 @@ export default function Einstellungen({ aufAbgleich, teil = null }) {
             mit dem Tag, seit dem sie gilt. */}
         {teil === "lernen" && (
           <Abschnitt titel="Nach der Recherche"
-            hinweis="Änderungen aus der Literaturrecherche vom 1. Dezember 2026. Jede lässt sich abschalten; das Datum sagt, seit wann sie gilt.">
+            hinweis="Änderungen aus den Recherchen vom 1. und 15. Dezember 2026. Jede lässt sich abschalten; das Datum sagt, seit wann sie gilt.">
             {MASSNAHMEN.map((m) => {
               const an = massnahmeAktiv(einstellungen, m.id);
               const seit = einstellungen.massnahmenSeit?.[m.id];
@@ -2050,6 +2051,16 @@ export default function Einstellungen({ aufAbgleich, teil = null }) {
                   Math.min(500, Number(e.target.value.replace(/\D/g, "")) || 0))} />
               <span className="klein matt">Leer heißt aus. Gilt zusätzlich zum Limit jedes Fachs.</span>
             </div>
+            {massnahmeAktiv(einstellungen, "f7") && <>
+              <label className="beschriftung oben-16">Tagesportion bei Rückstau</label>
+              <div className="reihe" style={{ gap: 8 }}>
+                <input className="feld" inputMode="numeric" style={{ width: 90 }}
+                  value={einstellungen.tagesportion || ""} placeholder={String(TAGESPORTION)}
+                  onChange={(e) => setzeEinstellung("tagesportion",
+                    Math.min(500, Number(e.target.value.replace(/\D/g, "")) || 0))} />
+                <span className="klein matt">Abfragen je Tag, solange ein Fach weit zurückliegt. Leer heißt {TAGESPORTION}.</span>
+              </div>
+            </>}
             <label className="beschriftung oben-16">Strähne gehalten ab so vielen echten Abrufen</label>
             <div className="reihe" style={{ gap: 8 }}>
               <input className="feld" inputMode="numeric" style={{ width: 90 }}

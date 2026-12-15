@@ -84,15 +84,12 @@ try {
     let gefunden = false;
     for (const f of faecher) {
       await gehe("/abrufen/" + f.id);
-      // Seit dem 25.11.2026 zuerst die Rundengröße: „Mittel“ (Taste 2).
-      if (await seite.locator(".runden-gitter").waitFor({ timeout: 2500 }).then(() => true, () => false)) {
-        await seite.keyboard.press("2");
-      }
-      // Seit dem 1.12.2026 (M2) zuerst antworten, dann einschätzen: Die Karte
-      // beginnt mit dem Knopf „Antwort fertig“ in der Knopfzone.
-      if (!await seite.getByRole("button", { name: /Antwort fertig|Nächster Schritt|Weg abschließen/ }).first()
+      // Seit dem 15.12.2026 beginnt die Runde sofort (Größe im „···“), und
+      // beim Tippen stehen die drei Einschätzungen schon in der Knopfzone
+      // (f1). Ein Rechenweg zeigt stattdessen „Nächster Schritt“.
+      if (!await seite.getByRole("button", { name: /Sicher|Nächster Schritt|Weg abschließen/ }).first()
         .waitFor({ timeout: 2500 }).then(() => true, () => false)) continue;
-      if (!await seite.getByRole("button", { name: /Antwort fertig/ }).count()) continue;
+      if (await seite.getByRole("button", { name: /Nächster Schritt|Weg abschließen/ }).count()) continue;
       gefunden = true;
       break;
     }
@@ -100,7 +97,7 @@ try {
     const zaehler = seite.locator(".modus-kopf .mono");
     const vorher = await zaehler.textContent();
     await warte(900);                        // keine Antwort unter einer Sekunde zählt
-    await seite.keyboard.press("Enter");     // Antwort fertig
+    await seite.keyboard.press("Enter");     // Antwort fertig (Enter geht weiter über die Einschätzung)
     await seite.locator(".knopf-zone-raster .antwort:not(.note)").first().waitFor();
     await warte(600);                        // Tipp-Schutz
     await seite.keyboard.press("1");         // Einschätzung „sicher“ deckt auf

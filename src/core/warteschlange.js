@@ -13,6 +13,7 @@
 import { istFaellig, istNeu, stufe } from "./fsrs.js";
 import { richtungenFuer, istRelevant, ruht } from "./model.js";
 import { mische, lerntagBeginn } from "./util.js";
+import { ueberfaellig, imRueckstau } from "./flow.js";
 
 const TAG = 24 * 3600 * 1000;
 
@@ -77,17 +78,22 @@ export function zustaendeImPlan(karten, zustaende, stapelVon, fachId = null) {
  * `neuGesamt`: gemeinsames Tageslimit neuer Karten über alle Fächer
  * (M3, 1.12.2026), 0 = aus. Es gilt zusätzlich zum Limit je Fach.
  */
-export const PLAN_VORGABEN = { neuGesamt: 0 };
-export function planVorgabenSetzen({ neuGesamt = 0 } = {}) {
+export const PLAN_VORGABEN = { neuGesamt: 0, rueckstauPause: false };
+export function planVorgabenSetzen({ neuGesamt = 0, rueckstauPause = false } = {}) {
   PLAN_VORGABEN.neuGesamt = Math.max(0, Number(neuGesamt) || 0);
+  /* `rueckstauPause` (f7, core/flow.js): Ein Fach im Rückstau bekommt keine
+     neuen Karten, bis der abgebaut ist — überall gleich gezählt. */
+  PLAN_VORGABEN.rueckstauPause = Boolean(rueckstauPause);
 }
 
 export function baueSitzung({
   karten, zustaende, stapelVon, faecherVon, fach = null, faecherIds = null,
   umfang = 30, zeit = Date.now(), nurWiederholung = false, gewicht = null, zufall = Math.random,
-  neuGesamt = PLAN_VORGABEN.neuGesamt,
+  neuGesamt = PLAN_VORGABEN.neuGesamt, rueckstauPause = PLAN_VORGABEN.rueckstauPause,
 }) {
   const faellige = [];
+  /* Überfällige Abfragen je Fach (seit einem früheren Lerntag fällig). */
+  const ueber = new Map();
   const neue = [];
   /* Ohne Fachwahl: nur Stapel eines vorhandenen Fachs. Stapel ohne Fach
      kommen im Abrufen nicht vor (so steht es auf der Fächerseite); vorher
@@ -113,7 +119,10 @@ export function baueSitzung({
       const eintrag = { karte, stapel, richtung, zustand, fachId,
         schluessel: karte.id + ":" + richtung };
       if (istNeu(zustand)) neue.push(eintrag);
-      else if (istFaellig(zustand, zeit)) faellige.push(eintrag);
+      else if (istFaellig(zustand, zeit)) {
+        faellige.push(eintrag);
+        if (ueberfaellig(zustand, zeit)) ueber.set(fachId, (ueber.get(fachId) || 0) + 1);
+      }
     }
   }
 
@@ -127,7 +136,8 @@ export function baueSitzung({
      bekam über „alle Fächer“ mehr neue, als sein eigenes Limit erlaubt.
      Die Zahlen je Fach passten dann nicht zur Summe (27.11.2026). */
   const eingefuehrt = (fachId) => heuteEingefuehrt(Object.values(zustaende), fachId, zeit);
-  const frei = (f) => Math.max(0, (Number(f.neuProTag) || 0) - eingefuehrt(f.id));
+  const frei = (f) => (rueckstauPause && imRueckstau(ueber.get(f.id) || 0) ? 0
+    : Math.max(0, (Number(f.neuProTag) || 0) - eingefuehrt(f.id)));
   const ziehen = (liste, anzahl) => (gewicht ? gewichtetZiehen(liste, anzahl, gewicht, zufall)
     : mische(liste).slice(0, anzahl));
   /* Was das gemeinsame Limit heute noch zulässt (unendlich, wenn aus). */
@@ -179,6 +189,8 @@ export function baueSitzung({
     faellig: faellige.length,
     neu: neue.length,
     neuHeuteMoeglich: neuErlaubt,
+    ueberfaellig: [...ueber.values()].reduce((a, b) => a + b, 0),
+    rueckstauFaecher: [...ueber].filter(([, n]) => imRueckstau(n)).map(([id]) => id),
   };
 }
 
@@ -216,7 +228,8 @@ export function heuteAnstehend({
 }) {
   const s = baueSitzung({ karten, zustaende, stapelVon, faecherVon, fach, faecherIds, umfang: Infinity, zeit, neuGesamt });
   const gesamt = s.aufgaben.length;
-  return { gesamt, faellig: s.faellig, neu: gesamt - s.faellig, ungesehen: s.neu };
+  return { gesamt, faellig: s.faellig, neu: gesamt - s.faellig, ungesehen: s.neu,
+    ueberfaellig: s.ueberfaellig, rueckstau: s.rueckstauFaecher.length > 0 };
 }
 
 /**

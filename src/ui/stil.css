@@ -2301,3 +2301,7 @@ h3 + .wirk-zeile, .wirk-titel + .wirk-zeile { border-top: 0; padding-top: 0; }
 .knopf-zone.raster .knopf-zone-raster > .knopf:only-child { grid-column: 1 / -1; grid-row: 1; }
 .knopf-zone.raster .antwort { flex-direction: row; gap: 8px; }
 .knopf-zone.raster .note .noten-sinn { display: none; }
+
+/* Innehalten nach „sicher, aber falsch“ (f8, 15.12.2026): Die Lösung steht
+   allein und größer da, ehe verbucht wird. */
+.rueckmeldung.innehalten { font-size: 1.15em; border-color: var(--rot); box-shadow: 0 0 0 1px var(--rot); }

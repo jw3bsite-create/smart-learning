@@ -648,7 +648,7 @@ function Inhalt({ weg, leisteOffen, setLeisteOffen, abgleichen }) {
         aufSchliessen={() => setErstellt(false)} />}
       {/* Eine offene Abrufen-Runde: „Fortsetzen“ über der Navigierleiste. */}
       <RundenLeiste weg={teile} />
-      <Fussleiste weg={teile} faellig={offen?.gesamt || 0} aufMehr={() => setLeisteOffen(true)} />
+      <Fussleiste weg={teile} faellig={offen?.heute ?? offen?.gesamt ?? 0} aufMehr={() => setLeisteOffen(true)} />
     </div>
   );
 }

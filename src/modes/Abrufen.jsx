@@ -28,8 +28,9 @@ import {
 } from "../core/fsrs.js";
 import {
   baueSitzung, baueCramSitzung, baueStapelGanz, baueWeitere, weitereZaehlung, heuteAnstehend,
-  wirksameRetention, tageBisPruefung, CRAM_AB_TAGEN, aufgabeAusSchluessel,
+  wirksameRetention, tageBisPruefung, CRAM_AB_TAGEN, aufgabeAusSchluessel, faelligJeTag, zustaendeImPlan,
 } from "../core/warteschlange.js";
+import { sanfterRahmen, rundenFazit, fazitInWorten } from "../core/flow.js";
 import { kalibrierung, kalibrierungInWorten } from "../core/kalibrierung.js";
 import { sprich } from "../core/speech.js";
 import { seitenFuerRichtung } from "../core/ton.js";
@@ -83,13 +84,9 @@ const umfangVon = (id) => {
   return Number.isFinite(z) ? z : 100000;
 };
 
-/*
- * Die Wahl der Rundengröße (seit dem 01.12.2026, Wunsch des Nutzers): Ein Tipp
- * auf eine Größe wählt sie aus, „Start“ legt los. Ein Doppeltipp auf eine
- * Größe wählt und startet in einem Zug. Die Tasten 1 bis 4 starten sofort.
- */
-const DOPPELTIPP = 350;   // ms zwischen zwei Tipps auf dieselbe Größe
 const ENDE_SPERRE = 700;  // ms nach Rundenende, ehe Tasten die nächste starten
+/* Innehalten bei „sicher, aber falsch“ (f8): so lange steht die Lösung allein. */
+const INNEHALTEN_MS = 1500;
 
 /* Die Übersicht hinter „···“ → Tastenkürzel und der Taste „?“ (8.12.2026).
    Muss zu den `useTastatur` unten passen. */
@@ -104,46 +101,6 @@ const ABRUF_KUERZEL = [
   [["S"], "Die Karte markieren"],
   [["?"], "Diese Übersicht"],
 ];
-
-function RundenWahl({ anstehend, vorgabe, aufVorgabe, aufWahl }) {
-  const letzter = useRef({ id: null, zeit: 0 });
-  const tippen = (id) => {
-    const jetzt = Date.now();
-    const doppelt = letzter.current.id === id && jetzt - letzter.current.zeit < DOPPELTIPP;
-    letzter.current = { id, zeit: jetzt };
-    if (doppelt) aufWahl(id); else aufVorgabe(id);
-  };
-  useTastatur({
-    ...Object.fromEntries(GROESSEN.map((g, i) => [String(i + 1), () => aufWahl(g.id)])),
-    Enter: () => aufWahl(vorgabe),
-  });
-  return (
-    <div className="runden-wahl">
-      <p className="matt" style={{ textAlign: "center" }}>
-        {anzahl(anstehend, "Karte steht an", "Karten stehen an")}. Wie viel jetzt?
-      </p>
-      <div className="runden-gitter">
-        {GROESSEN.map((g, i) => (
-          <button key={g.id} type="button" autoFocus={g.id === vorgabe}
-            className={"antwort runden-knopf" + (g.id === vorgabe ? " vorgabe" : "")}
-            aria-pressed={g.id === vorgabe} onClick={() => tippen(g.id)}>
-            <span className="runden-zahl">{Number.isFinite(g.zahl) ? g.zahl : "∞"}</span>
-            <span className="runden-name">{g.name}</span>
-            <span className="tasten-hinweis">{i + 1}</span>
-          </button>
-        ))}
-      </div>
-      <p className="klein blass" style={{ textAlign: "center" }}>
-        Falsche Karten kommen obendrauf. Doppeltipp auf eine Größe startet gleich.
-        <HilfeLink frage="rundengroesse" titel="Wie groß ist eine Runde?" />
-      </p>
-      {/* Mit der gewählten Größe los (28.11.2026). Taste Enter tut dasselbe. */}
-      <Knopf art="voll gross" symbol="blitz" className="runden-start" onClick={() => aufWahl(vorgabe)}>
-        Start · {(GROESSEN.find((g) => g.id === vorgabe) || GROESSEN[1]).name}
-      </Knopf>
-    </div>
-  );
-}
 
 /**
  * Wenn alles Fällige durch ist: weitermachen? Der Nutzer entscheidet nur,
@@ -278,6 +235,7 @@ export default function Abrufen({
     karten, zustaende, stapelVon: alleStapelVon, faecher, fachVon, einstellungen,
     abrufVerbuchen, abrufZuruecknehmen, karteAendern, sitzungMerken, stapel, ordner, reviews, erklaerungAnlegen,
     probe,       // Probelauf aus dem Papierkorb: nichts wird gespeichert
+    offen,       // was heute ansteht, mit Tagesportion (f7)
   } = daten;
 
   /* Nur bestimmte Ordner des Fachs (core/fachordner.js): Der Sitzungsbau
@@ -371,6 +329,16 @@ export default function Abrufen({
      sonst hielte die App die zweite Bewertung für Durchklicken. */
   const [letzte, setLetzte] = useState(null);
   const alteAntwortzeit = useRef(null);
+  /* Innehalten nach „sicher, aber falsch“ (f8): { note, ab } — die Note ist
+     gewählt, verbucht wird erst mit „Weiter“. So bleibt nichts halb gebucht,
+     wenn die Seite dazwischen neu lädt. */
+  const [innehalten, setInnehalten] = useState(null);
+  const [, setInnehaltenUhr] = useState(0);
+  useEffect(() => {
+    if (!innehalten) return undefined;
+    const t = setTimeout(() => setInnehaltenUhr((n) => n + 1), Math.max(0, innehalten.ab - Date.now()) + 20);
+    return () => clearTimeout(t);
+  }, [innehalten]);
   /* „Bewertungen dieser Runde“ (UX-Bericht, 27.11.2026): jede Bewertung bis
      zum Rundenende änderbar, nicht nur die letzte zehn Sekunden lang. */
   const [bewertungenOffen, setBewertungenOffen] = useState(false);
@@ -490,7 +458,17 @@ export default function Abrufen({
      die gemerkte Vorgabe bleibt. */
   const [groesse, setGroesse] = useState(() => (vorher ? vorher.groesse || (vorher.cram ? null : vorgabeGroesse)
     : startSchluessel ? uebernehmen(startSchluessel)?.groesse || vorgabeGroesse
-      : brueckeSchluessel || ganzerStapel ? "frei" : null));
+      : brueckeSchluessel || ganzerStapel ? "frei" : vorgabeGroesse));
+  /* Frage zuerst (Flow-Recherche, 15.12.2026): Die Runde beginnt sofort mit
+     der zuletzt gewählten Größe; geändert wird sie im „···“ (vor der ersten
+     Antwort gilt sie gleich, danach für die nächste Runde). Vorher stand die
+     Wahl jedes Mal vor der ersten Frage. */
+  /* Vorsprung aus dem Lernsnack (Flow-Recherche): Was dort in dieser Folge
+     schon beantwortet wurde, zählt in der Runde als geschafft — echt
+     abgerufen, nicht geschenkt. Die Runde ist um so viel kürzer. */
+  const [vorsprung, setVorsprung] = useState(() => (vorher ? vorher.vorsprung || 0
+    : startSchluessel ? Math.max(0, Math.min(Number(uebernehmen(startSchluessel)?.vorsprung) || 0,
+      umfangVon(uebernehmen(startSchluessel)?.groesse || vorgabeGroesse) - 1)) : 0));
   const restTage = tageBisPruefung(fach);
   const cramMoeglich = restTage !== null && restTage >= 0 && restTage <= CRAM_AB_TAGEN;
   /* Der Endspurt vor einer Klausur nimmt nur deren Stapel (core/klausuren.js),
@@ -507,6 +485,14 @@ export default function Abrufen({
   const gewicht = useMemo(() => gewichtNachKlausur(faecher, stapel, ordner, Date.now(), hoechst),
     [faecher, stapel, ordner, hoechst]);
 
+  /* Leicht, schwer, leicht (f5, core/flow.js): nur die Reihenfolge der
+     gezogenen Karten. */
+  const rahmen = (s) => (aktiv(einstellungen, "f5") ? { ...s, aufgaben: sanfterRahmen(s.aufgaben) } : s);
+  /* Tagesportion (f7): Über alle Fächer nimmt eine Runde höchstens, was von
+     der Portion heute noch übrig ist. Ist sie geschafft, gilt kein Deckel —
+     wer trotzdem weitermacht, bekommt eine gewöhnliche Runde. */
+  const portionDeckel = (u) => (!fachId && offen?.portion && offen.heute > 0 ? Math.min(u, offen.heute) : u);
+
   /* `g`: eine andere Größe als die der laufenden Runde (Ende der Runde). */
   const sitzungBauen = useCallback((g) => (ganzerStapel && stapelAuswahl?.length === 1
     /* Der ganze Stapel (Wunsch des Nutzers, 1.12.2026): alle Karten, noch
@@ -519,20 +505,12 @@ export default function Abrufen({
       .filter(Boolean).map((a) => ({ ...a, vorgezogen: vorgezogen(a.zustand) })), faellig: 0, neu: 0 }
     : cram && fach
     ? baueCramSitzung({ karten, zustaende, stapelVon: cramStapelVon, fach, umfang: 40 })
-    : baueSitzung({
+    : rahmen(baueSitzung({
       karten, zustaende, stapelVon, faecherVon, fach,
       faecherIds: faecherAuswahl,
-      umfang: umfangVon(g || groesse), gewicht,
-    })), [karten, zustaende, stapelVon, faecherVon, fach, faecherAuswahl, groesse, cram, gewicht, brueckeSchluessel,
-    ganzerStapel]);
-
-  /* Was ansteht, bevor die Größe gewählt ist — für die Zahl über der Wahl.
-     Steht nichts an, gibt es nichts zu wählen. */
-  const anstehend = useMemo(() => (gestartet && !groesse && !cram ? baueSitzung({
-    karten, zustaende, stapelVon, faecherVon, fach,
-    faecherIds: faecherAuswahl, umfang: 100000,
-  }).aufgaben.length : null), [gestartet, groesse, cram, fachId, auswahlSchluessel]);
-  useEffect(() => { if (anstehend === 0) setGroesse(vorgabeGroesse); }, [anstehend]);
+      umfang: portionDeckel(umfangVon(g || groesse) - (g ? 0 : vorsprung)), gewicht,
+    }))), [karten, zustaende, stapelVon, faecherVon, fach, faecherAuswahl, groesse, cram, gewicht, brueckeSchluessel,
+    ganzerStapel, vorsprung, einstellungen, offen]);
 
   /* Für die Fächerwahl: Karten je Fach und was heute dran ist (dieselbe
      Rechnung wie überall, core/warteschlange.js). */
@@ -552,7 +530,7 @@ export default function Abrufen({
   const neuBeginnen = (s) => {
     rundenId.current = null;
     setSitzung(s); setStelle(0); setPhase(anfang(s?.aufgaben?.[0])); setKonfidenz(null); setEingabe("");
-    setErgebnisse([]); setFertig(false); schritteZuruecksetzen();
+    setErgebnisse([]); setFertig(false); schritteZuruecksetzen(); setVorsprung(0); setInnehalten(null);
     beginn.current = Date.now();
   };
   const weiterMit = (art) => { setCram(false); neuBeginnen(baueWeitere({ ...weitereEingaben, art, umfang: 10 })); };
@@ -565,7 +543,7 @@ export default function Abrufen({
     setCram(true);
     setSitzung(baueCramSitzung({ karten, zustaende, stapelVon: cramStapelVon, fach, umfang: 40 }));
     setStelle(0); setPhase(anfang()); setKonfidenz(null); setEingabe("");
-    setErgebnisse([]); setFertig(false); schritteZuruecksetzen();
+    setErgebnisse([]); setFertig(false); schritteZuruecksetzen(); setVorsprung(0); setInnehalten(null);
     beginn.current = Date.now();
   };
 
@@ -649,10 +627,13 @@ export default function Abrufen({
   /* Der Balken oben: je Karte höchstens ein Punkt — richtig ganz, ein
      Fehlversuch halb (core/fortschritt.js). Gezählt werden die Karten der
      Runde, nicht die Aufgaben: Wiedervorlagen sind dieselbe Karte. */
-  const fortschritt = useMemo(() => fortschrittAnteil(
-    ergebnisse.map((e) => ({ schluessel: e.schluessel, richtig: e.note !== NOTEN.NOCHMAL })),
-    new Set((sitzung?.aufgaben || []).map((a) => a.schluessel)).size),
-  [ergebnisse, sitzung]);
+  const fortschritt = useMemo(() => {
+    const n = new Set((sitzung?.aufgaben || []).map((a) => a.schluessel)).size;
+    const f = fortschrittAnteil(
+      ergebnisse.map((e) => ({ schluessel: e.schluessel, richtig: e.note !== NOTEN.NOCHMAL })), n);
+    /* Der Vorsprung aus dem Lernsnack zählt als ganz geschafft. */
+    return vorsprung && n ? (vorsprung + f * n) / (vorsprung + n) : f;
+  }, [ergebnisse, sitzung, vorsprung]);
 
   /* Auch neu, wenn die Karte während der Sitzung bearbeitet wurde. */
   const teile = useMemo(
@@ -742,10 +723,10 @@ export default function Abrufen({
       id: rundenId.current, basis: rundenBasis, weg: rundenWeg,
       titel: fach ? "Abrufen — " + fach.name : alleFaecher ? "Abrufen — alle Fächer" : "Abrufen",
       sitzung, stelle, phase, konfidenz, eingabe, schrittNr, schrittErgebnisse, ergebnisse,
-      groesse, cram, erinnert: erinnert.current, haken,
+      groesse, cram, erinnert: erinnert.current, haken, vorsprung,
     }));
   }, [gestartet, sitzung, stelle, phase, konfidenz, eingabe, schrittNr, schrittErgebnisse, ergebnisse, fertig,
-    cram, groesse, haken]);
+    cram, groesse, haken, vorsprung]);
 
   /* ------------------------------ Handgriffe ---------------------------- */
 
@@ -774,6 +755,18 @@ export default function Abrufen({
     setPhase("tippen");
   };
   const derSchritt = istMehrschritt ? teile.schritte[schrittNr] : null;
+
+  /* Antworten und einschätzen in einem Tipp (f1, Flow-Recherche): Beim
+     Tippen stehen die drei Einschätzungen schon da; die Wahl schließt die
+     Antwort ab und deckt auf. Enter führt weiter über die Einschätzung als
+     eigenen Schritt (dort geht auch „Weiterschreiben“). */
+  const einTipp = danach && aktiv(einstellungen, "f1") && phase === "tippen" && !istMehrschritt
+    && !aufgabe?.wiederholung;
+  const einTippWaehlen = (wert) => {
+    if (!einTipp) return;
+    setKonfidenz(wert);
+    setPhase("aufgedeckt");
+  };
 
   /** Einen Zwischenschritt prüfen und zum nächsten gehen. */
   const schrittPruefen = () => {
@@ -838,6 +831,7 @@ export default function Abrufen({
   const bewerten = async (note) => {
     if (phase !== "aufgedeckt" || !aufgabe || bewertet.current) return;
     bewertet.current = true;
+    setInnehalten(null);
     /* Schon Problemkarte und wieder falsch? Dann Umbau anbieten (vor dem
        Verbuchen gezählt, damit nur frühere Fehler zählen). */
     const umbauen = note === NOTEN.NOCHMAL && aktiv(einstellungen, "m5b")
@@ -960,6 +954,14 @@ export default function Abrufen({
    * FSRS wertet es als Erfolg und setzte den Abstand sonst zu lang.
    */
   const bewertenMitHinweis = async (note) => {
+    if (innehalten) return;
+    /* Sicher, aber falsch (f8): erst innehalten, dann verbuchen. Die
+       Antwortzeit gilt bis hierher, nicht bis „Weiter“. */
+    if (note === NOTEN.NOCHMAL && konfidenz === KONFIDENZ.SICHER && aktiv(einstellungen, "f8") && !cram) {
+      alteAntwortzeit.current = alteAntwortzeit.current ?? (Date.now() - beginn.current);
+      setInnehalten({ note, ab: Date.now() + INNEHALTEN_MS });
+      return;
+    }
     if (note === NOTEN.SCHWER && konfidenz === KONFIDENZ.KEINE_AHNUNG && !getippt
       && erstesMal("schwer-ohne-ahnung")) {
       const nochmal = await bestaetigen({
@@ -1012,6 +1014,7 @@ export default function Abrufen({
      mit derselben Eingabe — man bewertet einfach neu. */
   const rueckgaengig = async () => {
     setUmbau(null);
+    setInnehalten(null);
     const l = letzte;
     if (!l) return;
     setLetzte(null);
@@ -1048,11 +1051,21 @@ export default function Abrufen({
     s: () => aufgabe && karteAendern(aufgabe.karte.id, { starred: !markiert(aufgabe.karte) }),
     Enter: { auchBeimTippen: true, fn: () => {
       if (phase === "tippen") { if (istMehrschritt) schrittPruefen(); else aufdecken(); }
-      else if (phase === "aufgedeckt") bewerten(vorbelegt ?? (stimmtGenau ? NOTEN.GUT : NOTEN.NOCHMAL));
+      else if (phase === "aufgedeckt" && innehalten) weiterNachInnehalten();
+      else if (phase === "aufgedeckt") bewertenMitHinweis(vorbelegt ?? (stimmtGenau ? NOTEN.GUT : NOTEN.NOCHMAL));
     } },
   }, Boolean(aufgabe) && !fertig);
 
   useTastatur({ z: rueckgaengig, Z: rueckgaengig }, Boolean(letzte));
+
+  /* Nach dem Innehalten (f8) verbuchen — erst, wenn die Zeit um ist. */
+  const innehaltenFrei = Boolean(innehalten) && Date.now() >= innehalten.ab;
+  const weiterNachInnehalten = () => {
+    if (!innehalten || Date.now() < innehalten.ab) return;
+    const note = innehalten.note;
+    setInnehalten(null);
+    bewerten(note);
+  };
 
   /*
    * Am Ende der Runde (Wunsch des Nutzers, 3.12.2026): Enter startet gleich
@@ -1069,12 +1082,36 @@ export default function Abrufen({
   const [naechsteGroesse, setNaechsteGroesse] = useState(null);
   const endGroesse = naechsteGroesse || groesse;
   const groesseWaehlen = (id) => { setNaechsteGroesse(id); setVorgabeGroesse(id); };
+  /* Aus dem „···“: Vor der ersten Antwort baut die neue Größe die Runde neu
+     (Effekt oben, `groesse`), danach gilt sie für die nächste. */
+  const rundenGroesseAendern = (id) => {
+    setVorgabeGroesse(id);
+    if (ergebnisse.length || stelle > 0 || vorher) setNaechsteGroesse(id);
+    else { setVorsprung(0); setGroesse(id); }
+  };
   const nochEineRunde = () => {
-    const n = sitzungBauen(endGroesse);
+    const n = ende?.naechste || sitzungBauen(endGroesse);
     if (n?.aufgaben?.length) neuBeginnen(n);
   };
+  /*
+   * Für heute fertig (Flow-Recherche, 15.12.2026): Ist nichts mehr fällig
+   * oder die Tagesportion (f7) geschafft, endet der Tag sichtbar — ein
+   * ruhiger Schluss mit „Fertig“ vorn (auch Enter), „Noch eine Runde“
+   * kleiner darunter. Vorher kam am Ende jeder Runde gleich die nächste.
+   */
+  const ende = useMemo(() => {
+    if (!fertig) return null;
+    const naechste = cram ? null : sitzungBauen(endGroesse);
+    const leer = Boolean(naechste && !naechste.aufgaben.length);
+    const portionDurch = Boolean(!fachId && offen?.portion && offen.portionGeschafft);
+    const tagFertig = !cram && !brueckeSchluessel && !ganzerStapel && (leer || portionDurch);
+    const morgen = tagFertig
+      ? faelligJeTag(zustaendeImPlan(karten, zustaende, stapelVon, fachId), 2).eimer[1] : 0;
+    return { naechste, leer, tagFertig, morgen, fazit: fazitInWorten(rundenFazit(ergebnisse)) };
+  }, [fertig, endGroesse, offen, ergebnisse]);
+  const tagBeenden = () => gehe("/start");
   useTastatur({
-    Enter: { wenn: amEnde, fn: nochEineRunde },
+    Enter: { wenn: amEnde, fn: () => (ende?.tagFertig ? tagBeenden() : nochEineRunde()) },
     ...(groesseWaehlbar ? Object.fromEntries(GROESSEN.map((g, i) => [String(i + 1), {
       wenn: amEnde, fn: () => groesseWaehlen(g.id),
     }])) : {}),
@@ -1177,17 +1214,6 @@ export default function Abrufen({
 
           </>
         )}
-      </ModusRahmen>
-    );
-  }
-
-  if (!groesse && !cram) {
-    return (
-      <ModusRahmen titel={titel} symbol="blitz" aufSchliessen={aufSchliessen}>
-        {anstehend > 0 ? (
-          <RundenWahl anstehend={anstehend} vorgabe={vorgabeGroesse} aufVorgabe={setVorgabeGroesse}
-            aufWahl={(g) => { setVorgabeGroesse(g); setGroesse(g); }} />
-        ) : <div className="leerer-zustand">Stelle die Sitzung zusammen …</div>}
       </ModusRahmen>
     );
   }
@@ -1308,7 +1334,15 @@ export default function Abrufen({
           <div style={{ fontFamily: "var(--schrift-karten)", fontSize: 52 }}>
             {gewusst}<span style={{ fontSize: 24 }}> / {erste.length}</span>
           </div>
-          <h1 className="oben-8">Sitzung beendet</h1>
+          <h1 className="oben-8">{ende?.tagFertig ? "Für heute fertig" : "Sitzung beendet"}</h1>
+          {/* Was die Runde bewirkt hat, in Tagen statt Prozent (Flow-Recherche). */}
+          {ende?.fazit && <p className="oben-8">{ende.fazit}</p>}
+          {ende?.tagFertig && (
+            <p className="klein matt">
+              {!ende.leer && "Die Tagesportion ist geschafft; der Rest wartet bis morgen."}
+              {ende.morgen > 0 && " Morgen kommen etwa " + anzahl(ende.morgen, "Abfrage", "Abfragen") + "."}
+            </p>
+          )}
           <p className="matt">{kalibrierungInWorten(k)}</p>
           {sitzung?.wv && (() => {
             const z = zusammenfassung(sitzung.wv, (schluessel) => schluessel);
@@ -1356,11 +1390,13 @@ export default function Abrufen({
           {(() => {
             /* „Noch eine Runde“ in derselben Größe. Ist nichts mehr fällig,
                die Frage, ob es mit anderen Karten weitergeht. */
-            const naechste = cram ? null : sitzungBauen(endGroesse);
-            const leer = naechste && !naechste.aufgaben.length;
+            const naechste = ende?.naechste || null;
+            const leer = Boolean(ende?.leer);
+            const tagFertig = Boolean(ende?.tagFertig);
             return (
               <>
-                {leer && <WeiterFrage zahlen={weitereZaehlung(weitereEingaben)} aufWeiter={weiterMit} />}
+                {/* Am Ende des Tages zuerst „Fertig“, das Weitermachen darunter. */}
+                {leer && !tagFertig && <WeiterFrage zahlen={weitereZaehlung(weitereEingaben)} aufWeiter={weiterMit} />}
                 {/* Die Größe der nächsten Runde, gleich hier (3.12.2026).
                     Umfang, keine Auswahl: welche Karten, bestimmt der Plan. */}
                 {!leer && groesseWaehlbar && (
@@ -1377,17 +1413,24 @@ export default function Abrufen({
                   </div>
                 )}
                 <div className="reihe oben-16" style={{ justifyContent: "center", flexWrap: "wrap" }}>
-                  {!leer && (
-                    <Knopf art="voll gross" symbol="blitz" onClick={() => neuBeginnen(naechste || sitzungBauen(endGroesse))}>
-                      Noch eine Runde
-                      {groesseWaehlbar && naechste && <span className="klein" style={{ opacity: 0.85 }}>
-                        {" · "}{naechste.aufgaben.length}</span>}
+                  {tagFertig && (
+                    <Knopf art="voll gross" symbol="haken" onClick={tagBeenden}>
+                      Fertig
                       <span className="tastenhilfe nur-breit">↵</span>
                     </Knopf>
                   )}
-                  <Knopf art="gross" onClick={() => gehe("/kalibrierung")}>Kalibrierung ansehen</Knopf>
-                  <Knopf art="gross" onClick={() => gehe("/faecher")}>Zur Übersicht</Knopf>
+                  {!leer && (
+                    <Knopf art={tagFertig ? "" : "voll gross"} symbol="blitz" onClick={() => neuBeginnen(naechste || sitzungBauen(endGroesse))}>
+                      Noch eine Runde
+                      {groesseWaehlbar && naechste && <span className="klein" style={{ opacity: 0.85 }}>
+                        {" · "}{naechste.aufgaben.length}</span>}
+                      {!tagFertig && <span className="tastenhilfe nur-breit">↵</span>}
+                    </Knopf>
+                  )}
+                  <Knopf art={tagFertig ? "" : "gross"} onClick={() => gehe("/kalibrierung")}>Kalibrierung ansehen</Knopf>
+                  {!tagFertig && <Knopf art="gross" onClick={() => gehe("/faecher")}>Zur Übersicht</Knopf>}
                 </div>
+                {leer && tagFertig && <WeiterFrage zahlen={weitereZaehlung(weitereEingaben)} aufWeiter={weiterMit} />}
               </>
             );
           })()}
@@ -1430,8 +1473,18 @@ export default function Abrufen({
         {sitzung.zusatz === "vorziehen" && <span className="marke">vorgezogen, zählt als Übung</span>}
         {frisch && !cram && !aufgabe.wiederholung && <span className="marke">neu</span>}
         {aufgabe.wiederholung > 0 && <span className="marke gelb">{aufgabe.grund === "langsam" ? "zur Festigung" : "noch einmal"}</span>}
-        <span className="klein matt mono">{stelle + 1} / {sitzung.aufgaben.length}</span>
+        <span className="klein matt mono" title={vorsprung ? anzahl(vorsprung, "Karte", "Karten") + " aus dem Lernsnack" : undefined}>
+          {vorsprung + stelle + 1} / {vorsprung + sitzung.aufgaben.length}</span>
         <ModusMenue kuerzel={ABRUF_KUERZEL}>
+          {/* Die Rundengröße im „···“ (Frage zuerst): vor der ersten Antwort
+              gilt sie gleich, danach für die nächste Runde. */}
+          {groesseWaehlbar && GROESSEN.map((g) => (
+            <MenuePunkt key={g.id} symbol={g.id === (ergebnisse.length ? endGroesse : groesse) ? "haken" : "blitz"}
+              onClick={() => rundenGroesseAendern(g.id)}>
+              {"Runde " + g.name + " (" + (Number.isFinite(g.zahl) ? g.zahl : "alles") + ")"}
+              {ergebnisse.length > 0 && g.id !== groesse ? " · ab der nächsten" : ""}
+            </MenuePunkt>
+          ))}
           {ergebnisse.length > 0 && (
             <MenuePunkt symbol="raster" onClick={() => setBewertungenOffen(true)}>Bewertungen dieser Runde</MenuePunkt>
           )}
@@ -1601,7 +1654,7 @@ export default function Abrufen({
       {phase === "aufgedeckt" && (
         <>
           {istMehrschritt ? (
-            <div className={"rueckmeldung " + (stimmtGenau ? "gut" : "fast")}>
+            <div className={"rueckmeldung " + (stimmtGenau ? "gut" : "fast") + (innehalten ? " innehalten" : "")}>
               <div className="reihe unten-12">
                 <Symbol name={stimmtGenau ? "haken" : "auge"} />
                 <strong>
@@ -1634,7 +1687,7 @@ export default function Abrufen({
               </p>
             </div>
           ) : (
-          <div className={"rueckmeldung " + (stimmtGenau ? "gut" : "fast")}>
+          <div className={"rueckmeldung " + (stimmtGenau ? "gut" : "fast") + (innehalten ? " innehalten" : "")}>
             {stimmtGenau ? (
               <div className="reihe">
                 <Symbol name="haken" />
@@ -1723,29 +1776,32 @@ export default function Abrufen({
             </div>
           </div>
         )}
-        {phase !== "tippen" && (
+        {(phase !== "tippen" || einTipp) && (
           <div className="knopf-zone-kopf klein matt">
-            {phase === "aufgedeckt" && !leichtDa ? (mitHinweis ? "Mit Hinweis kein Leicht." : "Ohne Stichworte kein Leicht.")
+            {innehalten ? "Sicher, aber falsch — lies die Lösung in Ruhe."
+              : einTipp ? "Fertig? Wie sicher bist du, dass es stimmt?"
+              : phase === "aufgedeckt" && !leichtDa ? (mitHinweis ? "Mit Hinweis kein Leicht." : "Ohne Stichworte kein Leicht.")
               : phase !== "konfidenz" ? "Du entscheidest, ob es zählt."
               : danach ? "Wie sicher bist du, dass deine Antwort stimmt?" : "Ehe du antwortest: Wie sicher bist du dir?"}
           </div>
         )}
-        <div key={phase + ":" + stelle} className={"knopf-zone-raster schutz-ein" + (phase === "konfidenz" ? " drei" : "")}
+        <div key={phase + ":" + stelle + (innehalten ? ":halt" : "")}
+          className={"knopf-zone-raster schutz-ein" + (phase === "konfidenz" || einTipp ? " drei" : "")}
           style={{ "--schutz-ms": schutz.ms + "ms" }}>
-          {phase === "konfidenz" && [
+          {(phase === "konfidenz" || einTipp) && [
             [KONFIDENZ.SICHER, "Sicher", "haken", "var(--gruen)"],
             [KONFIDENZ.UNSICHER, "Unsicher", "auge", "var(--gelb)"],
             [KONFIDENZ.KEINE_AHNUNG, "Keine Ahnung", "kreuz", "var(--rot)"],
           ].map(([wert, name, symbol, farbe], i) => (
             <button key={wert} type="button" className={"antwort platz-" + (untereinander ? i + 2 : i + 1)}
-              onClick={(e) => schutz.gilt(e) && konfidenzWaehlen(wert)}>
+              onClick={(e) => schutz.gilt(e) && (einTipp ? einTippWaehlen(wert) : konfidenzWaehlen(wert))}>
               <span className="ziffer">{wert}</span>
               <Symbol name={symbol} groesse={17} style={{ color: farbe }} />
               <span>{name}</span>
             </button>
           ))}
 
-          {phase === "tippen" && (
+          {phase === "tippen" && !einTipp && (
             <>
               {istMehrschritt ? (
                 <Knopf art="voll" className="platz-3" onClick={(e) => schutz.gilt(e) && schrittPruefen()}
@@ -1762,7 +1818,15 @@ export default function Abrufen({
             </>
           )}
 
-          {phase === "aufgedeckt" && [
+          {phase === "aufgedeckt" && innehalten && (
+            <Knopf art="voll" className="platz-4" disabled={!innehaltenFrei}
+              onClick={(e) => schutz.gilt(e) && weiterNachInnehalten()}>
+              Weiter · Nochmal verbuchen
+              <span className="tastenhilfe nur-breit">↵</span>
+            </Knopf>
+          )}
+
+          {phase === "aufgedeckt" && !innehalten && [
             [NOTEN.NOCHMAL, "var(--rot)"],
             [NOTEN.SCHWER, "var(--gelb)"],
             [NOTEN.GUT, "var(--ton-blau)"],
