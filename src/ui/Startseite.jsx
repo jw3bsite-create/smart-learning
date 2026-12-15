@@ -2,18 +2,17 @@
  * Die Startseite: ein Blick, was heute ansteht.
  *
  * Sie ist bewusst knapp. Oben steht das Einzige, was jeden Tag zählt — die
- * fälligen Karten und der Weg ins Abrufen. Darunter, was die nächsten Wochen
- * bestimmt (Prüfungen), und die kurzen Wege zu den Fächern und zu dem, woran
- * du zuletzt gesessen hast.
+ * fälligen Karten und der Weg ins Abrufen —, dazu die Stelle, an der du
+ * zuletzt gesessen hast. Alles Weitere liegt unter „Mehr“.
  *
- * Reihenfolge (Wunsch des Nutzers, 01.12.2026): Ziel, Lernsnack, Heute,
- * Nachprüfung, Zuletzt gelernt, anstehende Karten zum Durchblättern,
- * Prüfungen, Fächer, Wochenbild, Lernvorschläge, Schnell.
+ * Reihenfolge (seit dem 15.12.2026, Design Phase 2): Ziel, Lernsnack, Heute,
+ * Nachprüfung, Weitermachen — offen. Darunter „Mehr“ (zu klappbar):
+ * Prüfungen, anstehende Karten, Chemie, Vorschläge.
  */
 
 import React, { useMemo, useState } from "react";
 import { useDaten } from "../core/store.jsx";
-import { fachZaehlung, heuteAnstehend, tageBisPruefung } from "../core/warteschlange.js";
+import { tageBisPruefung } from "../core/warteschlange.js";
 import { straehne } from "../core/straehne.js";
 import { anzahl, datumKurz, tagesSchluessel } from "../core/util.js";
 import { karteikartenStand, weitermachenFeld } from "../core/weitermachen.js";
@@ -21,11 +20,11 @@ import { useRunde } from "./runde.js";
 import { rundeGilt } from "../core/runde.js";
 import Formel, { Vorderseite } from "./Formel.jsx";
 import { gehe } from "../App.jsx";
-import { Symbol, Sinnbild, Knopf, Leer, KLICKBAR, FachPunkt } from "./basis.jsx";
+import { Symbol, Sinnbild, Knopf, Leer, KLICKBAR, FachPunkt, useMerker } from "./basis.jsx";
 import { FlammeZeichen } from "./Flamme.jsx";
 import { useLernzeiten } from "./Lernzeit.jsx";
-import { summe, tagesBeginn, dauerText, dauerKurz } from "../core/lernzeit.js";
-import { wochenbild, lernvorschlaege } from "../core/vorschlaege.js";
+import { summe, tagesBeginn, dauerText } from "../core/lernzeit.js";
+import { lernvorschlaege } from "../core/vorschlaege.js";
 import { chemieFach } from "../core/reaktionen.js";
 import { aktiv } from "../core/massnahmen.js";
 import ReaktionDesTages from "./Reaktion.jsx";
@@ -158,42 +157,6 @@ function StartKarten() {
 }
 
 /*
- * Die letzten sieben Lerntage: Abrufe (blau) und Lernzeit (türkis) je Tag,
- * jede Reihe an ihrem eigenen Höchstwert gemessen. Ein Tipp führt zum
- * Fortschritt, wo es das ausführlich gibt.
- */
-function Wochenbild({ bloecke }) {
-  const { reviews } = useDaten();
-  const tage = useMemo(() => wochenbild(bloecke, reviews), [bloecke, reviews]);
-  const abrufe = tage.reduce((n, t) => n + t.abrufe, 0);
-  const sekunden = tage.reduce((n, t) => n + t.sekunden, 0);
-  const maxA = Math.max(1, ...tage.map((t) => t.abrufe));
-  const maxZ = Math.max(1, ...tage.map((t) => t.sekunden));
-  const hoehe = (wert, max) => (wert > 0 ? Math.max(6, Math.round((wert / max) * 100)) : 0) + "%";
-  return (
-    <div {...KLICKBAR} className="kachel wochenbild" onClick={() => gehe("/statistik")}
-      aria-label={"Letzte 7 Tage: " + abrufe + " Abrufe, " + dauerText(sekunden) + " Lernzeit"}>
-      <div className="reihe wochenbild-summe">
-        <span><i className="wochen-punkt abrufe" /><strong>{abrufe}</strong> <span className="klein matt">Abrufe</span></span>
-        {bloecke && <span><i className="wochen-punkt zeit" /><strong>{dauerText(sekunden)}</strong> <span className="klein matt">Lernzeit</span></span>}
-      </div>
-      <div className="wochenbild-saeulen" aria-hidden="true">
-        {tage.map((t, i) => (
-          <div key={t.beginn} className={"wochen-tag" + (i === tage.length - 1 ? " heute" : "")}
-            title={t.lang + ": " + anzahl(t.abrufe, "Abruf", "Abrufe") + (bloecke ? ", " + dauerKurz(t.sekunden) : "")}>
-            <div className="wochen-flaeche">
-              <span className="wochen-balken abrufe" style={{ height: hoehe(t.abrufe, maxA) }} />
-              {bloecke && <span className="wochen-balken zeit" style={{ height: hoehe(t.sekunden, maxZ) }} />}
-            </div>
-            <span className="klein blass">{t.kurz}</span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-/*
  * Lernvorschläge (core/vorschlaege.js): welcher Weg gerade lohnt — nie
  * welche Karten. Höchstens drei, nur wenn es etwas zu sagen gibt.
  */
@@ -216,6 +179,26 @@ function Lernvorschlaege({ offen }) {
         ))}
       </div>
     </Abschnitt>
+  );
+}
+
+/*
+ * „Mehr“: was nicht jeden Tag zählt, aufklappbar. Der Inhalt wird erst
+ * aufgebaut, wenn die Klappe offen ist (die anstehenden Karten bauen eine
+ * eigene Sitzung). Offen oder zu merkt sich das Gerät — eine Gewohnheit,
+ * keine Einstellung.
+ */
+function MehrKlappe({ children }) {
+  const [auf, setAuf] = useMerker("startMehrOffen", false);
+  return (
+    <section className={"klappe start-mehr oben-24" + (auf ? " offen" : "")}>
+      <button type="button" className="klappe-kopf" aria-expanded={auf} onClick={() => setAuf(!auf)}>
+        <strong className="dehnen klappe-titel">Mehr</strong>
+        <span className="klein blass">Prüfungen · Karten · Vorschläge</span>
+        <Symbol name={auf ? "runter" : "weiter"} groesse={15} />
+      </button>
+      {auf && <div className="klappe-inhalt">{children}</div>}
+    </section>
   );
 }
 
@@ -246,7 +229,7 @@ function Nachpruefung() {
 }
 
 export default function Startseite() {
-  const { faecher, stapel, karten, zustaende, stapelVon, reviews, einstellungen, offen: heute } = useDaten();
+  const { faecher, stapel, stapelVon, reviews, einstellungen, offen: heute } = useDaten();
 
   const jetzt = new Date();
   /* „offen“ ist die Zahl am Reiter und im Abrufen: Fälliges plus neue
@@ -256,15 +239,6 @@ export default function Startseite() {
   const stand = useMemo(() => straehne(reviews, { mindest }), [reviews, mindest]);
   const bloecke = useLernzeiten();
   const heuteZeit = bloecke ? summe(bloecke, tagesBeginn(jetzt.getTime())) : null;
-
-  const faecherSortiert = useMemo(() => [...faecher]
-    .sort((a, b) => (a.name || "").localeCompare(b.name || "", "de"))
-    .map((f) => ({
-      fach: f,
-      z: fachZaehlung(karten, zustaende, stapelVon, f.id),
-      h: heuteAnstehend({ karten, zustaende, stapelVon, faecherVon: () => faecher, fach: f }),
-    })),
-  [faecher, karten, zustaende, stapelVon]);
 
   const pruefungen = useMemo(() => faecher
     .map((f) => ({ fach: f, tage: tageBisPruefung(f) }))
@@ -379,87 +353,58 @@ export default function Startseite() {
               genau die Stelle, an der man aufgehört hat. */}
           {zuletzt.length > 0 && <Weitermachen zuletzt={zuletzt} />}
 
-          {/* ---------------------------- Prüfungen --------------------------- */}
-          {pruefungen.length > 0 && (
-            <Abschnitt titel="Nächste Prüfungen">
-              <div className="liste">
-                {pruefungen.map(({ fach, tage }) => (
-                  <button type="button" key={fach.id} className="listenzeile"
-                    onClick={() => gehe("/fach/" + fach.id)}>
-                    <FachPunkt farbe={fach.farbe} />
-                    <span className="dehnen">{fach.name}
-                      {fach.naechsteKlausur?.name && <span className="klein blass"> · {fach.naechsteKlausur.name}</span>}
-                    </span>
-                    <span className="klein" style={{ color: tage < 30 ? "var(--gelb)" : "var(--schrift-matt)" }}>
-                      {tage === 0 ? "heute" : tage === 1 ? "morgen" : "in " + tage + " Tagen"}
-                    </span>
-                    <span className="klein blass nur-breit">{datumKurz(fach.pruefungsdatum)}</span>
-                  </button>
-                ))}
-              </div>
-            </Abschnitt>
-          )}
-
-          {/* ------------------------------ Fächer ---------------------------- */}
-          {faecherSortiert.length > 0 && (
-            <Abschnitt titel="Fächer"
-              rechts={<Knopf art="klein" onClick={() => gehe("/faecher")}>Übersicht</Knopf>}>
-              <div className="start-faecher">
-                {faecherSortiert.map(({ fach, z, h }) => (
-                  <div {...KLICKBAR} key={fach.id} className="kachel" onClick={() => gehe("/fach/" + fach.id)}>
-                    <div className="reihe" style={{ gap: "var(--a-2)" }}>
+          {/* ------------------------------ Mehr ------------------------------ */}
+          {/* Design Phase 2 (15.12.2026, vom Nutzer so entschieden): Offen
+              bleibt, was heute zählt. Prüfungen, anstehende Karten, Chemie und
+              Vorschläge stehen in einer Klappe; ob sie offen ist, merkt sich
+              das Gerät. Die Fächer stehen auf ihrer eigenen Seite, das
+              Wochenbild unter Fortschritt, die Schnellwege in der Seitenleiste. */}
+          <MehrKlappe>
+            {/* ---------------------------- Prüfungen --------------------------- */}
+            {pruefungen.length > 0 && (
+              <Abschnitt titel="Nächste Prüfungen">
+                <div className="liste">
+                  {pruefungen.map(({ fach, tage }) => (
+                    <button type="button" key={fach.id} className="listenzeile"
+                      onClick={() => gehe("/fach/" + fach.id)}>
                       <FachPunkt farbe={fach.farbe} />
-                      <span className="titel dehnen">{fach.name}</span>
-                    </div>
-                    <div className="klein blass">
-                      {h.gesamt > 0
-                        ? h.faellig + " fällig · " + h.neu + " neu"
-                        : z.gesamt > 0 ? "nichts offen" : "noch leer"}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </Abschnitt>
-          )}
+                      <span className="dehnen">{fach.name}
+                        {fach.naechsteKlausur?.name && <span className="klein blass"> · {fach.naechsteKlausur.name}</span>}
+                      </span>
+                      <span className="klein" style={{ color: tage < 30 ? "var(--gelb)" : "var(--schrift-matt)" }}>
+                        {tage === 0 ? "heute" : tage === 1 ? "morgen" : "in " + tage + " Tagen"}
+                      </span>
+                      <span className="klein blass nur-breit">{datumKurz(fach.pruefungsdatum)}</span>
+                    </button>
+                  ))}
+                </div>
+              </Abschnitt>
+            )}
 
-          {/* -------------------- Anstehende Karten zum Blättern ------------------ */}
-          {/* Zusätzlich zum Lernsnack (Wunsch des Nutzers, 01.12.2026). Ansehen
-              verbucht nichts — der Abruf oben ist, was zählt. */}
-          {offen > 0 && einstellungen.startseiteModus !== "karteikarten" && (
-            <Abschnitt titel="Anstehende Karten"
-              rechts={<span className="klein blass">zählt nicht als Abruf</span>}>
-              <StartKarten />
-            </Abschnitt>
-          )}
+            {/* -------------------- Anstehende Karten zum Blättern ------------------ */}
+            {/* Zusätzlich zum Lernsnack (Wunsch des Nutzers, 01.12.2026). Ansehen
+                verbucht nichts — der Abruf oben ist, was zählt. */}
+            {offen > 0 && einstellungen.startseiteModus !== "karteikarten" && (
+              <Abschnitt titel="Anstehende Karten"
+                rechts={<span className="klein blass">zählt nicht als Abruf</span>}>
+                <StartKarten />
+              </Abschnitt>
+            )}
 
-          {/* ---------------------- Reaktionsgleichung ----------------------- */}
-          {/* Nur mit einem Fach Chemie (Wunsch des Nutzers, 01.12.2026). */}
-          {chemieFach(faecher) && einstellungen.reaktionAufStart !== false && (
-            <Abschnitt titel="Chemie">
-              <ReaktionDesTages />
-            </Abschnitt>
-          )}
+            {/* ---------------------- Reaktionsgleichung ----------------------- */}
+            {/* Nur mit einem Fach Chemie (Wunsch des Nutzers, 01.12.2026). */}
+            {chemieFach(faecher) && einstellungen.reaktionAufStart !== false && (
+              <Abschnitt titel="Chemie">
+                <ReaktionDesTages />
+              </Abschnitt>
+            )}
 
-          {/* ---------------------------- Wochenbild -------------------------- */}
-          <Abschnitt titel="Letzte 7 Tage">
-            <Wochenbild bloecke={bloecke} />
-          </Abschnitt>
-
-          {/* -------------------------- Lernvorschläge ------------------------ */}
-          <Lernvorschlaege offen={offen} />
+            {/* -------------------------- Lernvorschläge ------------------------ */}
+            <Lernvorschlaege offen={offen} />
+          </MehrKlappe>
         </>
       )}
 
-      {/* ---------------------------- Schnellzugriff -------------------------- */}
-      <Abschnitt titel="Schnell">
-        <div className="schnell-raster">
-          <Knopf onClick={() => gehe("/fragen")}><Sinnbild name="wuerfel" ton="gelb" />Fragen</Knopf>
-          <Knopf onClick={() => gehe("/erklaeren")}><Sinnbild name="schreiben" ton="lila" />Erklären</Knopf>
-          <Knopf onClick={() => gehe("/pruefung")}><Sinnbild name="papier" ton="orange" />Prüfungen</Knopf>
-          <Knopf onClick={() => gehe("/")}><Sinnbild name="stapel" ton="blau" />Alle Stapel</Knopf>
-          <Knopf onClick={() => gehe("/statistik")}><Sinnbild name="statistik" ton="tuerkis" />Fortschritt</Knopf>
-        </div>
-      </Abschnitt>
     </div>
   );
 }
