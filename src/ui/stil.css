@@ -2282,13 +2282,13 @@ h3 + .wirk-zeile, .wirk-titel + .wirk-zeile { border-top: 0; padding-top: 0; }
  * im Modus nicht gibt, fällt dort weg.
  */
 .mitte:has(.knopf-zone-platz) { padding-bottom: 0; }
-/* Bei offener Tastatur steht die Zone im Fluss direkt unter dem Feld
-   (15.12.2026: fest über der Tastatur schaukelte die Seite beim Tippen),
-   der Kopf folgt der Oberkante des sichtbaren Teils (--vv-oben). */
+/* Schreibt man am Handy in ein Feld, steht die Zone im Fluss direkt
+   darunter (15.12.2026). Gesetzt beim Fokus, nicht beim Öffnen der
+   Tastatur — dann ändert sich währenddessen nichts, und Safari rollt ruhig.
+   Der Kopf wird nicht mehr nachgeschoben: Er geht mit dem Inhalt. */
 .knopf-zone.ueber-tastatur { position: static; left: auto; right: auto; bottom: auto; top: auto;
   transform: none; width: 100%; max-width: none; margin: 12px 0 0; padding: 8px;
   border: 1px solid var(--rand); border-radius: var(--rund); box-shadow: none; }
-html.tastatur-offen .modus-oben { transform: translateY(var(--vv-oben, 0px)); }
 /* Nebeneinander ohne Zeichen-Zeile: „Aufdecken“ über die ganze Breite. */
 .knopf-zone.flach .knopf-zone-raster > .knopf:only-child { grid-column: 1 / -1; }
 /* 2 × 2: Nochmal und Schwer oben, Gut und Leicht unten. */

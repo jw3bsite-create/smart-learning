@@ -27,7 +27,7 @@ Sprache, soweit sie die Sache benennen (`karten`, `zustaende`, `abrufVerbuchen`)
 ```
 npm install
 npm run dev      # http://localhost:5180
-npm test         # 812 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
+npm test         # 807 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
 npm run test:oberflaeche   # die gebaute App in Edge, am Handymaß (playwright-core)
                  # in der Cloud: BROWSER_PFAD=/opt/pw-browsers/chromium davor
 node werkzeug/stapeldatei-pruefen.mjs <stapel.json|.csv>
@@ -101,7 +101,7 @@ prompts/      Die Systemanweisungen als eigene Dateien, versioniert
 src/modes/    Abrufen, Fragen, Feynman, Pretest, Tutor, Pruefung + die sieben
               Übungsmodi
 src/ui/       Bildschirme und Bausteine
-test/         812 Prüfungen (npm test), darunter der ganze Weg der Daten
+test/         807 Prüfungen (npm test), darunter der ganze Weg der Daten
               gegen einen Testspeicher (fake-indexeddb)
 werkzeug/     Erzeugt die Symbole aus dem Logo (Python: pymupdf, pillow)
 ```
@@ -1443,17 +1443,20 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
     neues Fach, das mehrere Dateien nennen, entsteht nur einmal. Nichts ist
     gespeichert, bis „N Stapel anlegen“ gedrückt wird. `webkitGetAsEntry`-Einträge
     müssen vor dem ersten `await` geholt werden, sonst ist die Liste leer.
-188. **Bei offener Tastatur steht die Knopfzone im Fluss** (`.ueber-tastatur`,
-    15.12.2026, Nutzer mit Bildschirmvideos: bei Rechenweg-Karten sprang die
-    Seite beim Tippen auf und ab, das Feld verschwand hinter der Zone). Regel
-    184 setzte die feste Zone bei jedem Rollen des sichtbaren Ausschnitts neu
-    und rollte die Seite nach; das Nachrollen löste das nächste Rollen aus,
-    und Safari rollte zugleich zur Schreibmarke. Jetzt rollt Safari allein
-    zum Feld, die Zone steht direkt darunter, und nur einmal je Karte,
-    Schritt und Öffnen der Tastatur holt `zoneNachholen`
-    (`core/zonenlage.js`) sie dazu — nie so weit, dass das Feld unter den
-    Kopf rutscht. **Nie auf `visualViewport`-`scroll` hin rollen.** Der Kopf
-    folgt weiter `--vv-oben` (setzt nur eine Variable).
+188. **Schreibt man am Handy, steht die Knopfzone im Fluss — entschieden am
+    Fokus, nie an der Tastatur** (`.ueber-tastatur`, 15.12.2026, Nutzer mit
+    vier Bildschirmvideos). Regel 184 setzte die feste Zone bei jedem Rollen
+    des sichtbaren Ausschnitts neu, schob den Kopf mit `--vv-oben` nach und
+    rollte selbst nach — Seite und Logo zuckten. Ein erster Umbau (im Fluss,
+    aber noch an der Tastaturgröße) nahm die großen Sprünge; flüssig wurde es
+    erst, als sich beim Öffnen der Tastatur **nichts mehr ändert**: Die Zone
+    stellt um, sobald ein Tippfeld den Fokus hat (auch den, den das Abrufen
+    selbst setzt), Safari rollt allein, Kopf und Zone gehen mit dem Inhalt.
+    Ein Fokus **in** der Zone (Tipp auf einen ihrer Knöpfe) ändert nichts —
+    sonst spränge sie unter dem Finger weg. Zurück an den unteren Rand geht
+    sie nach einem Schritt (Phase, Karte), nicht während des Tippens; beim
+    Rechenweg bleibt sie im Fluss. **Nie auf `visualViewport` hin etwas
+    verschieben oder rollen.**
 189. **Weitermachen je Stapel** (`weitermachenFeld` in `core/weitermachen.js`,
     `Weitermachen` in `ui/Startseite.jsx`, 15.12.2026, Wunsch des Nutzers):
     „Zuletzt gelernt“ und „Weitermachen“ (Regel 186) sind eins. Oben die
