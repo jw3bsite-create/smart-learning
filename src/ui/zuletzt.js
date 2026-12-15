@@ -23,11 +23,28 @@ export function zuletztLesen() {
 }
 
 export function stapelGeoeffnet(setId, zeit = Date.now()) {
+  stapelStelle(setId, {}, zeit);
+}
+
+/*
+ * Wo man im Stapel zuletzt war (15.12.2026, „Weitermachen“ auf der
+ * Startseite, core/weitermachen.js): `modus` (karteikarten | abrufen),
+ * `karteId` und beim Abrufen der `weg` zurück. Ein bloßes Öffnen (leere
+ * Angaben) behält, was schon gemerkt war — sonst löschte ein Blick in die
+ * Stapelansicht die Stelle in den Karteikarten.
+ */
+export function stapelStelle(setId, angaben = {}, zeit = Date.now()) {
   if (!setId) return;
-  const neu = [{ setId, zeit }, ...zuletztLesen().filter((x) => x.setId !== setId)].slice(0, HOECHSTENS);
+  const liste = zuletztLesen();
+  const alt = liste.find((x) => x.setId === setId) || {};
+  const eintrag = { ...alt, ...angaben, setId, zeit };
+  const neu = [eintrag, ...liste.filter((x) => x.setId !== setId)].slice(0, HOECHSTENS);
   try { localStorage.setItem(SCHLUESSEL, JSON.stringify(neu)); } catch (e) { /* voll oder gesperrt */ }
   try { window.dispatchEvent(new Event(EREIGNIS)); } catch (e) { /* ohne Fenster */ }
 }
+
+/** Die Liste, stets aktuell (React). */
+export const ZULETZT_EREIGNIS = EREIGNIS;
 
 /** Modi, deren Antworten kein bewusstes Öffnen eines Stapels bedeuten. */
 export const NICHT_GEOEFFNET = new Set(["abrufen", "endspurt", "fragen", "pretest"]);

@@ -52,7 +52,7 @@ import { startPhase, nachTippen, nachKonfidenz, erinnerungVorbei, hinweisFrei, H
 import { kernpunkte as kernpunkteVon, ohneKernpunkte, vorbelegung, leichtErlaubt, kernpunktDaten } from "../core/kernpunkte.js";
 import { abrufStapel, OBEN } from "../core/fachordner.js";
 import { gehe } from "../App.jsx";
-import { stapelGeoeffnet } from "../ui/zuletzt.js";
+import { stapelGeoeffnet, stapelStelle } from "../ui/zuletzt.js";
 import {
   Knopf, SymbolKnopf, Symbol, Bild, Stern, Leer, useTastatur, useMerker, HilfeLink, Dialog, MenuePunkt,
 } from "../ui/basis.jsx";
@@ -62,6 +62,7 @@ import { bestaetigen } from "../ui/Rueckfragen.jsx";
 import Formel from "../ui/Formel.jsx";
 import Zeichenleiste from "../ui/Zeichenleiste.jsx";
 import { tastaturOffen } from "../ui/tastatur.js";
+import { zoneNachholen } from "../core/zonenlage.js";
 import { hatFormel } from "../core/formel.js";
 
 /* ------------------------------ Rundengröße ----------------------------- */
@@ -413,42 +414,54 @@ export default function Abrufen({
       document.removeEventListener("focusout", spaeter);
     };
   }, []);
-  /* Bei offener Tastatur: Zone an die Unterkante des sichtbaren Teils, Kopf
-     an dessen Oberkante (Safari schiebt beim Fokus die Seite hoch, der
-     klebende Kopf rutschte sonst unter die Statusleiste), und das Feld über
-     die Zone holen, falls es dahinter liegt. */
+  /* Bei offener Tastatur steht die Zone im Fluss, direkt unter dem Feld
+     (`.ueber-tastatur`, 15.12.2026, Nutzer mit Bildschirmvideos: Bei
+     Rechenweg-Karten sprang die Seite beim Tippen auf und ab, das Feld
+     verschwand hinter der Zone). Vorher wurde die feste Zone bei jedem
+     Rollen des sichtbaren Ausschnitts neu gesetzt und die Seite nachgerollt —
+     das Nachrollen löste selbst wieder ein Rollen aus, und Safari rollte
+     zugleich zur Schreibmarke: Die beiden schaukelten sich auf. Jetzt rollt
+     Safari allein zum Feld, und nur einmal je Karte, Schritt und Öffnen der
+     Tastatur holt die App die Zone dazu, ohne das Feld unter den Kopf zu
+     schieben (`zoneNachholen` in `core/zonenlage.js`). Der Kopf folgt weiter der
+     Oberkante des sichtbaren Teils (--vv-oben) — das setzt nur eine
+     Variable und rollt nichts. */
   useEffect(() => {
     const vv = window.visualViewport;
     const wurzel = document.documentElement;
     if (!tastatur || !vv) {
       wurzel.style.removeProperty("--vv-oben");
-      if (zoneEl.current) zoneEl.current.style.top = "";
       return undefined;
     }
-    const lage = () => {
-      wurzel.style.setProperty("--vv-oben", Math.max(0, vv.offsetTop) + "px");
-      const zone = zoneEl.current;
-      if (!zone) return;
-      zone.style.top = (vv.offsetTop + vv.height - zone.offsetHeight) + "px";
-      const fokus = document.activeElement;
-      if (fokus && zone.contains(fokus) === false && fokus.getBoundingClientRect) {
-        const unten = fokus.getBoundingClientRect().bottom + 8;
-        const zoneOben = zone.getBoundingClientRect().top;
-        if (unten > zoneOben) window.scrollBy(0, unten - zoneOben);
-      }
-    };
-    lage();
-    const t = setTimeout(lage, 120);    // Safari rollt nach dem Fokus noch nach
-    vv.addEventListener("resize", lage);
-    vv.addEventListener("scroll", lage);
+    const kopf = () => wurzel.style.setProperty("--vv-oben", Math.max(0, vv.offsetTop) + "px");
+    kopf();
+    vv.addEventListener("resize", kopf);
+    vv.addEventListener("scroll", kopf);
     return () => {
-      clearTimeout(t);
-      vv.removeEventListener("resize", lage);
-      vv.removeEventListener("scroll", lage);
+      vv.removeEventListener("resize", kopf);
+      vv.removeEventListener("scroll", kopf);
       wurzel.style.removeProperty("--vv-oben");
-      if (zoneEl.current) zoneEl.current.style.top = "";
     };
   }, [tastatur]);
+  useEffect(() => {
+    if (!tastatur) return undefined;
+    const t = setTimeout(() => {
+      const zone = zoneEl.current;
+      const fokus = document.activeElement;
+      const vv = window.visualViewport;
+      if (!zone || !vv || !fokus?.getBoundingClientRect || zone.contains(fokus)) return;
+      const kopfEl = document.querySelector(".modus-oben");
+      const weg = zoneNachholen({
+        zoneUnten: zone.getBoundingClientRect().bottom,
+        feldOben: fokus.getBoundingClientRect().top,
+        sichtUnten: vv.offsetTop + vv.height,
+        sichtOben: vv.offsetTop,
+        kopfHoehe: kopfEl ? kopfEl.getBoundingClientRect().height : 0,
+      });
+      if (weg > 0) window.scrollBy(0, weg);
+    }, 300);    // Safari rollt nach dem Fokus selbst; erst danach
+    return () => clearTimeout(t);
+  }, [tastatur, stelle, schrittNr]);
   /* Nach dem Aufdecken die Lösung über die Zone holen: Vier Bewertungen
      übereinander sind höher als „Aufdecken“, die Lösung läge sonst halb
      darunter. Nur so weit, dass oben die Frage nicht unter dem Kopf
@@ -625,6 +638,13 @@ export default function Abrufen({
   }, [fachId, gestartet, auswahlSchluessel, groesse]);
 
   const aufgabe = sitzung?.aufgaben?.[stelle] || null;
+  /* „Weitermachen“ (core/weitermachen.js): die zuletzt gefragte Karte eines
+     einzeln abgerufenen Stapels und der Weg zurück in diese Runde. */
+  useEffect(() => {
+    if (stapelAuswahl?.length !== 1 || daten.probe || !aufgabe?.karte) return;
+    if (aufgabe.karte.setId !== stapelAuswahl[0]) return;
+    stapelStelle(stapelAuswahl[0], { modus: "abrufen", karteId: aufgabe.karte.id, richtung: aufgabe.richtung, weg: rundenWeg });
+  }, [aufgabe?.schluessel]);
   /* Übereinander oder nebeneinander (Einstellungen → Lernen, Vorgabe
      automatisch), für Einschätzung und Bewertung gleich. */
   const untereinander = useUntereinander();
