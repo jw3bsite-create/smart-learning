@@ -30,8 +30,9 @@ test("richtig: eine Stufe hinauf, falsch: eine hinunter, nie darüber hinaus", (
 test("die Runde: ein Drittel Begonnenes, dann Neues, Gemeistertes nie", () => {
   const stufen = { k3: BEKANNT, k5: GEMEISTERT, k7: BEKANNT };
   const r = rundeBauen(karten, stufen, { groesse: 6, arten: alle });
-  assert.deepEqual(r.map((a) => a.karte.id), ["k3", "k7", "k0", "k1", "k2", "k4"]);
-  assert.deepEqual(r.map((a) => a.art), ["schreiben", "schreiben", "auswahl", "auswahl", "auswahl", "auswahl"]);
+  // Die letzte bekannte Karte rückt ans Ende (leichteres Ende, 16.12.2026).
+  assert.deepEqual(r.map((a) => a.karte.id), ["k3", "k0", "k1", "k2", "k4", "k7"]);
+  assert.deepEqual(r.map((a) => a.art), ["schreiben", "auswahl", "auswahl", "auswahl", "auswahl", "schreiben"]);
 });
 
 test("„Nächste Runde“ bringt die nächsten Karten, nicht dieselben", () => {

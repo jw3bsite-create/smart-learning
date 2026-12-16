@@ -24,6 +24,15 @@ muss und danach ehrlich sagen kann, ob man sie wusste. Daraus folgt:
   Hinweis, der die Antwort halb verrät, nimmt dem Abrufen die Wirkung.
 - **Rückseite knapp und vollständig.** Was man beim Bewerten vergleichen
   muss, steht da; Erklärprosa nicht.
+- **Keine Nebeninformationen.** Auf die Karte kommt nur, was gefragt ist
+  und was man zum ehrlichen Bewerten braucht. Nicht dazu: Herkunft
+  („aus Aufgabe 3b“, „S. 42“), Jahreszahlen, Namen oder Beispiele, nach
+  denen niemand gefragt hat, Klammerzusätze („auch: …“, „vgl. …“),
+  Merksätze zur Motivation, Wiederholungen der Frage in der Antwort.
+  Jedes zusätzliche Wort auf der Rückseite ist etwas, das man beim
+  Bewerten mitprüfen müsste — oder überliest. Wenn eine Zusatzangabe
+  wirklich gelernt werden soll, ist sie eine eigene Karte. Im Zweifel
+  weglassen und den Nutzer fragen. (Wunsch des Nutzers, 16.12.2026.)
 
 ## Ablauf
 
