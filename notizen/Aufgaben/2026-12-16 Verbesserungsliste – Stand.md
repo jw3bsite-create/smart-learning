@@ -54,3 +54,4 @@ CLAUDE.md in Klammern.
   Karten, Chemie und Vorschläge stehen offen darunter (Nutzer: lieber scrollen).
 - Die Karten-Vorschau (Weitermachen, anstehende Karten) steht in einem Rahmen;
   vorher wurden die Nachbarkarten am Rand hart abgeschnitten.
+- Fachkacheln: „···“ auf Höhe des Namens, „Abrufen“ in der Zeile der Marken (bricht nicht mehr darunter um).
