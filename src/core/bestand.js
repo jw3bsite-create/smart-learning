@@ -460,6 +460,8 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
       ...(p.pflicht ? { pflicht: p.pflicht } : {}),
       ...(p.operator ? { operator: p.operator } : {}),
       ...(p.minuten ? { minuten: p.minuten } : {}),
+      ...(p.masken ? { masken: p.masken } : {}),
+      ...(p.diagramm ? { diagramm: p.diagramm } : {}),
       };
     });
     setze({ karten: [...zustand.karten, ...neue] });
@@ -535,6 +537,38 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
       zustaende: { ...zustand.zustaende, ...verzeichnis(nach) },
     });
     await schreibe({ cards: bewegt, cardstates: nach });
+    melde();
+    return bewegt.length;
+  }
+
+  /**
+   * Stapel zusammenführen (16.12.2026): Die Karten der Quellen ziehen in den
+   * Ziel­stapel um, mit Kennung und Lernstand (Regel 36); jede Quelle wird ein
+   * Abschnitt. Die leeren Quellen gehen in den Papierkorb. Ein Zug.
+   */
+  async function stapelZusammenfuehren(zielSetId, quellIds) {
+    const ziel = zustand.stapel.find((s) => s.id === zielSetId);
+    if (!ziel) return 0;
+    const quellen = quellIds.map((id) => zustand.stapel.find((s) => s.id === id))
+      .filter((q) => q && q.id !== zielSetId && !q.deleted);
+    if (!quellen.length) return 0;
+    const zeit = jetzt();
+    const plan = gliedern.zusammenfuehrenPlan(ziel, quellen, zustand.karten, () => model.id("a"));
+    const nach = new Map(plan.aenderungen.map((a) => [a.id, a]));
+    const bewegt = zustand.karten.filter((k) => nach.has(k.id))
+      .map((k) => ({ ...k, ...nach.get(k.id), updatedAt: zeit }));
+    const zustaende = zustaendeMit((z) => nach.has(z.cardId),
+      { setId: zielSetId, subjectId: ziel.subjectId || null }, zeit);
+    const neuesZiel = { ...ziel, abschnitte: plan.abschnitte, updatedAt: zeit };
+    const quellIdsWeg = new Set(quellen.map((q) => q.id));
+    const graeber = quellen.map((q) => ({ ...q, deleted: true, updatedAt: zeit }));
+    setze({
+      karten: ersetzeIn(zustand.karten, bewegt),
+      zustaende: { ...zustand.zustaende, ...verzeichnis(zustaende) },
+      stapel: zustand.stapel.filter((s) => !quellIdsWeg.has(s.id))
+        .map((s) => (s.id === zielSetId ? neuesZiel : s)),
+    });
+    await schreibe({ cards: bewegt, cardstates: zustaende, sets: [neuesZiel, ...graeber] });
     melde();
     return bewegt.length;
   }
@@ -1198,7 +1232,7 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
     kartenGliedern, abschnittAnlegen, abschnittUmbenennen, abschnittRuecken, abschnittEntfernen,
     stapelAnlegen, stapelAendern, stapelLoeschen, stapelVervielfaeltigen,
     karteAnlegen, karteEinfuegen, kartenAnlegenViele, karteAendern, karteLoeschen, kartenOrdnen,
-    kartenKopieren, kartenVerschieben, kartenLoeschenViele, seitenTauschen,
+    kartenKopieren, kartenVerschieben, stapelZusammenfuehren, kartenLoeschenViele, seitenTauschen,
     antwortVerbuchen, antwortZuruecknehmen, standZuruecksetzen, sitzungMerken,
     papierkorbLesen, wiederherstellen,
     alsSicherung, ausSicherung, datenFuerKontowechselLeeren,
