@@ -438,12 +438,11 @@ export default function Faecher() {
               am Tag zu erwarten, etwa {Math.max(1, last.minutenHeute)} Minuten, als grobe Größenordnung.</>}
           </div>
         )}
-        {kalender.ueberfaellig > 20 && (
+        {/* Nur nach „?“ — die Zeile darunter stand sonst immer da (16.12.2026, Nutzer). */}
+        {kalender.ueberfaellig > 20 && lageErklaert && (
           <div className="klein oben-12" style={{ color: "var(--gelb)" }}>
             <strong>{kalender.ueberfaellig} überfällig</strong>
-            {lageErklaert
-              ? " — nimm das Tageslimit für neue Karten zurück, bis der Rückstand weg ist."
-              : " · mehr unter „?“"}
+            {" — nimm das Tageslimit für neue Karten zurück, bis der Rückstand weg ist."}
           </div>
         )}
       </div>
