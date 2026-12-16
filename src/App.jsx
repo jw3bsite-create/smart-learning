@@ -465,16 +465,17 @@ function Inhalt({ weg, leisteOffen, setLeisteOffen, abgleichen }) {
   useEffect(() => { setErstellt(false); }, [weg]);
   /* Tastenkürzel wie bei Quizlet: Alt+N legt sofort einen leeren Stapel an
      und öffnet den Editor (im Fach gleich mit Fach), Alt+E öffnet das
-     Erstellen-Blatt. Nicht beim Tippen, nicht in Dialogen (useTastatur). */
+     Erstellen-Blatt. Auch aus einem Feld heraus (die Startseite setzt den
+     Fokus selbst in den Lernsnack), nie in Dialogen (useTastatur). */
   const { stapelAnlegen, stapelAendern } = useDaten();
   const fachHier = teile[0] === "fach" ? teile[1] : null;
   useTastatur({
-    KeyN: { wenn: (e) => e.altKey && !e.ctrlKey && !e.metaKey, fn: async () => {
+    KeyN: { auchBeimTippen: true, wenn: (e) => e.altKey && !e.ctrlKey && !e.metaKey, fn: async () => {
       const s = await stapelAnlegen("Neuer Stapel", null);
       if (fachHier) await stapelAendern(s.id, { subjectId: fachHier });
       gehe("/stapel/" + s.id + "/bearbeiten");
     } },
-    KeyE: { wenn: (e) => e.altKey && !e.ctrlKey && !e.metaKey, fn: () => setErstellt(true) },
+    KeyE: { auchBeimTippen: true, wenn: (e) => e.altKey && !e.ctrlKey && !e.metaKey, fn: () => setErstellt(true) },
   });
   /* „Nein, trotzdem weiter“ gilt, solange man bei diesem Stapel bleibt. */
   useEffect(() => {
