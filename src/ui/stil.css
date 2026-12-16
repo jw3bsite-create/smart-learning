@@ -721,8 +721,6 @@ select.feld { appearance: none; padding-right: var(--a-6);
 
 /* „Mehr“ auf der Startseite (Design Phase 2): eine gewöhnliche Klappe. Der
    erste Abschnitt darin braucht keinen eigenen Abstand nach oben. */
-.start-mehr .klappe-inhalt > section:first-child { margin-top: 0; }
-.start-mehr .klappe-inhalt:empty::before { content: "Gerade nichts weiter."; color: var(--schrift-matt); }
 
 /* ------------------------------- Lernzeit ----------------------------- */
 
@@ -1860,11 +1858,15 @@ html.tastatur-offen .runden-leiste { display: none; }
   -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
   mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
 }
-/* Die Vorschau der Karten läuft an beiden Rändern weich aus. */
+/* Die Vorschau steht in einem Rahmen (16.12.2026, Nutzer mit Bildschirm-
+   foto): Die Nachbarkarten wurden am Seitenrand hart abgeschnitten, das sah
+   nach Fehler aus. Im Rahmen ist der Anschnitt gewollt — ein Fenster. */
 .vorschau-flaeche {
-  -webkit-mask-image: linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent);
-  mask-image: linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent);
+  margin: 0; height: 226px; border: 1px solid var(--rand); border-radius: var(--r-4);
+  background: var(--grund-3);
 }
+.vorschau-flaeche .vorschau-karte { top: var(--a-3); bottom: var(--a-3); box-shadow: none; }
+.vorschau-flaeche .vorschau-karte:not(.vorn) { opacity: 0.45; }
 .weiter-reiter-knopf { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
   width: min(46%, 220px); min-width: 0; padding: var(--a-3) var(--a-3); scroll-snap-align: start;
   border: 1px solid var(--rand); border-radius: var(--r-3);

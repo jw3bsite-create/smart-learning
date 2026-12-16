@@ -20,7 +20,7 @@ import { useRunde } from "./runde.js";
 import { rundeGilt } from "../core/runde.js";
 import Formel, { Vorderseite } from "./Formel.jsx";
 import { gehe } from "../App.jsx";
-import { Symbol, Sinnbild, Knopf, Leer, KLICKBAR, FachPunkt, useMerker } from "./basis.jsx";
+import { Symbol, Sinnbild, Knopf, Leer, KLICKBAR, FachPunkt } from "./basis.jsx";
 import { FlammeZeichen } from "./Flamme.jsx";
 import { useLernzeiten } from "./Lernzeit.jsx";
 import { summe, tagesBeginn, dauerText } from "../core/lernzeit.js";
@@ -183,26 +183,6 @@ function Lernvorschlaege({ offen }) {
 }
 
 /*
- * „Mehr“: was nicht jeden Tag zählt, aufklappbar. Der Inhalt wird erst
- * aufgebaut, wenn die Klappe offen ist (die anstehenden Karten bauen eine
- * eigene Sitzung). Offen oder zu merkt sich das Gerät — eine Gewohnheit,
- * keine Einstellung.
- */
-function MehrKlappe({ children }) {
-  const [auf, setAuf] = useMerker("startMehrOffen", false);
-  return (
-    <section className={"klappe start-mehr oben-24" + (auf ? " offen" : "")}>
-      <button type="button" className="klappe-kopf" aria-expanded={auf} onClick={() => setAuf(!auf)}>
-        <strong className="dehnen klappe-titel">Mehr</strong>
-        <span className="klein blass">Prüfungen · Karten · Vorschläge</span>
-        <Symbol name={auf ? "runter" : "weiter"} groesse={15} />
-      </button>
-      {auf && <div className="klappe-inhalt">{children}</div>}
-    </section>
-  );
-}
-
-/*
  * „Gestern sicher, aber falsch: 3 Karten · Nachprüfen“ — nur, wenn es solche
  * Karten gibt und sie heute noch nicht gewusst wurden (core/fehler.js).
  * Die Nachprüfung ist Übung: Die Termine bleiben beim Plan.
@@ -353,13 +333,10 @@ export default function Startseite() {
               genau die Stelle, an der man aufgehört hat. */}
           {zuletzt.length > 0 && <Weitermachen zuletzt={zuletzt} />}
 
-          {/* ------------------------------ Mehr ------------------------------ */}
-          {/* Design Phase 2 (15.12.2026, vom Nutzer so entschieden): Offen
-              bleibt, was heute zählt. Prüfungen, anstehende Karten, Chemie und
-              Vorschläge stehen in einer Klappe; ob sie offen ist, merkt sich
-              das Gerät. Die Fächer stehen auf ihrer eigenen Seite, das
+          {/* Darunter, ohne Klappe (16.12.2026, Nutzer: „ich mag das Scrollen
+              auf der Startseite“): Prüfungen, anstehende Karten, Chemie,
+              Vorschläge. Die Fächer stehen auf ihrer eigenen Seite, das
               Wochenbild unter Fortschritt, die Schnellwege in der Seitenleiste. */}
-          <MehrKlappe>
             {/* ---------------------------- Prüfungen --------------------------- */}
             {pruefungen.length > 0 && (
               <Abschnitt titel="Nächste Prüfungen">
@@ -401,7 +378,6 @@ export default function Startseite() {
 
             {/* -------------------------- Lernvorschläge ------------------------ */}
             <Lernvorschlaege offen={offen} />
-          </MehrKlappe>
         </>
       )}
 
