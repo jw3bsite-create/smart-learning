@@ -2362,7 +2362,15 @@ h3 + .wirk-zeile, .wirk-titel + .wirk-zeile { border-top: 0; padding-top: 0; }
 .rueckmeldung.innehalten { font-size: 1.15em; border-color: var(--rot); box-shadow: 0 0 0 1px var(--rot); }
 
 /* Fächer-Kacheln: Marken und Abrufen in einer Zeile (16.12.2026). */
-.fach-status { display: flex; align-items: center; justify-content: space-between; gap: var(--a-2); flex-wrap: wrap; }
+.fach-status { display: flex; align-items: center; justify-content: space-between; gap: var(--a-2); flex-wrap: nowrap; }
+/* Fachkachel (16.12.2026, Nutzer): „···“ auf Höhe des Namens, Abrufen auf
+   Höhe der Marken — nie darunter umgebrochen. Die Marken brechen notfalls
+   unter sich um, der Knopf bleibt rechts und so hoch wie eine Marke. */
+.fach-kachel > .reihe:first-child { align-items: center; }
+.fach-kachel > .reihe:first-child > .knopf { margin-block: calc(-1 * var(--a-2)); }
+.fach-status > .reihe { flex: 1 1 auto; min-width: 0; }
+.fach-abrufen { flex: 0 0 auto; align-self: flex-start; }
+.fach-abrufen .knopf { padding-block: 2px; min-height: 0; }
 @media (max-width: 860px) {
   /* Drei Zahlen der Lage in einer Zeile, der Plan nicht mehr darunter. */
   .lage-zahlen { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--a-3); }
