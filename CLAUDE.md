@@ -30,7 +30,7 @@ Sprache, soweit sie die Sache benennen (`karten`, `zustaende`, `abrufVerbuchen`)
 ```
 npm install
 npm run dev      # http://localhost:5180
-npm test         # 820 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
+npm test         # 831 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
 npm run test:oberflaeche   # die gebaute App in Edge, am Handymaß (playwright-core)
                  # in der Cloud: BROWSER_PFAD=/opt/pw-browsers/chromium davor
 node werkzeug/stapeldatei-pruefen.mjs <stapel.json|.csv>
@@ -104,7 +104,7 @@ prompts/      Die Systemanweisungen als eigene Dateien, versioniert
 src/modes/    Abrufen, Fragen, Feynman, Pretest, Tutor, Pruefung + die sieben
               Übungsmodi
 src/ui/       Bildschirme und Bausteine
-test/         820 Prüfungen (npm test), darunter der ganze Weg der Daten
+test/         831 Prüfungen (npm test), darunter der ganze Weg der Daten
               gegen einen Testspeicher (fake-indexeddb)
 werkzeug/     Erzeugt die Symbole aus dem Logo (Python: pymupdf, pillow)
 ```
@@ -926,8 +926,9 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
     gewaehlt }`. Die Vorbelegung kommt aus dem Abhaken, nie aus der Eingabe
     (Regel 1). Editor: Knopf „• Kernpunkt“. Karten ohne `•` exakt wie bisher.
 121. **MA Runden**: Abrufen hatte es (Regel 93). Karteikarten-Stand trägt
-    jetzt `lerntag` und verfällt um 4 Uhr; Hinweis „Fortgesetzt … Neu
-    beginnen“.
+    jetzt `lerntag`; Hinweis „Fortgesetzt … Neu beginnen“. Seit dem
+    16.12.2026 gilt er 30 Lerntage (`standGilt`, Regel 193), vorher verfiel
+    er um 4 Uhr.
 122. **M4 Mindesttag und Brücke**: `tagesArt` (voll ab 15, gehalten ab
     `mindesttagAbrufe`, Vorgabe 5; kein Schalter, nur die Schwelle); halbe
     Flamme, gestrichelter Tag im Fortschritt. Brücke (`core/bruecke.js`,
@@ -1437,7 +1438,7 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
     „Karte x von y“; ein Tipp öffnet `/stapel/<id>/karten`, und die
     Karteikarten setzen dort fort (Regel 121). Gemerkt in
     `kk:letzteKarteikarten`, Stand aus `kk:karteikarten:<id>`; verfallen
-    (Lerntag) oder durch → keine Zeile. Die anstehenden Karten stehen dafür
+    (älter als 30 Lerntage, Regel 193) oder durch → keine Zeile. Die anstehenden Karten stehen dafür
     unter den Fächern. Seit dem selben Tag zeigt die Zeile die Karten des Stapels
     als Vorschau (wie „Anstehende Karten“), an der gemerkten Stelle, mit Knopf.
 187. **Mehrere Stapeldateien auf einmal** (`ui/Stapeldatei.jsx`, 12.12.2026,
@@ -1537,6 +1538,63 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
     Wochenbild (`ui/Wochenbild.jsx`) unter Fortschritt, „Schnell“ ist
     entfallen — alle Wege stehen in der Seitenleiste. Neues auf der
     Startseite gehört im Zweifel unter „Mehr“.
+
+193. **Die Stelle im Stapel gilt 30 Lerntage** (`standGilt`,
+    `STAND_GILT_TAGE` in `core/weitermachen.js`, 16.12.2026, Nutzer: am
+    nächsten Tag stand wieder Karte 1). Karteikarten je Stapel und die Zeile
+    „Weitermachen“ nehmen den Stand, solange er nicht älter ist; ein Stand
+    aus der Zukunft gilt nicht. Die Runde im Abrufen (`kk:abrufRunde`) und
+    der Lernsnack bleiben je Lerntag — dort hängt die Runde am Plan des Tages.
+194. **Tastenkürzel zum Erstellen** (`App.jsx`, 16.12.2026, wie bei Quizlet):
+    Alt+N legt einen leeren Stapel an und öffnet den Editor (auf einer
+    Fachseite gleich mit Fach), Alt+E öffnet das Erstellen-Blatt. Über
+    `useTastatur` mit `auchBeimTippen` (die Startseite setzt den Fokus selbst
+    in den Lernsnack), nie in Dialogen; geprüft wird
+    `e.code` (`KeyN`), weil Alt am Mac ein anderes Zeichen liefert. Im
+    Editor stehen beide in „Tastenkürzel“.
+195. **Fehlerliste je Stapel** (`fehlerlisteStapel`, `mehrmalsFalsch` in
+    `core/wiedervorlage.js`, 16.12.2026, Wunsch des Nutzers): Karten, deren
+    letzte Karteikarten-Antwort (`modus: "karten"`) in den letzten 60 Tagen
+    „Noch üben“ war — gelesen aus `reviews`, also ohne eigene Ablage und mit
+    abgeglichen; zurückgenommene Antworten zählen nicht. Im „···“ der
+    Karteikarten („Fehlerliste üben“) und am Rundenende, dort zusätzlich die
+    in der Runde mindestens zweimal falschen, auch wenn zuletzt gewusst.
+    Alles Übung.
+196. **Härtetest** (`core/haerte.js`, `/fragen/haerte`, Seitenleiste,
+    16.12.2026, Wunsch des Nutzers: „Hardcore-Modus“): eine Spielart des
+    Fragemodus mit drei Schaltern — Zeitdruck (Uhr je Frage aus der Länge der
+    Antwort, `haerteZeit`; läuft sie ab, wird aufgedeckt, ein leeres Feld ist
+    falsch), nur Schwaches (`istSchwach`: zwei Rückfälle oder Behaltens-
+    wahrscheinlichkeit unter 0,85, nie Ungesehenes), nur die nächste Klausur
+    je Fach (`klausurStapel`). `baueFragen({ nurSchwach, nurStapel })`.
+    Übung, keine Termine (Regel 7): gewählt werden Art und Umfang.
+197. **Stapel zusammenführen** (`stapelZusammenfuehren` in `bestand.js`,
+    `zusammenfuehrenPlan` in `core/abschnitte.js`, Stapelansicht → „Andere
+    Stapel hierher holen …“, 16.12.2026): Karten ziehen mit Kennung und
+    Lernstand um (Regel 36), Zustände ziehen nach (Regel 35), jede Quelle wird
+    ein Abschnitt („Quelle · Abschnitt“ für deren eigene), die leeren Quellen
+    gehen als Grabstein in den Papierkorb — alles in einem Zug (Regel 41).
+198. **Diagramm beschriften** (`diagrammKarten`, `lesereihenfolge` in
+    `core/masken.js`, `ui/Diagramm.jsx`, Editor → „···“, 16.12.2026):
+    Bild, Rechtecke (der Maskieren-Dialog), je Rechteck ein Begriff → je
+    Begriff eine gewöhnliche Karte „Was steht bei N?“ mit demselben Bild und
+    **allen** Masken in Lesereihenfolge (die Nummern zeichnet `Bild`). Die
+    Karte trägt `diagramm: { maske, nummer }`; im Abrufen bekommt sie keine
+    Felder über den Masken (Regel 168), getippt wird ins normale Feld.
+199. **Lernen nach der Flow-Recherche** (16.12.2026): Wer schon begonnen hat,
+    landet gleich bei der ersten Frage, die Optionen stehen hinter dem
+    Zahnrad im Kopf (Nr. 3); `rundeBauen` stellt eine schon bekannte Karte
+    ans Ende der Runde (Nr. 5, leichteres Ende).
+200. **Stapeldateien ohne Nebeninformationen** (Skill `anchor-stapel`,
+    16.12.2026, Wunsch des Nutzers): keine Herkunft, Seitenzahlen, Klammer-
+    zusätze oder Beispiele, nach denen niemand fragt. Was gelernt werden
+    soll, ist eine eigene Karte.
+
+Aus der Verbesserungsliste vom 16.12.2026 **nicht** gebaut: der Meteor-Modus
+(vom Nutzer gestrichen), Bibliothek, Entwicklermodus, Rechtschreib-Modus
+(„noch nicht“). Die Konto-Einsicht für den Verwalter liegt nur als Entwurf in
+`notizen/Ideen/2026-12-16 Konto-Einsicht – Entwurf.md` — ungeprüft, mit
+Einwilligung der Eingeladenen als Bedingung.
 
 ## Notizen (`notizen/`)
 
