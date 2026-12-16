@@ -133,3 +133,26 @@ export function lernvorschlaege({
 
   return liste.slice(0, hoechstens);
 }
+
+/**
+ * Zuletzt gelernte Fächer (Startseite, 16.12.2026, Wunsch des Nutzers): je
+ * Fach die jüngste Antwort, gleich aus welchem Modus — Abrufen eines Fachs
+ * zählt hier ausdrücklich mit. Gelöschte Fächer fallen weg. Nennt nur Wege,
+ * keine Karten (Regel 7).
+ */
+export function zuletztGelernteFaecher(reviews, faecher, anzahl = 3) {
+  const offen = new Map((faecher || []).filter((f) => f && !f.deleted).map((f) => [f.id, f]));
+  const juengst = new Map();
+  for (const r of reviews || []) {
+    if (!r || r.deleted || !r.subjectId || !offen.has(r.subjectId)) continue;
+    if ((juengst.get(r.subjectId) || 0) < r.zeit) juengst.set(r.subjectId, r.zeit);
+  }
+  return [...juengst].sort((a, b) => b[1] - a[1]).slice(0, anzahl)
+    .map(([id, zeit]) => ({ fach: offen.get(id), zeit }));
+}
+
+/** Zuletzt angelegte Stapel, jüngster zuerst (ohne Gelöschte). */
+export function zuletztErstellteStapel(stapel, anzahl = 4) {
+  return (stapel || []).filter((s) => s && !s.deleted && s.createdAt)
+    .sort((a, b) => b.createdAt - a.createdAt).slice(0, anzahl);
+}

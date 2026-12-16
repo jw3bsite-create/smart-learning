@@ -69,3 +69,13 @@ test("Vorschläge: Überschätzung, Stapel ohne Fach, alles erledigt", () => {
   assert.match(v[0].text, /30 %/);
   assert.match(v[1].text, /1 Stapel hat kein Fach und kommt/);
 });
+
+test("zuletztGelernteFaecher und zuletztErstellteStapel", async () => {
+  const { zuletztGelernteFaecher, zuletztErstellteStapel } = await import("../src/core/vorschlaege.js");
+  const faecher = [{ id: "a", name: "A" }, { id: "b", name: "B" }, { id: "c", name: "C", deleted: true }];
+  const reviews = [{ subjectId: "a", zeit: 5 }, { subjectId: "b", zeit: 9 }, { subjectId: "a", zeit: 7 },
+    { subjectId: "c", zeit: 20 }, { subjectId: "b", zeit: 30, deleted: true }];
+  assert.deepEqual(zuletztGelernteFaecher(reviews, faecher).map((x) => [x.fach.id, x.zeit]), [["b", 9], ["a", 7]]);
+  const stapel = [{ id: "1", createdAt: 3 }, { id: "2", createdAt: 8 }, { id: "3", createdAt: 9, deleted: true }, { id: "4" }];
+  assert.deepEqual(zuletztErstellteStapel(stapel).map((s) => s.id), ["2", "1"]);
+});

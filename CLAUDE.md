@@ -30,7 +30,7 @@ Sprache, soweit sie die Sache benennen (`karten`, `zustaende`, `abrufVerbuchen`)
 ```
 npm install
 npm run dev      # http://localhost:5180
-npm test         # 831 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
+npm test         # 832 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
 npm run test:oberflaeche   # die gebaute App in Edge, am Handymaß (playwright-core)
                  # in der Cloud: BROWSER_PFAD=/opt/pw-browsers/chromium davor
 node werkzeug/stapeldatei-pruefen.mjs <stapel.json|.csv>
@@ -104,7 +104,7 @@ prompts/      Die Systemanweisungen als eigene Dateien, versioniert
 src/modes/    Abrufen, Fragen, Feynman, Pretest, Tutor, Pruefung + die sieben
               Übungsmodi
 src/ui/       Bildschirme und Bausteine
-test/         831 Prüfungen (npm test), darunter der ganze Weg der Daten
+test/         832 Prüfungen (npm test), darunter der ganze Weg der Daten
               gegen einen Testspeicher (fake-indexeddb)
 werkzeug/     Erzeugt die Symbole aus dem Logo (Python: pymupdf, pillow)
 ```
@@ -1531,7 +1531,10 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
 192. **Startseite ordnen** (Design Phase 2, 15.12.2026, vom Nutzer so
     entschieden; Notiz `notizen/Ideen/2026-12-15 Startseite ordnen – Vorschlag.md`).
     Ziel, Lernsnack bzw. Karteikarten, Heute, Nachprüfung (schmal),
-    offene Runde, Umzugshinweis, Weitermachen, dann Nächste Prüfungen,
+    offene Runde, Umzugshinweis, Weitermachen, zuletzt gelernte Fächer und
+    zuletzt erstellte Stapel (`zuletztGelernteFaecher`,
+    `zuletztErstellteStapel` in `core/vorschlaege.js`, nur Wege, seit dem
+    16.12.2026), dann Nächste Prüfungen,
     anstehende Karten, Chemie, Vorschläge. Die Klappe „Mehr“ gab es einen
     Tag lang; seit dem 16.12.2026 ist sie wieder weg (Nutzer: lieber
     scrollen als aufklappen). Die Fächerkacheln stehen nur noch auf der Seite Fächer, das
