@@ -55,3 +55,4 @@ CLAUDE.md in Klammern.
 - Die Karten-Vorschau (Weitermachen, anstehende Karten) steht in einem Rahmen;
   vorher wurden die Nachbarkarten am Rand hart abgeschnitten.
 - Fachkacheln: „···“ auf Höhe des Namens, „Abrufen“ in der Zeile der Marken (bricht nicht mehr darunter um).
+- Fächer am Handy: Name, Marken und Balken mit gleichem Abstand; „… überfällig · mehr unter ?“ steht nur noch nach „?“. Der Rahmen der Karten-Vorschau hat keinen eigenen Grund mehr, nur einen Rand in Akzentfarbe wie der Lernsnack.

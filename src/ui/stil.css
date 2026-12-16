@@ -1862,8 +1862,7 @@ html.tastatur-offen .runden-leiste { display: none; }
    foto): Die Nachbarkarten wurden am Seitenrand hart abgeschnitten, das sah
    nach Fehler aus. Im Rahmen ist der Anschnitt gewollt — ein Fenster. */
 .vorschau-flaeche {
-  margin: 0; height: 226px; border: 1px solid var(--rand); border-radius: var(--r-4);
-  background: var(--grund-3);
+  margin: 0; height: 226px; border: 1px solid var(--akzent-rand); border-radius: var(--r-4);
 }
 .vorschau-flaeche .vorschau-karte { top: var(--a-3); bottom: var(--a-3); box-shadow: none; }
 .vorschau-flaeche .vorschau-karte:not(.vorn) { opacity: 0.45; }
@@ -2377,7 +2376,9 @@ h3 + .wirk-zeile, .wirk-titel + .wirk-zeile { border-top: 0; padding-top: 0; }
   .lage-zahlen .zahl { font-size: var(--s-6); }
   .lage-zahlen .klein { hyphens: auto; -webkit-hyphens: auto; }
   /* Ein Fach nimmt nur so viel Platz wie ein leeres: Name, Marken und Balken eng. */
-  .fach-kachel { min-height: 0; gap: var(--a-1); padding-block: var(--a-3); }
+  /* Name, Marken und Balken mit gleichem Abstand (16.12.2026, Nutzer). */
+  .fach-kachel { min-height: 0; gap: var(--a-3); padding-block: var(--a-3); }
+  .fach-kachel .fach-abrufen { align-self: center; }
   .fach-kachel .fach-status { flex-wrap: nowrap; }
   .fach-kachel .dehnen:empty { display: none; }
 }
