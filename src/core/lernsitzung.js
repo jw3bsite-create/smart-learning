@@ -60,7 +60,13 @@ export function rundeBauen(karten, stufen, {
   const gerade = (liste) => liste.filter((k) => eben.has(k.id));
   const anteil = frueher(begonnen).slice(0, Math.floor(platz / 3));
   const reihe = [...anteil, ...frueher(neu), ...frueher(begonnen), ...gerade(begonnen), ...gerade(neu)];
-  return [...new Set(reihe)].slice(0, platz)
+  const gewaehlt = [...new Set(reihe)].slice(0, platz);
+  /* Leichteres Ende (Flow-Recherche Nr. 5, 16.12.2026): Eine schon
+     bekannte Karte rückt ans Ende der Runde, sofern es eine gibt. Nur die
+     Reihenfolge — Übung, ohne Terminwirkung. */
+  const leicht = gewaehlt.map((k) => stufeVon(stufen, k.id)).lastIndexOf(BEKANNT);
+  if (leicht >= 0 && leicht < gewaehlt.length - 1) gewaehlt.push(gewaehlt.splice(leicht, 1)[0]);
+  return gewaehlt
     .map((karte) => ({ karte, art: frageArtFuer(stufeVon(stufen, karte.id), arten, zufall) }));
 }
 

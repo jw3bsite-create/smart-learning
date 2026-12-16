@@ -235,6 +235,14 @@ export default function Lernen({ setId, aufSchliessen }) {
     4: () => aufgabe?.art === "auswahl" && moeglichkeiten[3] && antwortAuswahl(moeglichkeiten[3]),
   }, ["frage", "rueckmeldung", "start", "rundenende"].includes(phase));
 
+  /* Frage zuerst (Flow-Recherche Nr. 3, für Lernen am 16.12.2026): Wer
+     schon begonnen hat, landet gleich bei der ersten Frage; die Optionen
+     stehen hinter dem Zahnrad im Kopf. Läuft der Effekt beim Entwickeln
+     doppelt, baut er die Runde nur noch einmal — unschädlich. */
+  useEffect(() => {
+    if (phase === "start" && brauchbare.length && !stand.fertig && stand.gemeistert + stand.bekannt > 0) rundeStarten();
+  }, []);
+
   if (!brauchbare.length) {
     return (
       <ModusRahmen titel="Lernen" symbol="ziel" aufSchliessen={aufSchliessen}>
@@ -365,7 +373,9 @@ export default function Lernen({ setId, aufSchliessen }) {
   const sprachen = sprachenFuer(derStapel, aufgabe.richtung);
 
   return (
-    <ModusRahmen titel="Lernen" symbol="ziel" aufSchliessen={aufSchliessen}>
+    <ModusRahmen titel="Lernen" symbol="ziel" aufSchliessen={aufSchliessen}
+      rechts={<SymbolKnopf symbol="zahnrad" art="leer klein" titel="Optionen"
+        onClick={() => { clearTimeout(vorlauf.current); setPhase("start"); }} />}>
       <div className="unten-16"><StueckBalken stand={stand} /></div>
 
       <div key={aufgabe.schluessel} className="lern-aufgabe">
