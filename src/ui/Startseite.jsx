@@ -24,7 +24,7 @@ import { Symbol, Sinnbild, Knopf, Leer, KLICKBAR, FachPunkt } from "./basis.jsx"
 import { FlammeZeichen } from "./Flamme.jsx";
 import { useLernzeiten } from "./Lernzeit.jsx";
 import { summe, tagesBeginn, dauerText } from "../core/lernzeit.js";
-import { lernvorschlaege } from "../core/vorschlaege.js";
+import { lernvorschlaege, zuletztGelernteFaecher, zuletztErstellteStapel } from "../core/vorschlaege.js";
 import { chemieFach } from "../core/reaktionen.js";
 import { aktiv } from "../core/massnahmen.js";
 import ReaktionDesTages from "./Reaktion.jsx";
@@ -183,6 +183,49 @@ function Lernvorschlaege({ offen }) {
 }
 
 /*
+ * Zuletzt gelernte Fächer und zuletzt angelegte Stapel (16.12.2026, Wunsch
+ * des Nutzers). Nur Wege: ein Tipp öffnet Fach oder Stapel, nichts wird
+ * verbucht, keine Karte wird ausgewählt (Regel 7).
+ */
+function ZuletztListen() {
+  const { reviews, faecher, stapel, fachVon } = useDaten();
+  const faecherZuletzt = useMemo(() => zuletztGelernteFaecher(reviews, faecher), [reviews, faecher]);
+  const neueStapel = useMemo(() => zuletztErstellteStapel(stapel), [stapel]);
+  return (
+    <>
+      {faecherZuletzt.length > 0 && (
+        <Abschnitt titel="Zuletzt gelernte Fächer">
+          <div className="liste">
+            {faecherZuletzt.map(({ fach, zeit }) => (
+              <button type="button" key={fach.id} className="listenzeile" onClick={() => gehe("/fach/" + fach.id)}>
+                <FachPunkt farbe={fach.farbe} />
+                <span className="dehnen">{fach.name}</span>
+                <span className="klein blass">{datumKurz(zeit)}</span>
+              </button>
+            ))}
+          </div>
+        </Abschnitt>
+      )}
+      {neueStapel.length > 0 && (
+        <Abschnitt titel="Zuletzt erstellte Stapel">
+          <div className="liste">
+            {neueStapel.map((st) => (
+              <button type="button" key={st.id} className="listenzeile" onClick={() => gehe("/stapel/" + st.id)}>
+                <span className="dehnen">{st.title || "Ohne Titel"}
+                  {st.subjectId && fachVon(st.subjectId) && (
+                    <span className="klein blass"> · {fachVon(st.subjectId).name}</span>)}
+                </span>
+                <span className="klein blass">{datumKurz(st.createdAt)}</span>
+              </button>
+            ))}
+          </div>
+        </Abschnitt>
+      )}
+    </>
+  );
+}
+
+/*
  * „Gestern sicher, aber falsch: 3 Karten · Nachprüfen“ — nur, wenn es solche
  * Karten gibt und sie heute noch nicht gewusst wurden (core/fehler.js).
  * Die Nachprüfung ist Übung: Die Termine bleiben beim Plan.
@@ -332,6 +375,9 @@ export default function Startseite() {
           {/* Zuletzt gelernt und Weitermachen in einem (15.12.2026): je Stapel
               genau die Stelle, an der man aufgehört hat. */}
           {zuletzt.length > 0 && <Weitermachen zuletzt={zuletzt} />}
+
+          {/* Zuletzt gelernte Fächer und neue Stapel (16.12.2026, Wunsch des Nutzers). */}
+          <ZuletztListen />
 
           {/* Darunter, ohne Klappe (16.12.2026, Nutzer: „ich mag das Scrollen
               auf der Startseite“): Prüfungen, anstehende Karten, Chemie,
