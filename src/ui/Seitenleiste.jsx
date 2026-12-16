@@ -207,11 +207,17 @@ export default function Seitenleiste({ offen, aufSchliessen, aufAbgleich }) {
           <Sinnbild name="auge" ton="tuerkis" />
           <span className="name">Kalibrierung</span>
         </div>
-        <div {...KLICKBAR} className={"baum-zeile" + (weg.startsWith("/fragen") ? " aktiv" : "")}
+        <div {...KLICKBAR} className={"baum-zeile" + (weg.startsWith("/fragen") && weg !== "/fragen/haerte" ? " aktiv" : "")}
           onClick={() => gehe("/fragen")}>
           <span className="pfeil" />
           <Sinnbild name="wuerfel" ton="gelb" />
           <span className="name">Fragen</span>
+        </div>
+        <div {...KLICKBAR} className={"baum-zeile" + (weg === "/fragen/haerte" ? " aktiv" : "")}
+          onClick={() => gehe("/fragen/haerte")}>
+          <span className="pfeil" />
+          <Sinnbild name="blitz" ton="gelb" />
+          <span className="name">Härtetest</span>
         </div>
 
         <Flamme knapp />

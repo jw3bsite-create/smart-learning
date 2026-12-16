@@ -22,6 +22,7 @@
 
 import { istRelevant, richtungenFuer, prioritaetVon, PRIORITAETEN } from "./model.js";
 import { istNeu, istFaellig, behaltenswahrscheinlichkeit } from "./fsrs.js";
+import { istSchwach } from "./haerte.js";
 
 const TAG = 24 * 3600 * 1000;
 
@@ -155,11 +156,14 @@ export function kartenGewicht(zustand, zeit = Date.now()) {
  *               Bei "fehler" traegt `schluessel` die Menge "<karte>:<richtung>"
  *               aus dem Fehlerheft; geuebt wird dann genau daraus.
  * `gewichten`   false = reiner Zufall, true = nach Termin, Punkten, Priorität
+ * `nurSchwach`  Härtetest: nur schwache Abfragen (`istSchwach`)
+ * `nurStapel`   Härtetest: nur diese Stapel (Menge), etwa die der Klausur
  */
 export function baueFragen({
   karten, zustaende, stapelVon, faecherVon = () => [], punkteVon = () => null,
   umfang = 20, bereich = { art: "alles" }, gewichten = true,
   zeit = Date.now(), wuerfel = Math.random, ordnerZweigIds = null,
+  nurSchwach = false, nurStapel = null,
 }) {
   const faecher = faecherVon() || [];
   const fachNach = Object.fromEntries(faecher.map((f) => [f.id, f]));
@@ -183,6 +187,7 @@ export function baueFragen({
     if (bereich.art === "fach" && stapel.subjectId !== bereich.id) continue;
     if (bereich.art === "ordner"
       && !(ordnerZweigIds && ordnerZweigIds.has(stapel.folderId))) continue;
+    if (nurStapel && !nurStapel.has(stapel.id)) continue;
 
     const fachId = stapel.subjectId || null;
     const fachTeil = gewichten ? (gewichtJeFach[fachId] ?? 1) : 1;
@@ -192,6 +197,7 @@ export function baueFragen({
         && !(bereich.schluessel && bereich.schluessel.has(karte.id + ":" + richtung)))
         continue;
       const zustand = zustaende[karte.id + ":" + richtung];
+      if (nurSchwach && !istSchwach(zustand, zeit)) continue;
       const kartenTeil = gewichten ? kartenGewicht(zustand, zeit) : 1;
       if (kartenTeil <= 0) continue;              // stillgelegt
       eintraege.push({
