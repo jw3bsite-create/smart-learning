@@ -134,3 +134,34 @@ export function maskenAntwort(liste, werte = {}) {
   if (teile.length === 1) return gefuellt[0][1];
   return gefuellt.map(([n, t]) => n + ": " + t).join(" · ");
 }
+
+/**
+ * Diagramm beschriften (16.12.2026, Quizlet-Funktion aus der Liste des
+ * Nutzers): ein Bild, Rechtecke über den Beschriftungen, je Rechteck ein
+ * Begriff → je Begriff eine Karte. Alle Karten tragen dasselbe Bild mit
+ * allen Masken (also verdeckt jede Karte alle Beschriftungen); gefragt wird
+ * nach der Nummer, die `Bild` auf jede Maske schreibt. Darum werden die
+ * Masken vorher in Lesereihenfolge gebracht (Zeile für Zeile, links nach
+ * rechts), damit die Nummern dem Blick folgen. Leere Begriffe fallen weg,
+ * ihre Maske bleibt (sie verdeckt weiter etwas).
+ */
+export function lesereihenfolge(masken, zeilenToleranz = 0.04) {
+  return [...masken].sort((a, b) => {
+    const ma = a.y + a.h / 2, mb = b.y + b.h / 2;
+    if (Math.abs(ma - mb) > zeilenToleranz) return ma - mb;
+    return a.x - b.x;
+  });
+}
+
+export function diagrammKarten(kennung, masken, begriffe = {}) {
+  const liste = lesereihenfolge(bereinigen(masken));
+  return liste.map((m, i) => ({ m, i, begriff: String(begriffe[m.id] || "").trim() }))
+    .filter((x) => x.begriff)
+    .map(({ m, i, begriff }) => ({
+      term: "Was steht bei " + (i + 1) + "?",
+      definition: begriff,
+      termImage: kennung,
+      masken: { [kennung]: liste },
+      diagramm: { maske: m.id, nummer: i + 1 },
+    }));
+}

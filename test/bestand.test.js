@@ -232,6 +232,21 @@ test("verschobene Karten nehmen ihren Lernstand mit, auch nach dem Neustart", as
   assert.equal(z.subjectId, fach.id);
 });
 
+test("zusammengeführte Stapel: Karten und Lernstand ziehen um, die Quelle geht", async () => {
+  const b = await oeffnen();
+  const { s, k } = await stapelMitKarte(b);
+  const ziel = await b.aktionen.stapelAnlegen("Sammlung");
+  await b.aktionen.abrufVerbuchen({ karte: k, stapel: s, bewertung: 3, antwortzeit: 5000, zeit: uhr });
+  assert.equal(await b.aktionen.stapelZusammenfuehren(ziel.id, [s.id]), 1);
+  const neu = (await neustart()).lesen();
+  assert.equal(neu.karten.find((x) => x.id === k.id).setId, ziel.id);
+  assert.equal(neu.zustaende[k.id + ":td"].setId, ziel.id);
+  assert.ok(!neu.stapel.some((x) => x.id === s.id), "Quelle im Papierkorb");
+  const z = neu.stapel.find((x) => x.id === ziel.id);
+  assert.equal(z.abschnitte.length, 1);
+  assert.equal(neu.karten.find((x) => x.id === k.id).abschnitt, z.abschnitte[0].id);
+});
+
 test("ein zurückgeholter Stapel bringt nur die Karten mit, die mit ihm gingen", async () => {
   const b = await oeffnen();
   const { s, k } = await stapelMitKarte(b);

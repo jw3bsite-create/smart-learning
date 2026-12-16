@@ -1536,7 +1536,7 @@ export default function Abrufen({
                 über den Masken, und ein Tipp gehört ihnen (8.12.2026). */}
             {teile.frageBild && <Bild kennung={teile.frageBild} aufgedeckt={phase === "aufgedeckt"}
               vergroessern={phase === "aufgedeckt"} eingaben={maskenWerte}
-              aufEingabe={phase === "tippen" && !istMehrschritt ? (id, t) => setMaskenText({
+              aufEingabe={phase === "tippen" && !istMehrschritt && !aufgabe?.karte?.diagramm ? (id, t) => setMaskenText({
                 schluessel: aufgabe.schluessel, werte: { ...maskenWerte, [id]: t } }) : undefined} />}
             {teile.frage && (
               <div className={"frage-text" + (teile.frage.length > 90 ? " lang" : "")}>

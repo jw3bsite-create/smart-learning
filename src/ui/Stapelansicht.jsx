@@ -43,7 +43,7 @@ export default function Stapelansicht({ setId }) {
   const {
     stapel, ordner, kartenVon, karteAendern, stapelAendern,
     stapelLoeschen, stapelVervielfaeltigen, kartenOrdnen, seitenTauschen, kartenGliedern,
-    zustandZuruecksetzen,
+    zustandZuruecksetzen, stapelZusammenfuehren,
     faecher, zustaende, stapelVon, fachVon, karteLoeschen, einstellungen,
   } = useDaten();
   /* Für „Zuletzt gelernt“ auf der Startseite (ui/zuletzt.js). */
@@ -57,6 +57,7 @@ export default function Stapelansicht({ setId }) {
   const [ausgewaehlt, setAusgewaehlt] = useState(() => new Set());
   const [uebtAbschnitt, setUebtAbschnitt] = useState(null);
   const [ruhenWahl, setRuhenWahl] = useState(false);
+  const [fuehrtZusammen, setFuehrtZusammen] = useState(false);
 
   const derStapel = stapel.find((s) => s.id === setId);
   const karten = kartenVon(setId);
@@ -170,6 +171,8 @@ export default function Stapelansicht({ setId }) {
             <MenuePunkt symbol="herunter" onClick={() => ausfuhr("plan")}>
               Mit Lernstand sichern</MenuePunkt>
             <MenuePunkt symbol="drucken" onClick={() => window.print()}>Drucken</MenuePunkt>
+            <MenuePunkt symbol="ordner" onClick={() => setFuehrtZusammen(true)}>
+              Andere Stapel hierher holen …</MenuePunkt>
             <MenuePunkt symbol="stapel" onClick={async () => {
               const kopie = await stapelVervielfaeltigen(setId);
               if (kopie) gehe("/stapel/" + kopie.id);
@@ -503,6 +506,12 @@ export default function Stapelansicht({ setId }) {
           aufRuhen={(tage) => { stapelAendern(setId, { ruht: { seit: Date.now(), tage } }); setRuhenWahl(false); }} />
       )}
 
+      {fuehrtZusammen && (
+        <ZusammenDialog ziel={derStapel} stapel={stapel} faecher={faecher}
+          aufSchliessen={() => setFuehrtZusammen(false)}
+          aufJa={async (ids) => { await stapelZusammenfuehren(setId, ids); setFuehrtZusammen(false); }} />
+      )}
+
       {loescht && (
         <Rueckfrage titel="Stapel löschen?"
           text="Der Stapel wandert in den Papierkorb und lässt sich von dort zurückholen."
@@ -517,6 +526,45 @@ export default function Stapelansicht({ setId }) {
           aufJa={() => { zustandZuruecksetzen(setId); setSetztZurueck(false); }} />
       )}
     </div>
+  );
+}
+
+/*
+ * Stapel zusammenführen (16.12.2026, Quizlet-Funktion aus der Liste des
+ * Nutzers). Die Karten ziehen mit Lernstand um, jede Quelle wird ein
+ * Abschnitt, die leeren Quellen gehen in den Papierkorb (dort zurückholbar,
+ * aber ohne Karten — die stehen dann hier).
+ */
+function ZusammenDialog({ ziel, stapel, faecher, aufSchliessen, aufJa }) {
+  const [gewaehlt, setGewaehlt] = useState(() => new Set());
+  const fachName = (id) => faecher.find((f) => f.id === id)?.name || "Ohne Fach";
+  const andere = stapel.filter((s) => !s.deleted && s.id !== ziel.id)
+    .sort((a, b) => (a.subjectId === ziel.subjectId ? 0 : 1) - (b.subjectId === ziel.subjectId ? 0 : 1)
+      || String(a.title).localeCompare(String(b.title), "de"));
+  const umschalten = (id) => setGewaehlt((alt) => {
+    const neu = new Set(alt); if (neu.has(id)) neu.delete(id); else neu.add(id); return neu;
+  });
+  return (
+    <Dialog titel={"In „" + (ziel.title || "Ohne Titel") + "“ zusammenführen"} aufSchliessen={aufSchliessen}
+      fuss={<>
+        <Knopf onClick={aufSchliessen}>Abbrechen</Knopf>
+        <Knopf art="voll" disabled={!gewaehlt.size} onClick={() => aufJa([...gewaehlt])}>
+          {gewaehlt.size === 1 ? "Einen Stapel zusammenführen" : gewaehlt.size + " Stapel zusammenführen"}</Knopf>
+      </>}>
+      <p className="klein matt unten-8 erklaerung">
+        Die Karten ziehen hierher um und behalten ihren Lernstand. Jeder Stapel wird ein Abschnitt;
+        die leeren Stapel gehen in den Papierkorb.
+      </p>
+      {!andere.length && <p className="matt">Es gibt keine anderen Stapel.</p>}
+      <div style={{ display: "grid", gap: "var(--a-1)" }}>
+        {andere.map((s) => (
+          <label key={s.id} className="schalter">
+            <input type="checkbox" checked={gewaehlt.has(s.id)} onChange={() => umschalten(s.id)} />
+            <span>{s.title || "Ohne Titel"}<span className="klein blass">{" · " + fachName(s.subjectId)}</span></span>
+          </label>
+        ))}
+      </div>
+    </Dialog>
   );
 }
 

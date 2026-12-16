@@ -148,3 +148,38 @@ export function abschnitteAusNamen(namen, neueId) {
   }
   return { abschnitte, idVon: (name) => nachName.get(String(name || "").trim()) || null };
 }
+
+/**
+ * Stapel zusammenführen (16.12.2026, Quizlet-Funktion aus der Liste des
+ * Nutzers): Die Karten der Quellstapel ziehen in den Zielstapel um und
+ * behalten Kennung und Lernstand (Regel 36: verschoben ist dieselbe Karte).
+ * Jede Quelle wird ein Abschnitt mit ihrem Titel; eigene Abschnitte einer
+ * Quelle bleiben, mit „Quelle · Abschnitt“ als Titel. Reine Rechnung:
+ * zurück kommen die neuen Abschnitte des Ziels und je Karte ihr Abschnitt
+ * und ihre Stelle (`order`, hinter allen Karten des Ziels).
+ */
+export function zusammenfuehrenPlan(ziel, quellen, karten, neueId) {
+  const abschnitte = [...(ziel.abschnitte || [])];
+  const eigene = karten.filter((k) => !k.deleted && k.setId === ziel.id);
+  let stelle = eigene.reduce((m, k) => Math.max(m, Number(k.order) || 0), -1) + 1;
+  const aenderungen = [];
+  for (const q of quellen) {
+    if (!q || q.id === ziel.id) continue;
+    const titel = q.title || "Stapel";
+    const ihre = karten.filter((k) => !k.deleted && k.setId === q.id)
+      .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0));
+    const fremde = new Map((q.abschnitte || []).map((a) => [a.id, a]));
+    const neu = new Map();     // alte Abschnittskennung (oder "") → neue
+    let alt = "";
+    for (const eintrag of gliederung(ihre, q.abschnitte || [])) {
+      if (eintrag.art === "abschnitt") { alt = eintrag.abschnitt.id; continue; }
+      if (!neu.has(alt)) {
+        const id = neueId();
+        abschnitte.push({ id, titel: alt ? titel + " · " + fremde.get(alt).titel : titel });
+        neu.set(alt, id);
+      }
+      aenderungen.push({ id: eintrag.karte.id, setId: ziel.id, abschnitt: neu.get(alt), order: stelle++ });
+    }
+  }
+  return { abschnitte, aenderungen };
+}

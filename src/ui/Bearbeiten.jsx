@@ -30,6 +30,7 @@ import { schritteAlsText, textAlsSchritte } from "../core/schritte.js";
 import { karteMitRueckfrageLoeschen } from "./Rueckfragen.jsx";
 import WachsFeld from "./WachsFeld.jsx";
 import Maskieren from "./Maskieren.jsx";
+import DiagrammDialog from "./Diagramm.jsx";
 import { originalZurueck, bildErsetzen } from "../core/verpixeln.js";
 import { maskenFuer, maskenSetzen, maskenOhneBild } from "../core/masken.js";
 
@@ -519,6 +520,7 @@ export default function Bearbeiten({ setId, zielKarte = null }) {
   const [bildEinfuhr, setBildEinfuhr] = useState(false);
   const [generator, setGenerator] = useState(false);
   const [hilfe, setHilfe] = useState(false);
+  const [diagramm, setDiagramm] = useState(false);
   const unten = useRef(null);
 
   const derStapel = stapel.find((s) => s.id === setId);
@@ -625,6 +627,8 @@ export default function Bearbeiten({ setId, zielKarte = null }) {
           <Menue knopf={<SymbolKnopf symbol="mehr" titel="Mehr" art="" />}>
             <MenuePunkt symbol="hinauf" onClick={() => setQuizlet(true)}>
               Aus Quizlet …</MenuePunkt>
+            <MenuePunkt symbol="raster" onClick={() => setDiagramm(true)}>
+              Diagramm beschriften …</MenuePunkt>
             <MenuePunkt symbol="auge" onClick={() => setHilfe(true)}>Tastenkürzel</MenuePunkt>
           </Menue>
         </div>
@@ -736,6 +740,7 @@ export default function Bearbeiten({ setId, zielKarte = null }) {
       {bildEinfuhr && <BildEinfuhr setId={setId} aufSchliessen={() => setBildEinfuhr(false)} />}
       {generator && <KiGenerator setId={setId} aufSchliessen={() => setGenerator(false)} />}
 
+      {diagramm && <DiagrammDialog setId={setId} aufSchliessen={() => setDiagramm(false)} />}
       {hilfe && (
         <Dialog titel="Tastenkürzel beim Bearbeiten" aufSchliessen={() => setHilfe(false)}>
           <div style={{ display: "grid", gap: "var(--a-3)" }}>
