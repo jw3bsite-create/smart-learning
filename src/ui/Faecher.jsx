@@ -388,7 +388,7 @@ export default function Faecher() {
             <div className="klein matt">Neu heute</div>
             <div className="zahl">{heute.neu}</div>
             {heute.ungesehen > heute.neu && (
-              <div className="klein blass">von {heute.ungesehen} ungesehenen</div>
+              <div className="klein blass nur-breit">von {heute.ungesehen} ungesehenen</div>
             )}
           </div>
           <div>
@@ -461,7 +461,7 @@ export default function Faecher() {
             /* Ein Klick oeffnet das Fach mit seinem Material. Ins Abrufen fuehrt
                der eigene Knopf auf der Kachel — ein Klick, wie vorher. */
             <div {...KLICKBAR} key={f.id} {...anfassen(f.id)} {...ziehZeile(f.id, i)}
-              className={"kachel" + (ziehZeile(f.id, i).className ? " " + ziehZeile(f.id, i).className : "")}
+              className={"kachel fach-kachel" + (ziehZeile(f.id, i).className ? " " + ziehZeile(f.id, i).className : "")}
               onClick={() => gehe("/fach/" + f.id)}>
               <div className="reihe">
                 <FachPunkt farbe={f.farbe} />
@@ -477,6 +477,8 @@ export default function Faecher() {
                 </Menue>
               </div>
 
+              {/* Marken und Abrufen in einer Zeile; am Handy so schmal wie ein leeres Fach. */}
+              <div className="fach-status">
               <div className="reihe klein" style={{ gap: "var(--a-2)", flexWrap: "wrap" }}>
                 {z.faellig > 0 && <span className="marke gelb">{z.faellig} fällig</span>}
                 {heuteJeFach[f.id]?.neu > 0 && <span className="marke">{heuteJeFach[f.id].neu} neu</span>}
@@ -490,7 +492,7 @@ export default function Faecher() {
                   <span className="marke gruen">nichts offen</span>}
               </div>
               {z.faellig + z.neu > 0 && (
-                <div>
+                <div className="fach-abrufen">
                   <Knopf art="klein voll" symbol="blitz"
                     onClick={(e) => { e.stopPropagation(); gehe("/abrufen/" + f.id); }}>
                     Abrufen
@@ -498,15 +500,20 @@ export default function Faecher() {
                 </div>
               )}
 
+              </div>
+
               <div className="dehnen" />
               <Balken anteile={anteile} />
               <div className="klein blass">
-                {anzahl(z.gesamt, "Abfrage", "Abfragen")}
-                {k && k.ueberschaetzung !== null &&
-                  " · " + kalibrierungInWorten(k)}
+                {/* In „Minimal“ fällt die Zählung weg, die Prüfung bleibt. */}
+                <span className="erklaerung">
+                  {anzahl(z.gesamt, "Abfrage", "Abfragen")}
+                  {k && k.ueberschaetzung !== null &&
+                    " · " + kalibrierungInWorten(k)}
+                </span>
                 {restTage !== null && (
-                  <span style={{ color: restTage < 30 ? "var(--gelb)" : undefined }}>
-                    {" · Prüfung " + (restTage > 0
+                  <span className="fach-pruefung" style={{ color: restTage < 30 ? "var(--gelb)" : undefined }}>
+                    {"Prüfung " + (restTage > 0
                       ? "in " + restTage + " Tagen"
                       : datumKurz(f.pruefungsdatum))}
                   </span>

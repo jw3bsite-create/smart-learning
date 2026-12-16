@@ -320,8 +320,8 @@ select.feld { appearance: none; padding-right: var(--a-6);
 
 .marke {
   display: inline-flex; align-items: center; gap: var(--a-1); padding: 2px var(--a-2);
-  border-radius: 999px; background: var(--grund-3); color: var(--schrift-matt);
-  font-size: var(--s-1); border: 1px solid var(--rand);
+  border-radius: var(--r-1); background: var(--grund-3); color: var(--schrift-matt);
+  font-size: var(--s-1); border: 1px solid var(--rand); white-space: nowrap;
 }
 .marke.gruen { color: var(--gruen); border-color: rgba(63, 191, 127, 0.35); }
 .marke.gelb { color: var(--gelb); border-color: rgba(232, 184, 75, 0.35); }
@@ -1386,9 +1386,9 @@ html.tastatur-offen .runden-leiste { display: none; }
 .fuss-knopf.haupt .fuss-symbol { background: var(--akzent); color: var(--akzent-schrift); }
 .fuss-knopf:active .fuss-symbol { transform: scale(0.92); }
 .fuss-zahl {
-  position: absolute; top: 0; left: calc(50% + 10px); min-width: 18px; height: 18px; padding: 0 var(--a-1);
-  border-radius: var(--r-1); background: var(--rot); color: #fff; font-size: var(--s-1); font-weight: 600;
-  line-height: 18px; text-align: center;
+  position: absolute; top: 0; left: calc(50% + 10px); min-width: 20px; height: 20px; padding: 0 var(--a-1);
+  border-radius: 999px; background: var(--rot); color: #fff; font-size: var(--s-1); font-weight: 600;
+  line-height: 20px; text-align: center; box-sizing: border-box;
 }
 
 /* Antippen fühlt sich an wie Drücken: Kacheln und Zeilen geben kurz nach. */
@@ -1765,8 +1765,9 @@ html.tastatur-offen .runden-leiste { display: none; }
 /* Runder +-Knopf zum Erstellen, unten rechts knapp über der Navigierleiste. */
 .plus-knopf { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); z-index: 41;
   bottom: calc(66px * var(--nav-skala, 1) + 12px + env(safe-area-inset-bottom, 0px));
-  width: 54px; height: 54px; border-radius: 50%; border: 0; background: var(--akzent); color: var(--akzent-schrift);
-  display: grid; place-items: center; cursor: pointer; box-shadow: var(--schatten-kachel);
+  width: 56px; height: 56px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.16);
+  background: var(--akzent); color: var(--akzent-schrift);
+  display: grid; place-items: center; cursor: pointer; box-shadow: var(--schatten-fenster);
   transition: transform var(--dauer-1); -webkit-tap-highlight-color: transparent; }
 .plus-knopf:active { transform: scale(0.93); }
 .plus-knopf { transition: transform var(--dauer-1), opacity var(--dauer-1); }
@@ -1854,6 +1855,16 @@ html.tastatur-offen .runden-leiste { display: none; }
 .weiter-reiter { display: flex; gap: var(--a-2); overflow-x: auto; scrollbar-width: none;
   margin: 0 -2px; padding: 2px; scroll-snap-type: x proximity; }
 .weiter-reiter::-webkit-scrollbar { display: none; }
+/* Rechts weich auslaufen statt hart abgeschnitten (16.12.2026). */
+.weiter-reiter {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+}
+/* Die Vorschau der Karten läuft an beiden Rändern weich aus. */
+.vorschau-flaeche {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 24px, #000 calc(100% - 24px), transparent);
+}
 .weiter-reiter-knopf { flex: 0 0 auto; display: flex; flex-direction: column; align-items: flex-start; gap: 2px;
   width: min(46%, 220px); min-width: 0; padding: var(--a-3) var(--a-3); scroll-snap-align: start;
   border: 1px solid var(--rand); border-radius: var(--r-3);
@@ -2347,3 +2358,19 @@ h3 + .wirk-zeile, .wirk-titel + .wirk-zeile { border-top: 0; padding-top: 0; }
 /* Innehalten nach „sicher, aber falsch“ (f8, 15.12.2026): Die Lösung steht
    allein und größer da, ehe verbucht wird. */
 .rueckmeldung.innehalten { font-size: 1.15em; border-color: var(--rot); box-shadow: 0 0 0 1px var(--rot); }
+
+/* Fächer-Kacheln: Marken und Abrufen in einer Zeile (16.12.2026). */
+.fach-status { display: flex; align-items: center; justify-content: space-between; gap: var(--a-2); flex-wrap: wrap; }
+@media (max-width: 860px) {
+  /* Drei Zahlen der Lage in einer Zeile, der Plan nicht mehr darunter. */
+  .lage-zahlen { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--a-3); }
+  .lage-zahlen .zahl { font-size: var(--s-6); }
+  .lage-zahlen .klein { hyphens: auto; -webkit-hyphens: auto; }
+  /* Ein Fach nimmt nur so viel Platz wie ein leeres: Name, Marken und Balken eng. */
+  .fach-kachel { min-height: 0; gap: var(--a-1); padding-block: var(--a-3); }
+  .fach-kachel .fach-status { flex-wrap: nowrap; }
+  .fach-kachel .dehnen:empty { display: none; }
+}
+/* „· Prüfung …“ nur mit Trennpunkt, wenn die Zählung davor steht (in „Minimal“ fehlt sie). */
+.erklaerung + .fach-pruefung::before { content: " · "; }
+:root[data-erklaerungen="aus"] .erklaerung + .fach-pruefung::before { content: none; }
