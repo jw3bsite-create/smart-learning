@@ -166,3 +166,26 @@ test("mit Mühe: richtig, kommt in der Runde nicht wieder, wird am Ende angebote
   s = { ...s, verlauf: [...s.verlauf, { id: "a", richtig: true, zeit: 1, grund: "erst" }] };
   assert.deepEqual(mitMuehe(s.verlauf), []);
 });
+
+test("mehrmalsFalsch: zweimal falsch zählt, auch wenn zuletzt richtig", async () => {
+  const { mehrmalsFalsch } = await import("../src/core/wiedervorlage.js");
+  const v = [{ id: "a", richtig: false }, { id: "b", richtig: false }, { id: "a", richtig: false },
+    { id: "a", richtig: true }, { id: "b", richtig: true }];
+  assert.deepEqual(mehrmalsFalsch(v), ["a"]);
+});
+
+test("fehlerlisteStapel: letzte Karteikarten-Antwort entscheidet, über Tage", async () => {
+  const { fehlerlisteStapel } = await import("../src/core/wiedervorlage.js");
+  const T = 86400000, jetzt = 100 * T;
+  const r = [
+    { cardId: "a", setId: "s", modus: "karten", bewertung: 1, zeit: jetzt - 5 * T },
+    { cardId: "b", setId: "s", modus: "karten", bewertung: 1, zeit: jetzt - 3 * T },
+    { cardId: "b", setId: "s", modus: "karten", bewertung: 3, zeit: jetzt - 1 * T },
+    { cardId: "c", setId: "s", modus: "karten", bewertung: 1, zeit: jetzt - 1 * T },
+    { cardId: "d", setId: "s", modus: "abrufen", bewertung: 1, zeit: jetzt },
+    { cardId: "e", setId: "x", modus: "karten", bewertung: 1, zeit: jetzt },
+    { cardId: "f", setId: "s", modus: "karten", bewertung: 1, zeit: jetzt, deleted: true },
+    { cardId: "g", setId: "s", modus: "karten", bewertung: 1, zeit: jetzt - 90 * T },
+  ];
+  assert.deepEqual(fehlerlisteStapel(r, "s", jetzt), ["c", "a"]);
+});

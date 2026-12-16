@@ -26,7 +26,7 @@ import { fortschrittAnteil } from "../core/fortschritt.js";
 import { sprich } from "../core/speech.js";
 import { seitenFuerRichtung } from "../core/ton.js";
 import Tonaufnahme from "../ui/Tonaufnahme.jsx";
-import { Knopf, SymbolKnopf, Symbol, Stern, Leer, useTastatur, HilfeLink, useMerker } from "../ui/basis.jsx";
+import { Knopf, SymbolKnopf, Symbol, Stern, Leer, useTastatur, HilfeLink, useMerker, MenuePunkt } from "../ui/basis.jsx";
 import { zeitenFuer, TEMPI } from "../core/selbstlauf.js";
 import KarteBearbeiten from "../ui/KarteBearbeiten.jsx";
 import { useMaskenVerzeichnis } from "../core/store.jsx";
@@ -36,7 +36,7 @@ import { useStoppuhr } from "../ui/stoppuhr.js";
 import {
   sitzungBeginnen, antworten, zusammenfassung, zeitenAusVerlauf, stapelMedian, referenz, kappen,
 } from "../core/wiedervorlage.js";
-import { werteFuer, zeitlichVorziehen, standJeKarte, nichtGewusst, mitMuehe } from "../core/wiedervorlage.js";
+import { werteFuer, zeitlichVorziehen, standJeKarte, nichtGewusst, mitMuehe, mehrmalsFalsch, fehlerlisteStapel } from "../core/wiedervorlage.js";
 // Nicht „aktiv“: So heißt hier schon die abgefragte Richtung (Absturz beim Wischen, 1.12.2026).
 import { aktiv as massnahmeAktiv } from "../core/massnahmen.js";
 import {
@@ -311,6 +311,15 @@ export default function Karteikarten({ setId, aufSchliessen }) {
     </div>
   );
 
+  /* Fehlerliste des Stapels über Tage (16.12.2026): letzte Antwort „Noch üben“. */
+  const fehlerliste = useMemo(() => fehlerlisteStapel(reviews, setId).filter((id) => nachId.has(id)),
+    [reviews, setId, nachId]);
+  const fehlerlisteUeben = () => {
+    jetztMerken(); setLetzte(null);
+    setWv(sitzungBeginnen(fehlerliste)); setStelle(0); setGedreht(false); setFertig(false); setUrteile([]);
+    setFortgesetzt(false);
+  };
+
   if (!brauchbare.length) {
     return (
       <ModusRahmen titel="Karteikarten" symbol="stapel" aufSchliessen={aufSchliessen}>
@@ -328,6 +337,9 @@ export default function Karteikarten({ setId, aufSchliessen }) {
     const mittel = z.mittel[0];
     const offen = nichtGewusst(wv.verlauf).filter((id) => nachId.has(id));
     const muehsam = mitMuehe(wv.verlauf).filter((id) => nachId.has(id));
+    /* Mehrmals falsch, zuletzt aber gewusst — die stehen in „offen“ nicht. */
+    const wackelig = mehrmalsFalsch(wv.verlauf).filter((id) => nachId.has(id) && !offen.includes(id));
+    const ueberTage = fehlerliste.filter((id) => !offen.includes(id));
     const nurDiese = (ids) => {
       jetztMerken(); setLetzte(null);
       setWv(sitzungBeginnen(ids)); setStelle(0); setGedreht(false); setFertig(false); setUrteile([]);
@@ -343,7 +355,7 @@ export default function Karteikarten({ setId, aufSchliessen }) {
             jetztMerken(); setLetzte(null);
             setWv(neueSitzung()); setStelle(0); setGedreht(false); setFertig(false); setUrteile([]);
           }}
-          aufWeiter={offen.length > 0 || muehsam.length > 0
+          aufWeiter={offen.length > 0 || muehsam.length > 0 || wackelig.length > 0 || ueberTage.length > 0
             ? <>
               {offen.length > 0 && (
                 <Knopf art="gross" symbol="ziel" onClick={() => nurDiese(offen)}>
@@ -356,6 +368,14 @@ export default function Karteikarten({ setId, aufSchliessen }) {
               {offen.length > 0 && muehsam.length > 0 && (
                 <Knopf art="gross" onClick={() => nurDiese([...offen, ...muehsam])}>
                   Beide zusammen ({offen.length + muehsam.length})</Knopf>
+              )}
+              {wackelig.length > 0 && (
+                <Knopf art="gross" onClick={() => nurDiese([...offen, ...wackelig])}>
+                  {"Dazu die " + wackelig.length + " mehrmals falschen (" + (offen.length + wackelig.length) + ")"}</Knopf>
+              )}
+              {ueberTage.length > 0 && (
+                <Knopf art="gross" symbol="ziel" onClick={() => nurDiese([...offen, ...ueberTage])}>
+                  {"Fehlerliste des Stapels (" + (offen.length + ueberTage.length) + ")"}</Knopf>
               )}
             </>
             : null}>
@@ -419,7 +439,12 @@ export default function Karteikarten({ setId, aufSchliessen }) {
           title={offeneWieder ? anzahl(offeneWieder, "Wiedervorlage folgt", "Wiedervorlagen folgen") : undefined}>
           noch {wv.folge.length - stelle}
         </span>
-        <ModusMenue kuerzel={KARTEN_KUERZEL} />
+        <ModusMenue kuerzel={KARTEN_KUERZEL}>
+          {fehlerliste.length > 0 && (
+            <MenuePunkt symbol="ziel" onClick={fehlerlisteUeben}>
+              {"Fehlerliste üben (" + fehlerliste.length + ")"}</MenuePunkt>
+          )}
+        </ModusMenue>
       </>}>
       {fortgesetzt && (
         <div className="reihe klein matt unten-8" style={{ gap: "var(--a-2)", justifyContent: "center", flexWrap: "wrap" }}>

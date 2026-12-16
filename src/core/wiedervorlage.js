@@ -291,3 +291,39 @@ export function zusammenfassung(sitzung, stapelVonKarte = () => null) {
 
 /** Nur erste Versuche zählen für das Ergebnis der Sitzung (Kalibrierung, Quote). */
 export const ersterVersuch = (e) => !e.wiederholung;
+
+/**
+ * Karten, die in dieser Runde mindestens zweimal falsch waren — auch wenn
+ * die letzte Antwort richtig war (16.12.2026, Wunsch des Nutzers). Wer eine
+ * Karte erst im dritten Anlauf weiß, hat sie noch nicht sicher.
+ */
+export function mehrmalsFalsch(verlauf = [], mindestens = 2) {
+  const fehler = new Map();
+  for (const v of verlauf) if (!v.richtig) fehler.set(v.id, (fehler.get(v.id) || 0) + 1);
+  return [...fehler].filter(([, n]) => n >= mindestens).map(([id]) => id);
+}
+
+/** Wie lange die Fehlerliste eines Stapels zurückschaut. */
+export const FEHLERLISTE_TAGE = 60;
+
+/**
+ * Die dauerhafte Fehlerliste eines Stapels in den Karteikarten, über Tage
+ * hinweg (16.12.2026): Karten, deren letzte Karteikarten-Antwort (`modus:
+ * "karten"`) „Noch üben“ war. Gelesen aus `reviews`, also abgeglichen und
+ * ohne eigene Ablage; eine zurückgenommene Antwort zählt nicht. Übung —
+ * keine Wirkung auf Termine. Reihenfolge: zuletzt falsch zuerst.
+ */
+export function fehlerlisteStapel(reviews = [], setId, jetzt = Date.now(), tage = FEHLERLISTE_TAGE) {
+  const ab = jetzt - tage * 86400000;
+  const letzte = new Map();
+  for (const r of reviews) {
+    if (!r || r.deleted || r.setId !== setId || r.modus !== "karten" || !r.cardId) continue;
+    if (!(r.zeit >= ab)) continue;
+    const da = letzte.get(r.cardId);
+    if (!da || r.zeit >= da.zeit) letzte.set(r.cardId, r);
+  }
+  return [...letzte.values()]
+    .filter((r) => r.bewertung === 1)
+    .sort((a, b) => b.zeit - a.zeit)
+    .map((r) => r.cardId);
+}
