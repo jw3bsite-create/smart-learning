@@ -1530,14 +1530,16 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
 
 192. **Startseite ordnen** (Design Phase 2, 15.12.2026, vom Nutzer so
     entschieden; Notiz `notizen/Ideen/2026-12-15 Startseite ordnen – Vorschlag.md`).
-    Offen: Ziel, Lernsnack bzw. Karteikarten, Heute, Nachprüfung (schmal),
-    offene Runde, Umzugshinweis, Weitermachen. Darunter die Klappe „Mehr“
-    (`MehrKlappe`, offen/zu je Gerät in `kk:startMehrOffen`, Inhalt erst
-    aufgebaut, wenn offen): Nächste Prüfungen, anstehende Karten, Chemie,
-    Vorschläge. Die Fächerkacheln stehen nur noch auf der Seite Fächer, das
+    Ziel, Lernsnack bzw. Karteikarten, Heute, Nachprüfung (schmal),
+    offene Runde, Umzugshinweis, Weitermachen, dann Nächste Prüfungen,
+    anstehende Karten, Chemie, Vorschläge. Die Klappe „Mehr“ gab es einen
+    Tag lang; seit dem 16.12.2026 ist sie wieder weg (Nutzer: lieber
+    scrollen als aufklappen). Die Fächerkacheln stehen nur noch auf der Seite Fächer, das
     Wochenbild (`ui/Wochenbild.jsx`) unter Fortschritt, „Schnell“ ist
     entfallen — alle Wege stehen in der Seitenleiste. Neues auf der
-    Startseite gehört im Zweifel unter „Mehr“.
+    Startseite gehört im Zweifel nach unten.
+    Die Karten-Vorschau (`.vorschau-flaeche`) steht in einem Rahmen, damit
+    der Anschnitt der Nachbarkarten gewollt aussieht (16.12.2026).
 
 193. **Die Stelle im Stapel gilt 30 Lerntage** (`standGilt`,
     `STAND_GILT_TAGE` in `core/weitermachen.js`, 16.12.2026, Nutzer: am

@@ -47,3 +47,10 @@ CLAUDE.md in Klammern.
 - Am echten iPhone: Tastenkürzel (nur PC), Diagramm-Dialog am Telefon, Uhr im
   Härtetest bei Hintergrund (läuft weiter, auch wenn die App kurz verdeckt ist).
 - Konto-Einsicht: keine Supabase-Umgebung.
+
+## Nachtrag am selben Abend
+
+- Die Klappe „Mehr“ auf der Startseite ist wieder weg: Prüfungen, anstehende
+  Karten, Chemie und Vorschläge stehen offen darunter (Nutzer: lieber scrollen).
+- Die Karten-Vorschau (Weitermachen, anstehende Karten) steht in einem Rahmen;
+  vorher wurden die Nachbarkarten am Rand hart abgeschnitten.
