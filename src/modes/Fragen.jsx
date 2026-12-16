@@ -13,13 +13,14 @@
  * kann, ist von Willkür nicht zu unterscheiden.
  */
 
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useDaten } from "../core/store.jsx";
 import {
   fehlerListe, von as fehlerVon, schluessel as fehlerSchluessel, sicherAberFalschGestern,
 } from "../core/fehler.js";
 import { aktiv } from "../core/massnahmen.js";
 import { baueFragen, UMFAENGE, fachGewicht } from "../core/mischen.js";
+import { haerteZeit, klausurStapel } from "../core/haerte.js";
 import { ordnerZweig } from "../core/model.js";
 import {
   seitenFuer, sprachenFuer, ModusRahmen, Seite, Ergebnis, SelbstUrteil, PflichtZeile, pflichtFuer,
@@ -48,7 +49,7 @@ function punkteJeFach(notenfaecher) {
 
 export default function Fragen({ bereichArt = "alles", bereichId = null, aufSchliessen }) {
   const {
-    karten, zustaende, stapelVon, faecher, ordner, notenfaecher, reviews,
+    karten, zustaende, stapel, stapelVon, faecher, ordner, notenfaecher, reviews,
     einstellungen, uebungVerbuchen, sitzungMerken, karteAendern,
   } = useDaten();
 
@@ -59,6 +60,10 @@ export default function Fragen({ bereichArt = "alles", bereichId = null, aufSchl
   const [umfang, setUmfang] = useState(nachpruefung?.size || 20);
   const [eigeneZahl, setEigeneZahl] = useState("");
   const [gewichten, setGewichten] = useState(true);
+  /* Härtetest (core/haerte.js): drei Schalter, über /fragen/haerte alle an. */
+  const [haerte, setHaerte] = useState(() => bereichArt === "haerte"
+    ? { zeit: true, schwach: true, klausur: true } : { zeit: false, schwach: false, klausur: false });
+  const haerteAn = haerte.zeit || haerte.schwach || haerte.klausur;
   /*
    * Aus dem Fehlerheft kommt der Bereich als Menge von Schluesseln herein.
    * Er wird hier gebildet und nicht durchgereicht, damit ein Verweis wie
@@ -72,7 +77,7 @@ export default function Fragen({ bereichArt = "alles", bereichId = null, aufSchl
   const [bereich, setBereich] = useState(bereichArt === "fehler"
     ? { art: "fehler", id: bereichId, schluessel: fehlerSatz }
     : nachpruefung ? { art: "fehler", id: null, schluessel: nachpruefung }
-      : { art: bereichArt, id: bereichId });
+      : { art: bereichArt === "haerte" ? "alles" : bereichArt, id: bereichId });
   const [runde, setRunde] = useState(null);
 
   const [nummer, setNummer] = useState(0);
@@ -86,6 +91,21 @@ export default function Fragen({ bereichArt = "alles", bereichId = null, aufSchl
 
   const zweig = useMemo(() => (bereich.art === "ordner" && bereich.id
     ? ordnerZweig(ordner, bereich.id) : null), [ordner, bereich]);
+  const nurStapel = useMemo(() => (haerte.klausur ? klausurStapel(faecher, stapel, ordner) : null),
+    [haerte.klausur, faecher, stapel, ordner]);
+
+  /* Zeitdruck: je Frage eine Uhr. Läuft sie ab, wird aufgedeckt; ein
+     leeres Feld zählt als nicht gewusst. Der Hook steht vor jedem return. */
+  const [frist, setFrist] = useState(null);
+  const ablauf = useRef(null);
+  useEffect(() => {
+    if (!runde || !haerte.zeit || auf || nummer >= runde.aufgaben.length) { setFrist(null); return undefined; }
+    const a = runde.aufgaben[nummer];
+    const ms = haerteZeit(seitenFuer(a.karte, a.richtung).antwort);
+    setFrist({ ms, nummer });
+    const t = setTimeout(() => ablauf.current?.(), ms);
+    return () => clearTimeout(t);
+  }, [runde, nummer, auf, haerte.zeit]);
 
   const losgehen = () => {
     const r = baueFragen({
@@ -93,7 +113,7 @@ export default function Fragen({ bereichArt = "alles", bereichId = null, aufSchl
       faecherVon: () => faecher,
       punkteVon,
       umfang, bereich, gewichten,
-      ordnerZweigIds: zweig,
+      ordnerZweigIds: zweig, nurSchwach: haerte.schwach, nurStapel,
     });
     setRunde(r);
     setNummer(0); setEingabe(""); setAuf(false); setErgebnisse([]);
@@ -118,11 +138,12 @@ export default function Fragen({ bereichArt = "alles", bereichId = null, aufSchl
     const vorschau = baueFragen({
       karten, zustaende, stapelVon, faecherVon: () => faecher, punkteVon,
       umfang: 0, bereich, gewichten, ordnerZweigIds: zweig,
+      nurSchwach: haerte.schwach, nurStapel,
     });
 
     return (
       <ModusRahmen titel="Fragen" symbol="wuerfel" aufSchliessen={aufSchliessen}>
-        <h1 className="unten-8">Ein paar Fragen</h1>
+        <h1 className="unten-8">{haerteAn ? "Härtetest" : "Ein paar Fragen"}</h1>
         <p className="matt" style={{ marginTop: 0, maxWidth: "62ch" }}>
           Quer durch, ohne Rücksicht auf den Plan, und ohne ihn zu verstellen:
           Was hier geschieht, zählt für die Strähne, verschiebt aber keine
@@ -193,6 +214,20 @@ export default function Fragen({ bereichArt = "alles", bereichId = null, aufSchl
             </div>
           </div>
         )}
+
+        <label className="beschriftung oben-24">Härtetest</label>
+        <div style={{ display: "grid", gap: "var(--a-2)" }}>
+          {[["zeit", "Zeitdruck", "je Frage eine Uhr; läuft sie ab, wird aufgedeckt"],
+            ["schwach", "Nur Schwaches", "was schon mehrmals danebenging oder zu verblassen droht"],
+            ["klausur", "Nur die nächste Klausur", "die Stapel der jeweils nächsten Klausur je Fach"]]
+            .map(([k, name, text]) => (
+              <label key={k} className="schalter">
+                <input type="checkbox" checked={haerte[k]}
+                  onChange={(e) => setHaerte((h) => ({ ...h, [k]: e.target.checked }))} />
+                <span>{name}<span className="klein blass erklaerung">{" "}({text})</span></span>
+              </label>
+            ))}
+        </div>
 
         <div className="reihe oben-24">
           <Knopf art="voll gross" symbol="blitz"
@@ -280,6 +315,12 @@ export default function Fragen({ bereichArt = "alles", bereichId = null, aufSchl
     if (pruefung.status !== "selbst") werten(pruefung.status !== "falsch");
   };
 
+  ablauf.current = () => {
+    if (auf) return;
+    if (eingabe.trim()) aufdecken();
+    else { setAuf(true); werten(false); }
+  };
+
   const weiter = () => {
     if (nummer + 1 >= runde.aufgaben.length) {
       sitzungMerken({
@@ -305,6 +346,11 @@ export default function Fragen({ bereichArt = "alles", bereichId = null, aufSchl
             { nichtRelevant: !jetzt.karte.nichtRelevant })} />
       </>}>
 
+      {frist && frist.nummer === nummer && !auf && (
+        <div className="selbstlauf-uhr unten-8" aria-hidden="true">
+          <i key={nummer} style={{ animationDuration: frist.ms + "ms" }} />
+        </div>
+      )}
       <div className="frage-karte">
         {jetzt.fach && (
           <div className="karte-ecke" style={{ left: 14 }}>
