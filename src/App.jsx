@@ -16,7 +16,7 @@ import { zustaendeImPlan } from "./core/warteschlange.js";
 import { tagesLage } from "./core/straehne.js";
 import { anwenden as gestaltungAnwenden } from "./core/gestaltung.js";
 import { fortschreiben, vorheriger, naechster } from "./core/verlauf.js";
-import { Symbol } from "./ui/basis.jsx";
+import { Symbol, useTastatur } from "./ui/basis.jsx";
 import Seitenleiste from "./ui/Seitenleiste.jsx";
 import Bibliothek from "./ui/Bibliothek.jsx";
 import Stapelansicht from "./ui/Stapelansicht.jsx";
@@ -463,6 +463,19 @@ function Inhalt({ weg, leisteOffen, setLeisteOffen, abgleichen }) {
   const { stapel, offen } = useDaten();
   const [erstellt, setErstellt] = useState(false);
   useEffect(() => { setErstellt(false); }, [weg]);
+  /* Tastenkürzel wie bei Quizlet: Alt+N legt sofort einen leeren Stapel an
+     und öffnet den Editor (im Fach gleich mit Fach), Alt+E öffnet das
+     Erstellen-Blatt. Nicht beim Tippen, nicht in Dialogen (useTastatur). */
+  const { stapelAnlegen, stapelAendern } = useDaten();
+  const fachHier = teile[0] === "fach" ? teile[1] : null;
+  useTastatur({
+    KeyN: { wenn: (e) => e.altKey && !e.ctrlKey && !e.metaKey, fn: async () => {
+      const s = await stapelAnlegen("Neuer Stapel", null);
+      if (fachHier) await stapelAendern(s.id, { subjectId: fachHier });
+      gehe("/stapel/" + s.id + "/bearbeiten");
+    } },
+    KeyE: { wenn: (e) => e.altKey && !e.ctrlKey && !e.metaKey, fn: () => setErstellt(true) },
+  });
   /* „Nein, trotzdem weiter“ gilt, solange man bei diesem Stapel bleibt. */
   useEffect(() => {
     const bei = teile[0] === "papierkorb" && teile[1] === "stapel" ? teile[2] : null;
