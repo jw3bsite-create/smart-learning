@@ -6,6 +6,24 @@
 
 export const LETZTE_KARTEIKARTEN = "kk:letzteKarteikarten";
 
+/*
+ * Wie lange die Stelle in den Karteikarten gilt (16.12.2026, Wunsch des
+ * Nutzers: „War man auf Karte 7, soll es dort weitergehen“). Vorher verfiel
+ * sie um 4 Uhr, am nächsten Tag stand wieder „1 von x“. Jetzt gilt sie
+ * STAND_GILT_TAGE Lerntage, je Stapel für sich.
+ */
+export const STAND_GILT_TAGE = 30;
+
+/** Gilt ein Stand vom Lerntag `von` heute (`heute`) noch? */
+export function standGilt(von, heute) {
+  if (!von || !heute) return false;
+  if (von === heute) return true;
+  const a = Date.parse(von + "T12:00:00"), b = Date.parse(heute + "T12:00:00");
+  if (Number.isNaN(a) || Number.isNaN(b)) return false;
+  const tage = Math.round((b - a) / 86400000);
+  return tage >= 0 && tage <= STAND_GILT_TAGE;
+}
+
 /**
  * @param {(schluessel: string) => string|null} lesen  etwa localStorage.getItem
  * @param {string} lerntag  heutiger Lerntag (tagesSchluessel)
@@ -17,7 +35,7 @@ export function offeneKarteikarten(lesen, lerntag) {
     const letzte = JSON.parse(lesen(LETZTE_KARTEIKARTEN));
     if (!letzte?.setId) return null;
     const s = JSON.parse(lesen("kk:karteikarten:" + letzte.setId));
-    if (!s || s.lerntag !== lerntag) return null;
+    if (!s || !standGilt(s.lerntag, lerntag)) return null;
     const gesamt = s.wv?.folge?.length || 0;
     const stelle = Math.max(0, Math.min(s.stelle || 0, gesamt));
     if (!gesamt || stelle >= gesamt) return null;
@@ -36,7 +54,7 @@ export function offeneKarteikarten(lesen, lerntag) {
 export function karteikartenStand(lesen, setId, lerntag) {
   try {
     const s = JSON.parse(lesen("kk:karteikarten:" + setId));
-    if (!s || s.lerntag !== lerntag) return null;
+    if (!s || !standGilt(s.lerntag, lerntag)) return null;
     const folge = s.wv?.folge || [];
     const gesamt = folge.length;
     const stelle = Math.max(0, Math.min(s.stelle || 0, gesamt));

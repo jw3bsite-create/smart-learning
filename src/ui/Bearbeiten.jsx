@@ -755,6 +755,12 @@ export default function Bearbeiten({ setId, zielKarte = null }) {
               <span className="matt">Neue Karte darunter anlegen</span></div>
             <div className="reihe"><span className="tastenhilfe">Tab</span>
               <span className="matt">Ins nächste Feld; am Ende entsteht eine neue Karte</span></div>
+            <div className="reihe"><span className="tastenhilfe">Alt</span>
+              <span className="tastenhilfe">N</span>
+              <span className="matt">Überall außerhalb eines Feldes: neuer Stapel, gleich im Editor</span></div>
+            <div className="reihe"><span className="tastenhilfe">Alt</span>
+              <span className="tastenhilfe">E</span>
+              <span className="matt">Überall außerhalb eines Feldes: Erstellen öffnen</span></div>
             <div className="reihe"><span className="tastenhilfe">Strg</span>
               <span className="tastenhilfe">V</span>
               <span className="matt">Ein Bild aus der Zwischenablage landet auf der Karte</span></div>

@@ -18,7 +18,7 @@
  * Historie und verschöbe die Wiedervorlage.
  */
 
-import { LETZTE_KARTEIKARTEN } from "../core/weitermachen.js";
+import { LETZTE_KARTEIKARTEN, standGilt } from "../core/weitermachen.js";
 import { stapelStelle } from "../ui/zuletzt.js";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { mische, anzahl, tagesSchluessel } from "../core/util.js";
@@ -70,10 +70,11 @@ export default function Karteikarten({ setId, aufSchliessen }) {
   const speicher = "kk:karteikarten:" + setId;
   const [gespeichert] = useState(() => {
     if (probe) return null;
-    /* Der Stand verfällt mit dem Lerntag (4 Uhr), wie die Runde im Abrufen. */
+    /* Der Stand gilt einige Wochen (standGilt, 16.12.2026) — vorher verfiel
+       er um 4 Uhr, und am nächsten Tag stand wieder „1 von x“. */
     try {
       const s = JSON.parse(localStorage.getItem(speicher)) || null;
-      return s && s.lerntag === tagesSchluessel() ? s : null;
+      return s && standGilt(s.lerntag, tagesSchluessel()) ? s : null;
     } catch (e) { return null; }
   });
   /* „Fortgesetzt“ zeigen, solange man noch nicht weitergeblättert hat. */

@@ -16,7 +16,9 @@ test("offener Stapel mit Stelle", () => {
 test("nichts bei verfallenem, fertigem oder fehlendem Stand", () => {
   const l = { [LETZTE_KARTEIKARTEN]: { setId: "s1", zeit: 5 } };
   assert.equal(offeneKarteikarten(speicher(l), "2026-12-10"), null);
-  assert.equal(offeneKarteikarten(speicher({ ...l, "kk:karteikarten:s1": stand(3, 20, "2026-12-09") }), "2026-12-10"), null);
+  /* Seit dem 16.12.2026 gilt die Stelle 30 Lerntage, nicht nur heute. */
+  assert.notEqual(offeneKarteikarten(speicher({ ...l, "kk:karteikarten:s1": stand(3, 20, "2026-12-09") }), "2026-12-10"), null);
+  assert.equal(offeneKarteikarten(speicher({ ...l, "kk:karteikarten:s1": stand(3, 20, "2026-11-09") }), "2026-12-10"), null);
   assert.equal(offeneKarteikarten(speicher({ ...l, "kk:karteikarten:s1": stand(20, 20) }), "2026-12-10"), null);
   assert.equal(offeneKarteikarten(speicher({}), "2026-12-10"), null);
   assert.equal(offeneKarteikarten(() => "{kaputt", "2026-12-10"), null);
@@ -28,7 +30,7 @@ const k = (id, abschnitt) => ({ id, abschnitt });
 const stapelKarten = [k("a", "s1"), k("b", "s1"), k("c", "s2"), k("d", "s2")];
 const abschnitte = [{ id: "s1", titel: "Grundlagen" }, { id: "s2", titel: "Wahlen" }];
 
-test("karteikartenStand: nur von heute und nicht durch", () => {
+test("karteikartenStand: nur gültig und nicht durch", () => {
   const roh = { "kk:karteikarten:x": JSON.stringify({ lerntag: "T", stelle: 2,
     wv: { folge: [{ id: "a" }, { id: "b" }, { id: "a" }, { id: "c" }] } }) };
   const lesen = (s) => roh[s] ?? null;
@@ -65,4 +67,13 @@ test("weitermachenFeld: Abrufen zeigt nur die Karte und den Weg zurück", () => 
 test("weitermachenFeld: gelöschte letzte Karte → Stapel von vorn; leerer Stapel → nichts", () => {
   assert.equal(weitermachenFeld({ eintrag: { setId: "x", karteId: "weg" }, karten: stapelKarten }).start, 0);
   assert.equal(weitermachenFeld({ eintrag: { setId: "x" }, karten: [] }), null);
+});
+
+test("standGilt: 30 Lerntage, nicht aus der Zukunft", async () => {
+  const { standGilt } = await import("../src/core/weitermachen.js");
+  assert.equal(standGilt("2026-12-10", "2026-12-10"), true);
+  assert.equal(standGilt("2026-12-01", "2026-12-16"), true);
+  assert.equal(standGilt("2026-11-15", "2026-12-16"), false);
+  assert.equal(standGilt("2026-12-17", "2026-12-16"), false);
+  assert.equal(standGilt(null, "2026-12-16"), false);
 });
