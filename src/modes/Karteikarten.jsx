@@ -26,7 +26,8 @@ import { fortschrittAnteil } from "../core/fortschritt.js";
 import { sprich } from "../core/speech.js";
 import { seitenFuerRichtung } from "../core/ton.js";
 import Tonaufnahme from "../ui/Tonaufnahme.jsx";
-import { Knopf, SymbolKnopf, Symbol, Stern, Leer, useTastatur, HilfeLink, useMerker, MenuePunkt } from "../ui/basis.jsx";
+import { Knopf, SymbolKnopf, Symbol, Stern, Leer, useTastatur, useMerker, MenuePunkt } from "../ui/basis.jsx";
+import { gehe } from "../App.jsx";
 import { zeitenFuer, TEMPI } from "../core/selbstlauf.js";
 import KarteBearbeiten from "../ui/KarteBearbeiten.jsx";
 import { useMaskenVerzeichnis } from "../core/store.jsx";
@@ -40,7 +41,7 @@ import { werteFuer, zeitlichVorziehen, standJeKarte, nichtGewusst, mitMuehe, meh
 // Nicht „aktiv“: So heißt hier schon die abgefragte Richtung (Absturz beim Wischen, 1.12.2026).
 import { aktiv as massnahmeAktiv } from "../core/massnahmen.js";
 import {
-  useModus, useBrauchbar, ModusRahmen, ModusMenue, Seite, Ergebnis, ModusLeiste, Wahl, Hinweis, RICHTUNGEN, seitenFuer, sprachenFuer, LeerKnoepfe, Bruecke,
+  useModus, useBrauchbar, ModusRahmen, ModusMenue, Seite, Ergebnis, Hinweis, RICHTUNGEN, seitenFuer, sprachenFuer, LeerKnoepfe, Bruecke,
 } from "./gemeinsam.jsx";
 
 /* Die Übersicht hinter „···“ → Tastenkürzel und der Taste „?“ (8.12.2026). */
@@ -439,11 +440,23 @@ export default function Karteikarten({ setId, aufSchliessen }) {
           title={offeneWieder ? anzahl(offeneWieder, "Wiedervorlage folgt", "Wiedervorlagen folgen") : undefined}>
           noch {wv.folge.length - stelle}
         </span>
+        {/* Abfragerichtung und „Nur Markierte“ stehen im Menü (17.12.2026),
+            damit der Kopf nur Schließen, Fortschritt und Zähler trägt. */}
         <ModusMenue kuerzel={KARTEN_KUERZEL}>
+          {RICHTUNGEN(derStapel).map(([w, name]) => (
+            <MenuePunkt key={w} symbol={richtung === w ? "haken" : "leer"}
+              onClick={() => { setRichtung(w); setGedreht(false); }}>
+              {"Abfrage: " + (w === "beide" ? "Zufällig je Karte" : name)}</MenuePunkt>
+          ))}
+          <MenuePunkt symbol={nurMarkierte ? "haken" : "stern"}
+            onClick={() => { setNurMarkierte(!nurMarkierte); setStelle(0); setGedreht(false); }}>
+            {nurMarkierte ? "Alle Karten zeigen" : "Nur Markierte"}</MenuePunkt>
           {fehlerliste.length > 0 && (
             <MenuePunkt symbol="ziel" onClick={fehlerlisteUeben}>
               {"Fehlerliste üben (" + fehlerliste.length + ")"}</MenuePunkt>
           )}
+          <MenuePunkt symbol="frage" onClick={() => gehe("/hilfe/karteikarten")}>
+            Wie funktionieren die Karteikarten?</MenuePunkt>
         </ModusMenue>
       </>}>
       {fortgesetzt && (
@@ -459,25 +472,13 @@ export default function Karteikarten({ setId, aufSchliessen }) {
           aufGeloescht={(k) => { geloescht.current = k.id; }} />
       )}
 
-      <ModusLeiste>
-        <Wahl beschriftung="Abfrage" wert={richtung} setzen={(w) => { setRichtung(w); setGedreht(false); }}
-          moeglichkeiten={RICHTUNGEN(derStapel).map(([w, name]) =>
-            [w, w === "beide" ? "Zufällig je Karte" : name])} />
-        <label className="reihe klein matt" style={{ gap: "var(--a-2)", cursor: "pointer" }}>
-          <input type="checkbox" checked={nurMarkierte}
-            onChange={(e) => { setNurMarkierte(e.target.checked); setStelle(0); setGedreht(false); }} />
-          Nur Markierte
-        </label>
-        <div className="dehnen" />
-        <HilfeLink frage="karteikarten" titel="Wie funktionieren die Karteikarten?" />
-      </ModusLeiste>
 
       {selbstlauf && (
         <div className="selbstlauf-zeile unten-8" role="radiogroup" aria-label="Tempo des Selbstlaufs">
           <span className="klein matt">Selbstlauf</span>
           {Object.entries(TEMPI).map(([k, t]) => (
             <button key={k} type="button" role="radio" aria-checked={tempo === k}
-              className={"knopf klein" + (tempo === k ? " voll" : "")} onClick={() => setTempo(k)}>{t.name}</button>
+              className={"knopf klein" + (tempo === k ? " gewaehlt" : "")} onClick={() => setTempo(k)}>{t.name}</button>
           ))}
           <span className="klein blass mono" title={gedreht ? "bis zur nächsten Karte" : "bis zum Aufdecken"}>
             {(laufzeit / 1000).toFixed(1).replace(".", ",")} s

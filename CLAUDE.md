@@ -7,7 +7,9 @@ Baden-Württemberg). Läuft im Browser, Daten in IndexedDB, freiwilliger Abgleic
 über Supabase, freiwilliges Sprachmodell über LM Studio oder einen Anbieter.
 
 **Gestaltung:** Schrift, Rundung, Abstände, Schatten und Dauern nur in den
-Stufen aus [DESIGN.md](DESIGN.md) (Regel 191).
+Stufen aus [DESIGN.md](DESIGN.md) (Regel 191), dazu die Rangordnung dort
+(Regel 204). Neue Bauteile holen ihre Werte immer aus dem Erscheinungsbild,
+nie als feste Zahl.
 
 ## Der Leitsatz
 
@@ -1659,6 +1661,20 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
     Kalibrierung, Fortschritt, Flamme), Verwalten (Fächer, Stapel mit
     Ordnerbaum, Papierkorb, Einstellungen); Suche oben, Cloud unten.
     Fehlerheft zählt dort leise statt mit roter Marke.
+
+204. **Rest und PC** (17.12.2026, Schritt 5 des Auftrags „Tiefe“; Abschluss
+    in `notizen/Analysen/2026-12-17 Tiefe – Fazit.md`, Regeln in DESIGN.md
+    unter „Rangordnung“). Am Rechner höchstens 720 px Lesebreite
+    (`--lesebreite`); ab 1200 px mit feinem Zeiger Liste und Detail
+    nebeneinander für `/fach/…` und `/stapel/…` (`ListeUndDetail`,
+    `useZweiSpalten` in `ui/bedienung.js`), das Gewählte ist in der Liste
+    hinterlegt. Karteikarten: Abfragerichtung, „Nur Markierte“ und die Hilfe
+    stehen im „···“ (`ModusLeiste` dort entfallen); Selbstlauf-Tempo mit
+    `gewaehlt`. Abrufen: Die Herkunft der Frage bleibt vor dem Aufdecken
+    leer statt eines Satzes. Lange Titel: `titelKlasse`. Symbol `leer` hält
+    in Menüs den Platz eines Hakens frei (`Symbol` nimmt dafür `in PFADE`
+    statt `||`). Geprüft: 360 px in Tiefe, Groß und Papier, je mit und ohne
+    „Minimal“, langer Fachname; Schriften laden ohne Netz.
 
 Aus der Verbesserungsliste vom 16.12.2026 **nicht** gebaut: der Meteor-Modus
 (vom Nutzer gestrichen), Bibliothek, Entwicklermodus, Rechtschreib-Modus

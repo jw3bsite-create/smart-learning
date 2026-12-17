@@ -2,7 +2,7 @@
  * Ein einzelner Stapel: Überblick, Wahl des Lernmodus, Liste aller Karten.
  */
 
-import { ZurueckKnopf } from "./basis.jsx";
+import { ZurueckKnopf, titelKlasse } from "./basis.jsx";
 import React, { useEffect, useMemo, useState } from "react";
 import { stapelGeoeffnet } from "./zuletzt.js";
 import { useDaten } from "../core/store.jsx";
@@ -145,7 +145,7 @@ export default function Stapelansicht({ setId }) {
             Stapels, sonst zu seinem Fach, sonst zu allen Stapeln. */}
         <ZurueckKnopf titel={"Zurück zu " + (vorherName || ersatzName)}
           onClick={() => (vorherName ? zurueck(ersatzWeg) : ersetze(ersatzWeg))} />
-        <h1>{derStapel.title || "Ohne Titel"}</h1>
+        <h1 className={titelKlasse(derStapel.title)}>{derStapel.title || "Ohne Titel"}</h1>
         {/* Am Rechner als Knopf, auf dem Telefon im Menü „···“: Dort stand
             er sonst als breiter Balken ganz oben, vor allem anderen. */}
         <div className="kopf-werkzeuge nur-breit">

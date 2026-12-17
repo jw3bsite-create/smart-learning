@@ -403,6 +403,7 @@ export default function Faecher() {
             /* Ein Tipp öffnet das Fach; ins Abrufen führt die Symboltaste rechts. */
             <div {...KLICKBAR} key={f.id} {...anfassen(f.id)} {...zieh}
               className={"listenzeile fach-zeile" + (z.gesamt === 0 ? " ruhig" : "")
+                + (window.location.hash.startsWith("#/fach/" + f.id) ? " gewaehlt" : "")
                 + (zieh.className ? " " + zieh.className : "")}
               onClick={() => gehe("/fach/" + f.id)}>
               <FachPunkt farbe={f.farbe} />

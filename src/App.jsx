@@ -21,6 +21,7 @@ import Seitenleiste from "./ui/Seitenleiste.jsx";
 import Bibliothek from "./ui/Bibliothek.jsx";
 import Stapelansicht from "./ui/Stapelansicht.jsx";
 import Faecher from "./ui/Faecher.jsx";
+import { useZweiSpalten } from "./ui/bedienung.js";
 import FachSeite from "./ui/FachSeite.jsx";
 import Startseite from "./ui/Startseite.jsx";
 import { wegGesetzt } from "./ui/uebergang.js";
@@ -460,11 +461,22 @@ export default function App() {
 }
 
 /* Die Wege. Eigenes Bauteil, damit der Zeitmesser oben bei jedem Weg dabei ist. */
+/** Zwei Spalten: links die Liste, rechts das Gewählte in Lesebreite. */
+function ListeUndDetail({ liste, detail }) {
+  return (
+    <div className="liste-detail">
+      <div className="ld-liste">{liste}</div>
+      <div className="ld-detail">{detail}</div>
+    </div>
+  );
+}
+
 function Inhalt({ weg, leisteOffen, setLeisteOffen, abgleichen }) {
   const teile = weg.split("/").filter(Boolean);
   const { stapel, offen } = useDaten();
   const [erstellt, setErstellt] = useState(false);
   useEffect(() => { setErstellt(false); }, [weg]);
+  const zweiSpalten = useZweiSpalten();
   /* Tastenkürzel wie bei Quizlet: Alt+N legt sofort einen leeren Stapel an
      und öffnet den Editor (im Fach gleich mit Fach), Alt+E öffnet das
      Erstellen-Blatt. Auch aus einem Feld heraus (die Startseite setzt den
@@ -606,11 +618,17 @@ function Inhalt({ weg, leisteOffen, setLeisteOffen, abgleichen }) {
   else if (teile[0] === "suche") inhalt = <Bibliothek suchbegriff={decodeURIComponent(teile[1] || "")} />;
   else if (teile[0] === "stapel" && teile[2] === "bearbeiten") inhalt = <Bearbeiten setId={teile[1]} zielKarte={teile[3] || null} />;
   else if (teile[0] === "stapel" && teile[2] === "entwuerfe") inhalt = <EntwuerfeAnsicht setId={teile[1]} />;
+  else if (teile[0] === "stapel" && zweiSpalten)
+    inhalt = <ListeUndDetail liste={<Bibliothek />} detail={<Stapelansicht setId={teile[1]} />} />;
   else if (teile[0] === "stapel") inhalt = <Stapelansicht setId={teile[1]} />;
   else if (teile[0] === "einstellungen")
     inhalt = <Einstellungen teil={teile[1] || null} aufAbgleich={() => abgleichen(false)} />;
   else if (teile[0] === "statistik") inhalt = <Statistik />;
   else if (teile[0] === "papierkorb") inhalt = <Papierkorb art={teile[1] || null} kennung={teile[2] || null} />;
+  /* Am breiten Rechner Liste und Detail nebeneinander (17.12.2026). */
+  else if (teile[0] === "fach" && zweiSpalten)
+    inhalt = <ListeUndDetail liste={<Faecher />}
+      detail={<FachSeite fachId={teile[1]} ordnerId={teile[2] === "ordner" ? teile[3] : null} />} />;
   else if (teile[0] === "faecher") inhalt = <Faecher />;
   else if (teile[0] === "fach")
     inhalt = <FachSeite fachId={teile[1]} ordnerId={teile[2] === "ordner" ? teile[3] : null} />;
