@@ -78,7 +78,9 @@ self.addEventListener("install", (e) => {
 self.addEventListener("activate", (e) => {
   e.waitUntil(
     caches.keys().then((namen) =>
-      Promise.all(namen.filter((n) => n !== CACHE).map((n) => caches.delete(n)))
+      /* Den Vorrat der alten Fassung (alt/, eigener Dienst-Arbeiter) nicht
+         anrühren: Beide teilen sich den Speicher der Adresse. */
+      Promise.all(namen.filter((n) => n !== CACHE && !n.startsWith("anchor-alt-")).map((n) => caches.delete(n)))
     ).then(() => self.clients.claim())
   );
 });
@@ -111,6 +113,9 @@ self.addEventListener("fetch", (e) => {
     /(unpkg|jsdelivr|cdn)/i.test(url.hostname);
 
   if (!eigen && !texterkennung) return;
+
+  // Die alte Fassung unter alt/ bedient ihr eigener Dienst-Arbeiter.
+  if (eigen && url.pathname.startsWith(WURZEL + "alt/")) return;
 
   if (texterkennung) {
     e.respondWith(ausSpeicher(req).then((treffer) => treffer || fetch(req).then((antwort) => {

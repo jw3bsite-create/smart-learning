@@ -28,6 +28,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0    # die alte Fassung wird aus einem früheren Stand gebaut
 
       - uses: actions/setup-node@v4
         with:
@@ -45,6 +47,9 @@ jobs:
 
       - name: Bauen
         run: npm run build
+
+      - name: Alte Fassung bauen (dist/alt, zum Vergleich)
+        run: bash werkzeug/alte-fassung.sh
 
       - uses: actions/upload-pages-artifact@v3
         with:

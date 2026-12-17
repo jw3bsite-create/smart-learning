@@ -298,6 +298,15 @@ export const FRAGEN = [
     ],
   },
   {
+    id: "fassung", gruppe: "geraete",
+    frage: "Was ist die alte Fassung?",
+    antwort: [
+      "Die Oberfläche vor der Neugestaltung vom 17. Dezember 2026. Sie liegt zum Vergleich neben der neuen, unter Einstellungen → Aussehen → Fassung.",
+      "Beide arbeiten mit denselben Daten auf diesem Gerät: Karten, Lernstand, Punkte und Erscheinungsbild sind dieselben. Was du in der einen lernst, zählt auch in der anderen.",
+      "Die alte Fassung bekommt keine neuen Funktionen mehr. Push-Erinnerungen richtest du in der neuen ein.",
+    ],
+  },
+  {
     id: "datenschutz", gruppe: "geraete",
     frage: "Wer kann meine Karten und Punkte sehen?",
     antwort: [
