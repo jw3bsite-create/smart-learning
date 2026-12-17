@@ -1,6 +1,14 @@
 /*
  * Die Startseite: eine Frage — was rufe ich jetzt ab?
  *
+ * Seit dem 17.12.2026 (Auftrag „ruhiger und einheitlicher“, Handy und PC
+ * gleich): zwei Zielbalken (Abi, Halbjahr) auf einer Fläche, Datum und
+ * Begrüßung, die Karte „Heute 5 Karten“ (Lernsnack mit „Im Kopf“ zuerst),
+ * eine Zeile mit Minuten, Abrufen und Tagen in Folge, dann „Weitermachen“:
+ * die aktuelle Karte des zuletzt gelernten Stapels als Fläche, darunter die
+ * Stapel als Liste. Kein Rot und nichts „Verschenktes“ — das steht unter
+ * „Punkte“.
+ *
  * Seit dem 17.12.2026 („Tiefe“, Rangordnung): Datum klein, darunter die
  * aktuelle Abruffrage als einzige Karte und größtes Element, eine Zeile mit
  * fällig, neu und Minuten, dann „Weitermachen“ als kurze Liste, höchstens
@@ -17,7 +25,11 @@ import { karteikartenStand, weitermachenFeld } from "../core/weitermachen.js";
 import { useRunde } from "./runde.js";
 import { rundeGilt } from "../core/runde.js";
 import { gehe } from "../App.jsx";
-import { Symbol, Sinnbild, Knopf, Leer, FachPunkt } from "./basis.jsx";
+import { Symbol, Sinnbild, Knopf, Leer, FachPunkt, Flaeche, Liste, Zeile } from "./basis.jsx";
+import Formel from "./Formel.jsx";
+import { seitenFuer } from "../core/kartenseiten.js";
+import { straehne, MINDESTTAG } from "../core/straehne.js";
+import { FlammeZeichen } from "./Flamme.jsx";
 import { useLernzeiten } from "./Lernzeit.jsx";
 import { summe, tagesBeginn, dauerText } from "../core/lernzeit.js";
 import { aktiv } from "../core/massnahmen.js";
@@ -25,9 +37,9 @@ import { UmzugNeu, UmzugHinweis } from "./Umzug.jsx";
 import AbrufEinstieg from "./AbrufEinstieg.jsx";
 import RundenLeiste from "./RundenLeiste.jsx";
 import { sicherAberFalschGestern } from "../core/fehler.js";
-import { ZielZeile } from "./Ziele.jsx";
+import { ZielFlaeche } from "./Ziele.jsx";
 import { zuletztLesen, NICHT_GEOEFFNET } from "./zuletzt.js";
-import { Abschnitt, StartKarten, useLernvorschlaege, VorschlagZeile } from "./Nebenbei.jsx";
+import { StartKarten, useLernvorschlaege, VorschlagZeile } from "./Nebenbei.jsx";
 
 /*
  * Weitermachen als kurze Liste (17.12.2026; vorher Reiter mit Vorschau):
@@ -62,22 +74,54 @@ function Weitermachen({ zuletzt }) {
     else gehe("/stapel/" + s.id);
   };
 
+  /* Die aktuelle Karte des zuletzt gelernten Stapels: nur ihre Frage — die
+     Antwort zu zeigen hieße, die Lösung vor dem Abruf zu sehen (Leitsatz). */
+  const [erste, ...rest] = zeilen;
+  const karteVon = (feld) => {
+    if (!feld) return null;
+    if (feld.art === "abrufen") return feld.karte ? { karte: feld.karte, richtung: feld.richtung } : null;
+    const karte = feld.karten?.[feld.start];
+    return karte ? { karte, richtung: null } : null;
+  };
+  const stelle = (feld) => {
+    if (feld?.art === "karteikarten") return "Karte " + (feld.stelle + 1) + " von " + feld.gesamt;
+    if (feld?.art === "stapel") return "Karte " + (feld.start + 1) + " von " + feld.karten.length;
+    return wo(erste.s, feld);
+  };
+  const aktuell = karteVon(erste.feld);
+  const frage = aktuell ? seitenFuer(aktuell.karte, aktuell.richtung || "td").frage : "";
+
   return (
-    <Abschnitt titel="Weitermachen">
-      <div className="liste">
-        {zeilen.map(({ s, zeit, feld }) => (
-          <button type="button" key={s.id} className="listenzeile" onClick={() => oeffnen(s, feld)}>
-            {s.subjectId && fachVon(s.subjectId) && <FachPunkt farbe={fachVon(s.subjectId).farbe} />}
-            <span className="dehnen">
-              <span className="zeile-name">{s.title || "Ohne Titel"}</span>
-              <span className="klein matt zeile-unter">{wo(s, feld)}</span>
-            </span>
-            <span className="klein blass">{datumKurz(zeit)}</span>
-          </button>
-        ))}
-      </div>
-    </Abschnitt>
+    <section className="abschnitt">
+      <h2 className="abschnitt-titel unten-8">Weitermachen</h2>
+      <button type="button" className="flaeche weiter-karte" onClick={() => oeffnen(erste.s, erste.feld)}>
+        <span className="weiter-karte-kopf">
+          {erste.s.subjectId && fachVon(erste.s.subjectId) && <FachPunkt farbe={fachVon(erste.s.subjectId).farbe} />}
+          <strong className="dehnen">{erste.s.title || "Ohne Titel"}</strong>
+          <span className="matt">{stelle(erste.feld)}</span>
+        </span>
+        {frage && <span className="frage-text" style={{ display: "block" }}><Formel text={frage} /></span>}
+        {!frage && <span className="matt klein" style={{ display: "block" }}>{wo(erste.s, erste.feld)}</span>}
+      </button>
+      {rest.length > 0 && (
+        <Liste className="oben-8">
+          {rest.map(({ s, zeit, feld }) => (
+            <Zeile key={s.id} onClick={() => oeffnen(s, feld)}
+              vorn={s.subjectId && fachVon(s.subjectId) ? <FachPunkt farbe={fachVon(s.subjectId).farbe} /> : null}
+              name={s.title || "Ohne Titel"} unter={wo(s, feld)} wert={datumKurz(zeit)} />
+          ))}
+        </Liste>
+      )}
+    </section>
   );
+}
+
+/* Begrüßung nach der Tageszeit. */
+function gruss(stunde) {
+  if (stunde < 5) return "Gute Nacht";
+  if (stunde < 11) return "Guten Morgen";
+  if (stunde < 18) return "Guten Tag";
+  return "Guten Abend";
 }
 
 export default function Startseite() {
@@ -102,8 +146,12 @@ export default function Startseite() {
       .map(([id, zeit]) => ({ s: stapelVon(id), zeit }))
       .filter((x) => x.s && !x.s.deleted)
       .sort((a, b) => b.zeit - a.zeit)
-      .slice(0, 3);
+      .slice(0, 4);
   }, [reviews, stapelVon]);
+
+  /* Abrufe heute und Tage in Folge (dieselbe Rechnung wie die Flamme). */
+  const mindest = Number(einstellungen.mindesttagAbrufe) || MINDESTTAG;
+  const folge = useMemo(() => straehne(reviews, { mindest }), [reviews, mindest]);
 
   /* Höchstens ein Vorschlag: zuerst die Nachprüfung „sicher, aber falsch“,
      sonst der erste Lernvorschlag. Alle stehen unter Fortschritt. */
@@ -117,7 +165,9 @@ export default function Startseite() {
 
   return (
     <div className="mitte startseite">
-      <h1 className="start-datum">{datum}</h1>
+      {!leer && <ZielFlaeche aufOeffnen={() => gehe("/punkte")} />}
+      <p className="start-datum oben-16">{datum}</p>
+      <h1 className="start-gruss">{gruss(jetzt.getHours())}</h1>
       <UmzugNeu knapp />
 
       {leer ? (
@@ -131,7 +181,7 @@ export default function Startseite() {
         </Leer>
       ) : (
         <>
-          {/* Die Frage: Lernsnack oder, auf Wunsch, die Karteikarten (Einstellungen → Lernen). */}
+          {/* Die Karte: Lernsnack oder, auf Wunsch, die Karteikarten (Einstellungen → Lernen). */}
           {offen > 0 ? (
             einstellungen.startseiteModus === "karteikarten" ? <StartKarten /> : <AbrufEinstieg startseite />
           ) : (
@@ -142,47 +192,32 @@ export default function Startseite() {
             </div>
           )}
 
-          {/* Eine Zeile, keine Kachel: fällig, neu, Minuten. */}
-          {offen > 0 && (
-            <p className="start-zahlen zahlen">
-              {heute.portion ? (
-                heute.portionGeschafft
-                  ? <span><strong>Portion geschafft</strong>, {offen} offen</span>
-                  : <span><strong>{heute.heute}</strong> heute von {offen}</span>
-              ) : (
-                <>
-                  <span><strong>{heute.faellig}</strong> fällig</span>
-                  {heute.neu > 0 && <span><strong>{heute.neu}</strong> neu</span>}
-                </>
-              )}
-              {heuteZeit && <span><strong>{dauerText(heuteZeit.lernen)}</strong> gelernt</span>}
-            </p>
-          )}
+          {/* Eine Zeile: Minuten, Abrufe, Tage in Folge — die Flamme gehört hierher. */}
+          <p className="start-zahlen zahlen">
+            {heuteZeit && <span><strong>{dauerText(heuteZeit.lernen)}</strong> gelernt</span>}
+            <span><strong>{folge.heuteAbrufe}</strong> {folge.heuteAbrufe === 1 ? "Abruf" : "Abrufe"}</span>
+            <button type="button" className="start-folge" onClick={() => gehe("/statistik")}>
+              <FlammeZeichen an={folge.heuteGeschafft} gehalten={folge.heuteGehalten} groesse={15} />
+              <strong>{folge.laenge}</strong> {folge.laenge === 1 ? "Tag" : "Tage"} in Folge
+            </button>
+            {heute.portion && !heute.portionGeschafft && <span className="matt">Portion {heute.heute} von {offen}</span>}
+          </p>
 
           <RundenLeiste imFluss />
 
           {zuletzt.length > 0 && <Weitermachen zuletzt={zuletzt} />}
 
           {(nachpruefen.length > 0 || vorschlaege.length > 0) && (
-            <div className="liste abschnitt">
+            <Liste className="abschnitt">
               {nachpruefen.length > 0 ? (
-                <button type="button" className="listenzeile vorschlag" onClick={() => gehe("/fragen/nachpruefung")}>
-                  <Sinnbild name="kreuz" ton="rot" />
-                  <span className="dehnen">
-                    <strong>{ausWoche === nachpruefen.length ? "Vor einer Woche sicher, aber falsch"
-                      : ausWoche ? "Sicher, aber falsch: gestern und vor einer Woche" : "Gestern sicher, aber falsch"}</strong>
-                    <span className="klein matt vorschlag-text">
-                      {anzahl(nachpruefen.length, "Karte", "Karten")} nachprüfen</span>
-                  </span>
-                  <Symbol name="weiter" groesse={16} />
-                </button>
+                <Zeile onClick={() => gehe("/fragen/nachpruefung")} pfeil className="vorschlag"
+                  vorn={<Sinnbild name="kreuz" ton="grau" />}
+                  name={ausWoche === nachpruefen.length ? "Vor einer Woche sicher, aber falsch"
+                    : ausWoche ? "Sicher, aber falsch: gestern und vor einer Woche" : "Gestern sicher, aber falsch"}
+                  unter={anzahl(nachpruefen.length, "Karte", "Karten") + " nachprüfen"} />
               ) : <VorschlagZeile v={vorschlaege[0]} />}
-            </div>
+            </Liste>
           )}
-
-          <div className="abschnitt">
-            <ZielZeile aufOeffnen={() => gehe("/punkte")} />
-          </div>
         </>
       )}
     </div>

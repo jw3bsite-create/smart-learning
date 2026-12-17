@@ -2655,3 +2655,27 @@ div.listenzeile { cursor: default; }
 .klappe.offen .klappe-kopf { border-bottom: 0; }
 .klappe-kopf > .klein { max-width: 45%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .klappe-inhalt { padding: 0 0 var(--a-4); }
+
+/* Lernsnack, Kopf und Hinweiszeile (17.12.2026): „Heute 5 Karten“, die ganze
+   Menge erst auf Tipp; darunter eine feste Zeile für den Hinweis. */
+.snack-kopf { margin-bottom: var(--a-1); }
+.snack-titel { background: none; border: 0; padding: 0; color: var(--schrift); font: inherit;
+  font-size: var(--s-3); text-align: left; cursor: pointer; min-height: 44px; }
+.snack-hinweis { height: 44px; margin-bottom: var(--a-2); }
+.snack-hinweis .knopf { flex: none; }
+
+/* Startseite (17.12.2026): Zielbalken auf einer Fläche, Begrüßung, Zahlenzeile. */
+.ziel-flaeche { display: block; width: 100%; text-align: left; color: var(--schrift); font: inherit; cursor: pointer; }
+.ziel-flaeche-zeile { display: flex; align-items: baseline; gap: var(--a-3); flex-wrap: wrap;
+  font-size: var(--s-2); margin-bottom: var(--a-2); }
+.ziel-flaeche-zeile strong { color: var(--schrift); }
+.start-gruss { font-size: var(--s-5); font-weight: 600; margin: var(--a-1) 0 var(--a-4); }
+.start-zahlen .flamme-zeichen { vertical-align: -2px; margin-right: 2px; }
+.weiter-karte { display: block; width: 100%; text-align: left; color: var(--schrift); font: inherit; cursor: pointer; }
+.weiter-karte .frage-text { font-size: var(--s-5); margin: var(--a-3) 0 var(--a-2); }
+.weiter-karte-kopf { display: flex; gap: var(--a-3); align-items: baseline; font-size: var(--s-2); }
+.start-folge { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer;
+  display: inline-flex; align-items: baseline; gap: var(--a-1); min-height: 44px; align-items: center; }
+.start-zahlen { align-items: center; }
+.snack-hinweis > .eine-zeile { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical; line-height: 1.3; }

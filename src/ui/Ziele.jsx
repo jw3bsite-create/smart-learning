@@ -382,6 +382,45 @@ export function ZielZeile({ aufOeffnen }) {
   );
 }
 
+/*
+ * Zwei Zielbalken für die Startseite (17.12.2026, Auftrag des Nutzers): Abi
+ * und laufendes Halbjahr, je mit Stand und Hochrechnung, auf einer Fläche.
+ * Ohne Rot und ohne „verschenkt“ — das steht nur unter „Punkte“. Fürs
+ * Halbjahr ist der Schnitt der bisherigen Punkte zugleich die Hochrechnung
+ * (bleibt es so, steht er am Ende im Zeugnis).
+ */
+export function ZielFlaeche({ aufOeffnen }) {
+  const { einstellungen } = useDaten();
+  const notenfaecher = useNotenfaecher();
+  const [ziele] = useZiele();
+  const h = laufendesHalbjahr(notenfaecher, einstellungen.aktuellesHalbjahr);
+  const stand = useMemo(() => abiStand(notenfaecher, ziele.abi ?? null, h.id),
+    [notenfaecher, ziele.abi, h.id]);
+  const faecher = faecherIm(notenfaecher, h.id);
+  const schnitt = halbjahrSchnitt(faecher);
+  const hjZiel = halbjahrZiel(notenfaecher, h.id, ziele).wert;
+  if (stand.schnitt === null && stand.ziel === null && schnitt === null && hjZiel === null) return null;
+  return (
+    <button type="button" className="flaeche ziel-flaeche" onClick={aufOeffnen}>
+      <span className="ziel-flaeche-zeile">
+        <span className="dehnen">Abi{stand.ziel !== null && <span className="matt"> · Ziel {stand.ziel}</span>}</span>
+        <span className="matt">Stand <strong className="zahlen">{Math.round(stand.erreicht)}</strong></span>
+        {stand.hochgerechnet !== null && (
+          <span className="matt">hochgerechnet <strong className="zahlen">{Math.round(stand.hochgerechnet)}</strong></span>)}
+      </span>
+      <ZielBalken erreicht={stand.erreicht} hochgerechnet={stand.hochgerechnet} ziel={stand.ziel}
+        max={ABI_MAX} titel="Abiturpunkte" />
+      <span className="ziel-flaeche-zeile oben-12">
+        <span className="dehnen">{h.name}{hjZiel !== null && <span className="matt"> · Ziel {punkteText(hjZiel)}</span>}</span>
+        <span className="matt">Stand <strong className="zahlen">{schnitt === null ? "–" : punkteText(schnitt)}</strong></span>
+        {schnitt !== null && <span className="matt">hochgerechnet <strong className="zahlen">{punkteText(schnitt)}</strong></span>}
+      </span>
+      <ZielBalken erreicht={schnitt ?? 0} hochgerechnet={schnitt} ziel={hjZiel}
+        max={PUNKTE_MAX} titel={"Schnitt " + h.name} />
+    </button>
+  );
+}
+
 /* Das jüngste Halbjahr mit Fächern — das, das gerade läuft — mit seinem Ziel. */
 function LaufendesHalbjahr({ ziele, kopf = false }) {
   const { einstellungen } = useDaten();
