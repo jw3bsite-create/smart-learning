@@ -1762,8 +1762,7 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
 213. **Startseite wieder zum Scrollen** (17.12.2026 abends, Wunsch des
     Nutzers: „wie bei der alten Fassung, länger nach unten scrollen“). Unter
     Weitermachen und Nachprüfung steht `StartNebenbei` (`ui/Nebenbei.jsx`):
-    Karteikarten zum Blättern (verbucht nichts, ohne Beischrift; fehlt, wenn oben schon die
-    Karteikarten statt des Lernsnacks stehen), zuletzt gelernte Fächer, Reaktionsgleichung des Tages,
+    zuletzt gelernte Fächer, Reaktionsgleichung des Tages,
     nächste Prüfungen, alle Vorschläge. Auf
     „Fächer“ stehen sie nicht mehr (Regel 201 insoweit aufgehoben); die
     zuletzt erstellten Stapel bleiben auf „Stapel“.
