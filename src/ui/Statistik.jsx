@@ -11,6 +11,7 @@ import { anteileNachStufe } from "../core/fsrs.js";
 import { fachZaehlung, stapelStand, zustaendeImPlan } from "../core/warteschlange.js";
 import { tagesSchluessel, lerntagBeginn, anzahl, datumKurz, zeitLang } from "../core/util.js";
 import { behaltenskurve } from "../core/kalibrierung.js";
+import { Lernvorschlaege } from "./Nebenbei.jsx";
 import { abrufeJeTag, tagesArt, TAGESPENSUM, MINDESTTAG } from "../core/straehne.js";
 import { eigenleistung } from "../core/generator.js";
 import { uebersicht, punkteText, noteText, punkteStufe } from "../core/noten.js";
@@ -342,6 +343,8 @@ export default function Statistik() {
           </div>
         </>
       )}
+      {/* Alle Lernvorschläge; auf der Startseite steht höchstens einer (17.12.2026). */}
+      <Lernvorschlaege />
     </div>
   );
 }

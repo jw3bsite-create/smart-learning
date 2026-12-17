@@ -83,8 +83,9 @@ export function gehe(weg) { window.location.hash = umgeleitet(weg); }
    die App auf der Startseite. "#/" bleibt "Alle Stapel". */
 export const START = "/start";
 
-/* Wo der runde +-Knopf erscheint: Start, Fächer, Fach, Stapel (Übersicht und Ordner). */
-const PLUS_WEGE = new Set(["start", "faecher", "fach", "", "ordner"]);
+/* Erstellen öffnen (17.12.2026): Der runde +-Knopf ist entfallen, das Blatt
+   öffnet das Plus oben rechts auf Fächer, Fach und Stapel, dazu Alt+E. */
+export function erstellenOeffnen() { window.dispatchEvent(new CustomEvent("anchor:erstellen")); }
 
 /*
  * Der Verlauf, siehe core/verlauf.js.
@@ -191,10 +192,10 @@ function Fussleiste({ weg, faellig, aufMehr }) {
   const erster = weg[0] || "";
   const stapelWeg = erster === "" || erster === "ordner" || erster === "stapel" || erster === "suche";
   const punkte = [
-    ["start", "Start", "haus", START, erster === "start", "blau"],
-    ["faecher", "Fächer", "buch", "/faecher", erster === "faecher" || erster === "fach", "gruen"],
-    ["abrufen", "Abrufen", "blitz", "/abrufen", false, "blau"],
-    ["stapel", "Stapel", "stapel", "/", stapelWeg, "lila"],
+    ["start", "Start", "haus", START, erster === "start"],
+    ["faecher", "Fächer", "buch", "/faecher", erster === "faecher" || erster === "fach"],
+    ["abrufen", "Abrufen", "blitz", "/abrufen", false],
+    ["stapel", "Stapel", "stapel", "/", stapelWeg],
   ];
   const aktiv = punkte.findIndex((p) => p[4]);
   const g = NAV_SKALA;
@@ -202,19 +203,20 @@ function Fussleiste({ weg, faellig, aufMehr }) {
     <nav className="fussleiste nur-schmal" aria-label="Hauptwege" style={{ "--nav-skala": g }}>
       <div className="fuss-raster">
         <span className="fuss-zeiger" aria-hidden="true"
-          style={{ transform: "translateX(" + Math.max(0, aktiv) * 100 + "%)", opacity: aktiv < 0 ? 0 : 1,
-            "--zeiger-ton": "var(--ton-" + (punkte[aktiv]?.[5] || "blau") + ")" }}>
+          style={{ transform: "translateX(" + Math.max(0, aktiv) * 100 + "%)", opacity: aktiv < 0 ? 0 : 1 }}>
           <span />
         </span>
-        {punkte.map(([schluessel, name, symbol, ziel, an, ton]) => (
+        {punkte.map(([schluessel, name, symbol, ziel, an]) => (
           <button key={schluessel} type="button"
-            className={"fuss-knopf ton-" + ton + (an ? " aktiv" : "") + (schluessel === "abrufen" ? " haupt" : "")}
+            className={"fuss-knopf" + (an ? " aktiv" : "") + (schluessel === "abrufen" ? " haupt" : "")}
             aria-current={an ? "page" : undefined}
             onClick={() => gehe(ziel)}>
-            <span className="fuss-symbol"><Symbol name={symbol} groesse={Math.round(20 * g)} /></span>
+            <span className="fuss-symbol"><Symbol name={symbol} groesse={Math.round((schluessel === "abrufen" ? 22 : 20) * g)} /></span>
             <span>{name}</span>
+            {/* Ein Punkt statt „99+“ (17.12.2026): Es gibt etwas abzurufen;
+                wie viel, steht auf der Seite. */}
             {schluessel === "abrufen" && faellig > 0 && (
-              <span className="fuss-zahl">{faellig > 99 ? "99+" : faellig}</span>
+              <span className="fuss-punkt" role="img" aria-label={faellig + " offen"} />
             )}
           </button>
         ))}
@@ -483,27 +485,11 @@ function Inhalt({ weg, leisteOffen, setLeisteOffen, abgleichen }) {
     for (const id of korb.erlaubt) if (id !== bei) korb.erlaubt.delete(id);
   }, [weg]);
 
-  /*
-   * Der +-Knopf verdeckt nichts mehr (UX-Bericht, Material Design): Unter
-   * jeder Seite mit Knopf ist Platz für ihn (`.mit-plus`), und beim Lesen
-   * nach unten tritt er beiseite, beim Zurückscrollen kommt er wieder.
-   */
-  const mitPlus = PLUS_WEGE.has(teile[0] || "");
-  const [plusWeg, setPlusWeg] = useState(false);
   useEffect(() => {
-    document.documentElement.classList.toggle("mit-plus", mitPlus);
-    setPlusWeg(false);
-    if (!mitPlus) return undefined;
-    let zuletzt = window.scrollY;
-    const scrollen = () => {
-      const y = window.scrollY;
-      if (Math.abs(y - zuletzt) < 8) return;
-      setPlusWeg(y > zuletzt && y > 80);
-      zuletzt = y;
-    };
-    window.addEventListener("scroll", scrollen, { passive: true });
-    return () => window.removeEventListener("scroll", scrollen);
-  }, [mitPlus, weg]);
+    const auf = () => setErstellt(true);
+    window.addEventListener("anchor:erstellen", auf);
+    return () => window.removeEventListener("anchor:erstellen", auf);
+  }, []);
   /* Die Größe der Navigierleiste wirkt auch auf den Platz unter den Seiten. */
   useEffect(() => {
     document.documentElement.style.setProperty("--nav-skala", String(NAV_SKALA));
@@ -651,14 +637,6 @@ function Inhalt({ weg, leisteOffen, setLeisteOffen, abgleichen }) {
         <MenueStreifen />
         {gefangen(inhalt)}
       </main>
-      {/* Erstellen: der runde +-Knopf über der Navigierleiste. */}
-      {PLUS_WEGE.has(teile[0] || "") && (
-        <button type="button" className={"plus-knopf nur-schmal" + (plusWeg ? " weg" : "")}
-          title="Erstellen" aria-label="Erstellen"
-          onClick={() => setErstellt(true)}>
-          <Symbol name="plus" groesse={26} />
-        </button>
-      )}
       {erstellt && <ErstellenBlatt fachId={teile[0] === "fach" ? teile[1] : null}
         aufSchliessen={() => setErstellt(false)} />}
       {/* Eine offene Abrufen-Runde: „Fortsetzen“ über der Navigierleiste. */}

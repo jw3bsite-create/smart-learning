@@ -322,7 +322,7 @@ function Lernsnack({ setId = null, derStapel = null, auswahlFach = null }) {
      Tippen wachsen, und genau das soll nicht sein. */
   const kopf = phase === "konfidenz"
     ? (danach ? (eingabe.trim() ? "Du: " + eingabe + " · wie sicher?" : "Im Kopf · wie sicher?") : "Wie sicher bist du dir?")
-    : phase === "tippen" ? "Antwort eintippen"
+    : phase === "tippen" ? ""
       : eingabe.trim() ? "Du: " + eingabe + (stimmtGenau ? " · stimmt genau" : "")
         : "Du entscheidest, ob es zählt";
 
@@ -338,7 +338,7 @@ function Lernsnack({ setId = null, derStapel = null, auswahlFach = null }) {
       onClick={tippen}>
       {stapelZeile}
       <div className="reihe unten-8" style={{ gap: "var(--a-2)" }}>
-        <Sinnbild name="blitz" ton="blau" />
+        {kopf && <Sinnbild name="blitz" ton="blau" />}
         <span className={"dehnen klein eine-zeile " + (stimmtGenau && phase === "aufgedeckt" ? "gruen-text" : "matt")}>
           {kopf}
         </span>
@@ -391,9 +391,9 @@ function Lernsnack({ setId = null, derStapel = null, auswahlFach = null }) {
         {phase === "konfidenz" && (
           <div className="snack-wahl schutz-ein" style={{ "--schutz-ms": schutz.ms + "ms" }}>
             {STUFEN.map(([wert, name, symbol, farbe]) => (
-              <button key={wert} type="button" className="antwort"
+              <button key={wert} type="button" className="antwort einschaetzung" style={{ "--farbe": farbe }}
                 onClick={(e) => schutz.gilt(e) && setze({ konfidenz: wert, phase: nachKonfidenz({ danach }) })}>
-                <Symbol name={symbol} groesse={17} style={{ color: farbe }} />
+                <Symbol name={symbol} groesse={17} />
                 <span>{name}</span>
               </button>
             ))}

@@ -28,7 +28,8 @@ const PUNKTFARBE = {
   gut: "var(--gruen)", solide: "var(--akzent-text)",
   wacklig: "var(--gelb)", schlecht: "var(--rot)", leer: "var(--schrift-blass)",
 };
-import { gehe } from "../App.jsx";
+import { gehe, erstellenOeffnen } from "../App.jsx";
+import { FaecherNebenbei } from "./Nebenbei.jsx";
 import { useZiehen } from "./ziehen.js";
 import Kalenderausfuhr from "./Kalenderausfuhr.jsx";
 import { bestaetigen } from "./Rueckfragen.jsx";
@@ -366,6 +367,10 @@ export default function Faecher() {
             </Knopf>
           )}
         </div>
+        {/* Erstellen oben rechts (17.12.2026): statt des runden +-Knopfs unten. */}
+        <div className="kopf-mehr">
+          <SymbolKnopf symbol="plus" titel="Erstellen" art="" onClick={erstellenOeffnen} />
+        </div>
       </div>
 
       <RetentionVorschlag />
@@ -582,6 +587,10 @@ export default function Faecher() {
         <FachEinstellungen fach={faecher.find((f) => f.id === einstellungenFuer.id) || einstellungenFuer}
           aufSchliessen={() => setEinstellungenFuer(null)} />
       )}
+
+      {/* Von der Startseite hierher (17.12.2026): Prüfungen, zuletzt
+          gelernt, anstehende Karten, Reaktionsgleichung. */}
+      <FaecherNebenbei />
 
       {kalenderAus && <Kalenderausfuhr aufSchliessen={() => setKalenderAus(false)} />}
       {neuesFach && <NeuesFach aufSchliessen={() => setNeuesFach(false)} />}

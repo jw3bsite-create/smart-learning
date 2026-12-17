@@ -13,6 +13,7 @@ import { allgemeineOrdner, istFachordner, fachKennungen } from "../core/fachordn
 import * as beispiel from "../core/beispiel.js";
 import { anzahl, datumKurz } from "../core/util.js";
 import { gehe } from "../App.jsx";
+import { NeueStapel } from "./Nebenbei.jsx";
 import { erfragen } from "./Rueckfragen.jsx";
 import {
   Symbol, SymbolKnopf, Knopf, Menue, MenuePunkt, Balken, Leer, Dialog, Rueckfrage, KLICKBAR, useMerker,
@@ -466,6 +467,9 @@ export default function Bibliothek({ ordnerId = null, suchbegriff = null }) {
             setAlleWeg(false);
           }} />
       )}
+
+      {/* Von der Startseite hierher (17.12.2026). */}
+      {!derOrdner && <NeueStapel />}
 
       {loescht && (
         <Rueckfrage

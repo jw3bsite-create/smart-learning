@@ -63,10 +63,16 @@ export const SCHRIFTEN = {
     '"Gill Sans", "Gill Sans MT", Calibri, sans-serif' },
   franklin: { name: "Franklin Gothic Book", gruppe: "ohne", stapel:
     '"Franklin Gothic Book", "Franklin Gothic Medium", "Libre Franklin", sans-serif' },
+  /* Mitgeliefert (17.12.2026, „Tiefe“): liegen der App bei und laden auch
+     ohne Netz (`ui/schriften.css`, im Vorrat des Dienst-Arbeiters). */
+  schibsted: { name: "Schibsted Grotesk", gruppe: "ohne", mitgeliefert: true, stapel:
+    '"Schibsted Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif' },
   arialschmal: { name: "Arial Narrow", gruppe: "ohne", stapel:
     '"Arial Narrow", "Roboto Condensed", "Segoe UI Semilight", sans-serif' },
 
   /* ------------------------------- Mit Serifen ------------------------- */
+  literata: { name: "Literata", gruppe: "serifen", mitgeliefert: true, stapel:
+    '"Literata", Georgia, "Times New Roman", serif' },
   georgia: { name: "Georgia", gruppe: "serifen", stapel:
     'Georgia, "Times New Roman", serif' },
   times: { name: "Times New Roman", gruppe: "serifen", stapel:
@@ -160,8 +166,13 @@ export function familienVon(stapel) {
  * wie gewuenscht, und eine Warnung waere dort nur Verwirrung. Ein Stapel ganz
  * ohne eigene Namen (nur Gattungen, etwa „System") gilt immer als vorhanden.
  */
+/* Die mitgelieferten Schriften laden erst, wenn sie gebraucht werden; das
+   Ausmessen hielte sie vorher für fehlend. */
+const MITGELIEFERT = new Set(["Schibsted Grotesk", "Literata"]);
+
 export function stapelVorhanden(stapel) {
   const familien = familienVon(stapel);
+  if (familien.some((f) => MITGELIEFERT.has(f))) return true;
   return familien.length === 0 || familien.some(schriftVorhanden);
 }
 
@@ -207,9 +218,31 @@ export const BREITEN = {
  * ersten Öffnen (STANDARD_GESTALTUNG). Aus „Heft“ wurde „Papier“.
  */
 const GEMEINSAM = { zeilenhoehe: 1.5, breite: "normal", kartenhoehe: 340, ruhig: false,
-  sinnbilderFarbig: true, erklaerungen: false, logoHintergrund: false };
+  sinnbilderFarbig: true, erklaerungen: false, logoHintergrund: false, farbsatz: null };
+
+/*
+ * Farbsätze (17.12.2026, „Tiefe“): eigene Werte je Stufe von „Hell oder
+ * dunkel“. Ein Bild mit `farbsatz` bekommt Grund, Flächen, Schrift und die
+ * Farben für richtig und falsch aus dieser Tabelle; ohne (alle älteren und
+ * eigenen Bilder) bleibt alles wie vorher. Der Akzent folgt der Stufe nur,
+ * solange er der Vorgabe des Satzes entspricht — wer ihn ändert, behält seinen.
+ */
+export const FARBSAETZE = {
+  tiefe: {
+    dunkel: { grund: "#0b1716", flaeche: "#142523", gehoben: "#203633", schrift: "#e8eeea",
+      neben: "#9db0aa", akzent: "#f2b24a", aufAkzent: "#1b1204", gut: "#5fb892", fehler: "#f07a6e" },
+    hell: { grund: "#eef3f1", flaeche: "#ffffff", gehoben: "#dfe8e5", schrift: "#10201e",
+      neben: "#4a5f5a", akzent: "#985000", aufAkzent: "#ffffff", gut: "#1f6f50", fehler: "#b3352b" },
+    tief: { grund: "#000000", flaeche: "#0e1716", gehoben: "#1a2725", schrift: "#e8eeea",
+      neben: "#9db0aa", akzent: "#f2b24a", aufAkzent: "#1b1204", gut: "#5fb892", fehler: "#f07a6e" },
+  },
+};
 
 export const PALETTEN = [
+  { name: "Tiefe", beschreibung: "Signalgelb auf tiefem Petrol, Karten in Buchschrift",
+    werte: { ...GEMEINSAM, design: "dunkel", akzent: "#f2b24a", schriftgroesse: 15, zeilenhoehe: 1.5,
+      schriftOberflaeche: "schibsted", schriftKarten: "literata", dichte: "normal", rundung: 20,
+      grundton: null, sinnbilderFarbig: false, logoHintergrund: false, farbsatz: "tiefe" } },
   { name: "Anchor grün", beschreibung: "die Vorgabe: tiefes Grün auf Nachtblau, Logo auf Grün",
     werte: { ...GEMEINSAM, design: "dunkel", akzent: "#064237", schriftgroesse: 14,
       schriftOberflaeche: "helvetica", schriftKarten: "tahoma", dichte: "eng", rundung: 24,
@@ -261,6 +294,7 @@ export const STANDARD_GESTALTUNG = {
   erklaerungen: false,           // Erklärtexte zeigen (aus: „Minimal“, seit 25.11.2026)
   grundton: "#0e1725",           // eigene Hintergrundfarbe (#rrggbb) oder null (26.11.2026)
   logoHintergrund: true,         // Logo oben links auf Grün; false: nur der Buchstabe (28.11.2026)
+  farbsatz: null,                // eigene Farben je Stufe aus FARBSAETZE, etwa "tiefe" (17.12.2026)
 };
 
 /* ------------------------- Eigene Erscheinungsbilder --------------------- */
@@ -293,7 +327,12 @@ export function gestaltungAus(einstellungen = {}) {
  * der Wechsel schien nicht zu gehen (Nutzer, 28.11.2026).
  */
 export function werteZumAnlegen(werte = {}) {
-  return "design" in werte && !("grundton" in werte) ? { ...werte, grundton: null } : werte;
+  let w = "design" in werte && !("grundton" in werte) ? { ...werte, grundton: null } : werte;
+  /* Ein ganzes Bild ohne Farbsatz (alle älteren, auch eigene) nimmt einen
+     vorher gewählten weg. Die Wahl von hell, dunkel oder tiefschwarz allein
+     behält ihn: „Tiefe“ hat für jede Stufe eigene Werte. */
+  if ("schriftKarten" in w && !("farbsatz" in w)) w = { ...w, farbsatz: null };
+  return w;
 }
 
 /** Passt die jetzige Gestaltung zu einem Erscheinungsbild? */
@@ -532,10 +571,40 @@ export function anwenden(el, g = {}) {
   } else {
     for (const v of ["--grund", "--grund-2", "--grund-3", "--rand"]) s.removeProperty(v);
   }
+  /* Farbsatz (17.12.2026): je Stufe eigene Werte. Eine eigene Grundfarbe
+     geht vor, die Stufe richtet sich dann nach ihr (oben). */
+  const satz = FARBSAETZE[w.farbsatz]?.[el.dataset.design] || null;
+  const SATZ_VARS = ["--schrift", "--schrift-matt", "--schrift-blass", "--gruen", "--rot",
+    "--ton-gruen", "--ton-rot", "--gelb", "--ton-gelb"];
+  let akzent = w.akzent;
+  if (satz) {
+    if (!ton) {
+      s.setProperty("--grund", satz.grund);
+      s.setProperty("--grund-2", satz.flaeche);
+      s.setProperty("--grund-3", satz.gehoben);
+      s.setProperty("--rand", mischen(satz.gehoben, istHell(satz.grund) ? -0.06 : 0.08));
+    }
+    s.setProperty("--schrift", satz.schrift);
+    s.setProperty("--schrift-matt", satz.neben);
+    s.setProperty("--schrift-blass", satz.neben);
+    for (const v of ["--gruen", "--ton-gruen"]) s.setProperty(v, satz.gut);
+    for (const v of ["--rot", "--ton-rot"]) s.setProperty(v, satz.fehler);
+    if (w.akzent === FARBSAETZE[w.farbsatz].dunkel.akzent) {
+      akzent = satz.akzent;
+      s.setProperty("--akzent", akzent);
+      s.setProperty("--akzent-tief", abdunkeln(akzent));
+      s.setProperty("--akzent-schrift", satz.aufAkzent);
+    }
+    /* „fällig“ ist im Satz der Akzent. */
+    for (const v of ["--gelb", "--ton-gelb"]) s.setProperty(v, akzent);
+  } else {
+    for (const v of SATZ_VARS) s.removeProperty(v);
+  }
   /* Der Akzent als Schrift: lesbar gegen Grund und Fläche des Designs. */
   const gruende = ton
     ? [ton, mischen(ton, istHell(ton) ? 0.55 : 0.06)]
-    : GRUENDE[el.dataset.design] || GRUENDE.dunkel;
-  s.setProperty("--akzent-text", lesbareFarbe(w.akzent, gruende));
-  s.setProperty("--akzent-rand", lesbareFarbe(w.akzent, gruende, 3));
+    : satz ? [satz.grund, satz.flaeche]
+      : GRUENDE[el.dataset.design] || GRUENDE.dunkel;
+  s.setProperty("--akzent-text", lesbareFarbe(akzent, gruende));
+  s.setProperty("--akzent-rand", lesbareFarbe(akzent, gruende, 3));
 }

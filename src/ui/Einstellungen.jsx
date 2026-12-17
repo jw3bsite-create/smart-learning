@@ -1994,12 +1994,13 @@ export default function Einstellungen({ aufAbgleich, teil = null }) {
                 })}
               </div>
               {/* Reaktionsgleichung des Tages: erscheint nur mit einem Fach Chemie;
-                  hier lässt sie sich auf der Startseite aus- oder anstellen. */}
+                  hier lässt sie sich auf der Seite Fächer aus- oder anstellen
+                  (bis 17.12.2026 auf der Startseite; der Schlüssel heißt weiter so). */}
               <label className="schalter oben-12">
                 <input type="checkbox" checked={einstellungen.reaktionAufStart !== false}
                   onChange={(e) => setzeEinstellung("reaktionAufStart", e.target.checked)} />
-                <span>Reaktionsgleichung des Tages
-                  <span className="klein blass"> · nur, wenn es ein Fach Chemie gibt; im Fach selbst steht sie immer</span></span>
+                <span>Reaktionsgleichung des Tages auf der Seite Fächer
+                  <span className="klein blass"> (nur mit einem Fach Chemie; im Fach selbst steht sie immer)</span></span>
               </label>
               <div className="klein matt oben-12 unten-8">Schwierigkeit der Reaktionsgleichungen</div>
               <div className="reaktion-stufen" role="group" aria-label="Schwierigkeit der Reaktionsgleichungen">

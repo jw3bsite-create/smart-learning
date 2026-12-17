@@ -36,7 +36,7 @@ import {
 import { anzahl } from "../core/util.js";
 import { ruht } from "../core/model.js";
 import { punkteText } from "../core/noten.js";
-import { gehe } from "../App.jsx";
+import { gehe, erstellenOeffnen } from "../App.jsx";
 import { StapelKachel } from "./Bibliothek.jsx";
 import { FachEinstellungen } from "./Faecher.jsx";
 import { punkteZuLernfach } from "./Noten.jsx";
@@ -215,6 +215,8 @@ export default function FachSeite({ fachId, ordnerId = null }) {
         {derOrdner ? <Symbol name="ordner" groesse={24} /> : <FachPunkt farbe={fach.farbe} gross />}
         <h1>{derOrdner ? derOrdner.name : fach.name}</h1>
         <div className="kopf-mehr">
+          {/* Erstellen (17.12.2026): statt des runden +-Knopfs unten. */}
+          <SymbolKnopf symbol="plus" titel="Erstellen" art="" onClick={erstellenOeffnen} />
           {derOrdner ? (
             <Menue knopf={<SymbolKnopf symbol="mehr" titel="Mehr" art="" />}>
               <MenuePunkt symbol="stift" onClick={() => umbenennen(derOrdner)}>Umbenennen</MenuePunkt>

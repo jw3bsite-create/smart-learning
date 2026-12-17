@@ -12,8 +12,7 @@ import { gehe } from "../App.jsx";
 import { modusNachName } from "./modi.js";
 import { NurAnsehen } from "../ui/korbprobe.js";
 import { stapelGeoeffnet } from "../ui/zuletzt.js";
-import { Symbol, SymbolKnopf, Knopf, Bild, ZurueckKnopf, useTastatur, Dialog, Menue, MenuePunkt } from "../ui/basis.jsx";
-import MenueStreifen from "../ui/MenueStreifen.jsx";
+import { Symbol, SymbolKnopf, Knopf, Bild, useTastatur, Dialog, Menue, MenuePunkt } from "../ui/basis.jsx";
 import Formel from "../ui/Formel.jsx";
 import { brueckenSchluessel, brueckenKarten, brueckenWeg } from "../core/bruecke.js";
 import { aktiv } from "../core/massnahmen.js";
@@ -145,44 +144,46 @@ export function useBrauchbar(karten, nurMarkierte = false) {
   [karten, nurMarkierte]);
 }
 
-export function ModusRahmen({ titel, symbol, aufSchliessen, anteil = null, rechts, children }) {
+export function ModusRahmen({ titel, symbol, aufSchliessen, anteil = null, rechts, unterKopf = null, children }) {
   /* Was der Modus tut, steht nicht mehr auf seiner Kachel, sondern hier
      hinter dem „?“ — wer ihn kennt, braucht den Satz nicht. */
   const erklaerung = modusNachName(titel)?.text || null;
   const [erklaert, setErklaert] = useState(false);
   const bereich = useContext(UebungsBereich);
   const nurAnsehen = useContext(NurAnsehen);
+  /* Vollbild (17.12.2026, „Tiefe“): keine Logo-Leiste, keine Navigation.
+     Oben nur Schließen, der Name klein über einem feinen Balken, rechts der
+     Zähler und das Menü. Hinweise zur Karte stehen in einer Zeile darunter. */
   return (
     <div>
-      {/* Am Handy bleibt oben die Logo-Leiste, darunter links der runde
-          Zurück-Knopf — wie auf allen anderen Seiten (26.11.2026). */}
       <div className="modus-oben">
-      <MenueStreifen imModus />
       <div className="modus-kopf">
-        <ZurueckKnopf titel="Beenden" onClick={aufSchliessen} />
-        <Symbol name={symbol} groesse={18} />
-        <strong style={{ fontFamily: "var(--schrift-karten)", fontWeight: 600 }}>{titel}</strong>
+        <SymbolKnopf symbol="kreuz" titel="Beenden" art="leer" onClick={aufSchliessen} />
+        <div className="modus-mitte">
+          <span className="modus-titel">
+            <Symbol name={symbol} groesse={14} />
+            <span className="modus-name">{titel}</span>
+            {bereich && <span className="blass modus-name">{bereich.titel || "Abschnitt"}</span>}
+          </span>
+          {anteil !== null && (
+            <span className="modus-fein" role="progressbar" aria-label="Was schon sitzt"
+              aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(anteil * 100)}>
+              <span style={{ width: Math.round(anteil * 100) + "%" }} />
+            </span>
+          )}
+        </div>
         {erklaerung && (
           <SymbolKnopf symbol="frage" titel={erklaert ? "Erklärung ausblenden" : "Was macht dieser Modus?"}
             art={"leer klein" + (erklaert ? " aktiv" : "")} aria-pressed={erklaert}
             onClick={() => setErklaert((x) => !x)} />
         )}
-        {bereich && <span className="marke nur-breit">{bereich.titel || "Abschnitt"}</span>}
-        <div className="dehnen" />
         {rechts}
       </div>
       {nurAnsehen && (
-        <p className="korb-hinweis">Aus dem Papierkorb · nichts wird gespeichert</p>
+        <p className="korb-hinweis">Aus dem Papierkorb, nichts wird gespeichert</p>
       )}
-      {/* Der Balken klebt mit dem Kopf (10.12.2026, vorher scrollte er weg). */}
-      {anteil !== null && (
-        <div className="balken modus-balken" style={{ height: 6, borderRadius: 0 }}>
-          <span className="vertraut" style={{ width: Math.round(anteil * 100) + "%",
-            transition: "width var(--dauer-2)" }} />
-        </div>
-      )}
+      {unterKopf && <div className="modus-unterkopf">{unterKopf}</div>}
       </div>
-      {bereich && <div className="modus-erklaerung nur-schmal">Nur „{bereich.titel || "Abschnitt"}“</div>}
       {erklaert && <div className="modus-erklaerung">{erklaerung}</div>}
       <div className="modus-flaeche">{children}</div>
     </div>

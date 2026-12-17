@@ -6,6 +6,7 @@ import Auffanglinie from "./ui/Auffanglinie.jsx";
 import * as wolke from "./core/cloud.js";
 import { dienstArbeiterEinrichten } from "./core/aktualisierung.js";
 import { umzugAusLink, umzugMerken } from "./core/umzug.js";
+import "./ui/schriften.css";
 import "./ui/stil.css";
 // Früh zuhören: Der Browser meldet „installierbar“ oft vor dem ersten Zeichnen.
 import "./ui/installieren.js";
