@@ -1786,5 +1786,9 @@ Spezifikation gerade erodiert — dann Rückfrage, kein Alleingang.
 ## Vorgehen
 
 Ein Zweig je Phase, kleine Commits, keine Umbauten außerhalb der laufenden
-Phase. Nach jeder Änderung `npm run lint` und `npm test`. Neue Logik im Kern
+Phase. Nach jeder Änderung `npm run lint` und `npm test`.
+Fertige, geprüfte Änderungen gehen **ohne Rückfrage direkt auf main**
+(Wunsch des Nutzers, 17.12.2026): erst `git fetch origin main` und prüfen,
+dass nichts fehlt, dann auf main und den Arbeitszweig schieben und den
+Ablauf „Veröffentlichen“ abwarten. Neue Logik im Kern
 bekommt eine Prüfung. Keine Abhängigkeit ohne Nennung und Begründung.
