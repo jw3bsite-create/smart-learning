@@ -11,7 +11,6 @@ import { retentionVorschlaege, RETENTION_MIN, RETENTION_MAX } from "../core/mass
 import KlausurenTeil from "./Klausuren.jsx";
 import React, { useMemo, useState } from "react";
 import { useDaten } from "../core/store.jsx";
-import { anteileNachStufe } from "../core/fsrs.js";
 import {
   fachZaehlung, faelligJeTag, heuteAnstehend, lastprognose, pensumPruefen, sekundenJeAbfrage, tageBisPruefung,
   zustaendeImPlan,
@@ -31,10 +30,11 @@ const PUNKTFARBE = {
 import { gehe, erstellenOeffnen } from "../App.jsx";
 import { FaecherNebenbei } from "./Nebenbei.jsx";
 import { useZiehen } from "./ziehen.js";
+import { TiefenStreifen } from "./Tiefenprofil.jsx";
 import Kalenderausfuhr from "./Kalenderausfuhr.jsx";
 import { bestaetigen } from "./Rueckfragen.jsx";
 import {
-  Symbol, SymbolKnopf, Knopf, Menue, MenuePunkt, Balken, Leer, Dialog, Rueckfrage, KLICKBAR, FachPunkt,
+  Symbol, SymbolKnopf, Knopf, Menue, MenuePunkt, Leer, Dialog, Rueckfrage, KLICKBAR, FachPunkt,
   EigeneFarbe,
 } from "./basis.jsx";
 
@@ -254,7 +254,7 @@ function RetentionVorschlag() {
         ))}
       </div>
       <div className="reihe" style={{ gap: "var(--a-2)", flexWrap: "wrap" }}>
-        <Knopf art="voll klein" onClick={uebernehmen}>Übernehmen</Knopf>
+        <Knopf art="klein" onClick={uebernehmen}>Übernehmen</Knopf>
         <Knopf art="klein" onClick={() => setzeEinstellung("retentionEmpfehlungGezeigt", true)}>
           Nicht übernehmen</Knopf>
       </div>
@@ -270,8 +270,14 @@ export default function Faecher() {
   } = daten;
   /* Fächer umordnen: am PC mit der Maus ziehen, am Telefon kurz halten und
      ziehen (ui/ziehen.js, im Raster). Der Hook steht vor jedem frühen Ende. */
+  /* Fächer ohne Karten stehen ruhig am Ende (17.12.2026); gezogen wird in
+     der Folge, die man sieht. */
+  const faecherReihe = useMemo(() => {
+    const mitKarten = new Set(karten.filter((k) => !k.deleted).map((k) => stapelVon(k.setId)?.subjectId));
+    return [...faecher.filter((f) => mitKarten.has(f.id)), ...faecher.filter((f) => !mitKarten.has(f.id))];
+  }, [faecher, karten, stapelVon]);
   const { zeile: ziehZeile, anfassen } = useZiehen({
-    kennungen: faecher.map((f) => f.id), aufOrdnen: faecherOrdnen, gitter: true,
+    kennungen: faecherReihe.map((f) => f.id), aufOrdnen: faecherOrdnen,
   });
   const [einstellungenFuer, setEinstellungenFuer] = useState(null);
   const [loescht, setLoescht] = useState(null);
@@ -353,32 +359,102 @@ export default function Faecher() {
     <div className="mitte">
       <div className="kopfzeile">
         <h1>Fächer</h1>
-        <div className="kopf-werkzeuge">
-          <Knopf symbol="papier" onClick={() => setKalenderAus(true)}>
-            Termine in den Kalender
-          </Knopf>
-          <Knopf symbol="plus" onClick={() => setNeuesFach(true)}>Fach</Knopf>
-          {heute.gesamt > 0 && (
-            <Knopf art="voll" symbol="blitz" onClick={() => gehe("/abrufen")}
-              title={dauer ? "etwa " + dauer : undefined}>
-              {/* Aufgeschlüsselt, damit „Alles abrufen“ und „Heute fällig“
-                  sich nicht zu widersprechen scheinen (UX-Bericht). */}
-              Alles abrufen · {heute.faellig} fällig{heute.neu > 0 ? " + " + heute.neu + " neu" : ""}
-            </Knopf>
-          )}
-        </div>
-        {/* Erstellen oben rechts (17.12.2026): statt des runden +-Knopfs unten. */}
+        {/* Hinzufügen und Kalender oben rechts (17.12.2026): Die Seite hat
+            nur eine gefüllte Taste, „Alles abrufen“. */}
         <div className="kopf-mehr">
           <SymbolKnopf symbol="plus" titel="Erstellen" art="" onClick={erstellenOeffnen} />
+          <Menue knopf={<SymbolKnopf symbol="mehr" titel="Mehr" art="" />}>
+            <MenuePunkt symbol="plus" onClick={() => setNeuesFach(true)}>Fach hinzufügen …</MenuePunkt>
+            <MenuePunkt symbol="papier" onClick={() => setKalenderAus(true)}>Termine in den Kalender …</MenuePunkt>
+            <MenuePunkt symbol="stapel" onClick={() => setZuordnen(true)}>Stapel zuordnen …</MenuePunkt>
+          </Menue>
         </div>
       </div>
 
+      {heute.gesamt > 0 ? (
+        <Knopf art="voll gross breit" symbol="blitz" onClick={() => gehe("/abrufen")}
+          title={dauer ? "etwa " + dauer : undefined}>
+          {/* Aufgeschlüsselt, damit „Alles abrufen“ und „Heute fällig“
+              sich nicht zu widersprechen scheinen (UX-Bericht). */}
+          Alles abrufen
+          <span className="knopf-zusatz">{heute.faellig} fällig{heute.neu > 0 ? ", " + heute.neu + " neu" : ""}</span>
+        </Knopf>
+      ) : (
+        <p className="matt oben-0">Für heute ist nichts mehr fällig.</p>
+      )}
+
       <RetentionVorschlag />
+
+      {/* ----------------------------- Fächer ---------------------------- */}
+      <div className="liste oben-16 faecher-liste">
+        {faecherReihe.map((f, i) => {
+          const z = zaehlungen[f.id] || { faellig: 0, neu: 0, gesamt: 0, gesperrt: 0, gesperrtKarten: 0 };
+          const k = kalibrierungen[f.id];
+          const restTage = tageBisPruefung(f);
+          const pensum = restTage !== null && restTage > 0
+            ? pensumPruefen(karten, zustaende, stapelVon, f) : null;
+          const neuHeute = heuteJeFach[f.id]?.neu || 0;
+          const status = [
+            z.faellig > 0 ? z.faellig + " fällig" : null,
+            neuHeute > 0 ? neuHeute + " neu" : null,
+          ].filter(Boolean).join(", ") || (z.gesamt > 0 ? "nichts offen" : "noch keine Karten");
+          const zieh = ziehZeile(f.id, i);
+          return (
+            /* Ein Tipp öffnet das Fach; ins Abrufen führt die Symboltaste rechts. */
+            <div {...KLICKBAR} key={f.id} {...anfassen(f.id)} {...zieh}
+              className={"listenzeile fach-zeile" + (z.gesamt === 0 ? " ruhig" : "")
+                + (zieh.className ? " " + zieh.className : "")}
+              onClick={() => gehe("/fach/" + f.id)}>
+              <FachPunkt farbe={f.farbe} />
+              <div className="dehnen">
+                <span className="zeile-name">{f.name}</span>
+                <span className="zeile-unter klein matt">
+                  <span className={z.faellig > 0 ? "text-faellig" : undefined}>{status}</span>
+                  {z.gesperrtKarten > 0 && (
+                    <>{", "}<button type="button" className="text-knopf text-fehler" title="Im Fehlerheft ansehen"
+                      onClick={(e) => { e.stopPropagation(); gehe("/fehler/" + f.id); }}>
+                      {z.gesperrtKarten} hängt</button></>
+                  )}
+                  {restTage !== null && (
+                    <span className={restTage < 30 ? "text-faellig" : undefined}>
+                      {", Prüfung " + (restTage > 0 ? "in " + restTage + " Tagen" : datumKurz(f.pruefungsdatum))}
+                    </span>
+                  )}
+                  {/* In „Minimal“ fällt die Kalibrierung weg. */}
+                  {k && k.ueberschaetzung !== null && (
+                    <span className="erklaerung">{", " + kalibrierungInWorten(k)}</span>
+                  )}
+                </span>
+                {pensum && pensum.offen > 0 && (
+                  <span className="zeile-unter klein" style={{ color: pensum.machbar ? "var(--schrift-matt)" : "var(--rot)" }}>
+                    {pensum.text}
+                  </span>
+                )}
+              </div>
+              {z.gesamt > 0 && <TiefenStreifen zustaende={zustaendeVonFach(f.id)} />}
+              {z.faellig + z.neu > 0 && (
+                <SymbolKnopf symbol="blitz" titel={"Abrufen: " + f.name}
+                  onClick={(e) => { e.stopPropagation(); gehe("/abrufen/" + f.id); }} />
+              )}
+              <Menue knopf={<SymbolKnopf symbol="mehr" titel="Mehr" />}>
+                <MenuePunkt symbol="zahnrad" onClick={() => setEinstellungenFuer(f)}>
+                  Einstellungen …</MenuePunkt>
+                <MenuePunkt symbol="stapel" onClick={() => setZuordnen(true)}>
+                  Stapel zuordnen …</MenuePunkt>
+                <hr />
+                <MenuePunkt symbol="muell" gefahr onClick={() => setLoescht(f)}>
+                  Fach löschen</MenuePunkt>
+              </Menue>
+            </div>
+          );
+        })}
+      </div>
 
       {/* --------------------------- Tageslage --------------------------- */}
       {/* Vier Zahlen in einem festen Raster, die Vorschau darunter über die
           ganze Breite (Nutzer, 28.11.2026: vorher ungleich versetzt, viel Leere). */}
-      <div className="zahl-kachel lage unten-24" style={{ position: "relative" }}>
+      <section className="abschnitt lage-abschnitt" style={{ position: "relative" }}>
+        <h2 className="abschnitt-titel unten-8">Ausblick</h2>
         {/* Was die Zahlen bedeuten, erst auf ein „?“ — und gleich hier, nicht
             auf der Hilfeseite (Wunsch des Nutzers, 26.11.2026). */}
         <button type="button" className={"hilfe-link lage-hilfe" + (lageErklaert ? " aktiv" : "")}
@@ -450,89 +526,7 @@ export default function Faecher() {
             {" — nimm das Tageslimit für neue Karten zurück, bis der Rückstand weg ist."}
           </div>
         )}
-      </div>
-
-      {/* ----------------------------- Fächer ---------------------------- */}
-      <div className="gitter">
-        {faecher.map((f, i) => {
-          const z = zaehlungen[f.id] || { faellig: 0, neu: 0, gesamt: 0, gesperrt: 0, gesperrtKarten: 0 };
-          const anteile = anteileNachStufe(zustaendeVonFach(f.id));
-          const k = kalibrierungen[f.id];
-          const restTage = tageBisPruefung(f);
-          const pensum = restTage !== null && restTage > 0
-            ? pensumPruefen(karten, zustaende, stapelVon, f) : null;
-          return (
-            /* Ein Klick oeffnet das Fach mit seinem Material. Ins Abrufen fuehrt
-               der eigene Knopf auf der Kachel — ein Klick, wie vorher. */
-            <div {...KLICKBAR} key={f.id} {...anfassen(f.id)} {...ziehZeile(f.id, i)}
-              className={"kachel fach-kachel" + (ziehZeile(f.id, i).className ? " " + ziehZeile(f.id, i).className : "")}
-              onClick={() => gehe("/fach/" + f.id)}>
-              <div className="reihe">
-                <FachPunkt farbe={f.farbe} />
-                <div className="titel dehnen">{f.name}</div>
-                <Menue knopf={<SymbolKnopf symbol="mehr" titel="Mehr" />}>
-                  <MenuePunkt symbol="zahnrad" onClick={() => setEinstellungenFuer(f)}>
-                    Einstellungen …</MenuePunkt>
-                  <MenuePunkt symbol="stapel" onClick={() => setZuordnen(true)}>
-                    Stapel zuordnen …</MenuePunkt>
-                  <hr />
-                  <MenuePunkt symbol="muell" gefahr onClick={() => setLoescht(f)}>
-                    Fach löschen</MenuePunkt>
-                </Menue>
-              </div>
-
-              {/* Marken und Abrufen in einer Zeile; am Handy so schmal wie ein leeres Fach. */}
-              <div className="fach-status">
-              <div className="reihe klein" style={{ gap: "var(--a-2)", flexWrap: "wrap" }}>
-                {z.faellig > 0 && <span className="marke gelb">{z.faellig} fällig</span>}
-                {heuteJeFach[f.id]?.neu > 0 && <span className="marke">{heuteJeFach[f.id].neu} neu</span>}
-                {z.gesperrtKarten > 0 && (
-                  <button type="button" className="marke rot marke-knopf" title="Im Fehlerheft ansehen"
-                    onClick={(e) => { e.stopPropagation(); gehe("/fehler/" + f.id); }}>
-                    {z.gesperrtKarten} hängt
-                  </button>
-                )}
-                {z.faellig === 0 && z.neu === 0 && z.gesamt > 0 &&
-                  <span className="marke gruen">nichts offen</span>}
-              </div>
-              {z.faellig + z.neu > 0 && (
-                <div className="fach-abrufen">
-                  <Knopf art="klein voll" symbol="blitz"
-                    onClick={(e) => { e.stopPropagation(); gehe("/abrufen/" + f.id); }}>
-                    Abrufen
-                  </Knopf>
-                </div>
-              )}
-
-              </div>
-
-              <div className="dehnen" />
-              <Balken anteile={anteile} />
-              <div className="klein blass">
-                {/* In „Minimal“ fällt die Zählung weg, die Prüfung bleibt. */}
-                <span className="erklaerung">
-                  {anzahl(z.gesamt, "Abfrage", "Abfragen")}
-                  {k && k.ueberschaetzung !== null &&
-                    " · " + kalibrierungInWorten(k)}
-                </span>
-                {restTage !== null && (
-                  <span className="fach-pruefung" style={{ color: restTage < 30 ? "var(--gelb)" : undefined }}>
-                    {"Prüfung " + (restTage > 0
-                      ? "in " + restTage + " Tagen"
-                      : datumKurz(f.pruefungsdatum))}
-                  </span>
-                )}
-              </div>
-              {pensum && pensum.offen > 0 && (
-                <div className="klein" style={{ marginTop: "var(--a-2)",
-                  color: pensum.machbar ? "var(--schrift-matt)" : "var(--rot)" }}>
-                  {pensum.text}
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
+      </section>
 
       {/* ------------------------ Stapel ohne Fach ----------------------- */}
       {ohneFach.length > 0 && (

@@ -30,7 +30,7 @@ Sprache, soweit sie die Sache benennen (`karten`, `zustaende`, `abrufVerbuchen`)
 ```
 npm install
 npm run dev      # http://localhost:5180
-npm test         # 836 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
+npm test         # 842 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
 npm run test:oberflaeche   # die gebaute App in Edge, am Handymaß (playwright-core)
                  # in der Cloud: BROWSER_PFAD=/opt/pw-browsers/chromium davor
 node werkzeug/stapeldatei-pruefen.mjs <stapel.json|.csv>
@@ -104,7 +104,7 @@ prompts/      Die Systemanweisungen als eigene Dateien, versioniert
 src/modes/    Abrufen, Fragen, Feynman, Pretest, Tutor, Pruefung + die sieben
               Übungsmodi
 src/ui/       Bildschirme und Bausteine
-test/         836 Prüfungen (npm test), darunter der ganze Weg der Daten
+test/         842 Prüfungen (npm test), darunter der ganze Weg der Daten
               gegen einen Testspeicher (fake-indexeddb)
 werkzeug/     Erzeugt die Symbole aus dem Logo (Python: pymupdf, pillow)
 ```
@@ -1621,6 +1621,29 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
     Umgezogen (`ui/Nebenbei.jsx`): Nächste Prüfungen, zuletzt gelernte
     Fächer, anstehende Karten, Reaktionsgleichung → Fächer; zuletzt erstellt
     → Stapel; Vorschläge → Fortschritt.
+
+202. **Tiefenprofil, Fächer und Stapel** (17.12.2026, Schritt 3 des Auftrags
+    „Tiefe“; Notiz `notizen/Aufgaben/2026-12-17 Tiefe – Schritt 3.md`).
+    `core/tiefenprofil.js` rechnet, `ui/Tiefenprofil.jsx` zeichnet: Tiefe =
+    log(1+Stabilität)/log(1+365), fällig an der Wasserlinie, ungesehen als
+    Ring darüber, gesperrte gar nicht; über 160 gesehenen Punkten acht
+    Schichten. Klein (`TiefenStreifen`) nur drei Schichten: fällig, im
+    Aufbau (< 30 Tage), gefestigt. Daneben steht immer `ProfilZeile` als
+    Klartext. Sinken und Steigen (≈ 450 ms) ist die einzige inszenierte
+    Bewegung. `test/tiefenprofil.test.js` mit 6, 40 und 700 Karten.
+    Fächer, Fachseite und Stapelübersicht sind Listen aus Zeilen
+    (`listenzeile`), nicht Kacheln. Fächer: „Alles abrufen“ oben als einzige
+    gefüllte Taste, Abrufen je Fach als neutrale Symboltaste, leere Fächer
+    am Ende, Fach hinzufügen, Kalender und Zuordnen im „···“, die Tageslage
+    als „Ausblick“ unter der Liste. Stapel: Profil statt Fortschrittskasten,
+    Übungen nach Wirkung (`modiNachWirkung` in `modes/modi.js`: Schreiben,
+    Test, Thema, Aufgaben; dann „Weitere Übungen“), Karten nur mit Frage
+    und Antwort — Bearbeiten, Markieren, Vorlesen, Abhaken und Löschen per
+    Tipp auf die Karte; gelöscht wird ohne Rückfrage, zehn Sekunden
+    widerrufbar (`wiederherstellen`), danach liegt die Karte im Papierkorb.
+    **`tabular-nums` nur in Spalten**: Schibsted Grotesk gibt dann auch dem
+    Komma Ziffernbreite („3 fällig , 8 neu“). `--gelb` hat im hellen Design
+    einen dunkleren Wert (#8a5d00), sonst war „fällig“ auf Weiß unlesbar.
 
 Aus der Verbesserungsliste vom 16.12.2026 **nicht** gebaut: der Meteor-Modus
 (vom Nutzer gestrichen), Bibliothek, Entwicklermodus, Rechtschreib-Modus

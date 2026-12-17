@@ -29,7 +29,9 @@ import { klausurJeStapel } from "../core/klausuren.js";
 import KlausurenTeil from "./Klausuren.jsx";
 import React, { useMemo, useState } from "react";
 import { useDaten } from "../core/store.jsx";
-import { fachZaehlung, heuteAnstehend, stapelStand } from "../core/warteschlange.js";
+import { fachZaehlung, heuteAnstehend, stapelStand, zustaendeImPlan } from "../core/warteschlange.js";
+import { tiefenprofil } from "../core/tiefenprofil.js";
+import { Tiefenprofil, ProfilZeile } from "./Tiefenprofil.jsx";
 import {
   ordnerImFach, stapelImFach, fachordnerZweig, fachordnerPfad, abrufStapel, OBEN,
 } from "../core/fachordner.js";
@@ -111,6 +113,9 @@ export default function FachSeite({ fachId, ordnerId = null }) {
     stapelVon: derOrdner ? (id) => (imOrdner.has(id) ? stapelVon(id) : null) : stapelVon,
   });
   const offen = heute.gesamt;
+  const profilZustaende = zustaendeImPlan(karten, zustaende,
+    derOrdner ? (id) => (imOrdner.has(id) ? stapelVon(id) : null) : stapelVon, fach.id);
+  const profilZaehlung = tiefenprofil(profilZustaende).zaehlung;
   /* Die Marke „Klausur in 6 Tagen“ an den Stapeln (core/klausuren.js). */
   const klausurJe = klausurJeStapel([fach], stapel, ordner);
   const punkte = punkteZuLernfach(notenfaecher, fach.id);
@@ -231,32 +236,37 @@ export default function FachSeite({ fachId, ordnerId = null }) {
       </div>
 
       {/* ---------------------------- Zum Lernen --------------------------- */}
+      {/* Das Tiefenprofil (17.12.2026), daneben immer der Klartext. Im Ordner
+          zeigt es nur diesen Ordner. */}
+      {(derOrdner ? zOrdner : z).gesamt > 0 && (
+        <div className="profil-block">
+          <Tiefenprofil zustaende={profilZustaende} merk={"fach:" + fach.id + ":" + (hier || "")} />
+          <p className="profil-text">
+            <ProfilZeile zaehlung={profilZaehlung} neuHeute={heute.neu} />
+            {z.gesperrtKarten > 0 && (
+              <>{", "}<button type="button" className="text-knopf text-fehler" title="Im Fehlerheft ansehen"
+                onClick={() => gehe("/fehler/" + fach.id)}>{z.gesperrtKarten} hängt</button></>
+            )}
+          </p>
+        </div>
+      )}
       {/* Im Ordner ruft „Abrufen“ nur diesen Ordner ab (samt Unterordnern);
           oben im Fach das ganze Fach, oder über „Auswahl“ bestimmte Ordner. */}
-      <div className="reihe umbruch unten-12">
-        <Knopf art="voll" symbol="blitz" disabled={(derOrdner ? zOrdner.faellig + zOrdner.neu : offen) === 0}
+      <div className="oben-16">
+        <Knopf art="voll gross breit" symbol="blitz" disabled={(derOrdner ? zOrdner.faellig + zOrdner.neu : offen) === 0}
           onClick={() => gehe("/abrufen/" + fach.id + (derOrdner ? "/ordner/" + derOrdner.id : ""))}>
           {derOrdner ? "Abrufen: " + derOrdner.name : "Abrufen"}
+          {offen > 0 && <span className="knopf-zusatz">{offen} heute</span>}
         </Knopf>
+      </div>
+      <div className="reihe umbruch oben-8 unten-12" style={{ gap: "var(--a-2)" }}>
         {!derOrdner && alleStapelDesFachs.length > 1 && (
-          <Knopf symbol="haken" onClick={() => setWaehltAbruf(true)}>Auswahl …</Knopf>
+          <Knopf art="klein" symbol="haken" onClick={() => setWaehltAbruf(true)}>Auswahl …</Knopf>
         )}
-        <Knopf symbol="wuerfel" disabled={alleImFach.length === 0}
+        <Knopf art="klein" symbol="wuerfel" disabled={alleImFach.length === 0}
           onClick={() => gehe("/fragen/" + fach.id)}>
           Fragen aus {fach.name}
         </Knopf>
-        <div className="reihe klein" style={{ gap: "var(--a-2)", flexWrap: "wrap" }}>
-          {(derOrdner ? zOrdner : z).faellig > 0
-            && <span className="marke gelb">{(derOrdner ? zOrdner : z).faellig} fällig</span>}
-          {heute.neu > 0 && <span className="marke">{heute.neu} neu</span>}
-          {z.gesperrtKarten > 0 && (
-            <button type="button" className="marke rot marke-knopf" title="Im Fehlerheft ansehen"
-              onClick={(e) => { e.stopPropagation(); gehe("/fehler/" + fach.id); }}>
-              {z.gesperrtKarten} hängt
-            </button>
-          )}
-          {offen === 0 && z.gesamt > 0 && <span className="marke gruen">nichts offen</span>}
-        </div>
       </div>
       {punkte && !derOrdner && (
         <div className="klein matt unten-16">
@@ -274,19 +284,21 @@ export default function FachSeite({ fachId, ordnerId = null }) {
       {/* ------------------------------ Material --------------------------- */}
       {/* Solange hier nichts liegt, stehen dieselben Knoepfe gross in der Mitte. */}
       {!leer && (
-        <div className="reihe umbruch" style={{ margin: "var(--a-5) 0 var(--a-3)" }}>
-          <h3 className="dehnen">
+        <div className="reihe abschnitt" style={{ gap: "var(--a-2)", marginBottom: "var(--a-2)" }}>
+          <h2 className="dehnen abschnitt-titel">
             {[
               unterordner.length ? anzahl(unterordner.length, "Ordner", "Ordner") : null,
               eigene.length ? anzahl(eigene.length, "Stapel", "Stapel") : null,
             ].filter(Boolean).join(", ") + (derOrdner ? " in diesem Ordner" : " in diesem Fach")}
-          </h3>
-          <Knopf symbol="ordner" onClick={neuerOrdner}>Ordner</Knopf>
-          {andere.length > 0 && (
-            <Knopf symbol="stapel" onClick={() => setHinzufuegen(true)}>Stapel hinzufügen</Knopf>
-          )}
-          <Knopf symbol="hinauf" onClick={() => setLiestEin(true)}>Stapeldatei einlesen</Knopf>
-          <Knopf art="voll" symbol="plus" onClick={neuerStapel}>Neuer Stapel</Knopf>
+          </h2>
+          <Knopf art="klein" symbol="plus" onClick={neuerStapel}>Neuer Stapel</Knopf>
+          <Menue knopf={<SymbolKnopf symbol="mehr" titel="Mehr zum Material" />}>
+            <MenuePunkt symbol="ordner" onClick={neuerOrdner}>Neuer Ordner …</MenuePunkt>
+            {andere.length > 0 && (
+              <MenuePunkt symbol="stapel" onClick={() => setHinzufuegen(true)}>Stapel hinzufügen …</MenuePunkt>
+            )}
+            <MenuePunkt symbol="hinauf" onClick={() => setLiestEin(true)}>Stapeldatei einlesen …</MenuePunkt>
+          </Menue>
         </div>
       )}
 
@@ -312,7 +324,7 @@ export default function FachSeite({ fachId, ordnerId = null }) {
       ) : (
         <>
           {unterordner.length > 0 && (
-            <div className="gitter" style={{ marginBottom: eigene.length ? 14 : 0 }}>
+            <div className="liste" style={{ marginBottom: eigene.length ? "var(--a-4)" : 0 }}>
               {unterordner.map((o) => (
                 <OrdnerKachel key={o.id} ordner={o} alleOrdner={ordner} stapel={stapel}
                   kartenNachStapel={kartenNachStapel} zustaende={zustaende}
@@ -322,7 +334,7 @@ export default function FachSeite({ fachId, ordnerId = null }) {
             </div>
           )}
           {eigene.length > 0 && (
-            <div className="gitter">
+            <div className="liste">
               {eigene.map((s) => (
                 <StapelKachel key={s.id} stapel={s} karten={kartenNachStapel.get(s.id) || []}
                   zustaende={zustaende} aufMenue={menue} klausur={klausurJe.get(s.id) || null} />
@@ -494,26 +506,25 @@ function OrdnerKachel({ ordner: o, alleOrdner, stapel, kartenNachStapel, zustaen
     neu += st.neu;
   }
   return (
-    <div {...KLICKBAR} className={"kachel ordner-kachel" + (ziel ? " ziel" : "")} onClick={oeffnen}
+    <div {...KLICKBAR} className={"listenzeile ordner-zeile" + (ziel ? " gewaehlt" : "")} onClick={oeffnen}
       onDragOver={(e) => { e.preventDefault(); setZiel(true); }}
       onDragLeave={() => setZiel(false)}
       onDrop={(e) => { setZiel(false); ablegen(e); }}>
-      <div className="reihe">
-        <Symbol name="ordner" groesse={20} />
-        <div className="titel dehnen">{o.name}</div>
-        <Menue knopf={<SymbolKnopf symbol="mehr" titel="Mehr" />}>
-          <MenuePunkt symbol="stift" onClick={umbenennen}>Umbenennen</MenuePunkt>
-          <MenuePunkt symbol="ordner" onClick={aufloesen}>Ordner auflösen …</MenuePunkt>
-        </Menue>
-      </div>
-      <div className="dehnen" />
-      <div className="reihe klein matt" style={{ flexWrap: "wrap" }}>
-        <span>{anzahl(drin.length, "Stapel", "Stapel")}</span>
-        {faellig > 0 && <span className="marke gelb">{faellig} fällig</span>}
+      <Symbol name="ordner" groesse={20} />
+      <div className="dehnen">
+        <span className="zeile-name">{o.name}</span>
         {/* Je Stapel kein Tageslimit — es gilt fürs Fach. Darum „ungesehen“,
             nicht „neu“: Die Summe wäre sonst größer als „neu“ im Kopf des Fachs. */}
-        {neu > 0 && <span className="marke" title="Noch nie abgefragt">{neu} ungesehen</span>}
+        <span className="zeile-unter klein matt">
+          {[anzahl(drin.length, "Stapel", "Stapel"),
+            faellig > 0 ? faellig + " fällig" : null,
+            neu > 0 ? neu + " ungesehen" : null].filter(Boolean).join(", ")}
+        </span>
       </div>
+      <Menue knopf={<SymbolKnopf symbol="mehr" titel="Mehr" />}>
+        <MenuePunkt symbol="stift" onClick={umbenennen}>Umbenennen</MenuePunkt>
+        <MenuePunkt symbol="ordner" onClick={aufloesen}>Ordner auflösen …</MenuePunkt>
+      </Menue>
     </div>
   );
 }
