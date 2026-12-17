@@ -38,7 +38,12 @@ const prozent = (wert, max) => Math.max(0, Math.min(100, (100 * (wert || 0)) / m
  * eingetragenen Noten nicht mehr zu holen sind (`halbjahrVerschenkt`,
  * Wunsch des Nutzers vom 25./26.11.2026).
  */
-export function ZielBalken({ erreicht, hochgerechnet = null, ziel = null, verschenkt = 0, max, hoehe = 12, titel }) {
+/** Muss zu --balken in stil.css passen. */
+const BALKEN_PX = 6;
+
+export function ZielBalken({ erreicht, hochgerechnet = null, ziel = null, verschenkt = 0, max, titel }) {
+  /* Eine Höhe für alle Balken (--balken in stil.css, DESIGN.md Baustein 4). */
+  const hoehe = BALKEN_PX;
   const ueber = ziel !== null && hochgerechnet !== null && hochgerechnet >= ziel;
   /* Jede Schicht ist für sich rund und beginnt links; sehr kleine Werte
      bleiben mindestens ein Punkt, so breit wie der Balken hoch ist. */
@@ -54,7 +59,7 @@ export function ZielBalken({ erreicht, hochgerechnet = null, ziel = null, versch
     ? { left: "calc(" + anfang + ")", width: "calc(" + gruen + " + " + rest + " - " + anfang + ")" }
     : { width: "max(" + prozent(verschenkt, max) + ", " + hoehe + "px)" };
   return (
-    <div className={"ziel-balken" + (ueber ? " auf-kurs" : "")} style={{ height: hoehe }}
+    <div className={"ziel-balken" + (ueber ? " auf-kurs" : "")} style={{ height: "var(--balken)" }}
       role="img" aria-label={titel + (verschenkt > 0 ? ", " + punkteText(verschenkt) + " Punkte verschenkt" : "")}>
       {/* Wunsch des Nutzers (27.11.2026, nach Bild): Der erreichte Balken ist
           ganz, mit beiden Rundungen; der rote liegt darunter und schaut
@@ -324,7 +329,7 @@ export function ZielStreifen({ aufOeffnen }) {
         </div>
         {/* Ohne Ziel-Strich: Er stand unter dem Schnitt und sah aus, als gehöre er dazu. */}
         <ZielBalken erreicht={stand.erreicht} hochgerechnet={stand.hochgerechnet} verschenkt={stand.verschenkt}
-          max={ABI_MAX} hoehe={8} titel="Abiturpunkte" />
+          max={ABI_MAX} titel="Abiturpunkte" />
         <LaufendesHalbjahr ziele={ziele} kopf />
       </button>
       {auf && (
@@ -372,7 +377,7 @@ export function ZielZeile({ aufOeffnen }) {
         <Symbol name="weiter" groesse={16} />
       </span>
       <ZielBalken erreicht={stand.erreicht} hochgerechnet={stand.hochgerechnet} verschenkt={stand.verschenkt}
-        max={ABI_MAX} hoehe={4} titel="Abiturpunkte" />
+        max={ABI_MAX} titel="Abiturpunkte" />
     </button>
   );
 }
@@ -396,7 +401,7 @@ function LaufendesHalbjahr({ ziele, kopf = false }) {
           {schnitt !== null && <strong>{punkteText(schnitt)} P</strong>}
         </div>
         <ZielBalken erreicht={schnitt ?? 0} verschenkt={halbjahrVerschenkt(faecher)}
-          max={PUNKTE_MAX} hoehe={8} titel={"Schnitt " + h.name} />
+          max={PUNKTE_MAX} titel={"Schnitt " + h.name} />
       </div>
     );
   }

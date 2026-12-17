@@ -116,3 +116,22 @@ unter „Aussehen“ dort nicht.
 - Inhalt höchstens `--lesebreite` (720 px). Ab 1200 px mit feinem Zeiger
   stehen bei Fächern und Stapeln Liste und Detail nebeneinander
   (`ListeUndDetail` in `App.jsx`); in der Liste ist die Haupttaste neutral.
+
+## Bausteine (seit 17.12.2026)
+
+Leitbild: Eine Fläche bekommt nur, womit man gerade arbeitet. Alles andere ist
+eine schlichte Liste, überall gleich gebaut. Je Seite eine Hauptsache und eine
+gefüllte Taste.
+
+1. **Fläche** (`Flaeche`, `.flaeche`): ohne Rahmen, `--grund-2`, `--r-4`. Nur
+   für Karte, Zielbalken und die aktuelle Karte bei „Weitermachen“.
+2. **Liste** (`Liste` + `Zeile` in `ui/basis.jsx`): feine Trennlinien. Je
+   Zeile ein Name, höchstens eine graue Zeile (`unter`, endet mit „…“), rechts
+   ein Wert (`wert`), dazu `vorn` (Punkt, Sinnbild) und `pfeil`. Auch die
+   aufklappbaren Gruppen unter „Aussehen“ sind solche Zeilen.
+3. **Pille** (`Pillen`, `.pille`, `aria-pressed`): nur zum Wählen und Filtern.
+4. **Balken**: eine Höhe (`--balken`, 6 px; `BALKEN_PX` in `ui/Ziele.jsx`
+   muss passen), Rundung 999 px. Nie eine Höhe im `style`.
+5. **Gefüllte Taste** (`Knopf art="voll"`): höchstens eine je Seite.
+6. **Graue Texte**: höchstens eine Zeile je Eintrag. Erklärungen hinter „?“.
+   Anzahl und Fälligkeit bleiben stehen.

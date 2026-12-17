@@ -35,7 +35,7 @@ import * as beispiel from "../core/beispiel.js";
 import { datumKurz, tagesSchluessel } from "../core/util.js";
 import { MASSNAHMEN, aktiv as massnahmeAktiv, umschalten as massnahmeUmschalten } from "../core/massnahmen.js";
 import { TAGESPORTION } from "../core/flow.js";
-import { Symbol, Knopf, SymbolKnopf, Dialog, Sinnbild, HilfeLink } from "./basis.jsx";
+import { Symbol, Knopf, SymbolKnopf, Dialog, Sinnbild, HilfeLink, Liste, Zeile } from "./basis.jsx";
 import { gehe, zurueck } from "../App.jsx";
 import { bestaetigen, erfragen, hinweisen } from "./Rueckfragen.jsx";
 import { useInstallLage, installieren } from "./installieren.js";
@@ -1855,17 +1855,10 @@ function AppInstallieren() {
     });
   };
   return (
-    <div className="einstellungs-liste oben-16">
-      <button type="button" className="einstellungs-zeile" onClick={los}>
-        <Sinnbild name="herunter" ton="blau" />
-        <span className="dehnen">Als App installieren
-          <span className="klein blass" style={{ display: "block" }}>
-            {lage === "apple" ? "auf den Home-Bildschirm" : "eigenes Fenster, im Startmenü, ohne Netz"}
-          </span>
-        </span>
-        <Symbol name="weiter" groesse={16} className="blass" />
-      </button>
-    </div>
+    <Liste className="oben-16">
+      <Zeile vorn={<Sinnbild name="herunter" ton="blau" />} name="Als App installieren" pfeil onClick={los}
+        unter={lage === "apple" ? "auf den Home-Bildschirm" : "eigenes Fenster, im Startmenü, ohne Netz"} />
+    </Liste>
   );
 }
 
@@ -1901,26 +1894,18 @@ export default function Einstellungen({ aufAbgleich, teil = null }) {
         <UmzugAlt aufAbgleich={aufAbgleich} />
         <UmzugNeu />
 
-        <div className="einstellungs-liste">
+        <Liste>
           {TEILE.map((x) => (
-            <button key={x.id} type="button" className="einstellungs-zeile"
-              onClick={() => gehe("/einstellungen/" + x.id)}>
-              <Sinnbild name={x.symbol} ton={x.ton} />
-              <span className="dehnen">{x.name}</span>
-              <Symbol name="weiter" groesse={16} className="blass" />
-            </button>
+            <Zeile key={x.id} vorn={<Sinnbild name={x.symbol} ton={x.ton} />} name={x.name} pfeil
+              onClick={() => gehe("/einstellungen/" + x.id)} />
           ))}
-        </div>
+        </Liste>
 
         <AppInstallieren />
 
-        <div className="einstellungs-liste oben-16">
-          <button type="button" className="einstellungs-zeile" onClick={() => gehe("/hilfe")}>
-            <Sinnbild name="frage" ton="blau" />
-            <span className="dehnen">Fragen zur App</span>
-            <Symbol name="weiter" groesse={16} className="blass" />
-          </button>
-        </div>
+        <Liste className="oben-16">
+          <Zeile vorn={<Sinnbild name="frage" ton="blau" />} name="Fragen zur App" pfeil onClick={() => gehe("/hilfe")} />
+        </Liste>
       </div>
     );
   }

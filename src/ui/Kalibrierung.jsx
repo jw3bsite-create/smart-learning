@@ -27,7 +27,7 @@ function Streifenbalken({ anteil, farbe, beschriftung }) {
         <span className="dehnen">{beschriftung}</span>
         <span className="mono">{anteil === null ? "—" : Math.round(anteil * 100) + " %"}</span>
       </div>
-      <div className="balken" style={{ height: 10 }}>
+      <div className="balken">
         <span style={{ width: (anteil === null ? 0 : anteil * 100) + "%", background: farbe }} />
       </div>
     </div>
@@ -142,7 +142,7 @@ export default function Kalibrierung() {
                     <span>{f.name}</span>
                   </div>
                   <div className="seite">
-                    <div className="balken" style={{ height: 8 }}>
+                    <div className="balken">
                       <span style={{ width: t * 100 + "%",
                         background: t >= 0.9 ? "var(--gruen)" : t >= 0.75 ? "var(--gelb)" : "var(--rot)" }} />
                     </div>

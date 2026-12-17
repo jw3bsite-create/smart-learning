@@ -130,7 +130,7 @@ export default function Flamme({ knapp = false }) {
         {/* Heute */}
         <div style={{ minWidth: 190 }}>
           <div className="klein matt">Heute</div>
-          <div className="balken" style={{ height: 10, marginTop: "var(--a-2)" }}>
+          <div className="balken" style={{ marginTop: "var(--a-2)" }}>
             <span className="fest" style={{
               width: Math.min(100, 100 * stand.heuteAbrufe / TAGESPENSUM) + "%" }} />
           </div>

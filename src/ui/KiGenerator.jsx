@@ -200,7 +200,7 @@ export default function KiGenerator({ setId, anfang = "", aufSchliessen }) {
 
           {laeuft && (
             <div className="oben-16">
-              <div className="balken" style={{ height: 8 }}>
+              <div className="balken">
                 <span className="vertraut" style={{ width: "100%", opacity: 0.6 }} />
               </div>
               <div className="klein matt oben-8">{meldung}</div>

@@ -117,6 +117,9 @@
   --dauer-1: var(--wechsel);
   --dauer-2: calc(var(--wechsel) * 2);
   --dauer-3: calc(var(--wechsel) * 4);
+
+  /* Balken: eine Höhe, eine Rundung (Baustein 4, 17.12.2026). */
+  --balken: 6px;
 }
 
 /* Tiefes Schwarz — auf Bildschirmen, die einzelne Punkte abschalten. */
@@ -348,7 +351,7 @@ select.feld { appearance: none; padding-right: var(--a-6);
 
 /* ------------------------------ Fortschritt --------------------------- */
 
-.balken { height: 8px; border-radius: 999px; background: var(--grund-3); overflow: hidden; display: flex; }
+.balken { height: var(--balken); border-radius: 999px; background: var(--grund-3); overflow: hidden; display: flex; }
 .balken > span { display: block; height: 100%; transition: width var(--dauer-3) ease-out; }
 .balken .neu { background: var(--rand); }
 .balken .lernen { background: var(--gelb); }
@@ -1472,7 +1475,7 @@ html.tastatur-offen .runden-leiste { display: none; }
 /* ------------------------ Lernen nach Quizlet-Art ----------------------- */
 /* Lernen: Balken in Stücken mit Kreisen an den Enden (modes/Lernen.jsx). */
 .stueck-balken { display: flex; align-items: center; gap: var(--a-1); }
-.stueck { position: relative; flex: 1; height: 12px; border-radius: 999px; background: var(--grund-3); overflow: hidden; }
+.stueck { position: relative; flex: 1; height: var(--balken); border-radius: 999px; background: var(--grund-3); overflow: hidden; }
 .stueck > span { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 999px;
   transition: width var(--dauer-3) ease-out; }
 .stueck .gemeistert { background: var(--gruen); }
@@ -2009,7 +2012,7 @@ html.tastatur-offen .runden-leiste { display: none; }
   padding: var(--a-2) var(--a-3); border: 0; background: none; color: var(--schrift); font: inherit; text-align: left; cursor: pointer; }
 .runden-leiste-mitte { display: flex; flex-direction: column; gap: var(--a-1); min-width: 0; }
 .runden-leiste-titel { font-size: var(--s-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.runden-leiste-balken { display: block; height: 4px; border-radius: 999px; background: var(--grund-3); overflow: hidden; }
+.runden-leiste-balken { display: block; height: var(--balken); border-radius: 999px; background: var(--grund-3); overflow: hidden; }
 .runden-leiste-balken > span { display: block; height: 100%; background: var(--akzent-rand);
   transition: width var(--dauer-3) ease-out; }
 .runden-leiste-los { color: var(--akzent-text); font-size: var(--s-3); white-space: nowrap;
@@ -2305,7 +2308,7 @@ h3 + .wirk-zeile, .wirk-titel + .wirk-zeile { border-top: 0; padding-top: 0; }
    bis zum Aufdecken in Akzentfarbe, danach blass. */
 .selbstlauf-zeile { display: flex; align-items: center; justify-content: center; gap: var(--a-2); flex-wrap: wrap; }
 .selbstlauf-uhr {
-  height: 4px; border-radius: 999px; background: var(--grund-3); overflow: hidden; pointer-events: none;
+  height: var(--balken); border-radius: 999px; background: var(--grund-3); overflow: hidden; pointer-events: none;
 }
 /* Ausnahme Bewegung: Die Dauer setzt der Selbstlauf (Zeit ist hier Inhalt). */
 .selbstlauf-uhr i {
@@ -2501,7 +2504,7 @@ h1, h2, h3, .kopfzeile > h1 { overflow-wrap: break-word; hyphens: auto; -webkit-
 .modus-titel > svg { flex: none; }
 .modus-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .modus-titel .modus-name + .modus-name::before { content: "/ "; }
-.modus-fein { display: block; height: 3px; border-radius: 999px; background: var(--grund-3); overflow: hidden; }
+.modus-fein { display: block; height: var(--balken); border-radius: 999px; background: var(--grund-3); overflow: hidden; }
 .modus-fein > span { display: block; height: 100%; background: var(--schrift-matt); border-radius: inherit;
   transition: width var(--dauer-2); }
 .modus-unterkopf { display: flex; flex-wrap: wrap; gap: var(--a-1); justify-content: center;
@@ -2612,3 +2615,43 @@ button.halbjahr-zelle { display: flex; flex-direction: column; align-items: cent
 @media (max-width: 860px) {
   .kopfzeile > h1.langer-titel { order: 5; flex-basis: 100%; font-size: var(--s-6); }
 }
+
+
+/* ======================================================================
+ * Die festen Bausteine (17.12.2026, Auftrag „ruhiger und einheitlicher“).
+ * Siehe DESIGN.md, Abschnitt „Bausteine“.
+ *   1. Fläche  (.flaeche)  — ohne Rahmen, nur für das, womit man arbeitet.
+ *   2. Liste   (.liste > .listenzeile, Zeile in basis.jsx) — überall gleich.
+ *   3. Pille   (.pille, Pillen in basis.jsx) — nur zum Wählen und Filtern.
+ *   4. Balken  (--balken) — eine Höhe, eine Rundung.
+ *   5. Gefüllte Taste (Knopf art="voll") — höchstens eine je Seite.
+ *   6. Graue Zeile (.zeile-unter) — höchstens eine je Eintrag.
+ * ====================================================================== */
+.flaeche { background: var(--grund-2); border: 0; border-radius: var(--r-4); padding: var(--a-4); }
+.flaeche > :first-child { margin-top: 0; }
+
+/* Die graue Zeile ist genau eine Zeile; was länger ist, endet mit „…“. */
+.listenzeile .zeile-unter { white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font-size: var(--s-2); color: var(--schrift-matt); }
+.listenzeile .zeile-wert { flex: none; font-size: var(--s-2); color: var(--schrift-matt); text-align: right; }
+.listenzeile .zeile-vorn { flex: none; display: inline-flex; align-items: center; }
+.liste > .listenzeile { padding-left: 0; padding-right: 0; }
+div.listenzeile { cursor: default; }
+.liste-titel { font-size: var(--s-4); font-weight: 600; margin: var(--a-6) 0 var(--a-1); }
+
+.pillen { display: flex; flex-wrap: wrap; gap: var(--a-2); }
+.pille { display: inline-flex; align-items: center; gap: var(--a-1); min-height: 36px;
+  padding: 0 var(--a-3); border-radius: 999px; border: 1px solid var(--rand); background: transparent;
+  color: var(--schrift); font: inherit; font-size: var(--s-2); cursor: pointer;
+  transition: background var(--dauer-1), border-color var(--dauer-1); }
+.pille[aria-pressed="true"] { background: var(--grund-3); border-color: var(--akzent-rand); font-weight: 600; }
+@media (pointer: coarse) { .pille { min-height: 44px; } }
+
+/* Aufklappbare Gruppen (Aussehen) sind Zeilen derselben Liste, kein Kasten. */
+.klappe, .klappe.offen { border: 0; border-bottom: 1px solid var(--rand); border-radius: 0; background: none; margin-bottom: 0; }
+.klappe-kopf { padding-left: 0; padding-right: 0; min-height: 52px; }
+.klappe-kopf:hover { background: none; }
+.klappe-titel { font-family: var(--schrift-oberflaeche); font-size: var(--s-3); font-weight: 500; }
+.klappe.offen .klappe-kopf { border-bottom: 0; }
+.klappe-kopf > .klein { max-width: 45%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.klappe-inhalt { padding: 0 0 var(--a-4); }
