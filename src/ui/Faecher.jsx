@@ -27,7 +27,6 @@ const PUNKTFARBE = {
   wacklig: "var(--gelb)", schlecht: "var(--rot)", leer: "var(--schrift-blass)",
 };
 import { gehe, erstellenOeffnen } from "../App.jsx";
-import { FaecherNebenbei } from "./Nebenbei.jsx";
 import { useZiehen } from "./ziehen.js";
 import Kalenderausfuhr from "./Kalenderausfuhr.jsx";
 import { bestaetigen } from "./Rueckfragen.jsx";
@@ -517,10 +516,6 @@ export default function Faecher() {
         </>
       )}
 
-
-      {/* Von der Startseite hierher (17.12.2026): Prüfungen, zuletzt
-          gelernt, anstehende Karten, Reaktionsgleichung. */}
-      <FaecherNebenbei />
 
       {kalenderAus && <Kalenderausfuhr aufSchliessen={() => setKalenderAus(false)} />}
       {neuesFach && <NeuesFach aufSchliessen={() => setNeuesFach(false)} />}

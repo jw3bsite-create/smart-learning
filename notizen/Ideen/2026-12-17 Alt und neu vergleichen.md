@@ -25,7 +25,7 @@ oder dort einstellbar gemacht; ist alles entschieden, fällt „Alt“ weg.
 
 | Seite / Element | lieber alt | lieber neu | Notiz |
 |---|---|---|---|
-| Startseite | | | |
+| Startseite | länger scrollen: Karteikarten, Reaktionsgleichung, Prüfungen | Lernsnack, Weitermachen mit Karte | 17.12.: übernommen (Regel 213) |
 | Abrufen | | | |
 | Karteikarten | | | |
 | Fächer | | | |
