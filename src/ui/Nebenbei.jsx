@@ -77,8 +77,8 @@ export function Lernvorschlaege() {
    des Nutzers: lieber weiter nach unten scrollen; vorher kurz auf „Fächer“).
    Anstehende Karten zum Blättern, Reaktionsgleichung, nächste Prüfungen,
    zuletzt gelernte Fächer, Vorschläge. */
-export function StartNebenbei({ ohneKarten = false }) {
-  const { reviews, faecher, einstellungen, offen } = useDaten();
+export function StartNebenbei() {
+  const { reviews, faecher, einstellungen } = useDaten();
   const zuletzt = useMemo(() => zuletztGelernteFaecher(reviews, faecher), [reviews, faecher]);
   const pruefungen = useMemo(() => faecher
     .map((f) => ({ fach: f, tage: tageBisPruefung(f) }))
@@ -87,11 +87,6 @@ export function StartNebenbei({ ohneKarten = false }) {
     .slice(0, 3), [faecher]);
   return (
     <>
-      {!ohneKarten && offen.gesamt > 0 && (
-        <Abschnitt titel="Karteikarten">
-          <StartKarten />
-        </Abschnitt>
-      )}
       {zuletzt.length > 0 && (
         <Abschnitt titel="Zuletzt gelernte Fächer">
           <div className="liste">

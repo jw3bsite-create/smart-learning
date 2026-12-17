@@ -13,7 +13,7 @@
  * aktuelle Abruffrage als einzige Karte und größtes Element, eine Zeile mit
  * fällig, neu und Minuten, dann „Weitermachen“ als kurze Liste, höchstens
  * die Nachprüfung. Darunter, zum Scrollen (seit dem Abend wieder, Wunsch des
- * Nutzers): Karteikarten zum Blättern, zuletzt gelernte Fächer, Reaktionsgleichung,
+ * Nutzers): zuletzt gelernte Fächer, Reaktionsgleichung,
  * nächste Prüfungen, Vorschläge (`StartNebenbei` in `ui/Nebenbei.jsx`).
  */
 import React, { useMemo } from "react";
@@ -217,7 +217,7 @@ export default function Startseite() {
           )}
 
           {/* Weiter unten, zum Scrollen (Wunsch des Nutzers, 17.12.2026). */}
-          <StartNebenbei ohneKarten={offen > 0 && einstellungen.startseiteModus === "karteikarten"} />
+          <StartNebenbei />
         </>
       )}
     </div>
