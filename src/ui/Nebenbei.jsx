@@ -88,8 +88,21 @@ export function StartNebenbei({ ohneKarten = false }) {
   return (
     <>
       {!ohneKarten && offen.gesamt > 0 && (
-        <Abschnitt titel="Karteikarten" rechts={<span className="klein blass">zählt nicht als Abruf</span>}>
+        <Abschnitt titel="Karteikarten">
           <StartKarten />
+        </Abschnitt>
+      )}
+      {zuletzt.length > 0 && (
+        <Abschnitt titel="Zuletzt gelernte Fächer">
+          <div className="liste">
+            {zuletzt.map(({ fach, zeit }) => (
+              <button type="button" key={fach.id} className="listenzeile" onClick={() => gehe("/fach/" + fach.id)}>
+                <FachPunkt farbe={fach.farbe} />
+                <span className="dehnen">{fach.name}</span>
+                <span className="klein blass">{datumKurz(zeit)}</span>
+              </button>
+            ))}
+          </div>
         </Abschnitt>
       )}
       {chemieFach(faecher) && einstellungen.reaktionAufStart !== false && (
@@ -110,19 +123,6 @@ export function StartNebenbei({ ohneKarten = false }) {
                   {tage === 0 ? "heute" : tage === 1 ? "morgen" : "in " + tage + " Tagen"}
                 </span>
                 <span className="klein blass nur-breit zahlen">{datumKurz(fach.pruefungsdatum)}</span>
-              </button>
-            ))}
-          </div>
-        </Abschnitt>
-      )}
-      {zuletzt.length > 0 && (
-        <Abschnitt titel="Zuletzt gelernte Fächer">
-          <div className="liste">
-            {zuletzt.map(({ fach, zeit }) => (
-              <button type="button" key={fach.id} className="listenzeile" onClick={() => gehe("/fach/" + fach.id)}>
-                <FachPunkt farbe={fach.farbe} />
-                <span className="dehnen">{fach.name}</span>
-                <span className="klein blass">{datumKurz(zeit)}</span>
               </button>
             ))}
           </div>

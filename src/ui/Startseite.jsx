@@ -13,8 +13,8 @@
  * aktuelle Abruffrage als einzige Karte und größtes Element, eine Zeile mit
  * fällig, neu und Minuten, dann „Weitermachen“ als kurze Liste, höchstens
  * die Nachprüfung. Darunter, zum Scrollen (seit dem Abend wieder, Wunsch des
- * Nutzers): Karteikarten zum Blättern, Reaktionsgleichung, nächste Prüfungen,
- * zuletzt gelernte Fächer, Vorschläge (`StartNebenbei` in `ui/Nebenbei.jsx`).
+ * Nutzers): Karteikarten zum Blättern, zuletzt gelernte Fächer, Reaktionsgleichung,
+ * nächste Prüfungen, Vorschläge (`StartNebenbei` in `ui/Nebenbei.jsx`).
  */
 import React, { useMemo } from "react";
 import { useDaten } from "../core/store.jsx";
