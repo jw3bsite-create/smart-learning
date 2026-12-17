@@ -1676,6 +1676,21 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
     statt `||`). Geprüft: 360 px in Tiefe, Groß und Papier, je mit und ohne
     „Minimal“, langer Fachname; Schriften laden ohne Netz.
 
+205. **Alte Fassung zum Vergleich** (`/alt/`, `ui/Fassung.jsx`,
+    `werkzeug/alte-fassung.sh`, 17.12.2026, Wunsch des Nutzers: alt und neu
+    direkt vergleichen und sich nach und nach festlegen). Beim Veröffentlichen
+    wird zusätzlich der Stand vor „Tiefe“ (`6fb0e68`) nach `dist/alt` gebaut,
+    mit dem kleinen Flicken `werkzeug/alte-fassung.patch`: eigener Cache
+    `anchor-alt-*`, Push abgeschaltet, „Anchor alt“ im Kopf, Rückweg in den
+    Einstellungen, kein falsches Update-Banner beim ersten Besuch. Dieselbe
+    Adresse heißt dieselbe Datenbank — beide sehen dieselben Daten und
+    Einstellungen. Der Dienst-Arbeiter der neuen Fassung lässt `alt/` und
+    `anchor-alt-*` in Ruhe. Gewechselt wird unter Einstellungen → Aussehen →
+    Fassung, der `#`-Weg bleibt. **Der Flicken wird nie erweitert**; was der
+    Nutzer aus der alten Fassung behalten will, kommt in die neue. Ist die
+    Wahl getroffen, fallen Patch, Skript, Schritt im Ablauf und `Fassung.jsx`
+    weg. Liste: `notizen/Ideen/2026-12-17 Alt und neu vergleichen.md`.
+
 Aus der Verbesserungsliste vom 16.12.2026 **nicht** gebaut: der Meteor-Modus
 (vom Nutzer gestrichen), Bibliothek, Entwicklermodus, Rechtschreib-Modus
 („noch nicht“). Die Konto-Einsicht für den Verwalter liegt nur als Entwurf in
