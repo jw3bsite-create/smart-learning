@@ -22,7 +22,7 @@ import {
   sortenVon, neueSorte, gewichtVon, leistungsName, naechsteArbeit, halbjahrBedarf, halbjahrZiel, ausstehendVon, zahlZeigen, uebernahmeVorschlaege, klammerWirkung, zaehltMit,
   punkteAnzeige, PUNKTE_ANZEIGEN,
 } from "../core/noten.js";
-import { SymbolKnopf, Knopf, Leer, Dialog, Rueckfrage, HilfeLink } from "./basis.jsx";
+import { SymbolKnopf, Knopf, Leer, Dialog, Rueckfrage, HilfeLink, Menue, MenuePunkt, KLICKBAR } from "./basis.jsx";
 import ZahlFeld from "./ZahlFeld.jsx";
 import { AbiZiel, HalbjahrZiel, useZiele, laufendesHalbjahr } from "./Ziele.jsx";
 import { ProbeAnbieter, useProbe, useNotenfaecher, ProbeHinweis } from "./Probe.jsx";
@@ -68,18 +68,6 @@ function FachPunkte({ stand, gross = false }) {
 const schnittAnzeige = (einstellungen) => (punkte, genau) =>
   punkteAnzeige({ punkte, genau }, einstellungen.punkteAnzeige || "beide");
 
-/** Ein Balken von null bis fünfzehn Punkten. */
-function Leiste({ wert }) {
-  if (wert === null || wert === undefined) return null;
-  return (
-    <div className="balken" style={{ height: 6 }}>
-      <span style={{
-        width: (100 * wert / PUNKTE_MAX) + "%",
-        background: STUFEN_FARBE[punkteStufe(wert)],
-      }} />
-    </div>
-  );
-}
 
 /* ------------------------- Ein Fach im Halbjahr ------------------------- */
 
@@ -111,37 +99,31 @@ function FachZeile({ notenfach, aufOeffnen, ziel = null, offeneBrauchen = null, 
   const stand = fachPunkte(notenfach);
   const klammer = Boolean(notenfach.eingeklammert);
   const wirkung = klammer ? klammerWirkung(halbjahrFaecher, notenfach) : null;
+  /* Eine Zeile (17.12.2026): links Name und was zählt, rechts die Punkte. */
   return (
-    <div className={"karten-zeile" + (klammer ? " eingeklammert" : "")}
-      style={{ display: "block", padding: "var(--a-4)", cursor: "pointer" }}
+    <div {...KLICKBAR} className={"listenzeile noten-zeile" + (klammer ? " eingeklammert" : "")}
       onClick={aufOeffnen}>
-      <div className="reihe unten-8">
-        <div className="dehnen" style={{ fontFamily: "var(--schrift-karten)", fontSize: "var(--s-4)" }}>
+      <div className="dehnen">
+        <span className="zeile-name">
           {notenfach.fach || "Ohne Namen"}
-        </div>
-        {stand.vonHand !== null && (
-          <span className="marke" title="Von Hand gesetzt: sticht die Rechnung">
-            Zeugnis
+          {stand.vonHand !== null && <> <span className="marke klein" title="Von Hand gesetzt: sticht die Rechnung">Zeugnis</span></>}
+          {klammer && <> <span className="marke lila klein" title="Zählt in keinem Schnitt mit">eingeklammert</span></>}
+        </span>
+        <span className="zeile-unter klein blass">
+          {ART_IDS.filter((a) => stand.proArt[a] !== null)
+            .map((a) => ARTEN[a].name + " " + punkteText(stand.proArt[a])).join(", ")}
+          {stand.anzahl === 0 && "noch keine Leistung eingetragen"}
+          {!klammer && <> <Bedarf notenfach={notenfach} ziel={ziel} offeneBrauchen={offeneBrauchen} /></>}
+        </span>
+        {/* Was es mitgezählt bewirkte (eingeklammert, 1.12.2026). */}
+        {wirkung && wirkung.differenz !== null && (
+          <span className="zeile-unter klein" style={{ color: "var(--ton-lila)" }}>
+            Mitgezählt: Halbjahresschnitt {punkteText(wirkung.mit)} statt {punkteText(wirkung.ohne)}
+            {" "}({wirkung.differenz >= 0 ? "+" : "−"}{zahlZeigen(Math.abs(Math.round(wirkung.differenz * 100) / 100))})
           </span>
         )}
-        {klammer && <span className="marke lila" title="Zählt in keinem Schnitt mit">eingeklammert</span>}
-        <span className={klammer ? "punkte-klammer" : undefined}><FachPunkte stand={stand} /></span>
       </div>
-      {/* Was es mitgezählt bewirkte (eingeklammert, 1.12.2026). */}
-      {wirkung && wirkung.differenz !== null && (
-        <div className="klein unten-8" style={{ color: "var(--ton-lila)" }}>
-          Mitgezählt: Halbjahresschnitt {punkteText(wirkung.mit)} statt {punkteText(wirkung.ohne)}
-          {" "}({wirkung.differenz >= 0 ? "+" : "−"}{zahlZeigen(Math.abs(Math.round(wirkung.differenz * 100) / 100))})
-        </div>
-      )}
-      <Leiste wert={stand.punkte} />
-      <div className="reihe klein blass" style={{ marginTop: "var(--a-2)", gap: "var(--a-3)", flexWrap: "wrap" }}>
-        {ART_IDS.filter((a) => stand.proArt[a] !== null).map((a) => (
-          <span key={a}>{ARTEN[a].name}: {punkteText(stand.proArt[a])}</span>
-        ))}
-        {stand.anzahl === 0 && <span>noch keine Leistung eingetragen</span>}
-        {!klammer && <Bedarf notenfach={notenfach} ziel={ziel} offeneBrauchen={offeneBrauchen} />}
-      </div>
+      <span className={"noten-zahl" + (klammer ? " punkte-klammer" : "")}><FachPunkte stand={stand} /></span>
     </div>
   );
 }
@@ -590,18 +572,21 @@ function NotenSeite() {
 
   return (
     <div className="mitte">
-      <div className="kopfzeile">
+      {/* Im Probe-Modus ist der ganze Kopf getönt — echte und geprobte Noten
+          sollen nie verwechselt werden (17.12.2026). */}
+      <div className={"kopfzeile" + (probe.aktiv ? " probe-kopf" : "")}>
         <ZurueckKnopf onClick={() => zurueckNach("/start")} />
-        <h1>Punkte</h1>
-        {/* Probe-Modus: „Was wäre mein Schnitt, wenn …?“ (ui/Probe.jsx) */}
-        <SymbolKnopf symbol="wuerfel" art={"leer" + (probe.aktiv ? " aktiv" : "")}
-          titel={probe.aktiv ? "Probe beenden, Probenoten löschen" : "Probe: Noten zum Ausprobieren eintragen"}
-          aria-pressed={probe.aktiv} onClick={() => (probe.aktiv ? probe.aus() : probe.an())} />
-        <div className="kopf-werkzeuge">
-          {vorschlaege.length > 0 && (
-            <Knopf symbol="herunter" onClick={uebernahmeOeffnen}>Übernehmen</Knopf>
-          )}
-          <Knopf art="voll" symbol="plus" onClick={() => setAnlegen(true)}>Fach</Knopf>
+        <h1>{probe.aktiv ? "Probe" : "Punkte"}</h1>
+        <div className="kopf-mehr">
+          <SymbolKnopf symbol="plus" art="" titel="Fach anlegen" onClick={() => setAnlegen(true)} />
+          <Menue knopf={<SymbolKnopf symbol="mehr" titel="Mehr" art="" />}>
+            {/* Probe-Modus: „Was wäre mein Schnitt, wenn …?“ (ui/Probe.jsx) */}
+            <MenuePunkt symbol="wuerfel" onClick={() => (probe.aktiv ? probe.aus() : probe.an())}>
+              {probe.aktiv ? "Probe beenden, Probenoten löschen" : "Probe: Noten ausprobieren"}</MenuePunkt>
+            {vorschlaege.length > 0 && (
+              <MenuePunkt symbol="herunter" onClick={uebernahmeOeffnen}>Fächer übernehmen …</MenuePunkt>
+            )}
+          </Menue>
         </div>
       </div>
 
@@ -610,47 +595,41 @@ function NotenSeite() {
       {/* ------------------------ Das große Ziel ------------------------- */}
       <AbiZiel />
 
-      {/* --------------------------- Der Schnitt -------------------------- */}
+      {/* -------------------------- Die Halbjahre ------------------------- */}
+      {/* Eine Reihe: je Halbjahr Schnitt und Ziel; ein Tipp wählt es. */}
+      <div className="halbjahr-reihe unten-8" role="group" aria-label="Halbjahr">
+        {alles.halbjahre.map((h) => {
+          const zielH = halbjahrZiel(notenfaecher, h.id, ziele).wert;
+          return (
+            <button type="button" key={h.id} aria-pressed={h.id === halbjahr}
+              className={"halbjahr-zelle" + (h.id === halbjahr ? " gewaehlt" : "")}
+              onClick={() => setHalbjahr(h.id)}>
+              <span className="klein blass">{h.id}</span>
+              <span className="halbjahr-ziel">
+                {h.schnitt !== null ? punkteText(schnittZeige(h.schnitt, h.schnittGenau).haupt) : "–"}
+              </span>
+              <span className="klein blass">
+                {zielH === null ? "kein Ziel" : "Ziel " + (zielH > PUNKTE_MAX ? "> 15" : punkteText(zielH))}
+              </span>
+            </button>
+          );
+        })}
+      </div>
       {alles.gesamt && (
-        <div className="gitter"
-          style={{ gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", marginBottom: "var(--a-5)" }}>
-          <div className="zahl-kachel">
-            <div className="klein matt">Schnitt über alles</div>
-            <Punkte wert={gesamtZeige.haupt} genau={gesamtZeige.neben} gross />
-            <div className="klein blass">
-              aus {alles.gesamt.leistungen} Halbjahresleistungen
-            </div>
-          </div>
-          <div className="zahl-kachel">
-            <div className="klein matt">Umgerechnet</div>
-            <div className="zahl">{noteText(gesamtZeige.haupt)}</div>
-            <div className="klein blass">nach der üblichen Formel</div>
-          </div>
-        </div>
+        <p className="klein matt unten-24">
+          Schnitt über alles <strong>{punkteText(gesamtZeige.haupt)} P</strong>
+          {gesamtZeige.neben !== null && gesamtZeige.neben !== undefined
+            ? <> (genau {punkteText(gesamtZeige.neben)})</> : null}, umgerechnet {noteText(gesamtZeige.haupt)},
+          aus {alles.gesamt.leistungen} Halbjahresleistungen
+        </p>
       )}
 
-      {/* -------------------------- Die Halbjahre ------------------------- */}
-      <div className="reihe umbruch" style={{ marginBottom: "var(--a-4)", gap: "var(--a-2)" }}>
-        {alles.halbjahre.map((h) => (
-          <button key={h.id}
-            className={"knopf klein" + (h.id === halbjahr ? " voll" : "")}
-            onClick={() => setHalbjahr(h.id)}>
-            {h.stufe} · {h.kurz}
-            {h.schnitt !== null && (
-              <span className="klein" style={{ opacity: 0.75 }}>
-                {" "}· {punkteText(schnittZeige(h.schnitt, h.schnittGenau).haupt)}
-              </span>
-            )}
-          </button>
-        ))}
-      </div>
-
       {gewaehlt && (gewaehlt.faecher.length > 0 || halbjahrZielWert !== null) && (
-        <div className="zahl-kachel unten-16">
-          <div className="reihe">
+        <section className="unten-12">
+          <div className="reihe starr">
             <div className="dehnen klein matt">
               {gewaehlt.faecher.length > 0
-                ? <>Schnitt in {gewaehlt.name} · {anzahl(gewaehlt.faecher.filter(zaehltMit).length, "Fach", "Fächer")}
+                ? <>Schnitt in {gewaehlt.stufe}, {gewaehlt.teil || gewaehlt.kurz}, {anzahl(gewaehlt.faecher.filter(zaehltMit).length, "Fach", "Fächer")}
                   {gewaehlt.faecher.some((f) => f.eingeklammert) && <span className="blass">
                     {" "}({gewaehlt.faecher.filter((f) => f.eingeklammert).length} eingeklammert)</span>}</>
                 : gewaehlt.name}
@@ -661,7 +640,7 @@ function NotenSeite() {
             </>}
           </div>
           <HalbjahrZiel halbjahr={gewaehlt.id} schnitt={gewaehlt.schnitt} />
-        </div>
+        </section>
       )}
 
       {!gewaehlt || gewaehlt.faecher.length === 0 ? (
@@ -679,7 +658,7 @@ function NotenSeite() {
           </div>
         </Leer>
       ) : (
-        <div style={{ display: "grid", gap: "var(--a-2)" }}>
+        <div className="liste">
           {gewaehlt.faecher.map((f) => (
             <FachZeile key={f.id} notenfach={f} aufOeffnen={() => setOffen(f.id)} halbjahrFaecher={gewaehlt.faecher}
               ziel={halbjahrZielWert} offeneBrauchen={bedarf?.offeneBrauchen ?? null} />
@@ -693,7 +672,7 @@ function NotenSeite() {
         <div className="reihe umbruch" style={{ gap: "var(--a-2)" }} role="group" aria-label="Fachpunkte anzeigen">
           {PUNKTE_ANZEIGEN.map((a) => (
             <button key={a.id} type="button" aria-pressed={(einstellungen.punkteAnzeige || "beide") === a.id}
-              className={"knopf klein" + ((einstellungen.punkteAnzeige || "beide") === a.id ? " voll" : "")}
+              className={"knopf klein" + ((einstellungen.punkteAnzeige || "beide") === a.id ? " gewaehlt" : "")}
               onClick={() => setzeEinstellung("punkteAnzeige", a.id)}>{a.name}</button>
           ))}
         </div>

@@ -1,6 +1,6 @@
 /*
- * Die Seitenleiste: Suche, Ordnerbaum, Zugänge zu Statistik, Papierkorb und
- * Einstellungen. Stapel lassen sich mit der Maus auf einen Ordner ziehen.
+ * Die Seitenleiste (am Telefon „Mehr“): Suche, dann Üben, Auswerten,
+ * Verwalten — mit Fächern, Ordnerbaum, Papierkorb und Einstellungen. Stapel lassen sich mit der Maus auf einen Ordner ziehen.
  */
 
 import React, { useMemo, useState } from "react";
@@ -48,6 +48,18 @@ function Zweig({ ordner, tiefe, aktiv, offen, umschalten, aufAblegen }) {
         <Zweig key={k.id} ordner={k} tiefe={tiefe + 1} aktiv={aktiv} offen={offen}
           umschalten={umschalten} aufAblegen={aufAblegen} />
       ))}
+    </div>
+  );
+}
+
+/** Ein Eintrag der Leiste: Sinnbild, Name, rechts eine Zahl. */
+function Zeile({ aktiv, ziel, sinn, ton, name, children }) {
+  return (
+    <div {...KLICKBAR} className={"baum-zeile" + (aktiv ? " aktiv" : "")} onClick={() => gehe(ziel)}>
+      <span className="pfeil" />
+      <Sinnbild name={sinn} ton={ton} />
+      <span className="name dehnen">{name}</span>
+      {children}
     </div>
   );
 }
@@ -133,15 +145,30 @@ export default function Seitenleiste({ offen, aufSchliessen, aufAbgleich }) {
         </div>
       </form>
 
+      {/* Drei Gruppen (17.12.2026, Auftrag „Tiefe“): Üben, Auswerten,
+          Verwalten. Kein Eintrag ist weggefallen, nur umsortiert. */}
       <div className="leiste-inhalt">
-        {/* Der Lernweg steht oben — er ist der Zweck der App. */}
-        <div {...KLICKBAR} className={"baum-zeile" + (weg.startsWith("/abrufen") ? " aktiv" : "")}
-          onClick={() => gehe("/abrufen")}>
-          <span className="pfeil" />
-          <Sinnbild name="blitz" ton="blau" />
-          <span className="name dehnen">Abrufen</span>
+        <div className="leiste-gruppe">Üben</div>
+        <Zeile aktiv={weg.startsWith("/abrufen")} ziel="/abrufen" sinn="blitz" ton="blau" name="Abrufen">
           {faellig > 0 && <span className="marke gelb klein">{faellig}</span>}
-        </div>
+        </Zeile>
+        <Zeile aktiv={weg.startsWith("/erklaeren")} ziel="/erklaeren" sinn="schreiben" ton="lila" name="Erklären" />
+        <Zeile aktiv={weg.startsWith("/fragen") && weg !== "/fragen/haerte"} ziel="/fragen" sinn="wuerfel" ton="gelb" name="Fragen" />
+        <Zeile aktiv={weg === "/fragen/haerte"} ziel="/fragen/haerte" sinn="blitz" ton="gelb" name="Härtetest" />
+        <Zeile aktiv={weg.startsWith("/pruefung")} ziel="/pruefung" sinn="papier" ton="orange" name="Prüfungen" />
+        {/* Tutoren: auf Wunsch des Nutzers ausgeblendet (19. November 2026).
+            Der Weg /tutor besteht weiter, er ist nur nicht mehr verlinkt. */}
+
+        <div className="leiste-gruppe">Auswerten</div>
+        <Zeile aktiv={weg.startsWith("/punkte")} ziel="/punkte" sinn="medaille" ton="gruen" name="Punkte" />
+        <Zeile aktiv={weg.startsWith("/fehler")} ziel="/fehler" sinn="kreuz" ton="rot" name="Fehlerheft">
+          {fehlerZahl > 0 && <span className="klein blass zahlen">{fehlerZahl}</span>}
+        </Zeile>
+        <Zeile aktiv={weg.startsWith("/kalibrierung")} ziel="/kalibrierung" sinn="auge" ton="tuerkis" name="Kalibrierung" />
+        <Zeile aktiv={weg.startsWith("/statistik")} ziel="/statistik" sinn="statistik" ton="tuerkis" name="Fortschritt" />
+        <Flamme knapp />
+
+        <div className="leiste-gruppe">Verwalten</div>
         <div {...KLICKBAR} className={"baum-zeile" + (weg.startsWith("/faecher") ? " aktiv" : "")}
           onClick={() => gehe("/faecher")}>
           {/* Der Pfeil klappt nur die Liste auf, die Zeile selbst fuehrt zur
@@ -173,57 +200,6 @@ export default function Seitenleiste({ offen, aufSchliessen, aufAbgleich }) {
               <span className="name dehnen">{f.name}</span>
             </div>
           ))}
-        {/* Punkte vor Erklären und Prüfungen — die nutzt der Nutzer kaum (25.11.2026). */}
-        <div {...KLICKBAR} className={"baum-zeile" + (weg.startsWith("/punkte") ? " aktiv" : "")}
-          onClick={() => gehe("/punkte")}>
-          <span className="pfeil" />
-          <Sinnbild name="medaille" ton="gruen" />
-          <span className="name">Punkte</span>
-        </div>
-        <div {...KLICKBAR} className={"baum-zeile" + (weg.startsWith("/erklaeren") ? " aktiv" : "")}
-          onClick={() => gehe("/erklaeren")}>
-          <span className="pfeil" />
-          <Sinnbild name="schreiben" ton="lila" />
-          <span className="name">Erklären</span>
-        </div>
-        <div {...KLICKBAR} className={"baum-zeile" + (weg.startsWith("/pruefung") ? " aktiv" : "")}
-          onClick={() => gehe("/pruefung")}>
-          <span className="pfeil" />
-          <Sinnbild name="papier" ton="orange" />
-          <span className="name">Prüfungen</span>
-        </div>
-        {/* Tutoren: auf Wunsch des Nutzers ausgeblendet (19. November 2026).
-            Der Weg /tutor besteht weiter, er ist nur nicht mehr verlinkt. */}
-        <div {...KLICKBAR} className={"baum-zeile" + (weg.startsWith("/fehler") ? " aktiv" : "")}
-          onClick={() => gehe("/fehler")}>
-          <span className="pfeil" />
-          <Sinnbild name="kreuz" ton="rot" />
-          <span className="name dehnen">Fehlerheft</span>
-          {fehlerZahl > 0 && <span className="marke rot klein">{fehlerZahl}</span>}
-        </div>
-        <div {...KLICKBAR} className={"baum-zeile" + (weg.startsWith("/kalibrierung") ? " aktiv" : "")}
-          onClick={() => gehe("/kalibrierung")}>
-          <span className="pfeil" />
-          <Sinnbild name="auge" ton="tuerkis" />
-          <span className="name">Kalibrierung</span>
-        </div>
-        <div {...KLICKBAR} className={"baum-zeile" + (weg.startsWith("/fragen") && weg !== "/fragen/haerte" ? " aktiv" : "")}
-          onClick={() => gehe("/fragen")}>
-          <span className="pfeil" />
-          <Sinnbild name="wuerfel" ton="gelb" />
-          <span className="name">Fragen</span>
-        </div>
-        <div {...KLICKBAR} className={"baum-zeile" + (weg === "/fragen/haerte" ? " aktiv" : "")}
-          onClick={() => gehe("/fragen/haerte")}>
-          <span className="pfeil" />
-          <Sinnbild name="blitz" ton="gelb" />
-          <span className="name">Härtetest</span>
-        </div>
-
-        <Flamme knapp />
-
-        <hr className="trennlinie" style={{ margin: "var(--a-3) 0" }} />
-        <div className="klein blass" style={{ padding: "0 var(--a-2) var(--a-2)" }}>Stapel verwalten</div>
 
         <div {...KLICKBAR} className={"baum-zeile" + (weg === "/" ? " aktiv" : "")}
           onClick={() => gehe("/")}
@@ -234,47 +210,41 @@ export default function Seitenleiste({ offen, aufSchliessen, aufAbgleich }) {
           }}>
           <span className="pfeil" />
           <Sinnbild name="stapel" ton="blau" />
-          <span className="name" style={{ flex: 1 }}>Alle Stapel</span>
+          <span className="name" style={{ flex: 1 }}>Stapel</span>
           <span className="klein blass">{stapel.length}</span>
         </div>
 
         {baum.map((o) => (
-          <Zweig key={o.id} ordner={o} tiefe={0} aktiv={aktiverOrdner}
+          <Zweig key={o.id} ordner={o} tiefe={1} aktiv={aktiverOrdner}
             offen={aufgeklappt} umschalten={umschalten} aufAblegen={ablegen} />
         ))}
 
-        {ohneOrdner > 0 && (
-          <div {...KLICKBAR} className="baum-zeile" style={{ opacity: 0.75 }} onClick={() => gehe("/")}>
-            <span className="pfeil" />
+        {ohneOrdner > 0 && baum.length > 0 && (
+          <div {...KLICKBAR} className="baum-zeile" style={{ opacity: 0.75, paddingLeft: 30 }} /* Ausnahme: Einrückung */
+            onClick={() => gehe("/")}>
             <Symbol name="stapel" groesse={16} />
             <span className="name" style={{ flex: 1 }}>Ohne Ordner</span>
             <span className="klein blass">{ohneOrdner}</span>
           </div>
         )}
 
-        <div className="reihe" style={{ marginTop: "var(--a-4)", gap: "var(--a-2)" }}>
+        <div className="reihe" style={{ margin: "var(--a-2) 0 0 var(--a-2)", gap: "var(--a-2)" }}>
           <Knopf art="klein" symbol="plus" onClick={neuerOrdner}>Ordner</Knopf>
-          <Knopf art="klein voll" symbol="plus" onClick={neuerStapel}>Stapel</Knopf>
+          <Knopf art="klein" symbol="plus" onClick={neuerStapel}>Stapel</Knopf>
         </div>
+
+        <Zeile aktiv={weg.startsWith("/papierkorb")} ziel="/papierkorb" sinn="papierkorb" ton="grau" name="Papierkorb" />
+        <Zeile aktiv={weg.startsWith("/einstellungen")} ziel="/einstellungen" sinn="zahnrad" ton="grau" name="Einstellungen" />
       </div>
 
-      <div className="leiste-fuss">
-        <div {...KLICKBAR} className="baum-zeile" onClick={() => gehe("/statistik")}>
-          <Sinnbild name="statistik" ton="tuerkis" /><span className="name">Fortschritt</span>
-        </div>
-        <div {...KLICKBAR} className="baum-zeile" onClick={() => gehe("/papierkorb")}>
-          <Sinnbild name="papierkorb" ton="grau" /><span className="name">Papierkorb</span>
-        </div>
-        <div {...KLICKBAR} className="baum-zeile" onClick={() => gehe("/einstellungen")}>
-          <Sinnbild name="zahnrad" ton="grau" /><span className="name">Einstellungen</span>
-        </div>
-        {wolkeStand.zustand !== "aus" && (
+      {wolkeStand.zustand !== "aus" && (
+        <div className="leiste-fuss">
           <div {...KLICKBAR} className="baum-zeile klein" title={wolkeStand.text} onClick={aufAbgleich}>
             <span className={punktKlasse} />
             <span className="name">{wolkeStand.zustand === "arbeitet" ? wolkeStand.text : "Cloud"}</span>
           </div>
-        )}
-      </div>
+        </div>
+      )}
     </aside>
   );
 }
