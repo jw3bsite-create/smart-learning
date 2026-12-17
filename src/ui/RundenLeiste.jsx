@@ -34,7 +34,7 @@ export default function RundenLeiste({ weg = [], imFluss = false }) {
   const stand = rundeStand(runde);
   const beenden = async () => {
     const ja = await bestaetigen({
-      titel: "Runde beenden?",
+      titel: "Wirklich beenden?",
       text: "Was du bewertet hast, bleibt verbucht. Es verfallen nur die Reihenfolge dieser Runde und ihre Wiedervorlagen.",
       ja: "Beenden", nein: "Weiter offen lassen", gefahr: true,
     });

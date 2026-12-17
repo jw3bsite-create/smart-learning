@@ -50,6 +50,7 @@ import { aktiv } from "../core/massnahmen.js";
 import { vorgezogen } from "../core/bruecke.js";
 import { werteFuer, istProblemkarte, zeitlichVorziehen } from "../core/wiedervorlage.js";
 import { startPhase, nachTippen, nachKonfidenz, erinnerungVorbei, hinweisFrei, HINWEIS_NACH_MS, eingabeWiederOffen } from "../core/ablauf.js";
+import { notizSetzen, notizFuer } from "../core/schrittnotiz.js";
 import { kernpunkte as kernpunkteVon, ohneKernpunkte, vorbelegung, leichtErlaubt, kernpunktDaten } from "../core/kernpunkte.js";
 import { abrufStapel, OBEN } from "../core/fachordner.js";
 import { gehe } from "../App.jsx";
@@ -603,6 +604,12 @@ export default function Abrufen({
   }, [fachId, gestartet, auswahlSchluessel, groesse]);
 
   const aufgabe = sitzung?.aufgaben?.[stelle] || null;
+  /* Notiz zum falschen Schritt (core/schrittnotiz.js): nur im Gerät, gezeigt
+     erst nach der nächsten Antwort auf dieselbe Karte. */
+  const [schrittNotizen, setSchrittNotizen] = useMerker("schrittNotizen", {});
+  const [notizEntwurf, setNotizEntwurf] = useState(null);
+  const erschienen = useMemo(() => Date.now(), [aufgabe?.schluessel, stelle]);
+  useEffect(() => { setNotizEntwurf(null); }, [aufgabe?.schluessel, stelle]);
   /* „Weitermachen“ (core/weitermachen.js): die zuletzt gefragte Karte eines
      einzeln abgerufenen Stapels und der Weg zurück in diese Runde. */
   useEffect(() => {
@@ -1506,10 +1513,10 @@ export default function Abrufen({
             <span aria-hidden="true">&nbsp;</span>
           ) : (
             <>
-              {aufgabe.fachId && fachVon(aufgabe.fachId)
+              {/* Fach und Stapel nur, wo der Kopf sie nicht schon nennt. */}
+              {!fachId && aufgabe.fachId && fachVon(aufgabe.fachId)
                 ? fachVon(aufgabe.fachId).name + ", " : ""}
-              {aufgabe.stapel?.title}
-              {", "}
+              {stapelAuswahl?.length === 1 ? "" : (aufgabe.stapel?.title || "") + ", "}
               {richtungName(aufgabe.richtung, aufgabe.stapel)}
             </>
           )}
@@ -1681,11 +1688,32 @@ export default function Abrufen({
                     <div className="dehnen">
                       {s.frage && <div className="blass"><Formel text={s.frage} /></div>}
                       <div className="mono" style={{ fontSize: "var(--s-3)" }}><Formel text={s.antwort} /></div>
+                      {i === schrittBilanz(schrittErgebnisse).erstesFalsch && !daten.probe && (
+                        <input className="feld schritt-notiz" {...ANTWORTFELD}
+                          aria-label="Was habe ich falsch gedacht? (freiwillig)"
+                          placeholder="Was habe ich falsch gedacht? (freiwillig)"
+                          value={notizEntwurf ?? ""}
+                          onChange={(e) => setNotizEntwurf(e.target.value)}
+                          onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); e.currentTarget.blur(); } }}
+                          onBlur={() => {
+                            if (notizEntwurf === null) return;
+                            setSchrittNotizen((alle) => notizSetzen(alle, aufgabe.schluessel, { schritt: i, text: notizEntwurf }));
+                          }} />
+                      )}
                     </div>
                   </div>
                 ))}
               </div>
-              <p className="klein matt" style={{ marginTop: "var(--a-3)", marginBottom: 0 }}>
+              {(() => {
+                const alt = notizFuer(schrittNotizen, aufgabe.schluessel, erschienen);
+                return alt && (
+                  <div className="schritt-notiz-alt oben-12">
+                    <div className="klein matt">Deine Notiz vom letzten Mal, Schritt {alt.schritt + 1}</div>
+                    <div>{alt.text}</div>
+                  </div>
+                );
+              })()}
+              <p className="klein matt erklaerung" style={{ marginTop: "var(--a-3)", marginBottom: 0 }}>
                 Ein Weg, der an einer Stelle kippt, ist nicht halb richtig,
                 aber du siehst, wo. Bewerte danach.
               </p>
@@ -1707,7 +1735,7 @@ export default function Abrufen({
                   <div className="klein matt">Lösung</div>
                   {/* Mit Kernpunkten stehen die Punkte unten zum Abhaken, hier nur der Rest. */}
                   <div style={{ fontSize: "var(--s-4)" }}>{kp.length
-                    ? (ohneKernpunkte(teile.loesung) ? <Formel text={ohneKernpunkte(teile.loesung)} /> : <span className="matt">die Kernpunkte unten</span>)
+                    ? (ohneKernpunkte(teile.loesung) ? <Formel text={ohneKernpunkte(teile.loesung)} /> : <ul className="kernpunkt-liste">{kp.map((t, i) => <li key={i}><Formel text={t} /></li>)}</ul>)
                     : <Formel text={teile.loesung} />}</div>
                   {/* Antippen vergrößert (8.12.2026, Wunsch des Nutzers). */}
                   {teile.loesungBild && <Bild kennung={teile.loesungBild} aufgedeckt vergroessern

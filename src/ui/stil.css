@@ -2687,3 +2687,9 @@ div.listenzeile { cursor: default; }
   font-size: var(--s-2); }
 .karten-zeile.nur-ansehen .seite + .seite .inhalt .absaetze { white-space: nowrap; }
 .karten-zeile.nur-ansehen .seite + .seite .klein.blass { display: none; }
+
+/* Abrufen: Kernpunkte in der Lösung, Notiz zum falschen Schritt (17.12.2026) */
+.kernpunkt-liste { margin: 0; padding-left: 1.2em; }
+.kernpunkt-liste li + li { margin-top: var(--a-1); }
+.schritt-notiz { margin-top: var(--a-2); width: 100%; }
+.schritt-notiz-alt { padding: var(--a-3) var(--a-4); border-radius: var(--r-2); background: var(--grund-2); }
