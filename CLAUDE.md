@@ -1691,6 +1691,16 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
     Wahl getroffen, fallen Patch, Skript, Schritt im Ablauf und `Fassung.jsx`
     weg. Liste: `notizen/Ideen/2026-12-17 Alt und neu vergleichen.md`.
 
+206. **Schriftlich zu mündlich für alle Fächer** (`notenVerhaeltnis` in den
+    Einstellungen, `mitVerhaeltnis`/`hatEigeneGewichte` in `core/noten.js`,
+    17.12.2026, Wunsch des Nutzers). Anteil schriftlich in Prozent, `null` =
+    alle Arten gleich (wie vorher); praktisch zählt wie mündlich. Gewählt
+    unten auf der Punkte-Seite (1 : 1, 60 : 40, 2 : 1, 70 : 30, 3 : 1 oder
+    frei). Der Datenspeicher (`store.jsx`) gibt `notenfaecher` schon
+    umgerechnet heraus, geschrieben wird der gespeicherte Stand. Ein Fach mit
+    eigenen Gewichten (`artGewichtEigen`, ohne Vermerk: nicht alle gleich)
+    behält sie; „Wie alle Fächer“ im Fach nimmt sie weg.
+
 Aus der Verbesserungsliste vom 16.12.2026 **nicht** gebaut: der Meteor-Modus
 (vom Nutzer gestrichen), Bibliothek, Entwicklermodus, Rechtschreib-Modus
 („noch nicht“). Die Konto-Einsicht für den Verwalter liegt nur als Entwurf in

@@ -15,6 +15,7 @@ import assert from "node:assert/strict";
 import {
   HALBJAHRE, HALBJAHR_IDS, ART_IDS, PUNKTE_MAX,
   neuesNotenfach, neueLeistung, begrenze,
+  mitVerhaeltnis, hatEigeneGewichte, gewichteAusVerhaeltnis, verhaeltnisText,
   artSchnitt, fachPunkte, halbjahrSchnitt, gesamtSchnitt,
   alsNote, noteText, punkteText, punkteStufe,
   faecherIm, bekannteFaecher, verlaufVon, uebersicht,
@@ -491,4 +492,32 @@ test("Schnitte auch genau: aus den ungerundeten Fachschnitten", () => {
   assert.equal(u.gesamt.genau, 11.25);
   assert.equal(u.halbjahre.find((h) => h.id === "12.1").schnittGenau, 11.25);
   assert.deepEqual(punkteAnzeige({ punkte: 11.5, genau: 11.25 }, "beide"), { haupt: 11.5, neben: 11.25 });
+});
+
+/* Schriftlich zu mündlich für alle Fächer (17.12.2026) */
+
+test("Verhältnis aus den Einstellungen gilt für Fächer ohne eigene Gewichte", () => {
+  const n = neuesNotenfach({ halbjahr: "11.1", fach: "Mathe" });
+  n.leistungen = [neueLeistung({ art: "schriftlich", punkte: 12 }), neueLeistung({ art: "muendlich", punkte: 6 })];
+  assert.equal(fachPunkte(n).genau, 9);                       // alle gleich
+  assert.equal(fachPunkte(mitVerhaeltnis(n, 2 / 3 * 100)).genau, 10); // 2 : 1
+  assert.equal(mitVerhaeltnis(n, null), n);                    // keine Einstellung: unverändert
+});
+
+test("Eigene Gewichte stechen das Verhältnis", () => {
+  const n = neuesNotenfach({ halbjahr: "11.1", fach: "Sport", artGewicht: { praktisch: 3 } });
+  assert.equal(hatEigeneGewichte(n), true);                    // alte Daten ohne Vermerk
+  assert.equal(mitVerhaeltnis(n, 75), n);
+  const gleich = { ...n, artGewicht: { schriftlich: 1, muendlich: 1, praktisch: 1 } };
+  assert.equal(hatEigeneGewichte(gleich), false);
+  assert.equal(hatEigeneGewichte({ ...gleich, artGewichtEigen: true }), true);
+  assert.equal(hatEigeneGewichte({ ...n, artGewichtEigen: false }), false);
+});
+
+test("Gewichte und Text zum Verhältnis", () => {
+  assert.deepEqual(gewichteAusVerhaeltnis(60), { schriftlich: 1.5, muendlich: 1, praktisch: 1 });
+  assert.deepEqual(gewichteAusVerhaeltnis(2 / 3 * 100), { schriftlich: 2, muendlich: 1, praktisch: 1 });
+  assert.deepEqual(gewichteAusVerhaeltnis(100), { schriftlich: 1, muendlich: 0, praktisch: 0 });
+  assert.equal(verhaeltnisText(2 / 3 * 100), "2 : 1");
+  assert.equal(verhaeltnisText(62), "62 : 38");
 });

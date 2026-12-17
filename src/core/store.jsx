@@ -12,6 +12,7 @@
  */
 
 import { mitKlausurTermin } from "./klausuren.js";
+import { mitVerhaeltnis } from "./noten.js";
 import { maskenVerzeichnis } from "./masken.js";
 import { faecherSortiert } from "./ordnen.js";
 import React, {
@@ -58,6 +59,14 @@ function Bruecke({ bestand, probe = false, children }) {
      bleibt die Reihenfolge des Anlegens. Alle, die Fächer lesen, sehen dieselbe. */
   const faecher = useMemo(() => faecherSortiert(zustand.faecher).map((f) => mitKlausurTermin(f)),
     [zustand.faecher, heute]);
+
+  /* Punkte-Fächer mit dem Verhältnis schriftlich zu mündlich aus den
+     Einstellungen (`notenVerhaeltnis`), außer sie haben eigene Gewichte.
+     Nur gelesen: Geschrieben wird weiter der gespeicherte Stand. */
+  const verhaeltnis = zustand.einstellungen?.notenVerhaeltnis ?? null;
+  const notenfaecher = useMemo(() => (verhaeltnis === null ? zustand.notenfaecher
+    : (zustand.notenfaecher || []).map((n) => mitVerhaeltnis(n, verhaeltnis))),
+  [zustand.notenfaecher, verhaeltnis]);
 
   /* ------------------------------ Ableitungen ------------------------- */
   const kartenNachStapel = useMemo(() => {
@@ -137,8 +146,8 @@ function Bruecke({ bestand, probe = false, children }) {
     portionAn ? zustand.reviews : null]);
 
   const wert = useMemo(() => ({
-    ...zustand, faecher, ...aktionen, ...nachschlagen, kartenNachStapel, offen, probe,
-  }), [zustand, faecher, nachschlagen, kartenNachStapel, offen]);
+    ...zustand, faecher, notenfaecher, ...aktionen, ...nachschlagen, kartenNachStapel, offen, probe,
+  }), [zustand, faecher, notenfaecher, nachschlagen, kartenNachStapel, offen]);
 
   return <Zusammenhang.Provider value={wert}>{children}</Zusammenhang.Provider>;
 }

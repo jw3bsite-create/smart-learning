@@ -21,6 +21,7 @@ import {
   faecherIm, punkteText, noteText, punkteStufe,
   sortenVon, neueSorte, gewichtVon, leistungsName, naechsteArbeit, halbjahrBedarf, halbjahrZiel, ausstehendVon, zahlZeigen, uebernahmeVorschlaege, klammerWirkung, zaehltMit,
   punkteAnzeige, PUNKTE_ANZEIGEN,
+  VERHAELTNISSE, verhaeltnisText, hatEigeneGewichte,
 } from "../core/noten.js";
 import { SymbolKnopf, Knopf, Leer, Dialog, Rueckfrage, HilfeLink, Menue, MenuePunkt, KLICKBAR } from "./basis.jsx";
 import ZahlFeld from "./ZahlFeld.jsx";
@@ -299,7 +300,7 @@ function SortenTeil({ notenfach }) {
 
 function FachAnsicht({ notenfach, aufSchliessen }) {
   const {
-    faecher, notenfachAendern, notenfachLoeschen,
+    faecher, notenfachAendern, notenfachLoeschen, einstellungen,
     leistungAnlegen: echtAnlegen, leistungAendern: echtAendern, leistungLoeschen: echtLoeschen,
   } = useDaten();
   const notenfaecher = useNotenfaecher();
@@ -431,19 +432,39 @@ function FachAnsicht({ notenfach, aufSchliessen }) {
 
       {/* -------------------------- Gewichtung --------------------------- */}
       <h3 className="unten-4">Wie die Arten zählen <HilfeLink frage="punkte-schnitt" /></h3>
+      {(() => {
+        const vorgabe = einstellungen.notenVerhaeltnis ?? null;
+        const eigen = hatEigeneGewichte(notenfach);
+        return (
+          <p className="klein matt oben-0">
+            {eigen
+              ? "Dieses Fach hat eigene Gewichte."
+              : vorgabe === null
+                ? "Alle Arten zählen gleich, wie in allen Fächern."
+                : "Wie alle Fächer: schriftlich zu mündlich " + verhaeltnisText(vorgabe) + "."}
+            {eigen && (
+              <> <Knopf art="klein leer"
+                onClick={() => notenfachAendern(notenfach.id, {
+                  artGewicht: { schriftlich: 1, muendlich: 1, praktisch: 1 }, artGewichtEigen: false })}>
+                Wie alle Fächer
+              </Knopf></>
+            )}
+          </p>
+        );
+      })()}
       <p className="klein matt oben-0 erklaerung">
         Erst wird je Art gemittelt, dann werden die Arten nach diesen Zahlen
-        zusammengefasst. Was an deiner Schule gilt, weiß die App nicht, darum
-        stehen alle drei auf eins, bis du es änderst. Eine Art ohne Leistungen
-        zählt nicht mit.
+        zusammengefasst. Das Verhältnis für alle Fächer stellst du unten auf der
+        Punkte-Seite ein; ändere hier nur, was in diesem Fach anders zählt. Eine
+        Art ohne Leistungen zählt nicht mit.
       </p>
       <div className="reihe umbruch unten-24">
         {ART_IDS.map((art) => (
           <label key={art} className="beschriftung" style={{ minWidth: 110 }}>
             {ARTEN[art].name}
-            <ZahlFeld wert={notenfach.artGewicht?.[art] ?? 1} min={0}
+            <ZahlFeld wert={Math.round((notenfach.artGewicht?.[art] ?? 1) * 100) / 100} min={0}
               aufAendern={(g) => notenfachAendern(notenfach.id, {
-                artGewicht: { ...notenfach.artGewicht, [art]: g },
+                artGewicht: { ...notenfach.artGewicht, [art]: g }, artGewichtEigen: true,
               })} />
           </label>
         ))}
@@ -665,6 +686,34 @@ function NotenSeite() {
           ))}
         </div>
       )}
+
+      {/* ------------- Schriftlich zu mündlich, für alle Fächer ------------ */}
+      <div className="oben-24">
+        <div className="klein matt unten-8">Schriftlich zu mündlich</div>
+        <div className="reihe umbruch" style={{ gap: "var(--a-2)" }} role="group" aria-label="Schriftlich zu mündlich">
+          {[{ prozent: null, name: "Alle gleich" }, ...VERHAELTNISSE].map((v) => {
+            const jetzt = einstellungen.notenVerhaeltnis ?? null;
+            const an = v.prozent === null ? jetzt === null : jetzt !== null && Math.abs(jetzt - v.prozent) < 0.01;
+            return (
+              <button key={v.name} type="button" aria-pressed={an}
+                className={"knopf klein" + (an ? " gewaehlt" : "")}
+                onClick={() => setzeEinstellung("notenVerhaeltnis", v.prozent)}>{v.name}</button>
+            );
+          })}
+        </div>
+        <div className="reihe oben-8" style={{ gap: "var(--a-2)" }}>
+          <span className="klein matt">Schriftlich in Prozent</span>
+          <div style={{ width: 80 }}>
+            <ZahlFeld wert={einstellungen.notenVerhaeltnis == null ? null : Math.round(einstellungen.notenVerhaeltnis)}
+              min={0} max={100} leerErlaubt placeholder="—" aria-label="Anteil schriftlich in Prozent"
+              aufAendern={(p) => setzeEinstellung("notenVerhaeltnis", p === null ? null : p)} />
+          </div>
+        </div>
+        <p className="klein blass oben-8 erklaerung">
+          Gilt für jedes Fach ohne eigene Gewichte. Praktische Leistungen zählen wie mündliche.
+          Ein Fach, das anders zählt, stellst du im Fach selbst unter „Wie die Arten zählen“ ein.
+        </p>
+      </div>
 
       {/* ---------------- Wie die Fachpunkte erscheinen (3.12.2026) -------- */}
       <div className="oben-24">
