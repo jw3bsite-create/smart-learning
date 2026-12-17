@@ -179,7 +179,7 @@ function Planer() {
 
         {laeuft && (
           <div className="unten-12">
-            <div className="balken" style={{ height: 8 }}><span style={{ width: Math.round(anteil * 100) + "%" }} /></div>
+            <div className="balken"><span style={{ width: Math.round(anteil * 100) + "%" }} /></div>
             <div className="klein matt oben-4">Rechne … das dauert einige Sekunden.</div>
           </div>
         )}

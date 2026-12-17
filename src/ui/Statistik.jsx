@@ -239,7 +239,7 @@ export default function Statistik() {
                   </span>
                   <span className="blass">({k.gesamt})</span>
                 </div>
-                <div className="balken" style={{ height: 9 }}>
+                <div className="balken">
                   <span style={{ width: (k.quote || 0) * 100 + "%",
                     background: (k.quote || 0) >= 0.85 ? "var(--gruen)"
                       : (k.quote || 0) >= 0.7 ? "var(--akzent-rand)" : "var(--gelb)" }} />
@@ -267,7 +267,7 @@ export default function Statistik() {
             voll und das Gedächtnis leer. Darum steht die Zahl hier.
           </p>
           <div className="zahl-kachel unten-24">
-            <div className="balken" style={{ height: 14 }}>
+            <div className="balken">
               <span className="fest" style={{ width: 100 * eigen.selbst / eigen.gesamt + "%" }} />
               <span className="vertraut" style={{ width: 100 * eigen.ki_vorderseite / eigen.gesamt + "%" }} />
               <span className="lernen" style={{ width: 100 * eigen.einfuhr / eigen.gesamt + "%" }} />

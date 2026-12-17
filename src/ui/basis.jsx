@@ -527,14 +527,73 @@ export function Bild({ kennung, klasse = "karte-bild", stil, alt = "", masken, a
     </>
   );
 }
+/* ------------------------------ Bausteine ------------------------------ */
+
+/** Fläche: ohne Rahmen, nur für das, womit man gerade arbeitet (DESIGN.md). */
+export function Flaeche({ className = "", children, ...rest }) {
+  return <div className={"flaeche " + className} {...rest}>{children}</div>;
+}
+
+/** Liste aus Zeilen mit feiner Trennlinie, mit optionalem Titel darüber. */
+export function Liste({ titel, rechts, className = "", children }) {
+  return (
+    <>
+      {titel && (
+        <div className="zeile liste-kopf">
+          <h2 className="liste-titel dehnen">{titel}</h2>{rechts}
+        </div>
+      )}
+      <div className={"liste " + className}>{children}</div>
+    </>
+  );
+}
+
+/**
+ * Eine Zeile der Liste: vorn (Punkt, Symbol), Name, höchstens eine graue
+ * Zeile darunter, rechts ein Wert. Mit onClick ein Knopf, sonst ein Feld.
+ * `pfeil` zeigt, dass es weitergeht; `hinten` nimmt eine eigene Taste auf
+ * (die dann den Klick selbst aufhält).
+ */
+export function Zeile({ vorn, name, unter, wert, hinten, pfeil = false, onClick, className = "", ...rest }) {
+  const inhalt = (
+    <>
+      {vorn != null && <span className="zeile-vorn">{vorn}</span>}
+      <span className="dehnen">
+        <span className="zeile-name">{name}</span>
+        {unter != null && unter !== "" && <span className="zeile-unter">{unter}</span>}
+      </span>
+      {wert != null && wert !== "" && <span className="zeile-wert">{wert}</span>}
+      {hinten}
+      {pfeil && <Symbol name="weiter" groesse={16} className="blass" />}
+    </>
+  );
+  if (!onClick) return <div className={"listenzeile " + className} {...rest}>{inhalt}</div>;
+  if (hinten) {
+    return <div className={"listenzeile " + className} {...KLICKBAR} onClick={onClick} {...rest}>{inhalt}</div>;
+  }
+  return <button type="button" className={"listenzeile " + className} onClick={onClick} {...rest}>{inhalt}</button>;
+}
+
+/** Pillen: nur zum Wählen und Filtern. `wahl` = [{ wert, name }]. */
+export function Pillen({ wahl, wert, setzen, label, className = "" }) {
+  return (
+    <div className={"pillen " + className} role="group" aria-label={label}>
+      {wahl.map((w) => (
+        <button key={String(w.wert)} type="button" className="pille" aria-pressed={w.wert === wert}
+          onClick={() => setzen(w.wert)}>{w.name}</button>
+      ))}
+    </div>
+  );
+}
+
 /* ----------------------------- Fortschritt ----------------------------- */
 
 /** Balken aus vier Anteilen: neu, am Lernen, vertraut, beherrscht. */
-export function Balken({ anteile, hoehe = 8 }) {
+export function Balken({ anteile }) {
   const gesamt = Math.max(1, anteile.reduce((a, b) => a + b, 0));
   const klassen = ["neu", "lernen", "vertraut", "fest"];
   return (
-    <div className="balken" style={{ height: hoehe }}>
+    <div className="balken">
       {anteile.map((wert, i) => (
         <span key={klassen[i]} className={klassen[i]}
           style={{ width: (100 * wert / gesamt) + "%" }} />

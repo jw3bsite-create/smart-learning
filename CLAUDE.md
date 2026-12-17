@@ -1704,6 +1704,12 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
     Prozent; `verhaeltnisAus` liest sie aus den Gewichten zurück), die drei
     Gewichte je Art unter „Genauer, je Art“ (`<details>`).
 
+207. **Bausteine** (DESIGN.md „Bausteine“, 17.12.2026, Auftrag des Nutzers:
+    ruhiger, einheitlicher; Sicherung: Tag `sicherung-2026-12-17-vor-bausteine`,
+    nur lokal). `Flaeche`, `Liste`/`Zeile`, `Pillen` in `ui/basis.jsx`, eine
+    Balkenhöhe `--balken`. Neue Listen nur noch mit `Zeile`; eine graue Zeile
+    je Eintrag, Erklärungen hinter „?“.
+
 Aus der Verbesserungsliste vom 16.12.2026 **nicht** gebaut: der Meteor-Modus
 (vom Nutzer gestrichen), Bibliothek, Entwicklermodus, Rechtschreib-Modus
 („noch nicht“). Die Konto-Einsicht für den Verwalter liegt nur als Entwurf in

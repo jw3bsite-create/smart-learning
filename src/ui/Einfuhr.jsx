@@ -629,7 +629,7 @@ export function BildEinfuhr({ setId, aufSchliessen }) {
 
       {laeuft && (
         <div className="oben-16">
-          <div className="balken" style={{ height: 10 }}>
+          <div className="balken">
             <span className="vertraut" style={{ width: Math.round(anteil * 100) + "%" }} />
           </div>
           <div className="klein matt oben-8">{meldung}</div>
