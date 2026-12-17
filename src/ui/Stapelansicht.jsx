@@ -2,7 +2,7 @@
  * Ein einzelner Stapel: Überblick, Wahl des Lernmodus, Liste aller Karten.
  */
 
-import { ZurueckKnopf, titelKlasse } from "./basis.jsx";
+import { ZurueckKnopf, titelKlasse, Liste, Zeile } from "./basis.jsx";
 import React, { useEffect, useMemo, useState } from "react";
 import { stapelGeoeffnet } from "./zuletzt.js";
 import { useDaten } from "../core/store.jsx";
@@ -57,6 +57,7 @@ export default function Stapelansicht({ setId }) {
   const [ausgewaehlt, setAusgewaehlt] = useState(() => new Set());
   const [uebtAbschnitt, setUebtAbschnitt] = useState(null);
   const [ruhenWahl, setRuhenWahl] = useState(false);
+  const [alleModi, setAlleModi] = useState(false);
   const [fuehrtZusammen, setFuehrtZusammen] = useState(false);
   const [offeneKarte, setOffeneKarte] = useState(null);
   /* Gelöscht wird ohne Rückfrage, dafür zehn Sekunden widerrufbar. */
@@ -234,18 +235,6 @@ export default function Stapelansicht({ setId }) {
             <KartenVorschau setId={setId} karten={karten.filter(istRelevant)} />
           )}
 
-          {/* Das Tiefenprofil (17.12.2026), daneben immer der Klartext. */}
-          {stand.gesamt > 0 && (
-            <div className="profil-block unten-16">
-              <Tiefenprofil zustaende={stand.zustaende} merk={"stapel:" + setId} />
-              <p className="profil-text">
-                <ProfilZeile zaehlung={tiefenprofil(stand.zustaende).zaehlung} />
-                {jeKarte.faellig === 0 && stand.naechste && stand.naechste > Date.now()
-                  && <>{", nächste Wiederholung " + datumKurz(stand.naechste)}</>}
-              </p>
-            </div>
-          )}
-
           {/* ------------------------- Der Lernweg ---------------------- */}
           {(() => {
             const fachWahl = (
@@ -304,29 +293,34 @@ export default function Stapelansicht({ setId }) {
               <span className="klein blass erklaerung">verschiebt keine Termine</span>
               <HilfeLink frage="uebung" titel="Warum zählen die Übungen nicht für den Plan?" />
             </div>
-            <div className="liste">
+            <Liste>
               {modiNachWirkung(karten).vorn.map((m) => (
-                <button type="button" key={m.id} className="listenzeile modus-zeile"
-                  onClick={() => gehe("/stapel/" + setId + "/" + m.id)}>
-                  <Sinnbild name={m.symbol} ton={m.ton} />
-                  <span className="dehnen">
-                    <span className="zeile-name">{m.name}</span>
-                    <span className="zeile-unter klein matt erklaerung">{m.text}</span>
-                  </span>
-                  <Symbol name="weiter" groesse={16} />
-                </button>
+                <Zeile key={m.id} className="modus-zeile" vorn={<Sinnbild name={m.symbol} ton={m.ton} />}
+                  name={m.name} pfeil onClick={() => gehe("/stapel/" + setId + "/" + m.id)} />
               ))}
-            </div>
-            <h3 className="klein matt oben-16 unten-8">Weitere Übungen</h3>
-            <div className="reihe umbruch" style={{ gap: "var(--a-2)" }}>
-              {modiNachWirkung(karten).weitere.map((m) => (
-                <Knopf key={m.id} art="klein" title={m.text}
-                  onClick={() => gehe("/stapel/" + setId + "/" + m.id)}>
-                  <Sinnbild name={m.symbol} ton={m.ton} />{m.name}
-                </Knopf>
+              {/* Alle übrigen Modi hinter einer Zeile; keiner fällt weg. */}
+              <Zeile className="modus-zeile" vorn={<Sinnbild name="raster" ton="grau" />}
+                name="Alle Modi" unter={modiNachWirkung(karten).weitere.map((m) => m.name).join(", ")}
+                aria-expanded={alleModi} onClick={() => setAlleModi((x) => !x)}
+                hinten={<Symbol name={alleModi ? "runter" : "weiter"} groesse={16} className="blass" />} />
+              {alleModi && modiNachWirkung(karten).weitere.map((m) => (
+                <Zeile key={m.id} className="modus-zeile eingerueckt" vorn={<Sinnbild name={m.symbol} ton={m.ton} />}
+                  name={m.name} pfeil onClick={() => gehe("/stapel/" + setId + "/" + m.id)} />
               ))}
-            </div>
+            </Liste>
           </section>
+
+          {/* Das Tiefenprofil (17.12.2026), daneben immer der Klartext. */}
+          {stand.gesamt > 0 && (
+            <div className="profil-block abschnitt">
+              <Tiefenprofil zustaende={stand.zustaende} merk={"stapel:" + setId} />
+              <p className="profil-text">
+                <ProfilZeile zaehlung={tiefenprofil(stand.zustaende).zaehlung} />
+                {jeKarte.faellig === 0 && stand.naechste && stand.naechste > Date.now()
+                  && <>{", nächste Wiederholung " + datumKurz(stand.naechste)}</>}
+              </p>
+            </div>
+          )}
 
           {/* -------------------------- Karten -------------------------- */}
           <div className="reihe umbruch abschnitt unten-8">

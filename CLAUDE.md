@@ -1722,6 +1722,12 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
     „Lieber tippen“ öffnet das Feld und gilt je Gerät
     (`useMerker("snackLieberTippen")`). Ablauf und Daten unverändert.
 
+209. **Stapelseite nach den Bausteinen** (17.12.2026): Titel, Lernsnack
+    „Abrufen · 5 Karten“, Liste „Üben“ mit Karteikarten, Lernen, Schreiben
+    und der Zeile „Alle Modi“ (klappt die übrigen auf: `VORN`/`WEITERE` in
+    `modes/modi.js`, keiner fällt weg), dann das Tiefenprofil, dann die
+    Karten mit genau einer grauen Zeile (die Antwort, endet mit „…“).
+
 Aus der Verbesserungsliste vom 16.12.2026 **nicht** gebaut: der Meteor-Modus
 (vom Nutzer gestrichen), Bibliothek, Entwicklermodus, Rechtschreib-Modus
 („noch nicht“). Die Konto-Einsicht für den Verwalter liegt nur als Entwurf in
