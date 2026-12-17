@@ -80,7 +80,8 @@ export const PUNKTE_MAX = 15;
  * zwei Geräten kann nicht ein ganzes Schuljahr auf einmal überschreiben, wenn
  * beide am selben Tag etwas eingetragen haben.
  */
-export function neuesNotenfach({ halbjahr, fach, subjectId = null, sorten = null, artGewicht = null }) {
+export function neuesNotenfach({ halbjahr, fach, subjectId = null, sorten = null, artGewicht = null,
+  artGewichtEigen = null }) {
   return {
     id: id("n"),
     halbjahr,
@@ -90,6 +91,8 @@ export function neuesNotenfach({ halbjahr, fach, subjectId = null, sorten = null
     /* Wie die drei Arten gegeneinander zählen. Alle gleich, bis der Nutzer es
        ändert — was an einer Schule gilt, steht in keiner Datei, die wir haben. */
     artGewicht: { schriftlich: 1, muendlich: 1, praktisch: 1, ...(artGewicht || {}) },
+    // Eigene Gewichte stechen das Verhältnis aus den Einstellungen (mitVerhaeltnis).
+    ...(artGewichtEigen === null ? {} : { artGewichtEigen: !!artGewichtEigen }),
     sorten: (sorten || STANDARD_SORTEN).map((x) => ({ ...x })),
     endpunkte: null,           // von Hand gesetzt, sticht die Rechnung
     createdAt: jetzt(), updatedAt: jetzt(), deleted: false,
@@ -205,6 +208,52 @@ export function artSchnitt(leistungen, art, sorten = []) {
     gewicht += g;
   }
   return gewicht > 0 ? summe / gewicht : null;
+}
+
+/* ---------------- Schriftlich zu mündlich, für alle Fächer ----------------
+ * Einstellung `notenVerhaeltnis` (17.12.2026, Wunsch des Nutzers): der Anteil
+ * der schriftlichen Leistungen in Prozent, der Rest gilt für mündliche (und
+ * praktische, die zählen wie mündliche). `null` heißt: alle Arten gleich, wie
+ * bisher. Ein Fach mit eigenen Gewichten behält sie.
+ */
+export const VERHAELTNISSE = [
+  { prozent: 50, name: "1 : 1" },
+  { prozent: 60, name: "60 : 40" },
+  { prozent: 2 / 3 * 100, name: "2 : 1" },
+  { prozent: 70, name: "70 : 30" },
+  { prozent: 75, name: "3 : 1" },
+];
+
+/** Hat das Fach eigene Gewichte? Ohne Vermerk: wenn sie nicht alle gleich sind. */
+export function hatEigeneGewichte(notenfach) {
+  if (notenfach?.artGewichtEigen !== undefined && notenfach?.artGewichtEigen !== null)
+    return !!notenfach.artGewichtEigen;
+  const w = ART_IDS.map((a) => Math.max(0, zahl(notenfach?.artGewicht?.[a], 1)));
+  return w.some((x) => x !== w[0]);
+}
+
+/** Die Gewichte der Arten aus einem Anteil Schriftlich (0–100). */
+export function gewichteAusVerhaeltnis(prozent) {
+  const s = Math.min(100, Math.max(0, zahl(prozent, 50)));
+  /* Mündlich ist eins, damit im Fach „2 / 1 / 1“ steht statt Prozenten. */
+  if (s >= 100) return { schriftlich: 1, muendlich: 0, praktisch: 0 };
+  const g = Math.round((s / (100 - s)) * 100) / 100;
+  return { schriftlich: g, muendlich: 1, praktisch: 1 };
+}
+
+/** Das Fach mit dem Verhältnis aus den Einstellungen, außer es hat eigene Gewichte. */
+export function mitVerhaeltnis(notenfach, prozent) {
+  if (prozent === null || prozent === undefined || prozent === "" || hatEigeneGewichte(notenfach))
+    return notenfach;
+  return { ...notenfach, artGewicht: gewichteAusVerhaeltnis(prozent), artGewichtEigen: false };
+}
+
+/** Text zu einem Anteil: „2 : 1“, sonst „62 : 38“. */
+export function verhaeltnisText(prozent) {
+  const genannt = VERHAELTNISSE.find((v) => Math.abs(v.prozent - prozent) < 0.01);
+  if (genannt) return genannt.name;
+  const s = Math.round(Math.min(100, Math.max(0, zahl(prozent, 50))));
+  return s + " : " + (100 - s);
 }
 
 /**
@@ -422,6 +471,7 @@ export function uebernahmeVorschlaege(alle, halbjahr, lernfaecher = []) {
     nachName.set(k, {
       fach: f.fach.trim(), subjectId: f.subjectId || null, herkunft: f.halbjahr,
       sorten: sortenVon(f).map((x) => ({ ...x })), artGewicht: { ...(f.artGewicht || {}) },
+      artGewichtEigen: hatEigeneGewichte(f),
     });
   }
   for (const lf of lernfaecher || []) {
