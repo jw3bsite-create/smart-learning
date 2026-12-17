@@ -206,42 +206,47 @@ export function AbiZiel() {
      dasselbe — dann nur einer. */
   const halbjahrEigen = ziele[laufend] !== null && ziele[laufend] !== undefined;
 
+  /* Eine große Zahl (17.12.2026, Auftrag „Tiefe“): hochgerechnet, sonst
+     erreicht. Darunter der Balken mit Zielmarke und ein Satz, was nötig ist.
+     Die vier Halbjahre stehen als eine Reihe auf der Seite darunter. */
+  const haupt = stand.hochgerechnet !== null ? stand.hochgerechnet : stand.erreicht;
   return (
-    <div className="zahl-kachel unten-16 ziel-kachel">
-      <div className="reihe unten-8">
+    <section className="punkte-kopf unten-24">
+      <div className="reihe starr" style={{ alignItems: "flex-end" }}>
         <div className="dehnen">
-          <div className="klein matt">Abitur</div>
-          <div className="ziel-zahl">
-            {Math.round(stand.erreicht)}<span className="klein blass"> / {ABI_MAX}</span>
+          <div className="punkte-gross">
+            {Math.round(haupt)}<span className="punkte-von"> von {ABI_MAX}</span>
+          </div>
+          <div className="klein matt">
+            {stand.hochgerechnet !== null
+              ? <>hochgerechnet, ≈ {noteKomma(stand.note)}, erreicht {Math.round(stand.erreicht)}</>
+              : "Abiturpunkte"}
+            <HilfeLink frage="ziele" titel="Wie wird das Abi-Ziel gerechnet?" />
           </div>
         </div>
-        <Knopf art="klein" onClick={() => setDialog(true)}>{stand.ziel === null ? "Ziel setzen" : "Ziel ändern"}</Knopf>
+        <button type="button" className="text-knopf ziel-knopf" onClick={() => setDialog(true)}>
+          {stand.ziel === null ? "Ziel setzen" : <>Ziel <strong>{stand.ziel}</strong></>}
+        </button>
       </div>
-      <ZielBalken erreicht={stand.erreicht} hochgerechnet={stand.hochgerechnet} ziel={stand.ziel}
-        verschenkt={stand.verschenkt} max={ABI_MAX} titel="Abiturpunkte" />
-      <div className="klein matt oben-8">
-        {stand.hochgerechnet !== null
-          ? <>Hochgerechnet <strong>{Math.round(stand.hochgerechnet)}</strong> (≈ {noteKomma(stand.note)})</>
-          : "Noch keine Punkte eingetragen"}
-        {stand.ziel !== null && <> · Ziel <strong>{stand.ziel}</strong> (≈ {noteKomma(stand.zielNote)})</>}
-        {stand.verschenkt > 0 && <> · <span className="verloren-text">{Math.round(stand.verschenkt)} verschenkt</span></>}
+      <div className="oben-12">
+        <ZielBalken erreicht={stand.erreicht} hochgerechnet={stand.hochgerechnet} ziel={stand.ziel}
+          verschenkt={stand.verschenkt} max={ABI_MAX} titel="Abiturpunkte" />
       </div>
-      {(stand.ziel !== null || Object.keys(ziele).some((k) => k !== "abi" && ziele[k] !== null)) && (
-        <>
-          <BrauchstDu alle={notenfaecher} ziele={ziele} klasse="oben-8" />
-          {stand.ziel !== null && halbjahrEigen && <div className="klein matt oben-4">{abiNoetigText(stand.noetig)}</div>}
-          <HalbjahrReihe alle={notenfaecher} ziele={ziele} />
-        </>
+      {stand.hochgerechnet === null
+        ? <p className="klein matt oben-8">Noch keine Punkte eingetragen.</p>
+        : stand.ziel !== null || Object.keys(ziele).some((k) => k !== "abi" && ziele[k] !== null)
+          ? <BrauchstDu alle={notenfaecher} ziele={ziele} klasse="oben-8" />
+          : <p className="klein matt oben-8">Setz dir ein Ziel, dann steht hier, was du dafür brauchst.</p>}
+      {stand.ziel !== null && halbjahrEigen && <div className="klein matt oben-4">{abiNoetigText(stand.noetig)}</div>}
+      {stand.verschenkt > 0 && (
+        <div className="klein oben-4"><span className="verloren-text">{Math.round(stand.verschenkt)} Punkte verschenkt</span></div>
       )}
-      <div className="klein blass oben-8">
-        <span className="erklaerung">Grob: jedes Halbjahr gleich, Prüfungen mit deinem Schnitt geschätzt.</span>
-        <HilfeLink frage="ziele" titel="Wie wird das Abi-Ziel gerechnet?" />
-      </div>
+      <p className="klein blass oben-4 erklaerung">Grob: jedes Halbjahr gleich, Prüfungen mit deinem Schnitt geschätzt.</p>
       {dialog && (
         <ZielDialog titel="Ziel fürs Abitur" art="abi" wert={stand.ziel}
           aufSpeichern={(p) => setzen("abi", p)} aufSchliessen={() => setDialog(false)} />
       )}
-    </div>
+    </section>
   );
 }
 

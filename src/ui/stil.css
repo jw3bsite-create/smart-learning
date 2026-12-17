@@ -2572,3 +2572,21 @@ h1, h2, h3, .kopfzeile > h1 { overflow-wrap: break-word; hyphens: auto; -webkit-
 .geloescht-leiste { z-index: 60;
   bottom: calc(66px * var(--nav-skala, 1) + 24px + env(safe-area-inset-bottom, 0px)); }
 @media (min-width: 861px) { .geloescht-leiste { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); } }
+
+/* Gruppen der Seitenleiste (17.12.2026): leise Überschriften, viel Luft davor. */
+.leiste-gruppe { font-size: var(--s-1); color: var(--schrift-blass); font-weight: 600;
+  padding: var(--a-4) var(--a-2) var(--a-1); }
+.leiste-gruppe:first-child { padding-top: 0; }
+
+/* Punkte (17.12.2026): eine große Zahl, die Halbjahre als eine Reihe,
+   Fächer als Zeilen mit rechtsbündigen Zahlen. */
+.punkte-gross { font-size: var(--s-7); font-weight: 700; line-height: 1.05; letter-spacing: -0.5px; }
+.punkte-von { font-size: var(--s-3); font-weight: 400; color: var(--schrift-blass); letter-spacing: 0; }
+.ziel-knopf { font-size: var(--s-3); min-height: 44px; }
+button.halbjahr-zelle { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 44px;
+  font: inherit; color: inherit; background: none; cursor: pointer; }
+.halbjahr-zelle.gewaehlt { border-color: var(--akzent-rand); background: var(--grund-2); }
+.noten-zahl { flex: none; text-align: right; font-size: var(--s-4); font-weight: 600; min-width: 3ch; }
+.knopf.gewaehlt { border-color: var(--akzent-rand); color: var(--schrift); background: var(--grund-3); }
+.kopfzeile.probe-kopf { background: color-mix(in srgb, var(--gelb) 16%, transparent);
+  border-radius: var(--r-3); padding: var(--a-2); }

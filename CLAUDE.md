@@ -1645,6 +1645,21 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
     Komma Ziffernbreite („3 fällig , 8 neu“). `--gelb` hat im hellen Design
     einen dunkleren Wert (#8a5d00), sonst war „fällig“ auf Weiß unlesbar.
 
+203. **Punkte und Menü „Mehr“** (17.12.2026, Schritt 4 des Auftrags „Tiefe“;
+    Notiz `notizen/Aufgaben/2026-12-17 Tiefe – Schritt 4.md`). Punkte: oben
+    eine große Zahl (hochgerechnet, sonst erreicht) mit Balken, Zielmarke und
+    einem Satz (`AbiZiel` in `ui/Ziele.jsx`); darunter die vier Halbjahre als
+    **eine** Reihe, die zugleich wählt (Schnitt und Ziel je Halbjahr); der
+    Schnitt über alles als Satz statt zweier Kacheln; Fächer als Zeilen mit
+    rechtsbündigen Punkten (der Balken je Fach ist entfallen, die Zahl sagt
+    dasselbe). Probe-Modus steht im „···“, sein Kopf ist getönt und heißt
+    „Probe“. Auswahlknöpfe tragen `gewaehlt` (Rand), nicht `voll`. Die
+    Seitenleiste (am Telefon „Mehr“) hat drei Gruppen: Üben (Abrufen,
+    Erklären, Fragen, Härtetest, Prüfungen), Auswerten (Punkte, Fehlerheft,
+    Kalibrierung, Fortschritt, Flamme), Verwalten (Fächer, Stapel mit
+    Ordnerbaum, Papierkorb, Einstellungen); Suche oben, Cloud unten.
+    Fehlerheft zählt dort leise statt mit roter Marke.
+
 Aus der Verbesserungsliste vom 16.12.2026 **nicht** gebaut: der Meteor-Modus
 (vom Nutzer gestrichen), Bibliothek, Entwicklermodus, Rechtschreib-Modus
 („noch nicht“). Die Konto-Einsicht für den Verwalter liegt nur als Entwurf in
