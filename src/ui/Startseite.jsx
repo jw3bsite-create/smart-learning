@@ -12,11 +12,9 @@
  * Seit dem 17.12.2026 („Tiefe“, Rangordnung): Datum klein, darunter die
  * aktuelle Abruffrage als einzige Karte und größtes Element, eine Zeile mit
  * fällig, neu und Minuten, dann „Weitermachen“ als kurze Liste, höchstens
- * ein Vorschlag und das Abi-Ziel als eine Zeile. Was früher darunter stand,
- * steht auf seiner Seite (`ui/Nebenbei.jsx`): Prüfungen, zuletzt gelernte
- * Fächer, anstehende Karten und Reaktionsgleichung auf „Fächer“, zuletzt
- * erstellte Stapel auf „Stapel“, alle Vorschläge und die Strähne unter
- * „Fortschritt“.
+ * die Nachprüfung. Darunter, zum Scrollen (seit dem Abend wieder, Wunsch des
+ * Nutzers): Karteikarten zum Blättern, Reaktionsgleichung, nächste Prüfungen,
+ * zuletzt gelernte Fächer, Vorschläge (`StartNebenbei` in `ui/Nebenbei.jsx`).
  */
 import React, { useMemo } from "react";
 import { useDaten } from "../core/store.jsx";
@@ -39,7 +37,7 @@ import RundenLeiste from "./RundenLeiste.jsx";
 import { sicherAberFalschGestern } from "../core/fehler.js";
 import { ZielFlaeche } from "./Ziele.jsx";
 import { zuletztLesen, NICHT_GEOEFFNET } from "./zuletzt.js";
-import { StartKarten, useLernvorschlaege, VorschlagZeile } from "./Nebenbei.jsx";
+import { StartKarten, StartNebenbei } from "./Nebenbei.jsx";
 
 /*
  * Weitermachen als kurze Liste (17.12.2026; vorher Reiter mit Vorschau):
@@ -157,7 +155,6 @@ export default function Startseite() {
      sonst der erste Lernvorschlag. Alle stehen unter Fortschritt. */
   const woche = aktiv(einstellungen, "m2");
   const nachpruefen = useMemo(() => sicherAberFalschGestern(reviews, { karten, woche }), [reviews, karten, woche]);
-  const vorschlaege = useLernvorschlaege();
   const ausWoche = nachpruefen.filter((e) => e.vorWoche).length;
 
   const leer = stapel.filter((s) => !s.deleted).length === 0;
@@ -207,17 +204,20 @@ export default function Startseite() {
 
           {zuletzt.length > 0 && <Weitermachen zuletzt={zuletzt} />}
 
-          {(nachpruefen.length > 0 || vorschlaege.length > 0) && (
+          {nachpruefen.length > 0 && (
             <Liste className="abschnitt">
-              {nachpruefen.length > 0 ? (
+              {(
                 <Zeile onClick={() => gehe("/fragen/nachpruefung")} pfeil className="vorschlag"
                   vorn={<Sinnbild name="kreuz" ton="grau" />}
                   name={ausWoche === nachpruefen.length ? "Vor einer Woche sicher, aber falsch"
                     : ausWoche ? "Sicher, aber falsch: gestern und vor einer Woche" : "Gestern sicher, aber falsch"}
                   unter={anzahl(nachpruefen.length, "Karte", "Karten") + " nachprüfen"} />
-              ) : <VorschlagZeile v={vorschlaege[0]} />}
+              )}
             </Liste>
           )}
+
+          {/* Weiter unten, zum Scrollen (Wunsch des Nutzers, 17.12.2026). */}
+          <StartNebenbei ohneKarten={offen > 0 && einstellungen.startseiteModus === "karteikarten"} />
         </>
       )}
     </div>

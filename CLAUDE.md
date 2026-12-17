@@ -1759,6 +1759,15 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
     „Die letzten drei Monate“: Stufen derselben Farbe (`--ton-blau` über dem
     Grund), volle Tage am kräftigsten, Legende als Skala „weniger … mehr“.
 
+213. **Startseite wieder zum Scrollen** (17.12.2026 abends, Wunsch des
+    Nutzers: „wie bei der alten Fassung, länger nach unten scrollen“). Unter
+    Weitermachen und Nachprüfung steht `StartNebenbei` (`ui/Nebenbei.jsx`):
+    Karteikarten zum Blättern (verbucht nichts; fehlt, wenn oben schon die
+    Karteikarten statt des Lernsnacks stehen), Reaktionsgleichung des Tages,
+    nächste Prüfungen, zuletzt gelernte Fächer, alle Vorschläge. Auf
+    „Fächer“ stehen sie nicht mehr (Regel 201 insoweit aufgehoben); die
+    zuletzt erstellten Stapel bleiben auf „Stapel“.
+
 Aus der Verbesserungsliste vom 16.12.2026 **nicht** gebaut: der Meteor-Modus
 (vom Nutzer gestrichen), Bibliothek, Entwicklermodus, Rechtschreib-Modus
 („noch nicht“). Die Konto-Einsicht für den Verwalter liegt nur als Entwurf in

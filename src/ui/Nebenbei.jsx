@@ -1,9 +1,8 @@
 /*
- * Was früher auf der Startseite stand und seit dem 17.12.2026 („Tiefe“,
- * Rangordnung) auf seiner passenden Seite steht: Prüfungen, zuletzt gelernte
- * Fächer, anstehende Karten und die Reaktionsgleichung auf „Fächer“, die
- * zuletzt erstellten Stapel auf „Stapel“, alle Lernvorschläge unter
- * „Fortschritt“. Nur Wege: nichts wird verbucht, keine Karte ausgewählt
+ * Was unter der Hauptsache steht: auf der Startseite Karteikarten,
+ * Reaktionsgleichung, Prüfungen, zuletzt gelernte Fächer und Vorschläge
+ * (StartNebenbei), auf „Stapel“ die zuletzt erstellten Stapel, unter
+ * „Fortschritt“ alle Lernvorschläge. Nur Wege: nichts wird verbucht, keine Karte ausgewählt
  * (Regel 7).
  */
 import React, { useMemo } from "react";
@@ -74,8 +73,11 @@ export function Lernvorschlaege() {
   );
 }
 
-/* Unten auf der Seite „Fächer“. */
-export function FaecherNebenbei() {
+/* Unten auf der Startseite (seit dem 17.12.2026 abends wieder dort, Wunsch
+   des Nutzers: lieber weiter nach unten scrollen; vorher kurz auf „Fächer“).
+   Anstehende Karten zum Blättern, Reaktionsgleichung, nächste Prüfungen,
+   zuletzt gelernte Fächer, Vorschläge. */
+export function StartNebenbei({ ohneKarten = false }) {
   const { reviews, faecher, einstellungen, offen } = useDaten();
   const zuletzt = useMemo(() => zuletztGelernteFaecher(reviews, faecher), [reviews, faecher]);
   const pruefungen = useMemo(() => faecher
@@ -85,6 +87,16 @@ export function FaecherNebenbei() {
     .slice(0, 3), [faecher]);
   return (
     <>
+      {!ohneKarten && offen.gesamt > 0 && (
+        <Abschnitt titel="Karteikarten" rechts={<span className="klein blass">zählt nicht als Abruf</span>}>
+          <StartKarten />
+        </Abschnitt>
+      )}
+      {chemieFach(faecher) && einstellungen.reaktionAufStart !== false && (
+        <Abschnitt titel="Reaktionsgleichung des Tages">
+          <ReaktionDesTages />
+        </Abschnitt>
+      )}
       {pruefungen.length > 0 && (
         <Abschnitt titel="Nächste Prüfungen">
           <div className="liste">
@@ -104,7 +116,7 @@ export function FaecherNebenbei() {
         </Abschnitt>
       )}
       {zuletzt.length > 0 && (
-        <Abschnitt titel="Zuletzt gelernt">
+        <Abschnitt titel="Zuletzt gelernte Fächer">
           <div className="liste">
             {zuletzt.map(({ fach, zeit }) => (
               <button type="button" key={fach.id} className="listenzeile" onClick={() => gehe("/fach/" + fach.id)}>
@@ -116,16 +128,7 @@ export function FaecherNebenbei() {
           </div>
         </Abschnitt>
       )}
-      {offen.gesamt > 0 && (
-        <Abschnitt titel="Anstehende Karten" rechts={<span className="klein blass">zählt nicht als Abruf</span>}>
-          <StartKarten />
-        </Abschnitt>
-      )}
-      {chemieFach(faecher) && einstellungen.reaktionAufStart !== false && (
-        <Abschnitt titel="Reaktionsgleichung des Tages">
-          <ReaktionDesTages />
-        </Abschnitt>
-      )}
+      <Lernvorschlaege />
     </>
   );
 }
