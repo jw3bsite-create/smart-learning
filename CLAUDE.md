@@ -1710,6 +1710,18 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
     Balkenhöhe `--balken`. Neue Listen nur noch mit `Zeile`; eine graue Zeile
     je Eintrag, Erklärungen hinter „?“.
 
+208. **Startseite nach den Bausteinen** (17.12.2026, ersetzt die Reihenfolge
+    aus 192/201): `ZielFlaeche` (Abi und laufendes Halbjahr, Stand und
+    Hochrechnung, ohne Rot/Verschenktes), Datum und Begrüßung, Lernsnack
+    „Heute 5 Karten“ (Gesamtzahl auf Tipp), Zeile Minuten · Abrufe · Tage in
+    Folge (Flamme, Tipp → Fortschritt), „Weitermachen“: aktuelle Karte des
+    zuletzt gelernten Stapels als Fläche (nur die Frage, „Karte 7 von 40“),
+    darunter die übrigen als Liste. **„Im Kopf“ im Lernsnack**: Mit M2 stehen
+    vor dem Tippen gleich Sicher/Unsicher/Keine Ahnung (neutral) — die Wahl
+    deckt auf und wird als Antwort ohne Eingabe verbucht (Regel 45, wie f1).
+    „Lieber tippen“ öffnet das Feld und gilt je Gerät
+    (`useMerker("snackLieberTippen")`). Ablauf und Daten unverändert.
+
 Aus der Verbesserungsliste vom 16.12.2026 **nicht** gebaut: der Meteor-Modus
 (vom Nutzer gestrichen), Bibliothek, Entwicklermodus, Rechtschreib-Modus
 („noch nicht“). Die Konto-Einsicht für den Verwalter liegt nur als Entwurf in

@@ -35,7 +35,7 @@ import { gleichwertig } from "../core/text.js";
 import { anzahl, tagesSchluessel } from "../core/util.js";
 import { gehe } from "../App.jsx";
 import { wachsend, uebergeben } from "./uebergang.js";
-import { Symbol, SymbolKnopf, Sinnbild, Knopf, Bild, Menue, MenuePunkt, useMerker } from "./basis.jsx";
+import { Symbol, SymbolKnopf, Knopf, Bild, Menue, MenuePunkt, useMerker } from "./basis.jsx";
 import Formel from "./Formel.jsx";
 import { ANTWORTFELD, NOTEN_SINN, useUntereinander, useTippSchutz, erstesMal } from "./bedienung.js";
 import { bestaetigen } from "./Rueckfragen.jsx";
@@ -114,7 +114,7 @@ export default function AbrufEinstieg({ setId = null, derStapel = null, auswahlF
 
 function Lernsnack({ setId = null, derStapel = null, auswahlFach = null }) {
   const {
-    karten, zustaende, faecher, fachVon, stapelVon, stapel, ordner, abrufVerbuchen, einstellungen,
+    karten, zustaende, faecher, fachVon, stapelVon, stapel, ordner, abrufVerbuchen, einstellungen, offen,
   } = useDaten();
   const bereich = setId ? "stapel:" + setId : BEREICH_START;
   const wahl = wahlFuer(bereich);
@@ -130,6 +130,12 @@ function Lernsnack({ setId = null, derStapel = null, auswahlFach = null }) {
 
   /* Die Menge merkt sich die Startseite für sich, alle Stapel gemeinsam. */
   const [groesse, setGroesse] = useMerker(setId ? "snackGroesseStapel" : "snackGroesse", 5);
+  /* „Im Kopf“ zuerst (17.12.2026, Auftrag des Nutzers): Die Einschätzung
+     steht gleich da, ein Tipp darauf deckt auf — wie „Ein Tipp“ im großen
+     Abrufen, verbucht als Antwort ohne Eingabe (Regel 45). „Lieber tippen“
+     öffnet das Feld und merkt sich das je Gerät. Ablauf und Daten wie bisher. */
+  const [lieberTippen, setLieberTippen] = useMerker("snackLieberTippen", false);
+  const [gesamtZeigen, setGesamtZeigen] = useState(false);
   const [anfang] = useState(() => snackLaden(bereich));
   const [erledigt, setErledigt] = useState(anfang.erledigt);
   const [geschafft, setGeschafft] = useState(anfang.geschafft);
@@ -174,8 +180,10 @@ function Lernsnack({ setId = null, derStapel = null, auswahlFach = null }) {
   const konfidenz = meins ? stand.konfidenz : null;
   const eingabe = meins ? stand.eingabe : "";
   const haken = (meins && stand.haken) || [];
+  /* Im Kopf: noch nichts getippt, Einschätzung gleich zur Hand (nur mit M2). */
+  const imKopf = danach && phase === "tippen" && !lieberTippen && !eingabe && aufgabe?.karte.art !== "mehrschritt";
   /* Nach jedem Zustandswechsel kurz keine Tipps auf die neuen Knöpfe. */
-  const schutz = useTippSchutz(phase + ":" + (aufgabe?.schluessel || ""));
+  const schutz = useTippSchutz(phase + ":" + (imKopf ? "kopf" : "") + (aufgabe?.schluessel || ""));
 
   /* Neue Karte: die Uhr läuft ab jetzt — oder weiter, wenn ihr Stand schon da ist. */
   if (aufgabe && aufgabe.schluessel !== gemerkt.current) {
@@ -242,15 +250,17 @@ function Lernsnack({ setId = null, derStapel = null, auswahlFach = null }) {
   };
   const tippen = (e) => { if (!e.target.closest("button, input, a, textarea, select")) insAbrufen(); };
 
-  /* Im Stapel steht darüber, wie viel dort wartet, und die Wahl des Fachs. */
-  const stapelZeile = setId && (
+  /* Im Stapel steht darüber die Wahl des Fachs. */
+  const stapelZeile = setId && auswahlFach && (
     <div className="reihe unten-8" style={{ gap: "var(--a-2)" }}>
-      <span className="dehnen klein matt">
-        Abrufen{aufgaben.length ? " · " + anzahl(aufgaben.length, "Karte steht an", "Karten stehen an") : ""}
-      </span>
+      <span className="dehnen" />
       {auswahlFach}
     </div>
   );
+  /* Der Kopf der Karte: „Heute 5 Karten“; die ganze Menge erst auf Tipp. */
+  const alleOffen = setId ? aufgaben.length : offen?.gesamt ?? aufgaben.length;
+  const snackTitel = (setId ? "Abrufen · " : "Heute ")
+    + (groesse > 0 ? anzahl(groesse, "Karte", "Karten") : "ohne Ende");
 
   const aufdecken = () => {
     if (phase !== "tippen") return;
@@ -318,11 +328,11 @@ function Lernsnack({ setId = null, derStapel = null, auswahlFach = null }) {
     );
   }
 
-  /* Die eigene Antwort steht in der Kopfzeile — im Blatt ließe sie es beim
+  /* Die eigene Antwort steht in der Hinweiszeile — im Blatt ließe sie es beim
      Tippen wachsen, und genau das soll nicht sein. */
-  const kopf = phase === "konfidenz"
+  const kopf = imKopf ? "Im Kopf beantwortet? Wie sicher bist du?" : phase === "konfidenz"
     ? (danach ? (eingabe.trim() ? "Du: " + eingabe + " · wie sicher?" : "Im Kopf · wie sicher?") : "Wie sicher bist du dir?")
-    : phase === "tippen" ? ""
+    : phase === "tippen" ? "Antwort tippen, dann Fertig"
       : eingabe.trim() ? "Du: " + eingabe + (stimmtGenau ? " · stimmt genau" : "")
         : "Du entscheidest, ob es zählt";
 
@@ -337,16 +347,12 @@ function Lernsnack({ setId = null, derStapel = null, auswahlFach = null }) {
     <div className={"kachel abruf-einstieg auf-start tippbar" + (untereinander ? " snack-hoch" : "")}
       onClick={tippen}>
       {stapelZeile}
-      <div className="reihe unten-8" style={{ gap: "var(--a-2)" }}>
-        {kopf && <Sinnbild name="blitz" ton="blau" />}
-        <span className={"dehnen klein eine-zeile " + (stimmtGenau && phase === "aufgedeckt" ? "gruen-text" : "matt")}>
-          {kopf}
-        </span>
-        {/* Zurück zur Eingabe (8.12.2026): Die Lösung ist noch verdeckt. */}
-        {eingabeWiederOffen(phase, { danach, mehrschritt: aufgabe?.karte.art === "mehrschritt" }) && (
-          <SymbolKnopf symbol="stift" art="leer klein" titel="Weiterschreiben"
-            onClick={() => setze({ phase: "tippen", erinnert: null })} />
-        )}
+      <div className="reihe snack-kopf" style={{ gap: "var(--a-2)" }}>
+        <button type="button" className="snack-titel dehnen eine-zeile" aria-expanded={gesamtZeigen}
+          onClick={() => setGesamtZeigen((x) => !x)}>
+          <strong>{snackTitel}</strong>
+          {gesamtZeigen && <span className="matt"> · {alleOffen} offen insgesamt</span>}
+        </button>
         <span className="klein blass mono">
           {groesse > 0 ? geschafft + " / " + groesse : geschafft || ""}
         </span>
@@ -386,8 +392,39 @@ function Lernsnack({ setId = null, derStapel = null, auswahlFach = null }) {
         </div>
       </div>
 
+      {/* Die Hinweiszeile: eine Zeile, immer gleich hoch. */}
+      <div className="reihe snack-hinweis" style={{ gap: "var(--a-2)" }}>
+        <span className={"dehnen klein eine-zeile " + (stimmtGenau && phase === "aufgedeckt" ? "gruen-text" : "matt")}>
+          {kopf}
+        </span>
+        {imKopf && (
+          <Knopf art="klein leer" symbol="stift" onClick={() => setLieberTippen(true)}>Lieber tippen</Knopf>
+        )}
+        {danach && phase === "tippen" && !imKopf && !eingabe && (
+          <Knopf art="klein leer" onClick={() => setLieberTippen(false)}>Im Kopf</Knopf>
+        )}
+        {/* Zurück zur Eingabe (8.12.2026): Die Lösung ist noch verdeckt. */}
+        {eingabeWiederOffen(phase, { danach, mehrschritt: aufgabe?.karte.art === "mehrschritt" }) && (
+          <SymbolKnopf symbol="stift" art="leer klein" titel="Weiterschreiben"
+            onClick={() => setze({ phase: "tippen", erinnert: null })} />
+        )}
+      </div>
+
       {/* Die Handlungszeile: immer gleich hoch, nur der Inhalt wechselt. */}
       <div className="snack-zeile">
+        {imKopf && (
+          <div className="snack-wahl schutz-ein" style={{ "--schutz-ms": schutz.ms + "ms" }}>
+            {STUFEN.map(([wert, name, symbol, farbe]) => (
+              <button key={wert} type="button" className="antwort einschaetzung" style={{ "--farbe": farbe }}
+                onClick={(e) => schutz.gilt(e) && setze({
+                  konfidenz: wert, phase: nachKonfidenz({ danach }), erinnert: Date.now() - beginn.current,
+                })}>
+                <Symbol name={symbol} groesse={17} />
+                <span>{name}</span>
+              </button>
+            ))}
+          </div>
+        )}
         {phase === "konfidenz" && (
           <div className="snack-wahl schutz-ein" style={{ "--schutz-ms": schutz.ms + "ms" }}>
             {STUFEN.map(([wert, name, symbol, farbe]) => (
@@ -399,7 +436,7 @@ function Lernsnack({ setId = null, derStapel = null, auswahlFach = null }) {
             ))}
           </div>
         )}
-        {phase === "tippen" && (
+        {phase === "tippen" && !imKopf && (
           <div className="abruf-einstieg-antwort">
             {untereinander ? <textarea {...feldEigenschaften} rows={2} /> : <input {...feldEigenschaften} />}
             <Knopf art="voll" className="schutz-ein" style={{ "--schutz-ms": schutz.ms + "ms" }}
