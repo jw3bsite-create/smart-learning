@@ -15,7 +15,7 @@ import assert from "node:assert/strict";
 import {
   HALBJAHRE, HALBJAHR_IDS, ART_IDS, PUNKTE_MAX,
   neuesNotenfach, neueLeistung, begrenze,
-  mitVerhaeltnis, hatEigeneGewichte, gewichteAusVerhaeltnis, verhaeltnisText,
+  mitVerhaeltnis, hatEigeneGewichte, verhaeltnisAus, gewichteAusVerhaeltnis, verhaeltnisText,
   artSchnitt, fachPunkte, halbjahrSchnitt, gesamtSchnitt,
   alsNote, noteText, punkteText, punkteStufe,
   faecherIm, bekannteFaecher, verlaufVon, uebersicht,
@@ -520,4 +520,10 @@ test("Gewichte und Text zum Verhältnis", () => {
   assert.deepEqual(gewichteAusVerhaeltnis(100), { schriftlich: 1, muendlich: 0, praktisch: 0 });
   assert.equal(verhaeltnisText(2 / 3 * 100), "2 : 1");
   assert.equal(verhaeltnisText(62), "62 : 38");
+});
+
+test("Verhältnis eines Fachs aus seinen Gewichten", () => {
+  assert.equal(verhaeltnisAus({ schriftlich: 2, muendlich: 1, praktisch: 1 }), 2 / 3 * 100);
+  assert.equal(verhaeltnisAus({ schriftlich: 1, muendlich: 1, praktisch: 3 }), null);
+  assert.equal(Math.round(verhaeltnisAus(gewichteAusVerhaeltnis(70))), 70);
 });

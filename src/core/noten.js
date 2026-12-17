@@ -248,6 +248,16 @@ export function mitVerhaeltnis(notenfach, prozent) {
   return { ...notenfach, artGewicht: gewichteAusVerhaeltnis(prozent), artGewichtEigen: false };
 }
 
+/** Der Anteil schriftlich (0–100) aus den Gewichten eines Fachs — oder `null`,
+ *  wenn praktisch anders zählt als mündlich und es darum kein Verhältnis ist. */
+export function verhaeltnisAus(artGewicht) {
+  const s = Math.max(0, zahl(artGewicht?.schriftlich, 1));
+  const m = Math.max(0, zahl(artGewicht?.muendlich, 1));
+  const p = Math.max(0, zahl(artGewicht?.praktisch, 1));
+  if (Math.abs(m - p) > 1e-9 || s + m === 0) return null;
+  return (s / (s + m)) * 100;
+}
+
 /** Text zu einem Anteil: „2 : 1“, sonst „62 : 38“. */
 export function verhaeltnisText(prozent) {
   const genannt = VERHAELTNISSE.find((v) => Math.abs(v.prozent - prozent) < 0.01);
