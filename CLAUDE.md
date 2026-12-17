@@ -30,7 +30,7 @@ Sprache, soweit sie die Sache benennen (`karten`, `zustaende`, `abrufVerbuchen`)
 ```
 npm install
 npm run dev      # http://localhost:5180
-npm test         # 832 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
+npm test         # 836 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
 npm run test:oberflaeche   # die gebaute App in Edge, am Handymaß (playwright-core)
                  # in der Cloud: BROWSER_PFAD=/opt/pw-browsers/chromium davor
 node werkzeug/stapeldatei-pruefen.mjs <stapel.json|.csv>
@@ -104,7 +104,7 @@ prompts/      Die Systemanweisungen als eigene Dateien, versioniert
 src/modes/    Abrufen, Fragen, Feynman, Pretest, Tutor, Pruefung + die sieben
               Übungsmodi
 src/ui/       Bildschirme und Bausteine
-test/         832 Prüfungen (npm test), darunter der ganze Weg der Daten
+test/         836 Prüfungen (npm test), darunter der ganze Weg der Daten
               gegen einen Testspeicher (fake-indexeddb)
 werkzeug/     Erzeugt die Symbole aus dem Logo (Python: pymupdf, pillow)
 ```
@@ -1594,6 +1594,33 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
     16.12.2026, Wunsch des Nutzers): keine Herkunft, Seitenzahlen, Klammer-
     zusätze oder Beispiele, nach denen niemand fragt. Was gelernt werden
     soll, ist eine eigene Karte.
+
+201. **Erscheinungsbild „Tiefe“ und Rangordnung** (17.12.2026, Auftrag des
+    Nutzers; Plan `notizen/Analysen/2026-12-17 Tiefe – Plan.md`, Sicherung:
+    Tag `sicherung-2026-12-17-vor-tiefe`, nur lokal). „Tiefe“ steht als
+    erstes Bild in `PALETTEN`, Vorgabe bleibt Anchor grün. Es trägt
+    `farbsatz: "tiefe"` (`FARBSAETZE` in `core/gestaltung.js`): je Stufe
+    hell/dunkel/tief eigene Werte für Grund, Fläche, Gehoben, Text,
+    Nebentext, Akzent, Text auf Akzent, Sitzt, Fehler. Alte und eigene
+    Bilder haben kein `farbsatz` und laufen unverändert; ein eigener Akzent
+    oder eine Grundfarbe überdecken den Satz. Schriften Schibsted Grotesk
+    und Literata liegen im Bau (`@fontsource-variable/…`, OFL, nur woff2,
+    `ui/schriften.css`, im Vorrat des Dienst-Arbeiters) und stehen in
+    `SCHRIFTEN` (`mitgeliefert`). `test/tiefe.test.js` prüft die Kontraste.
+    Rangordnung für alle Bilder: Überschriften in der Bedienschrift (vorher
+    Kartenschrift — daher wechselte die Schrift der Titel je nach Bild),
+    Akzent nicht mehr als Rahmen, Listen als Zeilen mit Trennlinie, der
+    aktive Reiter überall gleich (neutral), „Abrufen“ größer statt gefärbt,
+    ein Punkt statt „99+“. **Der runde +-Knopf ist entfallen** (Regel 107
+    gilt nicht mehr): Erstellen steht oben rechts auf Fächer und Fachseite
+    (`erstellenOeffnen` aus `App.jsx`), Alt+E bleibt. **Die Modi haben keine
+    Logo-Leiste mehr** (Regel 81 geändert): Kreuz, feiner Balken, Zähler,
+    „···“. Die Einschätzung ist neutral, ihre Farbe zeigt sich erst beim
+    Tippen. Startseite: Datum, Lernsnack, Zahlenzeile, Weitermachen als
+    Liste, höchstens ein Vorschlag, Abi-Ziel als Zeile (`ZielZeile`).
+    Umgezogen (`ui/Nebenbei.jsx`): Nächste Prüfungen, zuletzt gelernte
+    Fächer, anstehende Karten, Reaktionsgleichung → Fächer; zuletzt erstellt
+    → Stapel; Vorschläge → Fortschritt.
 
 Aus der Verbesserungsliste vom 16.12.2026 **nicht** gebaut: der Meteor-Modus
 (vom Nutzer gestrichen), Bibliothek, Entwicklermodus, Rechtschreib-Modus

@@ -86,13 +86,16 @@
  */
 :root, [data-design] {
   /* Schrift: bei 15 px etwa 12, 13, 15, 17, 21, 26, 30. Nie unter 12. */
-  --s-1: max(12px, calc(var(--schriftgroesse) * 0.8));
+  /* Sechs Stufen seit dem 17.12.2026 („Tiefe“): 13, 15, 17, 22, 28, 36 px
+     bei 15 px. `--s-1` und `--s-2` sind dieselbe Stufe; beide Namen bleiben,
+     weil sie an vielen Stellen stehen. */
+  --s-1: max(12px, calc(var(--schriftgroesse) * 0.867));
   --s-2: max(12px, calc(var(--schriftgroesse) * 0.867));
   --s-3: var(--schriftgroesse);
   --s-4: calc(var(--schriftgroesse) * 1.133);
-  --s-5: calc(var(--schriftgroesse) * 1.4);
-  --s-6: calc(var(--schriftgroesse) * 1.733);
-  --s-7: calc(var(--schriftgroesse) * 2);
+  --s-5: calc(var(--schriftgroesse) * 1.467);
+  --s-6: calc(var(--schriftgroesse) * 1.867);
+  --s-7: calc(var(--schriftgroesse) * 2.4);
   /* Ausnahme: die eine große Zahl am Ende einer Runde oder Prüfung. */
   --s-zahl: calc(var(--schriftgroesse) * 3.5);
 
@@ -2385,3 +2388,134 @@ h3 + .wirk-zeile, .wirk-titel + .wirk-zeile { border-top: 0; padding-top: 0; }
 /* „· Prüfung …“ nur mit Trennpunkt, wenn die Zählung davor steht (in „Minimal“ fehlt sie). */
 .erklaerung + .fach-pruefung::before { content: " · "; }
 :root[data-erklaerungen="aus"] .erklaerung + .fach-pruefung::before { content: none; }
+
+
+/* =====================================================================
+ * Rangordnung (17.12.2026, Auftrag „Tiefe“, gilt in jedem Erscheinungsbild)
+ *
+ * Wichtiges groß, Nebensächliches leise, Überflüssiges weg. Alle Werte
+ * kommen aus den Rollen des gewählten Bilds (Grund, Fläche, Schrift,
+ * Akzent), nie fest. Regeln in DESIGN.md.
+ * ===================================================================== */
+
+/* Schrift: Bedienung und Überschriften in der Bedienschrift, nur der
+   Lernstoff in der Kartenschrift. Vorher nahmen Überschriften die
+   Kartenschrift — in „Anchor grün“ Tahoma, am iPhone ersetzt durch Verdana. */
+h1, h2, h3, .kachel .titel, .klappe-titel, .zahl-kachel .zahl, .ziel-zahl, .halbjahr-ziel,
+.heute-zeile .heute-wert strong, .runden-zahl {
+  font-family: var(--schrift-oberflaeche);
+}
+h1 { letter-spacing: 0; }
+h1, h2, h3, .kopfzeile > h1 { overflow-wrap: break-word; hyphens: auto; -webkit-hyphens: auto; }
+.zahlen { font-variant-numeric: tabular-nums; }
+
+/* Flächen unterscheiden sich durch Helligkeit; Ränder nur an Feldern, beim
+   Fokus und bei einer Auswahl. */
+.kachel { border-color: transparent; }
+.kachel:hover { border-color: transparent; background: var(--grund-3); transform: none; }
+@media (pointer: coarse) { .kachel:hover { background: var(--grund-2); } }
+.antwort:hover, .plaettchen:hover, .zeichen-knopf:hover, .formel-baustein:hover, .zurueck-rund:hover,
+.hilfe-link:hover, .zuletzt-kachel:hover, .zeile-tippbar:hover, .weiter-reiter-knopf:hover,
+.ziel-streifen:hover, .ziel-streifen.offen, .klappe.offen, .hilfe-frage[open] {
+  border-color: var(--rand);
+}
+.lernweg-kachel, .abruf-einstieg { border-color: transparent; }
+.vorschau-flaeche { border-color: var(--rand); }
+.auswahl-leiste, .meteor, .runden-leiste { border-color: var(--rand); }
+.erstellen-zeile.hervor { border-color: transparent; background: var(--grund-3); }
+
+/* Listen sind Zeilen mit feiner Trennlinie, keine Stapel aus Einzelkarten. */
+.liste { gap: 0; }
+.liste > .listenzeile {
+  background: none; border: 0; border-radius: 0; border-bottom: 1px solid var(--rand);
+  padding: var(--a-3) 0; min-height: 52px;
+}
+.liste > .listenzeile:last-child { border-bottom: 0; }
+.liste > .listenzeile:hover { background: none; }
+.liste > .listenzeile:active { background: var(--grund-3); }
+.liste > .listenzeile.gewaehlt, .liste > .listenzeile.gewaehlt:hover {
+  background: color-mix(in srgb, var(--akzent) 10%, transparent);
+  border-left: 3px solid var(--akzent-rand); padding-left: var(--a-3);
+}
+/* Namen werden nicht abgeschnitten — gerade das Ende unterscheidet Stapel. */
+.listenzeile .dehnen { white-space: normal; overflow: visible; }
+.zeile-name { display: block; }
+.zeile-unter { display: block; margin-top: 2px; }
+
+/* Abschnitte: zwischen ihnen deutlich mehr Luft als in ihnen. */
+.abschnitt { margin-top: var(--a-6); }
+.abschnitt-kopf-zeile { gap: var(--a-3); margin-bottom: var(--a-2); }
+.abschnitt-titel { font-size: var(--s-4); font-weight: 600; margin: 0; }
+
+/* Das Logo schlicht, in der Bedienschrift. */
+.logo-knopf, .menue-streifen .logo-knopf { font-family: var(--schrift-oberflaeche); font-weight: 600; }
+
+/* ------------------------------ Startseite ------------------------------ */
+/* Am PC keine gestreckte Handyansicht: höchstens 720 px Lesebreite. */
+.startseite { max-width: 720px; }
+.start-datum { font-size: var(--s-2); font-weight: 500; color: var(--schrift-matt);
+  margin: var(--a-2) 0 var(--a-3); letter-spacing: 0; }
+.startseite .abruf-einstieg { margin-bottom: 0; }
+.start-zahlen { display: flex; flex-wrap: wrap; gap: var(--a-2) var(--a-4); margin: var(--a-3) 0 0;
+  color: var(--schrift-matt); font-size: var(--s-2); }
+.start-zahlen strong { color: var(--schrift); font-weight: 600; font-size: var(--s-3); }
+.start-fertig { display: grid; justify-items: start; gap: var(--a-2); padding: var(--a-5) 0 var(--a-2); }
+.start-fertig > svg { color: var(--gruen); }
+.start-fertig-text { margin: 0; font-size: var(--s-5); font-weight: 600; line-height: 1.25; }
+.ziel-zeile { display: block; width: 100%; padding: var(--a-3) 0; background: none; border: 0;
+  border-top: 1px solid var(--rand); color: var(--schrift); font: inherit; text-align: left; cursor: pointer; }
+.ziel-zeile-text { gap: var(--a-3); margin-bottom: var(--a-2); font-size: var(--s-2); }
+.ziel-zeile-text strong { font-size: var(--s-3); }
+.ziel-zeile-text > svg { color: var(--schrift-matt); }
+.startseite .runden-leiste.im-fluss { margin-top: var(--a-4); }
+
+/* ---------------------------- Navigierleiste ---------------------------- */
+/* Der aktive Reiter sieht überall gleich aus, ohne Farbe je Funktion.
+   „Abrufen“ hebt sich durch Form und Größe ab, nicht durch Akzentfläche. */
+.fuss-zeiger > span, :root[data-sinnbilder="schlicht"] .fuss-zeiger > span {
+  background: color-mix(in srgb, var(--schrift) 11%, transparent);
+}
+.fuss-knopf.aktiv, :root[data-sinnbilder="schlicht"] .fuss-knopf.aktiv { color: var(--schrift); font-weight: 600; }
+.fuss-knopf.aktiv .fuss-symbol { background: none; }
+.fuss-knopf.haupt { color: var(--schrift); }
+.fuss-knopf.haupt .fuss-symbol { background: var(--grund-3); color: var(--schrift);
+  height: calc(32px * var(--nav-skala, 1)); margin-top: -2px; padding: 0 calc(18px * var(--nav-skala, 1)); }
+.fuss-punkt { position: absolute; top: calc(var(--a-1) + 1px); left: calc(50% + 16px); width: 9px; height: 9px;
+  border-radius: 50%; background: var(--gelb); box-shadow: 0 0 0 2px var(--grund); }
+
+/* ------------------------- Modi: Vollbild-Kopf -------------------------- */
+.modus-kopf { flex-wrap: nowrap; gap: var(--a-2); background: var(--grund); border-bottom: 0;
+  padding-top: calc(var(--a-2) + env(safe-area-inset-top, 0px)); padding-bottom: var(--a-2); }
+.modus-mitte { flex: 1 1 auto; min-width: 0; display: grid; gap: var(--a-1); }
+.modus-titel { display: flex; align-items: center; gap: var(--a-1); min-width: 0;
+  font-size: var(--s-1); color: var(--schrift-matt); }
+.modus-titel > svg { flex: none; }
+.modus-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.modus-titel .modus-name + .modus-name::before { content: "/ "; }
+.modus-fein { display: block; height: 3px; border-radius: 999px; background: var(--grund-3); overflow: hidden; }
+.modus-fein > span { display: block; height: 100%; background: var(--schrift-matt); border-radius: inherit;
+  transition: width var(--dauer-2); }
+.modus-unterkopf { display: flex; flex-wrap: wrap; gap: var(--a-1); justify-content: center;
+  padding: 0 var(--a-4) var(--a-2); background: var(--grund); }
+@media (max-width: 860px) { .modus-oben .modus-kopf { padding-top: calc(var(--a-2) + env(safe-area-inset-top, 0px)); } }
+@media (max-width: 480px) { .modus-kopf > .mono, .modus-kopf > span.mono { font-size: var(--s-1); } }
+
+/* Die Frage ist das größte Element; lange Fragen eine Stufe kleiner. */
+.abruf-frage .frage-text { font-size: var(--s-6); line-height: 1.3; }
+.abruf-frage .frage-text.lang { font-size: var(--s-5); }
+
+/* Einschätzung: drei gleiche, neutrale Tasten. Farbe erst beim Tippen. */
+.antwort.einschaetzung svg { color: var(--schrift-matt); transition: color var(--dauer-1); }
+.antwort.einschaetzung:active { border-color: var(--farbe); background: color-mix(in srgb, var(--farbe) 14%, var(--grund-2)); }
+.antwort.einschaetzung:active svg { color: var(--farbe); }
+.antwort.einschaetzung:focus-visible { border-color: var(--akzent-rand); }
+/* Am PC: der Kopf so breit wie die Fläche darunter, die Knopfzone ohne
+   eigenen Kasten unter der Karte (kein Kasten im Kasten). */
+@media (min-width: 861px) {
+  .modus-kopf { max-width: 860px; margin: 0 auto; padding-left: var(--a-5); padding-right: var(--a-5); }
+  .knopf-zone.im-fluss { border-color: transparent; box-shadow: none; background: var(--grund); }
+}
+/* Aussehen: Namen der Erscheinungsbilder brechen nicht mitten im Wort um
+   („Hellbl / au“). Der Name bekommt mindestens 6em, die Knöpfe rücken
+   notfalls in die nächste Zeile. */
+.erscheinungsbild > .reihe > strong { min-width: 0; overflow-wrap: normal; hyphens: auto; -webkit-hyphens: auto; }

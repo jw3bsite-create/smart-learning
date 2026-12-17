@@ -13,6 +13,8 @@
     "symbole": "python werkzeug/symbole.py"
   },
   "dependencies": {
+    "@fontsource-variable/literata": "^5.3.1",
+    "@fontsource-variable/schibsted-grotesk": "^5.3.1",
     "@supabase/supabase-js": "^2.45.4",
     "katex": "^0.16.22",
     "mathlive": "^0.110.0",

@@ -15,7 +15,7 @@ import {
   ABI_MAX, PUNKTE_MAX, HALBJAHRE, abiStand, abiNote, abiPunkteFuer, punkteFuerNote, alsNote,
   noteKomma, punkteText, halbjahrBedarf, faecherIm, halbjahrSchnitt, halbjahrZiel, halbjahrVerschenkt,
 } from "../core/noten.js";
-import { Knopf, Dialog, HilfeLink } from "./basis.jsx";
+import { Knopf, Dialog, HilfeLink, Symbol } from "./basis.jsx";
 import ZahlFeld from "./ZahlFeld.jsx";
 import { useNotenfaecher } from "./Probe.jsx";
 
@@ -339,6 +339,36 @@ export function ZielStreifen({ aufOeffnen }) {
         </div>
       )}
     </div>
+  );
+}
+
+/*
+ * Das Abi-Ziel als eine Zeile (17.12.2026, „Tiefe“): Ziel, Hochrechnung,
+ * ein feiner Balken. Ein Tipp öffnet die Punkte, dort steht alles Weitere.
+ * Der Streifen darüber bleibt für andere Stellen erhalten.
+ */
+export function ZielZeile({ aufOeffnen }) {
+  const { einstellungen } = useDaten();
+  const notenfaecher = useNotenfaecher();
+  const [ziele] = useZiele();
+  const laufend = laufendesHalbjahr(notenfaecher, einstellungen.aktuellesHalbjahr).id;
+  const stand = useMemo(() => abiStand(notenfaecher, ziele.abi ?? null, laufend),
+    [notenfaecher, ziele.abi, laufend]);
+  if (stand.schnitt === null && stand.ziel === null) return null;
+  return (
+    <button type="button" className="ziel-zeile" onClick={aufOeffnen}>
+      <span className="reihe ziel-zeile-text">
+        {stand.ziel !== null
+          ? <span>Abi-Ziel <strong className="zahlen">{stand.ziel}</strong></span>
+          : <span>Abi <strong className="zahlen">{Math.round(stand.erreicht)}</strong> von {ABI_MAX}</span>}
+        {stand.hochgerechnet !== null && (
+          <span className="matt">hochgerechnet <strong className="zahlen">{Math.round(stand.hochgerechnet)}</strong></span>)}
+        <span className="dehnen" />
+        <Symbol name="weiter" groesse={16} />
+      </span>
+      <ZielBalken erreicht={stand.erreicht} hochgerechnet={stand.hochgerechnet} verschenkt={stand.verschenkt}
+        max={ABI_MAX} hoehe={4} titel="Abiturpunkte" />
+    </button>
   );
 }
 

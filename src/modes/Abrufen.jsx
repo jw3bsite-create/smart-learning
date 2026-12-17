@@ -1468,11 +1468,13 @@ export default function Abrufen({
   return (
     <ModusRahmen titel={titel} symbol="blitz" aufSchliessen={aufSchliessen}
       anteil={fortschritt}
-      rechts={<>
+      unterKopf={(cram || sitzung.zusatz === "vorziehen" || (frisch && !cram && !aufgabe.wiederholung) || aufgabe.wiederholung > 0) && <>
         {cram && <span className="marke rot">Endspurt, zählt nicht für den Plan</span>}
         {sitzung.zusatz === "vorziehen" && <span className="marke">vorgezogen, zählt als Übung</span>}
         {frisch && !cram && !aufgabe.wiederholung && <span className="marke">neu</span>}
         {aufgabe.wiederholung > 0 && <span className="marke gelb">{aufgabe.grund === "langsam" ? "zur Festigung" : "noch einmal"}</span>}
+      </>}
+      rechts={<>
         <span className="klein matt mono" title={vorsprung ? anzahl(vorsprung, "Karte", "Karten") + " aus dem Lernsnack" : undefined}>
           {vorsprung + stelle + 1} / {vorsprung + sitzung.aufgaben.length}</span>
         <ModusMenue kuerzel={ABRUF_KUERZEL}>
@@ -1793,10 +1795,12 @@ export default function Abrufen({
             [KONFIDENZ.UNSICHER, "Unsicher", "auge", "var(--gelb)"],
             [KONFIDENZ.KEINE_AHNUNG, "Keine Ahnung", "kreuz", "var(--rot)"],
           ].map(([wert, name, symbol, farbe], i) => (
-            <button key={wert} type="button" className={"antwort platz-" + (untereinander ? i + 2 : i + 1)}
+            <button key={wert} type="button" className={"antwort einschaetzung platz-" + (untereinander ? i + 2 : i + 1)}
+              style={{ "--farbe": farbe }}
               onClick={(e) => schutz.gilt(e) && (einTipp ? einTippWaehlen(wert) : konfidenzWaehlen(wert))}>
               <span className="ziffer">{wert}</span>
-              <Symbol name={symbol} groesse={17} style={{ color: farbe }} />
+              {/* Neutral bis zum Tippen (17.12.2026): Farbe lenkt sonst die Wahl. */}
+              <Symbol name={symbol} groesse={17} />
               <span>{name}</span>
             </button>
           ))}

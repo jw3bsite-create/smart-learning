@@ -50,10 +50,12 @@ test("die Kennungen sind eindeutig", () => {
   assert.equal(new Set(alle.map((b) => b.id)).size, alle.length);
 });
 
-test("Vorgaben vom 3.12.2026: Anchor grün zuerst und als Standard, dunkle vor hellen, Papier statt Heft", async () => {
+test("Vorgaben vom 3.12.2026: Anchor grün als Standard, dunkle vor hellen, Papier statt Heft", async () => {
   const { istHell } = await import("../src/core/gestaltung.js");
-  assert.equal(PALETTEN[0].name, "Anchor grün");
-  assert.deepEqual(gestaltungAus(PALETTEN[0].werte), STANDARD_GESTALTUNG, "der erste Start sieht aus wie Anchor grün");
+  // Seit dem 17.12.2026 steht „Tiefe“ zuerst; der erste Start bleibt „Anchor grün“.
+  assert.equal(PALETTEN[0].name, "Tiefe");
+  assert.equal(PALETTEN[1].name, "Anchor grün");
+  assert.deepEqual(gestaltungAus(PALETTEN[1].werte), STANDARD_GESTALTUNG, "der erste Start sieht aus wie Anchor grün");
   assert.equal(STANDARD_GESTALTUNG.logoHintergrund, true, "Logo auf Grün");
   const hell = PALETTEN.map((p) => istHell(p.werte.grundton));
   assert.deepEqual(hell, [...hell].sort((a, b) => a - b), "erst dunkle, dann helle");

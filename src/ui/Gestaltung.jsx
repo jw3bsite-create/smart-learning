@@ -217,12 +217,12 @@ function Vorschau({ werte }) {
       padding: "var(--a-4)", fontFamily: "var(--schrift-oberflaeche)",
       fontSize: "var(--schriftgroesse)", lineHeight: "var(--zeilenhoehe)",
     }}>
-      <div style={{ fontFamily: "var(--schrift-karten)", fontSize: "var(--s-5)",
+      <div style={{ fontSize: "var(--s-5)",
         fontWeight: 600, marginBottom: "var(--a-1)" }}>
         So sieht es aus
       </div>
       <div style={{ color: "var(--schrift-matt)", fontSize: "var(--s-2)", marginBottom: "var(--a-4)" }}>
-        Überschriften und Karten in der einen Schrift, alles Übrige in der anderen.
+        Der Lernstoff auf den Karten in der einen Schrift, alles Übrige in der anderen.
       </div>
 
       {/* Eine Karteikarte im Kleinen */}
