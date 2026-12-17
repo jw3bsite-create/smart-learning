@@ -2679,3 +2679,11 @@ div.listenzeile { cursor: default; }
 .start-zahlen { align-items: center; }
 .snack-hinweis > .eine-zeile { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2;
   -webkit-box-orient: vertical; line-height: 1.3; }
+
+/* Stapelseite (17.12.2026): eingerückte Modi hinter „Alle Modi“, Karten mit
+   genau einer grauen Zeile (die Antwort). */
+.modus-zeile.eingerueckt { padding-left: var(--a-5) !important; }
+.karten-zeile.nur-ansehen .seite + .seite .inhalt { white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  font-size: var(--s-2); }
+.karten-zeile.nur-ansehen .seite + .seite .inhalt .absaetze { white-space: nowrap; }
+.karten-zeile.nur-ansehen .seite + .seite .klein.blass { display: none; }

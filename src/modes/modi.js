@@ -45,8 +45,10 @@ export function modiFuer(karten) {
  * Wiedererkennen (Karteikarten, Zuordnen …) nützt weniger und steht unter
  * „Weitere Übungen“. Keiner fällt weg.
  */
-export const VORN = ["schreiben", "test", "thema", "aufgaben"];
-export const WEITERE = ["karten", "zuordnen", "buchstabieren", "meteor", "lernen"];
+/* Seit dem 17.12.2026 (Auftrag „ruhiger und einheitlicher“): vorn die drei,
+   die der Nutzer täglich braucht; alle übrigen hinter der Zeile „Alle Modi“. */
+export const VORN = ["karten", "lernen", "schreiben"];
+export const WEITERE = ["test", "thema", "aufgaben", "zuordnen", "buchstabieren", "meteor"];
 
 export function modiNachWirkung(karten) {
   const da = modiFuer(karten);
