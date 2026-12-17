@@ -29,7 +29,8 @@ import { klausurJeStapel } from "../core/klausuren.js";
 import KlausurenTeil from "./Klausuren.jsx";
 import React, { useMemo, useState } from "react";
 import { useDaten } from "../core/store.jsx";
-import { fachZaehlung, heuteAnstehend, stapelStand, zustaendeImPlan } from "../core/warteschlange.js";
+import { fachZaehlung, heuteAnstehend, stapelStand, zustaendeImPlan, pensumPruefen, tageBisPruefung } from "../core/warteschlange.js";
+import { kalibrierungJeFach, kalibrierungInWorten } from "../core/kalibrierung.js";
 import { tiefenprofil } from "../core/tiefenprofil.js";
 import { Tiefenprofil, ProfilZeile } from "./Tiefenprofil.jsx";
 import {
@@ -57,9 +58,11 @@ export default function FachSeite({ fachId, ordnerId = null }) {
   const {
     faecher, ordner, stapel, karten, kartenNachStapel, zustaende, stapelVon,
     stapelAnlegen, stapelAendern, notenfaecher, ordnerAnlegen, ordnerAendern, ordnerAufloesen,
+    reviews, fachLoeschen,
   } = useDaten();
   const [hinzufuegen, setHinzufuegen] = useState(false);
   const [einstellungen, setEinstellungen] = useState(false);
+  const kalAlle = useMemo(() => kalibrierungJeFach(reviews), [reviews]);
   const [liestEin, setLiestEin] = useState(false);
   const [verschiebt, setVerschiebt] = useState(null);
   const [waehltAbruf, setWaehltAbruf] = useState(false);
@@ -193,6 +196,10 @@ export default function FachSeite({ fachId, ordnerId = null }) {
     </>
   );
 
+  const restTage = tageBisPruefung(fach);
+  const pensum = restTage !== null && restTage > 0 ? pensumPruefen(karten, zustaende, stapelVon, fach) : null;
+  const kal = kalAlle[fach.id];
+
   return (
     <div className="mitte">
       <div className="kopfzeile">
@@ -229,8 +236,19 @@ export default function FachSeite({ fachId, ordnerId = null }) {
                 Ordner auflösen …</MenuePunkt>
             </Menue>
           ) : (
-            <SymbolKnopf symbol="zahnrad" titel="Einstellungen des Fachs" art=""
-              onClick={() => setEinstellungen(true)} />
+            /* Das Menü des Fachs (17.12.2026: aus der Fächerliste hierher). */
+            <Menue knopf={<SymbolKnopf symbol="mehr" titel="Mehr zum Fach" art="" />}>
+              <MenuePunkt symbol="zahnrad" onClick={() => setEinstellungen(true)}>Einstellungen …</MenuePunkt>
+              <hr />
+              <MenuePunkt symbol="muell" gefahr onClick={async () => {
+                const ja = await bestaetigen({
+                  titel: "Fach löschen?",
+                  text: "„" + fach.name + "“ verschwindet. Die Stapel darin bleiben erhalten und sind danach ohne Fach, der Lernstand der Karten bleibt ebenfalls.",
+                  ja: "Fach löschen", gefahr: true,
+                });
+                if (ja) { await fachLoeschen(fach.id); gehe("/faecher"); }
+              }}>Fach löschen …</MenuePunkt>
+            </Menue>
           )}
         </div>
       </div>
@@ -248,6 +266,15 @@ export default function FachSeite({ fachId, ordnerId = null }) {
                 onClick={() => gehe("/fehler/" + fach.id)}>{z.gesperrtKarten} hängt</button></>
             )}
           </p>
+          {/* Aus der Fächerliste hierher (17.12.2026): Pensum bis zur Prüfung
+              und die Kalibrierung in Worten. */}
+          {!derOrdner && pensum && pensum.offen > 0 && (
+            <p className="klein" style={{ color: pensum.machbar ? "var(--schrift-matt)" : "var(--rot)", margin: 0 }}>
+              {pensum.text}</p>
+          )}
+          {!derOrdner && kal && kal.ueberschaetzung !== null && (
+            <p className="klein matt erklaerung" style={{ margin: 0 }}>{kalibrierungInWorten(kal)}</p>
+          )}
         </div>
       )}
       {/* Im Ordner ruft „Abrufen“ nur diesen Ordner ab (samt Unterordnern);
