@@ -1700,6 +1700,9 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
     umgerechnet heraus, geschrieben wird der gespeicherte Stand. Ein Fach mit
     eigenen Gewichten (`artGewichtEigen`, ohne Vermerk: nicht alle gleich)
     behält sie; „Wie alle Fächer“ im Fach nimmt sie weg.
+    Im Fach steht dieselbe Wahl (Wie alle Fächer, die fünf Verhältnisse,
+    Prozent; `verhaeltnisAus` liest sie aus den Gewichten zurück), die drei
+    Gewichte je Art unter „Genauer, je Art“ (`<details>`).
 
 Aus der Verbesserungsliste vom 16.12.2026 **nicht** gebaut: der Meteor-Modus
 (vom Nutzer gestrichen), Bibliothek, Entwicklermodus, Rechtschreib-Modus

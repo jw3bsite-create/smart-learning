@@ -21,7 +21,7 @@ import {
   faecherIm, punkteText, noteText, punkteStufe,
   sortenVon, neueSorte, gewichtVon, leistungsName, naechsteArbeit, halbjahrBedarf, halbjahrZiel, ausstehendVon, zahlZeigen, uebernahmeVorschlaege, klammerWirkung, zaehltMit,
   punkteAnzeige, PUNKTE_ANZEIGEN,
-  VERHAELTNISSE, verhaeltnisText, hatEigeneGewichte,
+  VERHAELTNISSE, verhaeltnisText, hatEigeneGewichte, verhaeltnisAus, gewichteAusVerhaeltnis,
 } from "../core/noten.js";
 import { SymbolKnopf, Knopf, Leer, Dialog, Rueckfrage, HilfeLink, Menue, MenuePunkt, KLICKBAR } from "./basis.jsx";
 import ZahlFeld from "./ZahlFeld.jsx";
@@ -431,44 +431,70 @@ function FachAnsicht({ notenfach, aufSchliessen }) {
       <SortenTeil notenfach={notenfach} />
 
       {/* -------------------------- Gewichtung --------------------------- */}
-      <h3 className="unten-4">Wie die Arten zählen <HilfeLink frage="punkte-schnitt" /></h3>
+      <h3 className="unten-4">Schriftlich zu mündlich <HilfeLink frage="punkte-schnitt" /></h3>
       {(() => {
         const vorgabe = einstellungen.notenVerhaeltnis ?? null;
         const eigen = hatEigeneGewichte(notenfach);
+        const prozent = eigen ? verhaeltnisAus(notenfach.artGewicht) : null;
+        const setze = (p) => notenfachAendern(notenfach.id, {
+          artGewicht: gewichteAusVerhaeltnis(p), artGewichtEigen: true });
         return (
-          <p className="klein matt oben-0">
-            {eigen
-              ? "Dieses Fach hat eigene Gewichte."
-              : vorgabe === null
-                ? "Alle Arten zählen gleich, wie in allen Fächern."
-                : "Wie alle Fächer: schriftlich zu mündlich " + verhaeltnisText(vorgabe) + "."}
-            {eigen && (
-              <> <Knopf art="klein leer"
+          <>
+            <div className="reihe umbruch" style={{ gap: "var(--a-2)" }} role="group"
+              aria-label="Schriftlich zu mündlich in diesem Fach">
+              <button type="button" aria-pressed={!eigen}
+                className={"knopf klein" + (!eigen ? " gewaehlt" : "")}
                 onClick={() => notenfachAendern(notenfach.id, {
                   artGewicht: { schriftlich: 1, muendlich: 1, praktisch: 1 }, artGewichtEigen: false })}>
                 Wie alle Fächer
-              </Knopf></>
-            )}
-          </p>
+              </button>
+              {VERHAELTNISSE.map((v) => {
+                const an = prozent !== null && Math.abs(prozent - v.prozent) < 0.5;
+                return (
+                  <button key={v.name} type="button" aria-pressed={an}
+                    className={"knopf klein" + (an ? " gewaehlt" : "")}
+                    onClick={() => setze(v.prozent)}>{v.name}</button>
+                );
+              })}
+            </div>
+            <div className="reihe oben-8" style={{ gap: "var(--a-2)" }}>
+              <span className="klein matt">Schriftlich in Prozent</span>
+              <div style={{ width: 80 }}>
+                <ZahlFeld wert={prozent === null ? null : Math.round(prozent)} min={0} max={100} leerErlaubt
+                  placeholder="—" aria-label="Anteil schriftlich in diesem Fach"
+                  aufAendern={(p) => (p === null ? null : setze(p))} />
+              </div>
+            </div>
+            <p className="klein matt oben-8">
+              {!eigen
+                ? (vorgabe === null ? "Zählt wie alle Fächer: alle Arten gleich."
+                  : "Zählt wie alle Fächer: " + verhaeltnisText(vorgabe) + ".")
+                : prozent !== null
+                  ? "Dieses Fach zählt schriftlich zu mündlich " + verhaeltnisText(prozent) + "."
+                  : "Dieses Fach hat eigene Gewichte je Art."}
+            </p>
+          </>
         );
       })()}
-      <p className="klein matt oben-0 erklaerung">
-        Erst wird je Art gemittelt, dann werden die Arten nach diesen Zahlen
-        zusammengefasst. Das Verhältnis für alle Fächer stellst du unten auf der
-        Punkte-Seite ein; ändere hier nur, was in diesem Fach anders zählt. Eine
-        Art ohne Leistungen zählt nicht mit.
-      </p>
-      <div className="reihe umbruch unten-24">
-        {ART_IDS.map((art) => (
-          <label key={art} className="beschriftung" style={{ minWidth: 110 }}>
-            {ARTEN[art].name}
-            <ZahlFeld wert={Math.round((notenfach.artGewicht?.[art] ?? 1) * 100) / 100} min={0}
-              aufAendern={(g) => notenfachAendern(notenfach.id, {
-                artGewicht: { ...notenfach.artGewicht, [art]: g }, artGewichtEigen: true,
-              })} />
-          </label>
-        ))}
-      </div>
+      <details className="oben-8 unten-24">
+        <summary className="klein matt" style={{ cursor: "pointer" }}>Genauer, je Art</summary>
+        <p className="klein matt oben-8 erklaerung">
+          Erst wird je Art gemittelt, dann werden die Arten nach diesen Zahlen
+          zusammengefasst. Hier lässt sich auch praktisch anders gewichten als
+          mündlich. Eine Art ohne Leistungen zählt nicht mit.
+        </p>
+        <div className="reihe umbruch">
+          {ART_IDS.map((art) => (
+            <label key={art} className="beschriftung" style={{ minWidth: 110 }}>
+              {ARTEN[art].name}
+              <ZahlFeld wert={Math.round((notenfach.artGewicht?.[art] ?? 1) * 100) / 100} min={0}
+                aufAendern={(g) => notenfachAendern(notenfach.id, {
+                  artGewicht: { ...notenfach.artGewicht, [art]: g }, artGewichtEigen: true,
+                })} />
+            </label>
+          ))}
+        </div>
+      </details>
 
       {/* ------------------------- Zeugnispunkte ------------------------- */}
       <h3 className="unten-4">Punkte auf dem Zeugnis</h3>
@@ -711,7 +737,7 @@ function NotenSeite() {
         </div>
         <p className="klein blass oben-8 erklaerung">
           Gilt für jedes Fach ohne eigene Gewichte. Praktische Leistungen zählen wie mündliche.
-          Ein Fach, das anders zählt, stellst du im Fach selbst unter „Wie die Arten zählen“ ein.
+          Ein Fach, das anders zählt, stellst du im Fach selbst unter „Schriftlich zu mündlich“ ein.
         </p>
       </div>
 
