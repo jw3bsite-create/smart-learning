@@ -512,9 +512,12 @@ select.feld { appearance: none; padding-right: var(--a-6);
 
 .streifen { display: flex; gap: var(--a-1); flex-wrap: wrap; }
 .streifen i { width: 13px; height: 13px; border-radius: var(--r-1); background: var(--grund-3); display: block; }
-.streifen i[data-stufe="1"] { background: rgba(91, 139, 255, 0.35); }
-.streifen i[data-stufe="2"] { background: rgba(91, 139, 255, 0.6); }
-.streifen i[data-stufe="3"] { background: var(--akzent-rand); }
+/* Volle Tage am deutlichsten, in jedem Design: dieselbe Farbe, zunehmend
+   gedeckt über dem Grund (vorher Blau in Stufen, dann der Akzent). */
+.streifen i[data-stufe="1"] { background: color-mix(in srgb, var(--ton-blau) 30%, var(--grund-3)); }
+.streifen i[data-stufe="2"] { background: color-mix(in srgb, var(--ton-blau) 62%, var(--grund-3)); }
+.streifen i[data-stufe="3"] { background: var(--ton-blau); }
+.streifen-legende .streifen { flex-wrap: nowrap; }
 /* Gehaltener Tag (M4): Strähne gehalten, Pensum nicht voll — gestrichelt umrandet. */
 .streifen i[data-art="gehalten"] { outline: 1.5px dashed var(--gelb); outline-offset: -1.5px; }
 .flamme-zeichen.gehalten { color: var(--gelb); }

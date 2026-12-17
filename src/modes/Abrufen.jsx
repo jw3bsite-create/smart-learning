@@ -261,7 +261,7 @@ export default function Abrufen({
     + (brueckeSchluessel ? "/bruecke/" + brueckeSchluessel.map(encodeURIComponent).join(",") : "")
     + (ganzerStapel ? "/ganz" : "");
   const [vorher] = useState(() => {
-    const gespeichert = probe ? null : rundeLaden();
+    const gespeichert = probe ? null : rundeLaden(rundenBasis);
     return !startSchluessel && !brueckeSchluessel && rundeGilt(gespeichert, { basis: rundenBasis }) ? gespeichert : null;
   });
   const rundenId = useRef(vorher?.id || null);

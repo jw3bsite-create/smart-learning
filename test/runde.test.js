@@ -76,3 +76,25 @@ test("Brücke und Kernpunkte überstehen das Neuladen (1.12.2026)", () => {
     { karten: [karte], zustaende: {}, stapelVon: () => stapel });
   assert.equal(zurueck.aufgaben[0].vorgezogen, true, "noch nicht Fälliges bleibt Übung");
 });
+
+import { rundenEinfuegen, rundenOhne, rundeAusListe, RUNDEN_HOECHSTENS } from "../src/core/runde.js";
+import { tagesSchluessel } from "../src/core/util.js";
+
+test("Mehrere Runden: eine neue 5er-Runde verdrängt die große nicht", () => {
+  const zeit = Date.now();
+  const runde = (id, n, basis = "|alle|") => ({
+    fassung: 1, id, lerntag: tagesSchluessel(zeit), zeit, basis, stelle: 0,
+    aufgaben: Array.from({ length: n }, (_, i) => ({ s: "k" + i + ":td" })),
+  });
+  let liste = rundenEinfuegen([], runde("gross", 95));
+  liste = rundenEinfuegen(liste, runde("klein", 5));
+  assert.equal(rundeAusListe(liste, { zeit }).id, "klein");
+  liste = rundenOhne(liste, "klein");              // fertig
+  assert.equal(rundeAusListe(liste, { zeit }).id, "gross");
+  assert.equal(rundeAusListe(liste, { basis: "x", zeit }), null);
+  for (let i = 0; i < 5; i++) liste = rundenEinfuegen(liste, runde("r" + i, 3));
+  assert.equal(liste.length, RUNDEN_HOECHSTENS);
+  liste = rundenEinfuegen(liste, { ...runde("r3", 3), stelle: 2 });
+  assert.equal(liste[0].id, "r3");
+  assert.equal(liste.filter((s) => s.id === "r3").length, 1);
+});

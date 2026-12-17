@@ -32,7 +32,7 @@ Sprache, soweit sie die Sache benennen (`karten`, `zustaende`, `abrufVerbuchen`)
 ```
 npm install
 npm run dev      # http://localhost:5180
-npm test         # 848 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
+npm test         # 849 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
 npm run test:oberflaeche   # die gebaute App in Edge, am Handymaß (playwright-core)
                  # in der Cloud: BROWSER_PFAD=/opt/pw-browsers/chromium davor
 node werkzeug/stapeldatei-pruefen.mjs <stapel.json|.csv>
@@ -106,7 +106,7 @@ prompts/      Die Systemanweisungen als eigene Dateien, versioniert
 src/modes/    Abrufen, Fragen, Feynman, Pretest, Tutor, Pruefung + die sieben
               Übungsmodi
 src/ui/       Bildschirme und Bausteine
-test/         842 Prüfungen (npm test), darunter der ganze Weg der Daten
+test/         849 Prüfungen (npm test), darunter der ganze Weg der Daten
               gegen einen Testspeicher (fake-indexeddb)
 werkzeug/     Erzeugt die Symbole aus dem Logo (Python: pymupdf, pillow)
 ```
@@ -1747,6 +1747,17 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
     gespeichert beim Verlassen des Felds in `kk:schrittNotizen` (nur im
     Gerät, je `<karte>:<richtung>`, höchstens 300, kein Datenbankfeld),
     gezeigt erst nach der nächsten Antwort auf dieselbe Karte.
+
+212. **Kleine Fehler nach den Bausteinen** (17.12.2026). **Mehrere Runden**
+    (`kk:abrufRunden`, Liste, neueste vorn, höchstens drei; `rundenEinfuegen`,
+    `rundenOhne`, `rundeAusListe` in `core/runde.js`): Eine neue Runde
+    überschrieb vorher den einzigen Platz, war sie fertig, löschte sie ihn —
+    eine Runde mit 95 Karten war nach einer 5er-Runde weg. Die Leiste zeigt
+    die jüngste gültige, das Abrufen setzt die jüngste seines Orts fort; der
+    alte Platz `kk:abrufRunde` wird beim Lesen übernommen. Achse der
+    Lernzeit: so viele Beschriftungen, wie nach Zeichen nebeneinander passen.
+    „Die letzten drei Monate“: Stufen derselben Farbe (`--ton-blau` über dem
+    Grund), volle Tage am kräftigsten, Legende als Skala „weniger … mehr“.
 
 Aus der Verbesserungsliste vom 16.12.2026 **nicht** gebaut: der Meteor-Modus
 (vom Nutzer gestrichen), Bibliothek, Entwicklermodus, Rechtschreib-Modus

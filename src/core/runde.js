@@ -95,3 +95,28 @@ export function rundeStand(s) {
       verschieden),
   };
 }
+
+/*
+ * Mehrere Runden nebeneinander (17.12.2026, Nutzer: eine Runde mit 95 Karten
+ * war weg, nachdem eine 5er-Runde begonnen hatte). Vorher gab es nur einen
+ * Platz; die neue Runde überschrieb die alte, und war sie fertig, löschte sie
+ * den Platz. Jetzt liegen die jüngsten `RUNDEN_HOECHSTENS` je Kennung in
+ * einer Liste, die neueste vorn.
+ */
+export const RUNDEN_HOECHSTENS = 3;
+
+/** Speichert einen Schnappschuss: ersetzt den mit derselben Kennung, vorn. */
+export function rundenEinfuegen(liste, s) {
+  const rest = (Array.isArray(liste) ? liste : []).filter((x) => x && x.id !== s.id);
+  return [s, ...rest].slice(0, RUNDEN_HOECHSTENS);
+}
+
+/** Nimmt die Runde mit dieser Kennung heraus. */
+export function rundenOhne(liste, id) {
+  return (Array.isArray(liste) ? liste : []).filter((x) => x && x.id !== id);
+}
+
+/** Die jüngste gültige Runde (für einen Ort, wenn `basis` gesetzt). */
+export function rundeAusListe(liste, { basis = null, zeit = Date.now() } = {}) {
+  return (Array.isArray(liste) ? liste : []).find((s) => rundeGilt(s, { basis, zeit })) || null;
+}
