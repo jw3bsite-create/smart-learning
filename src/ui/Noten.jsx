@@ -92,7 +92,8 @@ function Bedarf({ notenfach, ziel, offeneBrauchen }) {
   const n = naechsteArbeit(notenfach, ziel);
   if (!n) return null;
   if (n.sicher || stand.punkte >= ziel) return <span className="bedarf gut">auf Kurs</span>;
-  if (n.unerreichbar) return <span className="bedarf">Ziel mit einer {n.name} nicht mehr erreichbar</span>;
+  /* „Nicht mehr erreichbar“ steht einmal oben über der Liste (17.12.2026). */
+  if (n.unerreichbar) return null;
   return <span className="bedarf">{n.anzahl > 1 ? "nächste " + n.anzahl + "×" : "nächste"} {n.name}: {n.anzahl > 1 ? "je " : ""}{n.punkte} P</span>;
 }
 
@@ -575,7 +576,8 @@ function NotenSeite() {
   const [offen, setOffen] = useState(null);
   const [anlegen, setAnlegen] = useState(false);
   const [neuerName, setNeuerName] = useState("");
-  const [uebernahme, setUebernahme] = useState(null);   // Set der gewählten Namen, offen = nicht null
+  const [uebernahme, setUebernahme] = useState(null);
+  const [gewichtung, setGewichtung] = useState(false);   // Set der gewählten Namen, offen = nicht null
 
   const alles = useMemo(() => uebersicht(notenfaecher), [notenfaecher]);
   const vorschlaege = useMemo(() => uebernahmeVorschlaege(notenfaecher, halbjahr, faecher),
@@ -592,6 +594,11 @@ function NotenSeite() {
   const gewaehltZeige = schnittZeige(gewaehlt?.schnitt ?? null, gewaehlt?.schnittGenau ?? null);
   const halbjahrZielWert = halbjahrZiel(notenfaecher, halbjahr, ziele).wert;
   const bedarf = gewaehlt ? halbjahrBedarf(gewaehlt.faecher, halbjahrZielWert) : null;
+  /* Fächer, in denen das Halbjahresziel mit der nächsten Arbeit nicht mehr geht. */
+  const unerreichbar = halbjahrZielWert === null || !gewaehlt ? [] : gewaehlt.faecher
+    .filter((f) => zaehltMit(f) && fachPunkte(f).punkte !== null && fachPunkte(f).punkte < halbjahrZielWert
+      && naechsteArbeit(f, halbjahrZielWert)?.unerreichbar && !naechsteArbeit(f, halbjahrZielWert)?.sicher)
+    .map((f) => f.fach || "Ohne Namen");
   const herkunftText = (v) => (v.herkunft === "lernfach" ? "aus deinen Lernfächern"
     : "aus " + (HALBJAHRE.find((h) => h.id === v.herkunft)?.name || v.herkunft));
 
@@ -633,6 +640,7 @@ function NotenSeite() {
             {vorschlaege.length > 0 && (
               <MenuePunkt symbol="herunter" onClick={uebernahmeOeffnen}>Fächer übernehmen …</MenuePunkt>
             )}
+            <MenuePunkt symbol="zahnrad" onClick={() => setGewichtung(true)}>Gewichtung und Anzeige …</MenuePunkt>
           </Menue>
         </div>
       </div>
@@ -662,32 +670,11 @@ function NotenSeite() {
           );
         })}
       </div>
-      {alles.gesamt && (
-        <p className="klein matt unten-24">
-          Schnitt über alles <strong>{punkteText(gesamtZeige.haupt)} P</strong>
-          {gesamtZeige.neben !== null && gesamtZeige.neben !== undefined
-            ? <> (genau {punkteText(gesamtZeige.neben)})</> : null}, umgerechnet {noteText(gesamtZeige.haupt)},
-          aus {alles.gesamt.leistungen} Halbjahresleistungen
+      {/* „Nicht mehr erreichbar“ einmal, nicht in jeder Zeile (17.12.2026). */}
+      {unerreichbar.length > 0 && (
+        <p className="klein unten-8" style={{ color: "var(--rot)" }}>
+          Ziel nicht mehr erreichbar in {unerreichbar.join(", ")}: auch 15 P in der nächsten Arbeit reichen nicht.
         </p>
-      )}
-
-      {gewaehlt && (gewaehlt.faecher.length > 0 || halbjahrZielWert !== null) && (
-        <section className="unten-12">
-          <div className="reihe starr">
-            <div className="dehnen klein matt">
-              {gewaehlt.faecher.length > 0
-                ? <>Schnitt in {gewaehlt.stufe}, {gewaehlt.teil || gewaehlt.kurz}, {anzahl(gewaehlt.faecher.filter(zaehltMit).length, "Fach", "Fächer")}
-                  {gewaehlt.faecher.some((f) => f.eingeklammert) && <span className="blass">
-                    {" "}({gewaehlt.faecher.filter((f) => f.eingeklammert).length} eingeklammert)</span>}</>
-                : gewaehlt.name}
-            </div>
-            {gewaehlt.faecher.length > 0 && <>
-              <Punkte wert={gewaehltZeige.haupt} genau={gewaehltZeige.neben} />
-              <span className="klein blass">≙ {noteText(gewaehltZeige.haupt)}</span>
-            </>}
-          </div>
-          <HalbjahrZiel halbjahr={gewaehlt.id} schnitt={gewaehlt.schnitt} />
-        </section>
       )}
 
       {!gewaehlt || gewaehlt.faecher.length === 0 ? (
@@ -713,8 +700,47 @@ function NotenSeite() {
         </div>
       )}
 
+      {gewaehlt && (gewaehlt.faecher.length > 0 || halbjahrZielWert !== null) && (
+        <section className="abschnitt">
+          <div className="reihe starr">
+            <div className="dehnen klein matt">
+              {gewaehlt.faecher.length > 0
+                ? <>Schnitt in {gewaehlt.stufe}, {gewaehlt.teil || gewaehlt.kurz}, {anzahl(gewaehlt.faecher.filter(zaehltMit).length, "Fach", "Fächer")}
+                  {gewaehlt.faecher.some((f) => f.eingeklammert) && <span className="blass">
+                    {" "}({gewaehlt.faecher.filter((f) => f.eingeklammert).length} eingeklammert)</span>}</>
+                : gewaehlt.name}
+            </div>
+            {gewaehlt.faecher.length > 0 && <>
+              <Punkte wert={gewaehltZeige.haupt} genau={gewaehltZeige.neben} />
+              <span className="klein blass">≙ {noteText(gewaehltZeige.haupt)}</span>
+            </>}
+          </div>
+          <HalbjahrZiel halbjahr={gewaehlt.id} schnitt={gewaehlt.schnitt} />
+        </section>
+      )}
+
+      {alles.gesamt && (
+        <p className="klein matt oben-16">
+          Schnitt über alles <strong>{punkteText(gesamtZeige.haupt)} P</strong>
+          {gesamtZeige.neben !== null && gesamtZeige.neben !== undefined
+            ? <> (genau {punkteText(gesamtZeige.neben)})</> : null}, umgerechnet {noteText(gesamtZeige.haupt)},
+          aus {alles.gesamt.leistungen} Halbjahresleistungen
+        </p>
+      )}
+
+      {/* ---------------------------- Der Hinweis ------------------------- */}
+      <p className="klein blass" style={{ marginTop: "var(--a-6)" }}>
+        Ein Richtwert, <strong>nicht</strong> die Abiturnote.
+        <HilfeLink frage="punkte-schnitt" titel="Wie werden die Punkte gerechnet?" />
+      </p>
+
+      {/* Gewichtung und Anzeige (17.12.2026): im „···“, nicht mehr am
+          Seitenende zwischen den Zahlen. */}
+      {gewichtung && (
+        <Dialog titel="Gewichtung und Anzeige" aufSchliessen={() => setGewichtung(false)}
+          fuss={<Knopf art="voll" onClick={() => setGewichtung(false)}>Fertig</Knopf>}>
       {/* ------------- Schriftlich zu mündlich, für alle Fächer ------------ */}
-      <div className="oben-24">
+      <div className="unten-16">
         <div className="klein matt unten-8">Schriftlich zu mündlich</div>
         <div className="reihe umbruch" style={{ gap: "var(--a-2)" }} role="group" aria-label="Schriftlich zu mündlich">
           {[{ prozent: null, name: "Alle gleich" }, ...VERHAELTNISSE].map((v) => {
@@ -742,7 +768,7 @@ function NotenSeite() {
       </div>
 
       {/* ---------------- Wie die Fachpunkte erscheinen (3.12.2026) -------- */}
-      <div className="oben-24">
+      <div className="unten-16">
         <div className="klein matt unten-8">Fachpunkte anzeigen</div>
         <div className="reihe umbruch" style={{ gap: "var(--a-2)" }} role="group" aria-label="Fachpunkte anzeigen">
           {PUNKTE_ANZEIGEN.map((a) => (
@@ -758,11 +784,8 @@ function NotenSeite() {
         </p>
       </div>
 
-      {/* ---------------------------- Der Hinweis ------------------------- */}
-      <p className="klein blass" style={{ marginTop: "var(--a-6)" }}>
-        Ein Richtwert, <strong>nicht</strong> die Abiturnote.
-        <HilfeLink frage="punkte-schnitt" titel="Wie werden die Punkte gerechnet?" />
-      </p>
+        </Dialog>
+      )}
 
       {anlegen && (
         <Dialog titel={"Fach in " + (gewaehlt?.name || "")}

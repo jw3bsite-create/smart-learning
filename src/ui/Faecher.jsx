@@ -12,11 +12,10 @@ import KlausurenTeil from "./Klausuren.jsx";
 import React, { useMemo, useState } from "react";
 import { useDaten } from "../core/store.jsx";
 import {
-  fachZaehlung, faelligJeTag, heuteAnstehend, lastprognose, pensumPruefen, sekundenJeAbfrage, tageBisPruefung,
+  fachZaehlung, faelligJeTag, lastprognose, sekundenJeAbfrage,
   zustaendeImPlan,
 } from "../core/warteschlange.js";
-import { kalibrierungJeFach, kalibrierungInWorten } from "../core/kalibrierung.js";
-import { anzahl, datumKurz } from "../core/util.js";
+import { anzahl } from "../core/util.js";
 import { dauerText } from "../core/lernzeit.js";
 import { prioritaetVon, PRIORITAETEN } from "../core/model.js";
 import { punkteText, punkteStufe } from "../core/noten.js";
@@ -30,11 +29,10 @@ const PUNKTFARBE = {
 import { gehe, erstellenOeffnen } from "../App.jsx";
 import { FaecherNebenbei } from "./Nebenbei.jsx";
 import { useZiehen } from "./ziehen.js";
-import { TiefenStreifen } from "./Tiefenprofil.jsx";
 import Kalenderausfuhr from "./Kalenderausfuhr.jsx";
 import { bestaetigen } from "./Rueckfragen.jsx";
 import {
-  Symbol, SymbolKnopf, Knopf, Menue, MenuePunkt, Leer, Dialog, Rueckfrage, KLICKBAR, FachPunkt,
+  Symbol, SymbolKnopf, Knopf, Menue, MenuePunkt, Leer, Dialog, KLICKBAR, FachPunkt, Liste, Zeile,
   EigeneFarbe,
 } from "./basis.jsx";
 
@@ -266,7 +264,7 @@ export default function Faecher() {
   const daten = useDaten();
   const {
     faecher, karten, zustaende, stapel, stapelVon, reviews,
-    fachAnlegen, fachLoeschen, stapelAendern, stapelLoeschen, setzeEinstellung, faecherOrdnen,
+    fachAnlegen, stapelAendern, stapelLoeschen, setzeEinstellung, faecherOrdnen,
   } = daten;
   /* Fächer umordnen: am PC mit der Maus ziehen, am Telefon kurz halten und
      ziehen (ui/ziehen.js, im Raster). Der Hook steht vor jedem frühen Ende. */
@@ -279,8 +277,6 @@ export default function Faecher() {
   const { zeile: ziehZeile, anfassen } = useZiehen({
     kennungen: faecherReihe.map((f) => f.id), aufOrdnen: faecherOrdnen,
   });
-  const [einstellungenFuer, setEinstellungenFuer] = useState(null);
-  const [loescht, setLoescht] = useState(null);
   const [zuordnen, setZuordnen] = useState(false);
   const [lageErklaert, setLageErklaert] = useState(false);
   const [neuesFach, setNeuesFach] = useState(false);
@@ -288,21 +284,11 @@ export default function Faecher() {
 
   const alleZustaende = useMemo(
     () => zustaendeImPlan(karten, zustaende, stapelVon), [karten, zustaende, stapelVon]);
-  const kalibrierungen = useMemo(() => kalibrierungJeFach(reviews), [reviews]);
 
   const zaehlungen = useMemo(() => {
     const ergebnis = {};
     for (const f of faecher)
       ergebnis[f.id] = fachZaehlung(karten, zustaende, stapelVon, f.id);
-    return ergebnis;
-  }, [faecher, karten, zustaende, stapelVon]);
-  /* Was heute je Fach drankommt — „neu“ nach dem Tageslimit des Fachs. Die
-     Marke „19 neu“ neben „Abrufen“ versprach sonst Karten, die heute gar
-     nicht kommen. */
-  const heuteJeFach = useMemo(() => {
-    const ergebnis = {};
-    for (const f of faecher)
-      ergebnis[f.id] = heuteAnstehend({ karten, zustaende, stapelVon, faecherVon: () => faecher, fach: f });
     return ergebnis;
   }, [faecher, karten, zustaende, stapelVon]);
   const { offen: heute } = daten;
@@ -332,9 +318,6 @@ export default function Faecher() {
     for (const [name, farbe] of VORSCHLAG) await fachAnlegen(name, farbe);
     setzeEinstellung("faecherAngelegt", true);
   };
-
-  const zustaendeVonFach = (fachId) =>
-    alleZustaende.filter((z) => z.subjectId === fachId);
 
   if (!faecher.length) {
     return (
@@ -386,70 +369,40 @@ export default function Faecher() {
       <RetentionVorschlag />
 
       {/* ----------------------------- Fächer ---------------------------- */}
-      <div className="liste oben-16 faecher-liste">
-        {faecherReihe.map((f, i) => {
-          const z = zaehlungen[f.id] || { faellig: 0, neu: 0, gesamt: 0, gesperrt: 0, gesperrtKarten: 0 };
-          const k = kalibrierungen[f.id];
-          const restTage = tageBisPruefung(f);
-          const pensum = restTage !== null && restTage > 0
-            ? pensumPruefen(karten, zustaende, stapelVon, f) : null;
-          const neuHeute = heuteJeFach[f.id]?.neu || 0;
-          const status = [
-            z.faellig > 0 ? z.faellig + " fällig" : null,
-            neuHeute > 0 ? neuHeute + " neu" : null,
-          ].filter(Boolean).join(", ") || (z.gesamt > 0 ? "nichts offen" : "noch keine Karten");
+      {/* Seit dem 17.12.2026 (Bausteine): je Fach Punkt, Name, „n fällig“ und
+          der Blitz. Neue Karten, Tiefenprofil, Pensum, Prüfung und das Menü
+          stehen im Fach selbst; Fächer ohne Karten in eigener Liste darunter. */}
+      {(() => {
+        const zeileVon = (f, i) => {
+          const z = zaehlungen[f.id] || { faellig: 0, neu: 0, gesamt: 0 };
           const zieh = ziehZeile(f.id, i);
           return (
-            /* Ein Tipp öffnet das Fach; ins Abrufen führt die Symboltaste rechts. */
-            <div {...KLICKBAR} key={f.id} {...anfassen(f.id)} {...zieh}
-              className={"listenzeile fach-zeile" + (z.gesamt === 0 ? " ruhig" : "")
-                + (window.location.hash.startsWith("#/fach/" + f.id) ? " gewaehlt" : "")
+            <Zeile key={f.id} {...anfassen(f.id)} {...zieh}
+              className={"fach-zeile" + (window.location.hash.startsWith("#/fach/" + f.id) ? " gewaehlt" : "")
                 + (zieh.className ? " " + zieh.className : "")}
-              onClick={() => gehe("/fach/" + f.id)}>
-              <FachPunkt farbe={f.farbe} />
-              <div className="dehnen">
-                <span className="zeile-name">{f.name}</span>
-                <span className="zeile-unter klein matt">
-                  <span className={z.faellig > 0 ? "text-faellig" : undefined}>{status}</span>
-                  {z.gesperrtKarten > 0 && (
-                    <>{", "}<button type="button" className="text-knopf text-fehler" title="Im Fehlerheft ansehen"
-                      onClick={(e) => { e.stopPropagation(); gehe("/fehler/" + f.id); }}>
-                      {z.gesperrtKarten} hängt</button></>
-                  )}
-                  {restTage !== null && (
-                    <span className={restTage < 30 ? "text-faellig" : undefined}>
-                      {", Prüfung " + (restTage > 0 ? "in " + restTage + " Tagen" : datumKurz(f.pruefungsdatum))}
-                    </span>
-                  )}
-                  {/* In „Minimal“ fällt die Kalibrierung weg. */}
-                  {k && k.ueberschaetzung !== null && (
-                    <span className="erklaerung">{", " + kalibrierungInWorten(k)}</span>
-                  )}
-                </span>
-                {pensum && pensum.offen > 0 && (
-                  <span className="zeile-unter klein" style={{ color: pensum.machbar ? "var(--schrift-matt)" : "var(--rot)" }}>
-                    {pensum.text}
-                  </span>
-                )}
-              </div>
-              {z.gesamt > 0 && <TiefenStreifen zustaende={zustaendeVonFach(f.id)} />}
-              {z.faellig + z.neu > 0 && (
+              onClick={() => gehe("/fach/" + f.id)}
+              vorn={<FachPunkt farbe={f.farbe} />} name={f.name}
+              unter={z.gesamt === 0 ? null : z.faellig > 0
+                ? <span className="text-faellig">{z.faellig} fällig</span> : "nichts fällig"}
+              hinten={z.faellig + z.neu > 0 ? (
                 <SymbolKnopf symbol="blitz" titel={"Abrufen: " + f.name}
                   onClick={(e) => { e.stopPropagation(); gehe("/abrufen/" + f.id); }} />
-              )}
-              <Menue knopf={<SymbolKnopf symbol="mehr" titel="Mehr" />}>
-                <MenuePunkt symbol="zahnrad" onClick={() => setEinstellungenFuer(f)}>
-                  Einstellungen …</MenuePunkt>
-                <MenuePunkt symbol="stapel" onClick={() => setZuordnen(true)}>
-                  Stapel zuordnen …</MenuePunkt>
-                <hr />
-                <MenuePunkt symbol="muell" gefahr onClick={() => setLoescht(f)}>
-                  Fach löschen</MenuePunkt>
-              </Menue>
-            </div>
+              ) : null} />
           );
-        })}
-      </div>
+        };
+        const mit = faecherReihe.filter((f) => (zaehlungen[f.id]?.gesamt || 0) > 0);
+        const ohne = faecherReihe.filter((f) => !((zaehlungen[f.id]?.gesamt || 0) > 0));
+        return (
+          <>
+            <Liste className="oben-16 faecher-liste">{mit.map((f) => zeileVon(f, faecherReihe.indexOf(f)))}</Liste>
+            {ohne.length > 0 && (
+              <Liste titel="Noch ohne Karten" className="faecher-liste">
+                {ohne.map((f) => zeileVon(f, faecherReihe.indexOf(f)))}
+              </Liste>
+            )}
+          </>
+        );
+      })()}
 
       {/* --------------------------- Tageslage --------------------------- */}
       {/* Vier Zahlen in einem festen Raster, die Vorschau darunter über die
@@ -460,32 +413,18 @@ export default function Faecher() {
             auf der Hilfeseite (Wunsch des Nutzers, 26.11.2026). */}
         <button type="button" className={"hilfe-link lage-hilfe" + (lageErklaert ? " aktiv" : "")}
           aria-expanded={lageErklaert} title="Was heißen die Zahlen?" onClick={() => setLageErklaert((x) => !x)}>?</button>
-        <div className="lage-zahlen">
-          <div>
-            <div className="klein matt">Heute fällig</div>
-            <div className="zahl">{gesamt.faellig}</div>
-          </div>
+        <Liste>
+          <Zeile name="Heute fällig" wert={<strong className="zahlen">{gesamt.faellig}</strong>} />
           {/* Fällig + neu heute = „Alles abrufen“ = die Zahl am Reiter. */}
-          <div>
-            <div className="klein matt">Neu heute</div>
-            <div className="zahl">{heute.neu}</div>
-            {heute.ungesehen > heute.neu && (
-              <div className="klein blass nur-breit">von {heute.ungesehen} ungesehenen</div>
-            )}
-          </div>
-          <div>
-            {/* Gezählt wird je Abfragerichtung — bei zwei Richtungen sind aus
-                einer Karte zwei Aufgaben geworden. */}
-            <div className="klein matt">Abfragen im Plan</div>
-            <div className="zahl">{gesamt.gesamt}</div>
-          </div>
+          <Zeile name="Neu heute" unter={heute.ungesehen > heute.neu ? "von " + heute.ungesehen + " ungesehenen" : null}
+            wert={<strong className="zahlen">{heute.neu}</strong>} />
+          {/* Gezählt wird je Abfragerichtung. */}
+          <Zeile name="Abfragen im Plan" wert={<strong className="zahlen">{gesamt.gesamt}</strong>} />
           {gesamt.gesperrtKarten > 0 && (
-            <div>
-              <div className="klein matt">Hängengeblieben</div>
-              <div className="zahl" style={{ color: "var(--rot)" }}>{gesamt.gesperrtKarten}</div>
-            </div>
+            <Zeile name="Hängengeblieben" onClick={() => gehe("/fehler")}
+              wert={<strong className="zahlen">{gesamt.gesperrtKarten}</strong>} />
           )}
-        </div>
+        </Liste>
         <div className="lage-vorschau">
             <div className="klein matt">Nächste 30 Tage</div>
             {kalender.eimer.some((n) => n > 0) ? (
@@ -578,10 +517,6 @@ export default function Faecher() {
         </>
       )}
 
-      {einstellungenFuer && (
-        <FachEinstellungen fach={faecher.find((f) => f.id === einstellungenFuer.id) || einstellungenFuer}
-          aufSchliessen={() => setEinstellungenFuer(null)} />
-      )}
 
       {/* Von der Startseite hierher (17.12.2026): Prüfungen, zuletzt
           gelernt, anstehende Karten, Reaktionsgleichung. */}
@@ -608,12 +543,6 @@ export default function Faecher() {
         </Dialog>
       )}
 
-      {loescht && (
-        <Rueckfrage titel="Fach löschen?"
-          text={`„${loescht.name}" verschwindet. Die Stapel darin bleiben erhalten und sind danach ohne Fach, der Lernstand der Karten bleibt ebenfalls.`}
-          aufNein={() => setLoescht(null)}
-          aufJa={() => { fachLoeschen(loescht.id); setLoescht(null); }} />
-      )}
     </div>
   );
 }

@@ -1728,6 +1728,15 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
     `modes/modi.js`, keiner fällt weg), dann das Tiefenprofil, dann die
     Karten mit genau einer grauen Zeile (die Antwort, endet mit „…“).
 
+210. **Fächer und Punkte nach den Bausteinen** (17.12.2026). Fächer: je
+    Zeile Punkt, Name, „n fällig“, Blitz; Fächer ohne Karten als Liste
+    „Noch ohne Karten“, der Ausblick als Liste. Neue Karten, Tiefenprofil,
+    Pensum, Kalibrierung und das Menü (Einstellungen, Fach löschen) stehen
+    im Fach (`FachSeite`). Punkte: Abi-Ziel, Halbjahre, gleich darunter die
+    Fächer; „nicht mehr erreichbar“ einmal über der Liste (`Bedarf` zeigt es
+    nicht mehr je Zeile), Halbjahresschnitt und Schnitt über alles unter der
+    Liste, Gewichtung und Anzeige im „···“ („Gewichtung und Anzeige …“).
+
 Aus der Verbesserungsliste vom 16.12.2026 **nicht** gebaut: der Meteor-Modus
 (vom Nutzer gestrichen), Bibliothek, Entwicklermodus, Rechtschreib-Modus
 („noch nicht“). Die Konto-Einsicht für den Verwalter liegt nur als Entwurf in
