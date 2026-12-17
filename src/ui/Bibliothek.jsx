@@ -6,22 +6,22 @@ import { ZurueckKnopf } from "./basis.jsx";
 import { zurueck } from "../App.jsx";
 import React, { useMemo, useState } from "react";
 import { useDaten } from "../core/store.jsx";
-import { anteileNachStufe } from "../core/fsrs.js";
 import { stapelStand, heuteAnstehend } from "../core/warteschlange.js";
 import { ordnerZweig, ruht } from "../core/model.js";
 import { allgemeineOrdner, istFachordner, fachKennungen } from "../core/fachordner.js";
 import * as beispiel from "../core/beispiel.js";
 import { anzahl, datumKurz } from "../core/util.js";
-import { gehe } from "../App.jsx";
+import { gehe, erstellenOeffnen } from "../App.jsx";
 import { NeueStapel } from "./Nebenbei.jsx";
 import { erfragen } from "./Rueckfragen.jsx";
 import {
-  Symbol, SymbolKnopf, Knopf, Menue, MenuePunkt, Balken, Leer, Dialog, Rueckfrage, KLICKBAR, useMerker,
+  Symbol, SymbolKnopf, Knopf, Menue, MenuePunkt, Leer, Dialog, Rueckfrage, KLICKBAR, useMerker,
 } from "./basis.jsx";
 import Formel, { Vorderseite } from "./Formel.jsx";
 import { klausurJeStapel, stapelSortieren, SORTIERUNGEN, FLACH, tageBis, tageText } from "../core/klausuren.js";
 import { klausurMarke } from "./Klausuren.jsx";
 import StapeldateiEinfuhr from "./Stapeldatei.jsx";
+import { TiefenStreifen } from "./Tiefenprofil.jsx";
 
 /* ---------------------------- Eine Stapelkachel ------------------------ */
 
@@ -32,62 +32,48 @@ import StapeldateiEinfuhr from "./Stapeldatei.jsx";
  * Stellen zwei Wahrheiten haben.
  */
 export function StapelKachel({ stapel, karten, zustaende, aufMenue, klausur = null, aufLoeschen = null }) {
+  /* Seit dem 17.12.2026 eine Zeile mit Trennlinie statt einer Kachel im
+     Raster: voller Name, darunter in Klartext, was ansteht, rechts das
+     kleine Tiefenprofil. Der Name heißt weiter StapelKachel (FachSeite). */
   const stand = stapelStand(karten, zustaende, stapel);
-  const anteile = anteileNachStufe(stand.zustaende);
   const { faellig: faellige, neu } = stand;
+  const tage = klausur ? tageBis(klausur.klausur) : null;
+  const teile = [anzahl(karten.length, "Karte", "Karten")];
+  if (ruht(stapel)) teile.push("ruht");
+  else {
+    if (faellige > 0) teile.push(faellige + " fällig");
+    if (neu > 0) teile.push(neu + " ungesehen");
+  }
+  if (stand.gesamt > 0 && neu === 0) teile.push("gelernt");
   return (
-    <div {...KLICKBAR} className="kachel" draggable
+    <div {...KLICKBAR} className="listenzeile stapel-zeile" draggable
       onDragStart={(e) => { e.dataTransfer.setData("text/kk", stapel.id); }}
       onClick={() => gehe("/stapel/" + stapel.id)}>
-      <div className="reihe">
-        <div className="titel dehnen">{stapel.title || "Ohne Titel"}</div>
-        {/* Beim Aufräumen (Filter „Ohne Fach“, „Nie gelernt“) direkt sichtbar. */}
-        {aufLoeschen && (
-          <SymbolKnopf symbol="muell" titel="In den Papierkorb"
-            onClick={(e) => { e.stopPropagation(); aufLoeschen(stapel); }} />
-        )}
-        <Menue knopf={<SymbolKnopf symbol="mehr" titel="Mehr" />}>
-          {aufMenue(stapel)}
-        </Menue>
-      </div>
-      {/* Die nächste Klausur, zu der der Stapel gehört (core/klausuren.js). */}
-      {klausur && (() => {
-        const tage = tageBis(klausur.klausur);
-        return (
-          <div>
-            <span className={klausurMarke(tage)} title={klausur.fach.name + " · " + datumKurz(klausur.klausur.datum)}>
+      <div className="dehnen">
+        <span className="zeile-name">{stapel.title || "Ohne Titel"}</span>
+        <span className="zeile-unter klein matt">
+          {/* Fällig in der Farbe für fällig, sonst ruhig. */}
+          {teile.map((t, i) => (
+            <React.Fragment key={t}>{i > 0 ? ", " : ""}
+              <span className={t.endsWith("fällig") ? "text-faellig" : undefined}>{t}</span>
+            </React.Fragment>
+          ))}
+          {klausur && (
+            <span className={klausurMarke(tage) + " oben-0"} style={{ marginLeft: "var(--a-2)" }}
+              title={klausur.fach.name + ", " + datumKurz(klausur.klausur.datum)}>
               {(klausur.klausur.name || "Klausur") + " " + tageText(tage)}
             </span>
-          </div>
-        );
-      })()}
-      {stapel.description && (
-        <div className="klein matt" style={{
-          display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical",
-          overflow: "hidden",
-        }}>{stapel.description}</div>
-      )}
-      <div className="dehnen" />
-      <Balken anteile={anteile} />
-      <div className="reihe klein matt">
-        <span>{anzahl(karten.length, "Karte", "Karten")}</span>
-        {/* Ein ruhender Stapel ist nicht fällig, auch wenn Karten warten. */}
-        {ruht(stapel) ? <span className="marke" title="Kommt im Abrufen nicht dran">ruht</span> : <>
-          {faellige > 0 && <span className="marke gelb">{faellige} fällig</span>}
-          {neu > 0 && <span className="marke" title="Noch nie abgefragt">{neu} ungesehen</span>}
-        </>}
-        {/* Gelernt (Wunsch des Nutzers, 1.12.2026): jede Karte schon einmal abgerufen. */}
-        {stand.gesamt > 0 && neu === 0 && (
-          <span className="marke gruen" title="Jede Karte dieses Stapels wurde schon abgerufen">
-            <Symbol name="haken" groesse={12} /> gelernt</span>
-        )}
-        {/* Wann der Stapel angelegt wurde — ältere Stapel wissen es nicht. */}
-        {stapel.createdAt && (
-          <span className="blass" style={{ marginLeft: "auto" }} title="Angelegt am">
-            {datumKurz(stapel.createdAt)}
-          </span>
-        )}
+          )}
+        </span>
       </div>
+      {stand.gesamt > 0 && <TiefenStreifen zustaende={stand.zustaende} />}
+      {aufLoeschen && (
+        <SymbolKnopf symbol="muell" titel="In den Papierkorb"
+          onClick={(e) => { e.stopPropagation(); aufLoeschen(stapel); }} />
+      )}
+      <Menue knopf={<SymbolKnopf symbol="mehr" titel="Mehr" />}>
+        {aufMenue(stapel)}
+      </Menue>
     </div>
   );
 }
@@ -307,12 +293,13 @@ export default function Bibliothek({ ordnerId = null, suchbegriff = null }) {
           </nav>
         )}
         <h1>{derOrdner ? derOrdner.name : "Alle Stapel"}</h1>
-        <div className="kopf-werkzeuge">
-          <Knopf symbol="plus" onClick={neuerUnterordner}>Ordner</Knopf>
-          <Knopf art="voll" symbol="plus" onClick={neuerStapel}>Stapel</Knopf>
-        </div>
+        {/* Hinzufügen oben rechts (17.12.2026), keine Akzentfläche: Die
+            Hauptsache dieser Seite ist das Finden, nicht das Anlegen. */}
         <div className="kopf-mehr">
+          <SymbolKnopf symbol="plus" titel="Erstellen" art="" onClick={erstellenOeffnen} />
           <Menue knopf={<SymbolKnopf symbol="mehr" titel="Mehr" art="" />}>
+            <MenuePunkt symbol="plus" onClick={neuerStapel}>Neuer Stapel</MenuePunkt>
+            <MenuePunkt symbol="ordner" onClick={neuerUnterordner}>Neuer Ordner</MenuePunkt>
             <MenuePunkt symbol="hinauf" onClick={() => setLiestEin(true)}>
               Stapeldatei einlesen …</MenuePunkt>
             {derOrdner && (
@@ -338,22 +325,20 @@ export default function Bibliothek({ ordnerId = null, suchbegriff = null }) {
 
       {zuLernen.length > 0 && !aufraeumen && (
         <div className="unten-32">
-          <h3 className="matt unten-12">Heute dran</h3>
-          <div className="gitter">
+          <h2 className="abschnitt-titel unten-8">Heute dran</h2>
+          <div className="liste">
             {zuLernen.map((x) => (
-              <div {...KLICKBAR} key={x.stapel.id} className="kachel"
+              <div {...KLICKBAR} key={x.stapel.id} className="listenzeile"
                 onClick={() => gehe("/abrufen/" + x.stapel.subjectId + "/stapel/" + x.stapel.id)}>
-                <div className="reihe">
-                  <Symbol name="blitz" />
-                  <div className="titel dehnen">{x.stapel.title}</div>
+                <div className="dehnen">
+                  <span className="zeile-name">{x.stapel.title}</span>
+                  <span className="zeile-unter klein matt">
+                    {[x.heute.faellig > 0 ? x.heute.faellig + " fällig" : null,
+                      x.heute.neu > 0 ? x.heute.neu + " neu" : null].filter(Boolean).join(", ")}
+                  </span>
                 </div>
-                <div className="klein matt">
-                  {x.heute.faellig > 0 ? x.heute.faellig + " fällig" : ""}
-                  {x.heute.faellig > 0 && x.heute.neu > 0 ? " · " : ""}
-                  {x.heute.neu > 0 ? x.heute.neu + " neu" : ""}
-                </div>
-                <div className="dehnen" />
-                <Balken anteile={anteileNachStufe(stapelStand(x.karten, zustaende, x.stapel).zustaende)} />
+                <TiefenStreifen zustaende={stapelStand(x.karten, zustaende, x.stapel).zustaende} />
+                <Symbol name="blitz" groesse={18} />
               </div>
             ))}
           </div>
@@ -361,7 +346,7 @@ export default function Bibliothek({ ordnerId = null, suchbegriff = null }) {
       )}
 
       {unterordner.length > 0 && !aufraeumen && (
-        <div className="gitter unten-24">
+        <div className="liste unten-24">
           {unterordner.map((o) => {
             /* Auch die Stapel in Unterordnern zählen: Ein Ordner, der nur
                weitere Ordner enthält, meldete sonst „0 Stapel“ und sah aus wie
@@ -369,18 +354,19 @@ export default function Bibliothek({ ordnerId = null, suchbegriff = null }) {
             const zweig = ordnerZweig(ordner, o.id);
             const drin = stapel.filter((s) => zweig.has(s.folderId)).length;
             return (
-              <div {...KLICKBAR} key={o.id} className="kachel" style={{ minHeight: 90 }}
+              <div {...KLICKBAR} key={o.id} className="listenzeile"
                 onClick={() => gehe("/ordner/" + o.id)}
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={(e) => {
                   const nutzlast = e.dataTransfer.getData("text/kk");
                   if (nutzlast) stapelAendern(nutzlast, { folderId: o.id });
                 }}>
-                <div className="reihe">
-                  <Symbol name="ordner" groesse={20} />
-                  <div className="titel dehnen">{o.name}</div>
+                <Symbol name="ordner" groesse={20} />
+                <div className="dehnen">
+                  <span className="zeile-name">{o.name}</span>
+                  <span className="zeile-unter klein matt">{anzahl(drin, "Stapel", "Stapel")}</span>
                 </div>
-                <div className="klein matt">{anzahl(drin, "Stapel", "Stapel")}</div>
+                <Symbol name="weiter" groesse={16} />
               </div>
             );
           })}
@@ -423,7 +409,7 @@ export default function Bibliothek({ ordnerId = null, suchbegriff = null }) {
           </div>
         </Leer>
       ) : (
-        <div className="gitter">
+        <div className="liste">
           {sichtbareStapel.map((s) => (
             <StapelKachel key={s.id} stapel={s} karten={kartenNachStapel.get(s.id) || []}
               zustaende={zustaende} aufMenue={menuePunkte} klausur={klausuren.get(s.id) || null}

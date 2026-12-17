@@ -6,19 +6,20 @@ import { ZurueckKnopf } from "./basis.jsx";
 import React, { useEffect, useMemo, useState } from "react";
 import { stapelGeoeffnet } from "./zuletzt.js";
 import { useDaten } from "../core/store.jsx";
-import { stufe, STUFEN } from "../core/fsrs.js";
 import { stapelStand, stapelKartenStand, rueckkehrStand } from "../core/warteschlange.js";
 import { ruht, istRelevant, richtungenFuer } from "../core/model.js";
 import { anzahl, datumKurz, mische } from "../core/util.js";
 import { alsCsv, alsText, alsAnkiText, alsCsvMitPlan } from "../core/importer.js";
 import { sprich, SPRACHEN } from "../core/speech.js";
 import { gehe, zurueck, ersetze, vorigerWeg } from "../App.jsx";
-import { modiFuer } from "../modes/modi.js";
+import { modiFuer, modiNachWirkung } from "../modes/modi.js";
+import { tiefenprofil } from "../core/tiefenprofil.js";
+import { Tiefenprofil, ProfilZeile } from "./Tiefenprofil.jsx";
 import { wegName } from "../core/verlauf.js";
 import { herunterladen } from "../core/datei.js";
 import { alsStapeldatei } from "../core/stapeldatei.js";
 import {
-  Symbol, Sinnbild, SymbolKnopf, Knopf, Menue, MenuePunkt, Balken, Bild, Stern, Leer, Dialog, Rueckfrage, KLICKBAR,
+  Symbol, Sinnbild, SymbolKnopf, Knopf, Menue, MenuePunkt, Bild, Leer, Dialog, Rueckfrage, KLICKBAR,
   HilfeLink,
 } from "./basis.jsx";
 import Formel, { Vorderseite } from "./Formel.jsx";
@@ -26,7 +27,6 @@ import KartenVorschau from "./KartenVorschau.jsx";
 import AbrufEinstieg from "./AbrufEinstieg.jsx";
 import Auswahlleiste from "./Kartenauswahl.jsx";
 import { useZiehen } from "./ziehen.js";
-import { karteMitRueckfrageLoeschen } from "./Rueckfragen.jsx";
 import { gliederung, folgeVon } from "../core/abschnitte.js";
 
 /* „am 12. Oktober 2026“ — das Jahr nur, wenn es nicht das laufende ist. */
@@ -43,7 +43,7 @@ export default function Stapelansicht({ setId }) {
   const {
     stapel, ordner, kartenVon, karteAendern, stapelAendern,
     stapelLoeschen, stapelVervielfaeltigen, kartenOrdnen, seitenTauschen, kartenGliedern,
-    zustandZuruecksetzen, stapelZusammenfuehren,
+    zustandZuruecksetzen, stapelZusammenfuehren, wiederherstellen,
     faecher, zustaende, stapelVon, fachVon, karteLoeschen, einstellungen,
   } = useDaten();
   /* Für „Zuletzt gelernt“ auf der Startseite (ui/zuletzt.js). */
@@ -58,6 +58,14 @@ export default function Stapelansicht({ setId }) {
   const [uebtAbschnitt, setUebtAbschnitt] = useState(null);
   const [ruhenWahl, setRuhenWahl] = useState(false);
   const [fuehrtZusammen, setFuehrtZusammen] = useState(false);
+  const [offeneKarte, setOffeneKarte] = useState(null);
+  /* Gelöscht wird ohne Rückfrage, dafür zehn Sekunden widerrufbar. */
+  const [geloescht, setGeloescht] = useState(null);
+  useEffect(() => {
+    if (!geloescht) return;
+    const t = setTimeout(() => setGeloescht(null), 10000);
+    return () => clearTimeout(t);
+  }, [geloescht]);
 
   const derStapel = stapel.find((s) => s.id === setId);
   const karten = kartenVon(setId);
@@ -104,7 +112,6 @@ export default function Stapelansicht({ setId }) {
   /* Fortschritt in Karten, nicht in Richtungen — er steht neben „38 Karten“
      und über den Zeilen, die je Karte ihre Stufe zeigen. */
   const jeKarte = stapelKartenStand(karten, zustaende, derStapel);
-  const anteile = jeKarte.anteile;
   const derOrdner = ordner.find((o) => o.id === derStapel.folderId);
   const vorherName = wegName(vorigerWeg(), {
     fach: (id) => fachVon(id)?.name,
@@ -227,6 +234,18 @@ export default function Stapelansicht({ setId }) {
             <KartenVorschau setId={setId} karten={karten.filter(istRelevant)} />
           )}
 
+          {/* Das Tiefenprofil (17.12.2026), daneben immer der Klartext. */}
+          {stand.gesamt > 0 && (
+            <div className="profil-block unten-16">
+              <Tiefenprofil zustaende={stand.zustaende} merk={"stapel:" + setId} />
+              <p className="profil-text">
+                <ProfilZeile zaehlung={tiefenprofil(stand.zustaende).zaehlung} />
+                {jeKarte.faellig === 0 && stand.naechste && stand.naechste > Date.now()
+                  && <>{", nächste Wiederholung " + datumKurz(stand.naechste)}</>}
+              </p>
+            </div>
+          )}
+
           {/* ------------------------- Der Lernweg ---------------------- */}
           {(() => {
             const fachWahl = (
@@ -250,8 +269,8 @@ export default function Stapelansicht({ setId }) {
                   <AbrufEinstieg setId={setId} derStapel={derStapel} auswahlFach={fachWahl} />
                   {alle > 0 && (
                     <div className="reihe oben-8 unten-16" style={{ gap: "var(--a-2)", flexWrap: "wrap" }}>
-                      <Knopf symbol="blitz" onClick={() => gehe("/abrufen/" + derStapel.subjectId + "/stapel/" + setId + "/ganz")}>
-                        Ganzen Stapel abrufen · {alle}
+                      <Knopf art="klein" symbol="blitz" onClick={() => gehe("/abrufen/" + derStapel.subjectId + "/stapel/" + setId + "/ganz")}>
+                        Ganzen Stapel abrufen ({alle})
                       </Knopf>
                       <span className="klein blass erklaerung">Was noch nicht fällig ist, zählt als Übung; die Termine bleiben.</span>
                     </div>
@@ -277,53 +296,42 @@ export default function Stapelansicht({ setId }) {
           })()}
 
           {/* --------------------------- Übungsmodi --------------------- */}
-          <div className="klein blass unten-8">
-            <span className="erklaerung">Zum Üben, verschiebt keine Termine</span>
-            <HilfeLink frage="uebung" titel="Warum zählen die Übungen nicht für den Plan?" />
-          </div>
-          {/* Nur Sinnbild und Name. Was ein Modus tut, steht im Modus hinter
-              dem „?“ (und hier beim Überfahren mit der Maus). */}
-          <div className="modus-raster">
-            {modiFuer(karten).map((m) => (
-              <Knopf key={m.id} title={m.text}
-                onClick={() => gehe("/stapel/" + setId + "/" + m.id)}>
-                <Sinnbild name={m.symbol} ton={m.ton} />{m.name}
-              </Knopf>
-            ))}
-          </div>
-
-          {/* ------------------------ Fortschritt ------------------------ */}
-          <div className="zahl-kachel unten-24">
-            <div className="reihe" style={{ marginBottom: "var(--a-3)", flexWrap: "wrap" }}>
-              <h3 className="dehnen">Fortschritt</h3>
-              <span className="klein matt">
-                {jeKarte.faellig > 0
-                  ? anzahl(jeKarte.faellig, "Karte ist fällig", "Karten sind fällig")
-                  : jeKarte.neu > 0
-                    ? anzahl(jeKarte.neu, "Karte ist noch neu", "Karten sind noch neu")
-                    : stand.naechste && stand.naechste > Date.now()
-                      ? "Nächste Wiederholung " + datumKurz(stand.naechste)
-                      : "Alles auf dem Laufenden"}
-              </span>
+          {/* Nach Wirkung (17.12.2026): erst was zum freien Abrufen zwingt,
+              dann das Wiedererkennen. Alles Übung, keine Termine. */}
+          <section className="abschnitt">
+            <div className="reihe abschnitt-kopf-zeile">
+              <h2 className="abschnitt-titel dehnen">Üben</h2>
+              <span className="klein blass erklaerung">verschiebt keine Termine</span>
+              <HilfeLink frage="uebung" titel="Warum zählen die Übungen nicht für den Plan?" />
             </div>
-            <Balken anteile={anteile} hoehe={12} />
-            <div className="reihe klein matt" style={{ marginTop: "var(--a-3)", flexWrap: "wrap", gap: "var(--a-4)" }}>
-              {STUFEN.map((name, i) => (
-                <span key={name} className="reihe" style={{ gap: "var(--a-2)" }}>
-                  <i style={{
-                    width: 10, height: 10, borderRadius: "var(--r-1)", display: "block",
-                    background: ["var(--rand)", "var(--gelb)", "var(--akzent-rand)", "var(--gruen)"][i],
-                  }} />
-                  {name}: {anteile[i]}
-                </span>
+            <div className="liste">
+              {modiNachWirkung(karten).vorn.map((m) => (
+                <button type="button" key={m.id} className="listenzeile modus-zeile"
+                  onClick={() => gehe("/stapel/" + setId + "/" + m.id)}>
+                  <Sinnbild name={m.symbol} ton={m.ton} />
+                  <span className="dehnen">
+                    <span className="zeile-name">{m.name}</span>
+                    <span className="zeile-unter klein matt erklaerung">{m.text}</span>
+                  </span>
+                  <Symbol name="weiter" groesse={16} />
+                </button>
               ))}
             </div>
-          </div>
+            <h3 className="klein matt oben-16 unten-8">Weitere Übungen</h3>
+            <div className="reihe umbruch" style={{ gap: "var(--a-2)" }}>
+              {modiNachWirkung(karten).weitere.map((m) => (
+                <Knopf key={m.id} art="klein" title={m.text}
+                  onClick={() => gehe("/stapel/" + setId + "/" + m.id)}>
+                  <Sinnbild name={m.symbol} ton={m.ton} />{m.name}
+                </Knopf>
+              ))}
+            </div>
+          </section>
 
           {/* -------------------------- Karten -------------------------- */}
-          <div className="reihe umbruch unten-12">
-            <h3 className="dehnen">{anzahl(karten.length, "Karte", "Karten")}
-              {karten.length > 1 && <HilfeLink frage="umordnen" titel="Wie ordne ich Karten um?" />}</h3>
+          <div className="reihe umbruch abschnitt unten-8">
+            <h2 className="dehnen abschnitt-titel">{anzahl(karten.length, "Karte", "Karten")}
+              {karten.length > 1 && <HilfeLink frage="umordnen" titel="Wie ordne ich Karten um?" />}</h2>
             {/* Sichtbar, solange etwas markiert ist — oder der Filter an ist:
                 Sonst verschwand der Weg zurück mit der letzten Markierung. */}
             {(markierte > 0 || nurMarkierte) && (
@@ -364,7 +372,7 @@ export default function Stapelansicht({ setId }) {
             </div>
           )}
 
-          <div style={{ display: "grid", gap: "var(--a-2)" }}>
+          <div style={{ display: "grid", gap: 0, gridTemplateColumns: "minmax(0, 1fr)" }}>
             {eintraege.map((eintrag, i) => {
               if (eintrag.art === "abschnitt") {
                 const a = eintrag.abschnitt;
@@ -383,13 +391,6 @@ export default function Stapelansicht({ setId }) {
               }
               const k = eintrag.karte;
               const zug = ziehbar ? zeile(k.id, i) : {};
-              /* Die schwächste ihrer Richtungen entscheidet, wie eine Karte
-                 hier dasteht. Lückentexte haben je Lücke eine (c1, c2 …) —
-                 nur nach td/dt gesehen standen sie immer als „Neu“ da.
-                 Aufgaben haben keine und bekommen keine Stufe. */
-              const richtungen = richtungenFuer(k, derStapel);
-              const s = richtungen.length
-                ? Math.min(...richtungen.map((r) => stufe(zustaende[k.id + ":" + r]))) : null;
               return (
                 <div key={k.id} data-zieh={zug["data-zieh"]} {...(ziehbar ? anfassen(k.id) : {})}
                   className={"karten-zeile nur-ansehen" + (waehlt ? " waehlbar" : "")
@@ -398,11 +399,12 @@ export default function Stapelansicht({ setId }) {
                   style={{ ...(k.nichtRelevant && !waehlt ? { opacity: 0.45 } : {}), ...(zug.style || {}) }}
                   role={waehlt ? "checkbox" : undefined}
                   aria-checked={waehlt ? ausgewaehlt.has(k.id) : undefined}
+                  {...(!waehlt ? KLICKBAR : {})}
                   onClick={waehlt ? () => setAusgewaehlt((alt) => {
                     const neu = new Set(alt);
                     if (neu.has(k.id)) neu.delete(k.id); else neu.add(k.id);
                     return neu;
-                  }) : undefined}>
+                  }) : () => setOffeneKarte(k.id)}>
                   {waehlt && (
                     <span className="auswahl-haken" aria-hidden="true">
                       {ausgewaehlt.has(k.id) && <Symbol name="haken" groesse={16} />}
@@ -420,35 +422,59 @@ export default function Stapelansicht({ setId }) {
                     {k.defImage && <Bild kennung={k.defImage} klasse="" stil={{ maxHeight: 90, borderRadius: 8, marginTop: 8 }} />}
                     {k.hint && <div className="klein blass oben-8">Hinweis: {k.hint}</div>}
                   </div>
-                  {/* Kein Griff mehr: Gezogen wird an jeder freien Stelle der
-                      Karte (gedrückt halten), siehe ui/ziehen.js. */}
-                  {!waehlt && <div className="werkzeuge">
-                    {s !== null && <span className="marke klein" title="Beherrschung"
-                      style={{ color: ["var(--schrift-blass)", "var(--gelb)", "var(--akzent-text)", "var(--gruen)"][s] }}>
-                      {STUFEN[s]}
-                    </span>}
-                    <SymbolKnopf symbol="laut" titel="Vorlesen"
-                      onClick={() => sprich(k.term, derStapel.termLang)} />
-                    <Stern an={k.starred} aufKlick={() => karteAendern(k.id, { starred: !k.starred })} />
-                    {/* Abhaken heisst: kommt nicht dran. Nicht: kann ich schon —
-                        darueber entscheidet der Planer aus dem, was beim Abrufen
-                        wirklich geschieht. */}
-                    <SymbolKnopf symbol={k.nichtRelevant ? "zurueckSetzen" : "haken"}
-                      titel={k.nichtRelevant
-                        ? "Wieder mitlernen"
-                        : "Abhaken, kommt nicht dran"}
-                      style={k.nichtRelevant ? undefined : { opacity: 0.55 }}
-                      onClick={() => karteAendern(k.id, { nichtRelevant: !k.nichtRelevant })} />
-                    <SymbolKnopf symbol="stift" titel="Bearbeiten"
-                      onClick={() => gehe("/stapel/" + setId + "/bearbeiten/" + k.id)} />
-                    <SymbolKnopf symbol="muell" titel="Karte löschen"
-                      onClick={() => karteMitRueckfrageLoeschen(k, karteLoeschen)} />
-                  </div>}
+                  {/* Nur Frage und Antwort (17.12.2026). Bearbeiten, Markieren,
+                      Vorlesen, Abhaken und Löschen per Tipp auf die Karte. Ein
+                      Stern bleibt als Zustand sichtbar. */}
+                  {!waehlt && k.starred && <div className="werkzeuge"><Symbol name="stern" groesse={14} fuell /></div>}
                 </div>
               );
             })}
           </div>
         </>
+      )}
+
+      {/* Was man mit einer Karte tun kann — per Tipp auf die Karte. */}
+      {offeneKarte && (() => {
+        const k = karten.find((x) => x.id === offeneKarte);
+        if (!k) return null;
+        const zu = () => setOffeneKarte(null);
+        return (
+          <Dialog titel="Karte" aufSchliessen={zu}>
+            <div className="karte-vorschau unten-16">
+              <div className="inhalt"><Vorderseite karte={k} /></div>
+              <div className="inhalt matt oben-4"><Formel text={k.definition} /></div>
+            </div>
+            <div className="liste">
+              <button type="button" className="listenzeile" onClick={() => { zu(); gehe("/stapel/" + setId + "/bearbeiten/" + k.id); }}>
+                <Symbol name="stift" /><span className="dehnen">Bearbeiten</span></button>
+              <button type="button" className="listenzeile" onClick={() => karteAendern(k.id, { starred: !k.starred })}>
+                <Symbol name="stern" fuell={k.starred} /><span className="dehnen">{k.starred ? "Markierung entfernen" : "Markieren"}</span></button>
+              <button type="button" className="listenzeile" onClick={() => sprich(k.term, derStapel.termLang)}>
+                <Symbol name="laut" /><span className="dehnen">Vorlesen</span></button>
+              {/* Abhaken heißt: kommt nicht dran. Nicht: kann ich schon. */}
+              <button type="button" className="listenzeile" onClick={() => { karteAendern(k.id, { nichtRelevant: !k.nichtRelevant }); zu(); }}>
+                <Symbol name={k.nichtRelevant ? "zurueckSetzen" : "haken"} />
+                <span className="dehnen">{k.nichtRelevant ? "Wieder mitlernen" : "Abhaken, kommt nicht dran"}</span></button>
+            </div>
+            <div className="abgesetzt">
+              <Knopf art="klein gefahr" symbol="muell" onClick={async () => {
+                zu();
+                await karteLoeschen(k.id);
+                setGeloescht({ id: k.id, text: String(k.term || "").slice(0, 40) });
+              }}>Karte löschen</Knopf>
+            </div>
+          </Dialog>
+        );
+      })()}
+      {geloescht && (
+        <div className="rueckgaengig-leiste geloescht-leiste" role="status">
+          <span className="dehnen">Karte gelöscht</span>
+          <Knopf art="klein" symbol="zurueckSetzen" onClick={async () => {
+            const id = geloescht.id;
+            setGeloescht(null);
+            await wiederherstellen("karte", id);
+          }}>Rückgängig</Knopf>
+        </div>
       )}
 
       {/* Nur einen Abschnitt üben: der Modus sieht dann nur dessen Karten. */}

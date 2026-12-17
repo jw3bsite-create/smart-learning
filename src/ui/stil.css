@@ -145,6 +145,9 @@
   --ton-gruen: #1f9d5f;
   --ton-blau: #2f6ae0;
   --ton-gelb: #b98410;
+  /* Fällig als Text muss auch auf Weiß lesbar sein (17.12.2026; vorher
+     #e8b84b, 1,9 : 1). In „Tiefe“ setzt anwenden() den eigenen Wert. */
+  --gelb: #8a5d00;
   --ton-orange: #d6682c;
   --ton-rot: #d64357;
   --ton-lila: #8656d6;
@@ -235,7 +238,8 @@ a { color: var(--akzent-text); }
  * einer eigenen Zeile. Jetzt bilden die Werkzeuge eine Gruppe. Passt sie
  * neben den Titel, steht sie rechts davon, sonst geschlossen darunter.
  */
-.kopfzeile > h1 { flex: 1 1 12rem; min-width: 0; overflow-wrap: anywhere; }
+.kopfzeile > h1 { flex: 1 1 6rem; min-width: 0; overflow-wrap: break-word; hyphens: auto; }
+.kopf-mehr { gap: var(--a-1); }
 .kopf-werkzeuge { display: flex; align-items: center; flex-wrap: wrap; gap: var(--a-2); order: 2; }
 /* Das „···" steht am Rechner am Ende der Werkzeuge, auf dem Telefon oben
    rechts neben dem Titel — dort, wo man es von anderen Apps her sucht. */
@@ -387,6 +391,10 @@ select.feld { appearance: none; padding-right: var(--a-6);
   background: var(--grund-2); border: 1px solid var(--rand); border-radius: var(--r-3);
   padding: var(--a-4) var(--a-4);
 }
+/* In der Stapelansicht sind Karten Zeilen mit Trennlinie, kein Kasten (17.12.2026). */
+.karten-zeile.nur-ansehen { background: none; border: 0; border-bottom: 1px solid var(--rand); border-radius: 0;
+  padding: var(--a-3) 0; }
+.karten-zeile.nur-ansehen.gewaehlt { background: color-mix(in srgb, var(--akzent) 9%, transparent); }
 .karten-zeile .seite { min-width: 0; }
 .karten-zeile .seite .inhalt { white-space: pre-wrap; word-break: break-word; }
 .karten-zeile img { max-height: 90px; border-radius: var(--r-2); margin-top: var(--a-2); display: block; }
@@ -2519,3 +2527,48 @@ h1, h2, h3, .kopfzeile > h1 { overflow-wrap: break-word; hyphens: auto; -webkit-
    („Hellbl / au“). Der Name bekommt mindestens 6em, die Knöpfe rücken
    notfalls in die nächste Zeile. */
 .erscheinungsbild > .reihe > strong { min-width: 0; overflow-wrap: normal; hyphens: auto; -webkit-hyphens: auto; }
+
+/* ---------------------------- Tiefenprofil ------------------------------ */
+/* Oben treibt, was fällig ist; unten liegt, was sitzt (core/tiefenprofil.js).
+   Farben aus den Rollen: fällig = --gelb (in „Tiefe“ der Akzent), sitzt =
+   --gruen. Die einzige inszenierte Bewegung: Punkte sinken oder steigen. */
+.tiefenprofil { display: block; width: 100%; height: auto; max-height: 160px; overflow: visible; }
+.tp-wasser { fill: color-mix(in srgb, var(--schrift) 4%, transparent); }
+.tp-linie { stroke: var(--schrift-blass); stroke-width: 1; }
+.tp-faellig { fill: var(--gelb); }
+.tp-aufbau { fill: var(--schrift-matt); }
+.tp-fest { fill: var(--gruen); }
+.tp-neu { fill: none; stroke: var(--schrift-matt); stroke-width: 1.2; }
+.tiefen-streifen rect.tp-neu { display: none; }
+.tp-punkt { transition: transform calc(var(--dauer-3) * 0.94) cubic-bezier(.3, .7, .3, 1); }
+@media (prefers-reduced-motion: reduce) { .tp-punkt { transition: none; } }
+.tiefen-streifen { flex: none; width: 64px; height: 24px; display: block; }
+.profil-text { margin: var(--a-2) 0 0; color: var(--schrift-matt); font-size: var(--s-2); }
+.profil-text strong { color: var(--schrift); font-weight: 600; }
+
+/* Text in den Farben für fällig und Fehler, lesbar auf jedem Grund. */
+.text-faellig { color: var(--gelb); }
+.text-fehler { color: var(--rot); }
+.text-knopf { background: none; border: 0; padding: 0; font: inherit; cursor: pointer; text-decoration: underline;
+  text-underline-offset: 2px; }
+
+/* Die eine gefüllte Taste einer Seite, über die ganze Breite. */
+.knopf.breit { width: 100%; justify-content: center; flex-wrap: wrap; row-gap: 0; }
+.knopf-zusatz { font-weight: 400; opacity: 0.85; font-size: var(--s-2); }
+.knopf-zusatz::before { content: ""; display: inline-block; width: var(--a-2); }
+
+/* Fächer und Stapel als Zeilen. */
+.fach-zeile, .stapel-zeile { align-items: center; }
+.fach-zeile.ruhig .zeile-name { color: var(--schrift-matt); }
+.fach-zeile .fach-punkt, .fach-zeile > :first-child { flex: none; }
+.lage-abschnitt .lage-hilfe { top: 0; right: 0; }
+
+/* Stapelseite (17.12.2026): Modi als Zeilen, Kartenaktionen im Fenster. */
+.modus-zeile { width: 100%; text-align: left; font: inherit; color: inherit; background: none; border: 0; min-height: 44px; }
+.modus-zeile .sinnbild { flex: none; }
+.abgesetzt { margin-top: var(--a-5); padding-top: var(--a-4); border-top: 1px solid var(--rand); }
+.karte-vorschau { padding: var(--a-3) var(--a-4); background: var(--grund-2); border-radius: var(--r-2); }
+.karten-zeile.nur-ansehen[role="button"] { cursor: pointer; }
+.geloescht-leiste { z-index: 60;
+  bottom: calc(66px * var(--nav-skala, 1) + 24px + env(safe-area-inset-bottom, 0px)); }
+@media (min-width: 861px) { .geloescht-leiste { bottom: calc(16px + env(safe-area-inset-bottom, 0px)); } }
