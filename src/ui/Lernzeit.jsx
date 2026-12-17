@@ -70,7 +70,11 @@ function Verlauf({ saeulen }) {
   const [aktiv, setAktiv] = useState(null);
   const hoechst = Math.max(0, ...saeulen.map((s) => s.lernen + s.erstellen));
   const { oben, linien } = achse(hoechst);
-  const jedes = saeulen.length > 12 ? 2 : 1;       // jede zweite Beschriftung, wenn es eng wird
+  /* Nur so viele Beschriftungen, wie am Telefon nebeneinander passen
+     (17.12.2026: zwölf Mal „KW 51“ lagen übereinander). Gerechnet nach der
+     längsten Beschriftung, etwa 40 Zeichen in der Breite eines Telefons. */
+  const zeichen = Math.max(1, ...saeulen.map((s) => s.kurz.length));
+  const jedes = Math.max(1, Math.ceil(saeulen.length * (zeichen + 1) / 40));
   const a = aktiv === null ? null : saeulen[aktiv];
 
   return (

@@ -210,8 +210,14 @@ export default function Statistik() {
             title={t.schluessel + ": " + t.zahl + " Antworten"} />
         ))}
       </div>
-      <div className="klein blass unten-32">
-        Je dunkler, desto mehr beantwortete Karten an diesem Tag.
+      {/* Legende als Skala statt „je dunkler“: Im dunklen Design wären volle
+          Tage sonst die hellsten (17.12.2026). */}
+      <div className="reihe klein blass unten-32 streifen-legende" style={{ gap: "var(--a-2)" }}>
+        <span>weniger</span>
+        <span className="streifen" aria-hidden="true">
+          {[0, 1, 2, 3].map((n) => <i key={n} data-stufe={n} />)}
+        </span>
+        <span>mehr beantwortete Karten am Tag</span>
       </div>
 
       {/* ------------------------- Behaltenskurve ------------------------- */}
