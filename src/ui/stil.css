@@ -382,7 +382,7 @@ select.feld { appearance: none; padding-right: var(--a-6);
 .karte-bild { max-height: 190px; max-width: 100%; border-radius: var(--r-2); object-fit: contain; }
 .karte-ecke { position: absolute; top: 12px; font-size: var(--s-1); color: var(--schrift-blass); }
 
-.karten-leiste { display: flex; align-items: center; justify-content: center; gap: var(--a-4); margin-top: var(--a-4); }
+.karten-leiste { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--a-4); margin-top: var(--a-4); }
 
 /* --------------------------- Listen von Karten ------------------------ */
 
@@ -767,6 +767,7 @@ select.feld { appearance: none; padding-right: var(--a-6);
   flex: 1; min-width: 0; text-align: center; font-size: var(--s-1);
   color: var(--schrift-blass); white-space: nowrap; overflow: visible;
 }
+.lz-achse span:last-child { display: flex; justify-content: flex-end; }
 .lz-hinweis {
   position: absolute; top: 4px; pointer-events: none;
   background: var(--grund-2); border: 1px solid var(--rand); border-radius: var(--r-2);
@@ -2590,3 +2591,24 @@ button.halbjahr-zelle { display: flex; flex-direction: column; align-items: cent
 .knopf.gewaehlt { border-color: var(--akzent-rand); color: var(--schrift); background: var(--grund-3); }
 .kopfzeile.probe-kopf { background: color-mix(in srgb, var(--gelb) 16%, transparent);
   border-radius: var(--r-3); padding: var(--a-2); }
+
+/* Am Rechner (17.12.2026): Inhalt höchstens 720 Punkte breit, bei Fächern
+   und Stapeln Liste und Detail nebeneinander (App.jsx, ListeUndDetail). */
+:root { --lesebreite: 720px; }
+@media (min-width: 861px) and (pointer: fine) {
+  .mitte { max-width: calc(var(--lesebreite) + 2 * var(--a-5)); }
+}
+.liste-detail { display: grid; grid-template-columns: minmax(300px, 400px) minmax(0, 1fr); align-items: start;
+  max-width: calc(400px + var(--lesebreite) + 4 * var(--a-5)); margin: 0 auto; }
+.ld-liste { position: sticky; top: 0; max-height: 100dvh; overflow-y: auto; border-right: 1px solid var(--rand); }
+.ld-liste .mitte, .ld-detail .mitte { max-width: none; margin: 0; }
+.ld-liste .mitte { padding-left: var(--a-4); padding-right: var(--a-4); }
+/* In der Listenspalte: die Haupttaste gehört dem Detail, die Liste bleibt
+   neutral; der Ausblick zweispaltig; das Gewählte hell hinterlegt. */
+.ld-liste .knopf.voll { background: var(--grund-3); color: var(--schrift); border-color: var(--rand); }
+.ld-liste .lage-zahlen { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.listenzeile.gewaehlt { background: var(--grund-2); border-radius: var(--r-2); }
+/* Lange Titel (titelKlasse in basis.jsx): am Telefon eigene Zeile, eine Stufe kleiner. */
+@media (max-width: 860px) {
+  .kopfzeile > h1.langer-titel { order: 5; flex-basis: 100%; font-size: var(--s-6); }
+}

@@ -23,7 +23,7 @@
  * jeden seiner Ordner.
  */
 
-import { ZurueckKnopf } from "./basis.jsx";
+import { ZurueckKnopf, titelKlasse } from "./basis.jsx";
 import { zurueck } from "../App.jsx";
 import { klausurJeStapel } from "../core/klausuren.js";
 import KlausurenTeil from "./Klausuren.jsx";
@@ -218,7 +218,7 @@ export default function FachSeite({ fachId, ordnerId = null }) {
           ))}
         </nav>
         {derOrdner ? <Symbol name="ordner" groesse={24} /> : <FachPunkt farbe={fach.farbe} gross />}
-        <h1>{derOrdner ? derOrdner.name : fach.name}</h1>
+        <h1 className={titelKlasse(derOrdner ? derOrdner.name : fach.name)}>{derOrdner ? derOrdner.name : fach.name}</h1>
         <div className="kopf-mehr">
           {/* Erstellen (17.12.2026): statt des runden +-Knopfs unten. */}
           <SymbolKnopf symbol="plus" titel="Erstellen" art="" onClick={erstellenOeffnen} />

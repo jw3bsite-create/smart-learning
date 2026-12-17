@@ -73,11 +73,13 @@ const PFADE = {
   abmelden: "M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9",
   // Ein Wuerfel: Rahmen und drei Augen. Die Augen sind Strecken der Laenge
   // null — mit runden Enden zeichnet der Browser daraus Punkte.
+  /* Leer: hält in Menüs den Platz eines Hakens frei. */
+  leer: "",
   wuerfel: "M5 5h14v14H5zM8.5 8.5h.01M12 12h.01M15.5 15.5h.01",
 };
 
 export function Symbol({ name, groesse = 18, fuell = false, ...rest }) {
-  const d = PFADE[name] || PFADE.stapel;
+  const d = name in PFADE ? PFADE[name] : PFADE.stapel;
   return (
     <svg width={groesse} height={groesse} viewBox="0 0 24 24" fill={fuell ? "currentColor" : "none"}
       stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"
@@ -169,6 +171,16 @@ export function tasteWieKlick(e) {
   }
 }
 export const KLICKBAR = { role: "button", tabIndex: 0, onKeyDown: tasteWieKlick };
+
+/**
+ * Klasse für lange Titel (17.12.2026): ein Wort ab 13 Zeichen oder mehr als
+ * 24 Zeichen insgesamt. Solche Titel stehen am Telefon in einer eigenen
+ * Zeile und eine Stufe kleiner, statt zwischen Knöpfen in Silben zu zerfallen.
+ */
+export function titelKlasse(text) {
+  const t = String(text || "");
+  return t.length > 24 || t.split(/\s+/).some((w) => w.length >= 13) ? "langer-titel" : undefined;
+}
 
 /* Hält Zeiger, Klicks und Tasten auf, damit sie nicht in umgebende Flächen laufen. */
 const halt = (e) => e.stopPropagation();

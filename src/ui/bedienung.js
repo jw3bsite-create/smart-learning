@@ -106,3 +106,21 @@ export function erstesMal(name) {
     return false;
   }
 }
+
+/**
+ * Liste und Detail nebeneinander (17.12.2026, Auftrag „Tiefe“): erst ab
+ * dieser Breite passen Seitenleiste, eine schmale Liste und die Lesebreite
+ * von 720 Punkten nebeneinander.
+ */
+export const ZWEI_SPALTEN = "(min-width: 1200px) and (pointer: fine)";
+export function useZweiSpalten() {
+  const [an, setAn] = useState(() => Boolean(window.matchMedia?.(ZWEI_SPALTEN).matches));
+  useEffect(() => {
+    const m = window.matchMedia?.(ZWEI_SPALTEN);
+    if (!m) return undefined;
+    const f = () => setAn(m.matches);
+    m.addEventListener?.("change", f);
+    return () => m.removeEventListener?.("change", f);
+  }, []);
+  return an;
+}

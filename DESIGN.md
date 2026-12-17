@@ -64,3 +64,55 @@ Erst eine Stufe suchen. Passt keine, ist es meist keine neue Stufe, sondern
 eine Ausnahme: dann mit kurzem Kommentar, warum. Im JSX gilt dasselbe:
 `style={{ gap: "var(--a-2)" }}`, nie `gap: 8`.
 Zählen: Skript in `notizen/Skripte/2026-12-15 Stufen zählen.md`.
+
+## Rangordnung (seit 17.12.2026, gilt in jedem Erscheinungsbild)
+
+Alle Werte kommen aus dem gewählten Erscheinungsbild (`core/gestaltung.js`,
+`anwenden`). **Neue Bauteile holen Farbe, Schrift, Rundung, Abstand und Dauer
+immer aus diesen Variablen**, nie als feste Zahl, sonst wirken die Regler
+unter „Aussehen“ dort nicht.
+
+**Farbe**
+- Je Seite höchstens **eine** gefüllte Taste (`Knopf art="voll"`): der Abruf
+  oder sein nächster Schritt. Alles andere ist neutral.
+- Die Akzentfarbe ist Fläche (`--akzent`), Schrift (`--akzent-text`) und Rand
+  (`--akzent-rand`), aber kein Schmuckrahmen. Ränder in Akzent nur für Fokus
+  und Auswahl (`.gewaehlt`).
+- Der aktive Reiter sieht überall gleich aus (neutral). „Abrufen“ hebt sich
+  durch Form und Größe ab.
+- Fachfarben sind ein kleiner Punkt neben dem Namen (`FachPunkt`).
+- Die Selbsteinschätzung ist neutral, ihre Farbe zeigt sich erst beim Tippen.
+- Farbe trägt nie allein eine Bedeutung: Text, Symbol oder Lage stehen dabei.
+- „Fällig“ in `--gelb`, „sitzt“ in `--gruen`, Fehler in `--rot`.
+
+**Größe**
+- Je Seite genau ein größtes Element (Abrufen: die Frage; Punkte: die Zahl).
+- `tabular-nums` (`.zahlen`) **nur in Spalten**: in Fließtext bekommt sonst
+  auch das Komma Ziffernbreite („3 fällig , 8 neu“).
+- Lange Titel (`titelKlasse` in `ui/basis.jsx`) stehen am Telefon in eigener
+  Zeile und eine Stufe kleiner; `hyphens: auto` mit `lang="de"`.
+
+**Form**
+- Kein Kasten im Kasten. Listen sind Zeilen mit Trennlinie (`.liste` +
+  `.listenzeile`), keine Stapel aus Einzelkarten. Eine Karte bekommt nur das
+  Wichtigste der Seite (Lernsnack, Abruffrage).
+- Flächen unterscheiden sich durch Helligkeit (`--grund`, `--grund-2`,
+  `--grund-3`), Ränder nur an Feldern, Fokus und Auswahl.
+- Tippflächen mindestens 44 × 44 Punkte.
+- Aktionen auf einzelnen Einträgen öffnen per Tipp (Fenster mit Liste),
+  Löschen steht abgesetzt (`.abgesetzt`) und ist widerrufbar.
+
+**Bewegung**
+- Die einzige inszenierte Bewegung ist das Sinken und Steigen im
+  Tiefenprofil (≈ 450 ms, `--dauer-3`). Sonst nur Rückmeldung beim Drücken
+  und Seitenwechsel; `prefers-reduced-motion` und „Ruhig“ schalten ab.
+
+**Das Tiefenprofil** (`core/tiefenprofil.js`, `ui/Tiefenprofil.jsx`)
+- Groß auf Fach- und Stapelseite, klein (`TiefenStreifen`, drei Schichten:
+  fällig, im Aufbau, gefestigt) in Listen. Immer mit `ProfilZeile` als
+  Klartext daneben.
+
+**Am Rechner**
+- Inhalt höchstens `--lesebreite` (720 px). Ab 1200 px mit feinem Zeiger
+  stehen bei Fächern und Stapeln Liste und Detail nebeneinander
+  (`ListeUndDetail` in `App.jsx`); in der Liste ist die Haupttaste neutral.

@@ -46,7 +46,8 @@ export function StapelKachel({ stapel, karten, zustaende, aufMenue, klausur = nu
   }
   if (stand.gesamt > 0 && neu === 0) teile.push("gelernt");
   return (
-    <div {...KLICKBAR} className="listenzeile stapel-zeile" draggable
+    <div {...KLICKBAR} className={"listenzeile stapel-zeile"
+      + (window.location.hash === "#/stapel/" + stapel.id ? " gewaehlt" : "")} draggable
       onDragStart={(e) => { e.dataTransfer.setData("text/kk", stapel.id); }}
       onClick={() => gehe("/stapel/" + stapel.id)}>
       <div className="dehnen">

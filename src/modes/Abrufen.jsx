@@ -1501,13 +1501,15 @@ export default function Abrufen({
           {/* Beim Verschachteln bleibt die Herkunft verdeckt, bis geantwortet
               ist — sonst verrät die Überschrift schon das Verfahren. */}
           {!fachId && herkunftVerbergen && phase !== "aufgedeckt" ? (
-            <span style={{ fontStyle: "italic" }}>Woher diese Frage kommt, siehst du gleich</span>
+            /* Leer statt eines Satzes (17.12.2026): Die Herkunft kommt nach
+               dem Aufdecken; vorher lenkt hier nichts von der Frage ab. */
+            <span aria-hidden="true">&nbsp;</span>
           ) : (
             <>
               {aufgabe.fachId && fachVon(aufgabe.fachId)
-                ? fachVon(aufgabe.fachId).name + " · " : ""}
+                ? fachVon(aufgabe.fachId).name + ", " : ""}
               {aufgabe.stapel?.title}
-              {" · "}
+              {", "}
               {richtungName(aufgabe.richtung, aufgabe.stapel)}
             </>
           )}
