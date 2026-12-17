@@ -25,7 +25,7 @@ import { karteikartenStand, weitermachenFeld } from "../core/weitermachen.js";
 import { useRunde } from "./runde.js";
 import { rundeGilt } from "../core/runde.js";
 import { gehe } from "../App.jsx";
-import { Symbol, Sinnbild, Knopf, Leer, FachPunkt, Flaeche, Liste, Zeile } from "./basis.jsx";
+import { Symbol, Sinnbild, Knopf, Leer, FachPunkt, Liste, Zeile } from "./basis.jsx";
 import Formel from "./Formel.jsx";
 import { seitenFuer } from "../core/kartenseiten.js";
 import { straehne, MINDESTTAG } from "../core/straehne.js";

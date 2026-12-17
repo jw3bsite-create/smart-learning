@@ -32,7 +32,7 @@ Sprache, soweit sie die Sache benennen (`karten`, `zustaende`, `abrufVerbuchen`)
 ```
 npm install
 npm run dev      # http://localhost:5180
-npm test         # 842 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
+npm test         # 848 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
 npm run test:oberflaeche   # die gebaute App in Edge, am Handymaß (playwright-core)
                  # in der Cloud: BROWSER_PFAD=/opt/pw-browsers/chromium davor
 node werkzeug/stapeldatei-pruefen.mjs <stapel.json|.csv>
@@ -1736,6 +1736,17 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
     Fächer; „nicht mehr erreichbar“ einmal über der Liste (`Bedarf` zeigt es
     nicht mehr je Zeile), Halbjahresschnitt und Schnitt über alles unter der
     Liste, Gewichtung und Anzeige im „···“ („Gewichtung und Anzeige …“).
+
+211. **Abrufen nach den Bausteinen** (17.12.2026). Das × im Modus verlässt
+    ohne Nachfrage (die Runde bleibt offen); erst das × der Rundenleiste
+    fragt „Wirklich beenden?“. Fach und Stapel stehen über der Frage nur,
+    wo der Kopf sie nicht schon nennt. Mit Kernpunkten zeigt der
+    Lösungskasten die Punkte selbst. **Notiz zum falschen Schritt**
+    (`core/schrittnotiz.js`): im Rechenweg unter dem ersten falschen
+    Schritt ein freiwilliges Feld „Was habe ich falsch gedacht?“,
+    gespeichert beim Verlassen des Felds in `kk:schrittNotizen` (nur im
+    Gerät, je `<karte>:<richtung>`, höchstens 300, kein Datenbankfeld),
+    gezeigt erst nach der nächsten Antwort auf dieselbe Karte.
 
 Aus der Verbesserungsliste vom 16.12.2026 **nicht** gebaut: der Meteor-Modus
 (vom Nutzer gestrichen), Bibliothek, Entwicklermodus, Rechtschreib-Modus
