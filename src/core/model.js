@@ -188,6 +188,21 @@ export function istRelevant(karte) {
   return Boolean(karte) && !karte.deleted && karte.nichtRelevant !== true;
 }
 
+/*
+ * Ein leerer Stapel (19.12.2026, Wunsch des Nutzers): angelegt, aber weder
+ * benannt noch gefüllt. Verlässt man ihn so, fragt der Editor, ob er weg
+ * soll. Leere Kartenzeilen zählen nicht als Inhalt.
+ */
+export const VORGABE_TITEL = new Set(["", "neuer stapel", "ohne titel"]);
+export function istLeererStapel(stapel, karten = [], entwuerfe = 0) {
+  if (!stapel || stapel.deleted) return false;
+  if (!VORGABE_TITEL.has(String(stapel.title || "").trim().toLowerCase())) return false;
+  if (String(stapel.description || "").trim()) return false;
+  if ((stapel.abschnitte || []).length || entwuerfe > 0) return false;
+  return !karten.some((k) => !k.deleted && (String(k.term || "").trim() || String(k.def || "").trim()
+    || k.termImage || k.defImage));
+}
+
 /**
  * Ruht dieser Stapel? Dann kommt er im Abrufen nicht dran und zählt in
  * keiner Zahl als fällig — wie abgehakt, nur für den ganzen Stapel und auf

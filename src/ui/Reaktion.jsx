@@ -17,7 +17,7 @@ import {
 } from "../core/reaktionen.js";
 import { useDaten } from "../core/store.jsx";
 import { tagesSchluessel } from "../core/util.js";
-import { Knopf, Sinnbild, Symbol } from "./basis.jsx";
+import { Knopf, Symbol, Flaeche, Pillen } from "./basis.jsx";
 import { ANTWORTFELD } from "./bedienung.js";
 
 const SPEICHER = "kk:reaktion";
@@ -129,25 +129,21 @@ function Reaktion({ schwierigkeit, waehlen }) {
   const falscheBilanz = ergebnis?.bilanz?.filter((b) => b.links !== b.rechts) || [];
 
   return (
-    <div className="kachel reaktion">
-      <div className="reihe" style={{ gap: "var(--a-3)" }}>
-        <Sinnbild name="schreiben" ton="gruen" />
-        <strong className="dehnen">{versatz === 0 ? "Reaktionsgleichung des Tages" : "Noch eine Gleichung"}</strong>
+    /* Im Design der Bausteine (19.12.2026, Nutzer: „hat noch den alten
+       Look“): eine Fläche ohne zweiten Titel und ohne Sinnbild — der Titel
+       steht schon über dem Abschnitt —, die Stufen als Pillen. */
+    <Flaeche className="reaktion">
+      <div className="reaktion-kopf">
+        <Pillen className="reaktion-stufen" label="Schwierigkeit" wert={schwierigkeit} setzen={waehlen}
+          wahl={STUFEN.map((s) => ({ wert: s.id, name: s.name }))} />
         {fertig && <span className="marke gruen"><Symbol name="haken" groesse={12} /> gelöst</span>}
       </div>
-      <div className="reaktion-stufen oben-8" role="group" aria-label="Schwierigkeit">
-        {STUFEN.map((s) => (
-          <button key={s.id} type="button" aria-pressed={schwierigkeit === s.id}
-            className={"knopf klein" + (schwierigkeit === s.id ? " voll" : "")}
-            onClick={() => waehlen(s.id)}>{s.name}</button>
-        ))}
-      </div>
-      <p className="klein matt oben-4 unten-8 erklaerung">
+      <p className="klein matt oben-8 unten-8 erklaerung">
         {fehltStelle >= 0 ? "Ergänze das fehlende Teilchen und gleiche aus." : "Gleiche aus."}
         {" "}Leeres Feld zählt als 1.
       </p>
 
-      {aufgabe.titel && <div className="reaktion-titel unten-4">{aufgabe.titel}</div>}
+      {aufgabe.titel && <div className="reaktion-titel unten-8">{versatz > 0 && <span className="matt">Noch eine: </span>}{aufgabe.titel}</div>}
       <div className="reaktion-gleichung">
         {seite(aufgabe.links, 0)}
         <span className="reaktion-pfeil" aria-label="ergibt">→</span>
@@ -192,17 +188,17 @@ function Reaktion({ schwierigkeit, waehlen }) {
 
       <div className="reihe oben-12" style={{ gap: "var(--a-2)", flexWrap: "wrap" }}>
         {!loesungZeigen && !(ergebnis?.status === "ausgeglichen") && (
-          <Knopf art="voll klein" onClick={pruefen}>Prüfen</Knopf>
+          <Knopf art="voll" onClick={pruefen}>Prüfen</Knopf>
         )}
         {!loesungZeigen && ergebnis?.status !== "ausgeglichen" && stufe < tipps.length && (
-          <Knopf art="klein" onClick={() => setStufe((n) => n + 1)}>
+          <Knopf onClick={() => setStufe((n) => n + 1)}>
             Hinweis{stufe > 0 ? " " + (stufe + 1) + " von " + tipps.length : ""}</Knopf>
         )}
         {!loesungZeigen && ergebnis?.status !== "ausgeglichen" && (
-          <Knopf art="klein leer" onClick={() => setLoesungZeigen(true)}>Ich komme nicht drauf</Knopf>
+          <Knopf art="leer" onClick={() => setLoesungZeigen(true)}>Ich komme nicht drauf</Knopf>
         )}
         {(fertig || loesungZeigen) && (
-          <Knopf art="klein" symbol="weiter" onClick={() => neu(1)}>Noch eine</Knopf>
+          <Knopf symbol="weiter" onClick={() => neu(1)}>Noch eine</Knopf>
         )}
       </div>
 
@@ -236,6 +232,6 @@ function Reaktion({ schwierigkeit, waehlen }) {
           </div>
         )}
       </details>
-    </div>
+    </Flaeche>
   );
 }

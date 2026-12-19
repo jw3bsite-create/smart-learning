@@ -13,6 +13,7 @@ import * as beispiel from "../core/beispiel.js";
 import { anzahl, datumKurz } from "../core/util.js";
 import { gehe, erstellenOeffnen } from "../App.jsx";
 import { NeueStapel } from "./Nebenbei.jsx";
+import BeispielRest from "./BeispielRest.jsx";
 import { erfragen } from "./Rueckfragen.jsx";
 import {
   Symbol, SymbolKnopf, Knopf, Menue, MenuePunkt, Leer, Dialog, Rueckfrage, KLICKBAR, useMerker,
@@ -456,6 +457,7 @@ export default function Bibliothek({ ordnerId = null, suchbegriff = null }) {
       )}
 
       {/* Von der Startseite hierher (17.12.2026). */}
+      {!derOrdner && <BeispielRest className="oben-16" />}
       {!derOrdner && <NeueStapel />}
 
       {loescht && (
