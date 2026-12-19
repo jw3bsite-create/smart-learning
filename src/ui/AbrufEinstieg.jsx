@@ -133,8 +133,10 @@ function Lernsnack({ setId = null, derStapel = null, auswahlFach = null }) {
   /* „Im Kopf“ zuerst (17.12.2026, Auftrag des Nutzers): Die Einschätzung
      steht gleich da, ein Tipp darauf deckt auf — wie „Ein Tipp“ im großen
      Abrufen, verbucht als Antwort ohne Eingabe (Regel 45). „Lieber tippen“
-     öffnet das Feld und merkt sich das je Gerät. Ablauf und Daten wie bisher. */
-  const [lieberTippen, setLieberTippen] = useMerker("snackLieberTippen", false);
+     öffnet das Feld. Seit dem 19.12.2026 nur für die eine Karte (Nutzer:
+     am PC stand sonst dauerhaft das Feld statt der Einschätzung); die
+     nächste Karte beginnt wieder mit der Einschätzung. */
+  const [tippenBei, setTippenBei] = useState(null);
   const [gesamtZeigen, setGesamtZeigen] = useState(false);
   const [anfang] = useState(() => snackLaden(bereich));
   const [erledigt, setErledigt] = useState(anfang.erledigt);
@@ -181,6 +183,8 @@ function Lernsnack({ setId = null, derStapel = null, auswahlFach = null }) {
   const eingabe = meins ? stand.eingabe : "";
   const haken = (meins && stand.haken) || [];
   /* Im Kopf: noch nichts getippt, Einschätzung gleich zur Hand (nur mit M2). */
+  const lieberTippen = Boolean(tippenBei) && tippenBei === aufgabe?.schluessel;
+  const setLieberTippen = (ja) => setTippenBei(ja ? aufgabe?.schluessel || null : null);
   const imKopf = danach && phase === "tippen" && !lieberTippen && !eingabe && aufgabe?.karte.art !== "mehrschritt";
   /* Nach jedem Zustandswechsel kurz keine Tipps auf die neuen Knöpfe. */
   const schutz = useTippSchutz(phase + ":" + (imKopf ? "kopf" : "") + (aufgabe?.schluessel || ""));
@@ -449,9 +453,7 @@ function Lernsnack({ setId = null, derStapel = null, auswahlFach = null }) {
               <button key={note} type="button" className={"antwort" + (vorbelegt === note ? " vorbelegt" : "")}
                 style={{ borderColor: (vorbelegt ? vorbelegt === note : stimmtGenau && note === NOTEN.GUT) ? NOTEN_FARBEN[note] : undefined }}
                 onClick={(e) => schutz.gilt(e) && bewertenMitHinweis(note)}>
-                <span style={{ color: NOTEN_FARBEN[note], fontWeight: 600 }}>{NOTEN_NAMEN[note]}</span>
-                {/* Übereinander ist Platz für die Bedeutung, nebeneinander nicht. */}
-                {untereinander && <span className="noten-sinn klein matt">{NOTEN_SINN[note]}</span>}
+                <span style={{ color: NOTEN_FARBEN[note], fontWeight: 600 }} title={NOTEN_SINN[note]}>{NOTEN_NAMEN[note]}</span>
               </button>
             ))}
           </div>

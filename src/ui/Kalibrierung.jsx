@@ -67,7 +67,7 @@ export default function Kalibrierung() {
     return (
       <div className="mitte">
         <div className="kopfzeile"><ZurueckKnopf onClick={() => zurueckNach("/start")} /><h1>Kalibrierung</h1></div>
-        <Leer symbol="auge" titel="Noch nichts zu messen"
+        <Leer symbol="waage" titel="Noch nichts zu messen"
           text="Nach ein paar Abrufen steht hier, ob dein Gefühl stimmt.">
           <Knopf art="voll" symbol="blitz" onClick={() => gehe("/abrufen")}>Abrufen</Knopf>
         </Leer>

@@ -51,17 +51,18 @@ export function useBreit() {
   return breit;
 }
 
-/** Anordnung der Knöpfe im Abrufen: "hoch" | "flach" | "raster" (2 × 2). */
+/** Anordnung der Knöpfe im Abrufen: "hoch" | "flach". Das 2 × 2 gibt es
+    seit dem 19.12.2026 nicht mehr (Nutzer: „komplett verbuggt“); eine
+    gespeicherte Wahl "raster" gilt als nebeneinander. */
 export function useAnordnung() {
   const { einstellungen } = useDaten();
   const breit = useBreit();
   const wahl = einstellungen.bewertungKnoepfe || "automatisch";
-  if (wahl === "raster") return "raster";
   if (wahl === "automatisch") return breit ? "flach" : "hoch";
   return wahl === "uebereinander" ? "hoch" : "flach";
 }
 
-/** Stehen Einschätzung und Bewertung untereinander? (2 × 2 zählt nicht dazu.) */
+/** Stehen Einschätzung und Bewertung untereinander? */
 export function useUntereinander() {
   const { einstellungen } = useDaten();
   const breit = useBreit();

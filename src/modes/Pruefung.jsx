@@ -155,7 +155,7 @@ export default function Pruefung({ pruefungId, aufSchliessen }) {
   /* ------------------------------- Vor dem Start ------------------------- */
   if (!pruefung.begonnen) {
     return (
-      <ModusRahmen titel="Prüfung" symbol="papier" aufSchliessen={aufSchliessen}>
+      <ModusRahmen titel="Prüfung" symbol="klemmbrett" aufSchliessen={aufSchliessen}>
         <h1>{pruefung.titel}</h1>
         <p className="klein matt">{fach ? fach.name : "ohne Fach"}</p>
 
@@ -194,7 +194,7 @@ export default function Pruefung({ pruefungId, aufSchliessen }) {
   /* -------------------------------- Schreiben ---------------------------- */
   if (laufend) {
     return (
-      <ModusRahmen titel={pruefung.titel} symbol="papier"
+      <ModusRahmen titel={pruefung.titel} symbol="klemmbrett"
         aufSchliessen={() => setAbgabeFrage(true)}
         rechts={<>
           <span className="klein blass mono">{woerter} Wörter</span>
@@ -236,7 +236,7 @@ export default function Pruefung({ pruefungId, aufSchliessen }) {
   const minuten = Math.round((pruefung.gebrauchteZeit || 0) / 60000);
 
   return (
-    <ModusRahmen titel="Auswertung" symbol="papier" aufSchliessen={aufSchliessen} anteil={1}>
+    <ModusRahmen titel="Auswertung" symbol="klemmbrett" aufSchliessen={aufSchliessen} anteil={1}>
       <h1>{pruefung.titel}</h1>
       <p className="klein matt">
         {fach ? fach.name + " · " : ""}
@@ -350,7 +350,7 @@ function Uebersicht({ pruefungen, faecher, aufAnlegen, aufLoeschen, aufSchliesse
   };
 
   return (
-    <ModusRahmen titel="Prüfungen" symbol="papier" aufSchliessen={aufSchliessen}>
+    <ModusRahmen titel="Prüfungen" symbol="klemmbrett" aufSchliessen={aufSchliessen}>
       <div className="reihe">
         <h1 className="dehnen">Prüfungssimulation</h1>
         <Knopf art="voll" symbol="plus" onClick={() => setNeu(true)}>Neue Prüfung</Knopf>

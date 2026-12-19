@@ -44,7 +44,7 @@ import { uebernehmen, uebergabeErledigt } from "../ui/uebergang.js";
 import { rundeSchnappschuss, rundeGilt, rundeWiederherstellen } from "../core/runde.js";
 import { rundeLaden, rundeSpeichern, rundeLoeschen } from "../ui/runde.js";
 import { maskenAntwort } from "../core/masken.js";
-import { ANTWORTFELD, NOTEN_SINN, useUntereinander, useAnordnung, useTippSchutz, erstesMal, useBreit } from "../ui/bedienung.js";
+import { ANTWORTFELD, NOTEN_SINN, useUntereinander, useTippSchutz, erstesMal, useBreit } from "../ui/bedienung.js";
 import { ganzesFach, stapelDerKlausur, gewichtNachKlausur, klausurHoechst } from "../core/klausuren.js";
 import { aktiv } from "../core/massnahmen.js";
 import { vorgezogen } from "../core/bruecke.js";
@@ -94,7 +94,7 @@ const INNEHALTEN_MS = 1500;
 const ABRUF_KUERZEL = [
   [["↵"], "Antwort fertig, aufdecken; aufgedeckt: die vorgeschlagene Bewertung"],
   [["Leertaste"], "Aufdecken, solange noch nichts geschrieben ist"],
-  [["1", "2", "3"], "Einschätzen: sicher, unsicher, keine Ahnung"],
+  [["1", "2", "3"], "Einschätzen: sicher, unsicher, keine Ahnung (beim Schreiben mit Alt)"],
   [["1", "2", "3", "4"], "Aufgedeckt: Nochmal, Schwer, Gut, Leicht"],
   [["⌫"], "Bei der Einschätzung: zurück zur Antwort und weiterschreiben"],
   [["Z"], "Die letzte Bewertung zurücknehmen (zehn Sekunden lang)"],
@@ -620,7 +620,6 @@ export default function Abrufen({
   /* Übereinander oder nebeneinander (Einstellungen → Lernen, Vorgabe
      automatisch), für Einschätzung und Bewertung gleich. */
   const untereinander = useUntereinander();
-  const anordnung = useAnordnung();   // hoch | flach | raster (2 × 2)
   /* Am PC steht die Zone direkt unter der Karte statt am Fensterrand
      (Nutzer, 3.12.2026: auf dem breiten Bildschirm lag die Bewertung weit
      unten, getrennt von Frage und Lösung). Sie klebt nur dann am unteren
@@ -1040,11 +1039,28 @@ export default function Abrufen({
     wiederherstellen.current = l.erinnert;
   };
 
+  /* Ziffern (19.12.2026, Nutzer: „funktionieren auf der Tastatur nicht“):
+     Vorher riefen sie beim Ein-Tipp (f1) die Bewertung statt der
+     Einschätzung, und im Antwortfeld waren sie gesperrt. Jetzt: ohne Fokus im
+     Feld die Ziffer, beim Schreiben Alt+Ziffer (nach `code`, am Mac liefert
+     Alt ein anderes Zeichen). Eine Ziffer im Feld bleibt eine Ziffer. */
+  const ziffer = (n) => ({
+    auchBeimTippen: true,
+    wenn: (e, tippt) => (!tippt || e.altKey) && !e.ctrlKey && !e.metaKey
+      && !e.target?.classList?.contains("maske-feld"),
+    fn: () => {
+      const konf = [null, KONFIDENZ.SICHER, KONFIDENZ.UNSICHER, KONFIDENZ.KEINE_AHNUNG][n];
+      if (phase === "tippen" && einTipp) { if (konf) einTippWaehlen(konf); }
+      else if (phase === "konfidenz") { if (konf) konfidenzWaehlen(konf); }
+      else if (phase === "aufgedeckt" && !innehalten) {
+        if (n === NOTEN.LEICHT && !leichtDa) return;
+        bewertenMitHinweis(n);
+      }
+    },
+  });
   useTastatur({
-    1: () => (phase === "konfidenz" ? konfidenzWaehlen(KONFIDENZ.SICHER) : bewertenMitHinweis(NOTEN.NOCHMAL)),
-    2: () => (phase === "konfidenz" ? konfidenzWaehlen(KONFIDENZ.UNSICHER) : bewertenMitHinweis(NOTEN.SCHWER)),
-    3: () => (phase === "konfidenz" ? konfidenzWaehlen(KONFIDENZ.KEINE_AHNUNG) : bewertenMitHinweis(NOTEN.GUT)),
-    4: () => phase === "aufgedeckt" && leichtDa && bewertenMitHinweis(NOTEN.LEICHT),
+    Digit1: ziffer(1), Digit2: ziffer(2), Digit3: ziffer(3), Digit4: ziffer(4),
+    Numpad1: ziffer(1), Numpad2: ziffer(2), Numpad3: ziffer(3), Numpad4: ziffer(4),
     /* Leertaste deckt nur auf, solange noch nichts geschrieben ist — wer
        „die Zelle" tippt, braucht das Leerzeichen. Beim Rechenweg nie. */
     " ": { auchBeimTippen: true,
@@ -1791,7 +1807,7 @@ export default function Abrufen({
       {/* Umbau aus der Leiste (M5): die durchgefallene Karte bearbeiten. */}
       {problemKarte && <KarteBearbeiten karte={problemKarte} aufSchliessen={() => setProblemKarte(null)} />}
       <div className="knopf-zone-platz" style={{ height: tastatur || imFluss ? 0 : zonenHoehe + 12 }} aria-hidden="true" />
-      <div ref={zoneMessen} className={"knopf-zone " + (anordnung === "raster" ? "flach raster" : untereinander ? "hoch" : "flach") + (imFluss ? " im-fluss" : "")
+      <div ref={zoneMessen} className={"knopf-zone " + (untereinander ? "hoch" : "flach") + (imFluss ? " im-fluss" : "")
         + (tastatur ? " ueber-tastatur" : "")}>
         {rueckgaengigLeiste && <div className="knopf-zone-rueck">{rueckgaengigLeiste}</div>}
         {/* Umbau einer Problemkarte (M5): ein Angebot, kein Zwang — die nächste
@@ -1828,7 +1844,7 @@ export default function Abrufen({
             <button key={wert} type="button" className={"antwort einschaetzung platz-" + (untereinander ? i + 2 : i + 1)}
               style={{ "--farbe": farbe }}
               onClick={(e) => schutz.gilt(e) && (einTipp ? einTippWaehlen(wert) : konfidenzWaehlen(wert))}>
-              <span className="ziffer">{wert}</span>
+              <kbd className="ziffer nur-breit" aria-hidden="true">{wert}</kbd>
               {/* Neutral bis zum Tippen (17.12.2026): Farbe lenkt sonst die Wahl. */}
               <Symbol name={symbol} groesse={17} />
               <span>{name}</span>
@@ -1870,9 +1886,11 @@ export default function Abrufen({
               className={"antwort note platz-" + note + (vorbelegt === note ? " vorbelegt" : "")}
               style={{ borderColor: (vorbelegt ? vorbelegt === note : stimmtGenau && note === NOTEN.GUT) ? farbe : undefined }}
               onClick={(e) => schutz.gilt(e) && bewertenMitHinweis(note)}>
-              <span className="ziffer">{note}</span>
-              <span style={{ color: farbe, fontWeight: 600 }}>{NOTEN_NAMEN[note]}</span>
-              <span className="noten-sinn klein matt">{NOTEN_SINN[note]}</span>
+              <kbd className="ziffer nur-breit" aria-hidden="true">{note}</kbd>
+              {/* Nur Name und Abstand (19.12.2026, Wunsch des Nutzers): die
+                  Beschreibung darunter brach nebeneinander am Handy um. Was
+                  die Noten heißen, steht unter „?“ und im Hinweis beim ersten Mal. */}
+              <span style={{ color: farbe, fontWeight: 600 }} title={NOTEN_SINN[note]}>{NOTEN_NAMEN[note]}</span>
               <span className="klein blass noten-abstand">
                 {zeitfenster ? abstandLang(zeitfenster[note]) : ""}
               </span>

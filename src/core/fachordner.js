@@ -129,6 +129,39 @@ export function fachordnerPfad(ordner, kennung) {
 }
 
 /*
+ * Woher ein Stapel kommt (19.12.2026, Wunsch des Nutzers: aus dem Stapel
+ * zurück in Ordner und Fach, von der Startseite gleich ins Fach): die Stufen
+ * über ihm, oben zuerst, je `{ art, id, name, weg }`. Im Fach: das Fach, dann
+ * die Fachordner bis zu seinem. Ohne Fach: die allgemeinen Ordner.
+ */
+export function stapelHerkunft(stapel, ordner, faecher) {
+  if (!stapel) return [];
+  const fach = stapel.subjectId ? (faecher || []).find((f) => f.id === stapel.subjectId && !f.deleted) : null;
+  const derOrdner = stapel.folderId ? ordner.find((o) => o.id === stapel.folderId && !o.deleted) : null;
+  const stufen = [];
+  if (fach) {
+    stufen.push({ art: "fach", id: fach.id, name: fach.name, weg: "/fach/" + fach.id });
+    if (derOrdner && derOrdner.subjectId === fach.id) {
+      for (const o of fachordnerPfad(ordner, derOrdner.id)) {
+        if (o.deleted) continue;
+        stufen.push({ art: "ordner", id: o.id, name: o.name, weg: "/fach/" + fach.id + "/ordner/" + o.id });
+      }
+    }
+    return stufen;
+  }
+  /* Allgemeine Ordner: den Eltern folgen, solange sie keine Fachordner sind. */
+  const pfad = [];
+  const gesehen = new Set();
+  let lauf = derOrdner && !derOrdner.subjectId ? derOrdner : null;
+  while (lauf && !gesehen.has(lauf.id) && !lauf.deleted) {
+    gesehen.add(lauf.id);
+    pfad.unshift({ art: "ordner", id: lauf.id, name: lauf.name, weg: "/ordner/" + lauf.id });
+    lauf = lauf.parentId ? ordner.find((o) => o.id === lauf.parentId && !o.subjectId) : null;
+  }
+  return pfad;
+}
+
+/*
  * Abrufen nach Ordnern (vom Nutzer so entschieden, Oktober 2026).
  *
  * Grundsätzlich ruft Anchor das ganze Fach ab: Was fällig ist, ist fällig,

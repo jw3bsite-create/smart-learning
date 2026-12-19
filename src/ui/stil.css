@@ -65,14 +65,18 @@
   /* Farbtöne der Sinnbilder (ui/basis.jsx, `Sinnbild`): eine abgestimmte
      Reihe, gleich hell und gleich satt, damit keiner vordrängt. Blau ist der
      Akzent selbst. Im hellen Design dunkler, für genug Kontrast. */
-  --ton-gruen: #3fbf7f;
+  /* Seit dem 19.12.2026 neu abgestimmt (Nutzer: „Farben wirken teilweise
+     unpassend“): alle Töne bei gleicher Helligkeit (OKLCH L ≈ 0,75) und
+     gedämpfter Sättigung (C ≈ 0,1), nur der Farbton wechselt. Vorher
+     drängten Gelb und Orange vor, Blau und Lila traten zurück. */
+  --ton-gruen: #6cc39a;
   /* Schrift in Blau, auch wenn der Akzent eine andere Farbe hat (Bewertung „Gut“). */
-  --ton-blau: #6d98ff;
-  --ton-gelb: #e8b84b;
-  --ton-orange: #f0915b;
-  --ton-rot: #ef6b79;
-  --ton-lila: #a97bf0;
-  --ton-tuerkis: #45bfd0;
+  --ton-blau: #85a3eb;
+  --ton-gelb: #d8b866;
+  --ton-orange: #e2996f;
+  --ton-rot: #e3787f;
+  --ton-lila: #ab8fdb;
+  --ton-tuerkis: #64bfce;
   --ton-grau: #8b97a8;
   color-scheme: dark;
 }
@@ -456,6 +460,14 @@ select.feld { appearance: none; padding-right: var(--a-6);
 .antwort.falsch { border-color: var(--rot); background: rgba(239, 91, 107, 0.12); }
 .antwort .ziffer { width: 22px; height: 22px; border-radius: var(--r-1); background: var(--grund-3);
   display: grid; place-items: center; font-size: var(--s-1); color: var(--schrift-matt); flex: none; }
+/* In der Knopfzone (19.12.2026): die Taste leise in der Ecke, nur am PC —
+   vorher stand sie als Kästchen über dem Wort und sah nach Aufzählung aus. */
+.knopf-zone .antwort { position: relative; }
+.knopf-zone .antwort kbd.ziffer { position: absolute; top: var(--a-1); right: var(--a-2); width: auto; height: auto;
+  min-width: 0; padding: 0 4px; background: none; border: 1px solid var(--rand); border-radius: var(--r-1);
+  font: inherit; font-size: var(--s-1); line-height: 1.4; color: var(--schrift-blass); opacity: .8; }
+.knopf-zone.hoch .antwort kbd.ziffer { top: 50%; transform: translateY(-50%); right: var(--a-3); }
+.knopf-zone.hoch .note .noten-abstand { margin-right: var(--a-6); }
 
 .frage-block { background: var(--grund-2); border: 1px solid var(--rand); border-radius: var(--r-4);
   padding: var(--a-6); margin-bottom: var(--a-5); min-height: 170px; display: flex;
@@ -2088,7 +2100,6 @@ html.tastatur-offen .runden-leiste { display: none; }
 .knopf-zone.hoch .note .noten-abstand { margin-left: auto; }
 .knopf-zone.flach .antwort { flex-direction: column; justify-content: center; align-items: center;
   gap: 2px; padding: var(--a-2) var(--a-1); text-align: center; }
-.knopf-zone.flach .note .ziffer { display: none; }
 /* Unterste Zeile beim Tippen: Zeichen links, die Einschätzung daneben. */
 .zone-info { display: flex; align-items: center; gap: var(--a-3); min-width: 0; }
 .zone-info .eine-zeile { flex: 1; }
@@ -2363,16 +2374,6 @@ h3 + .wirk-zeile, .wirk-titel + .wirk-zeile { border-top: 0; padding-top: 0; }
   border: 1px solid var(--rand); border-radius: var(--r-3); box-shadow: none; }
 /* Nebeneinander ohne Zeichen-Zeile: „Aufdecken“ über die ganze Breite. */
 .knopf-zone.flach .knopf-zone-raster > .knopf:only-child { grid-column: 1 / -1; }
-/* 2 × 2: Nochmal und Schwer oben, Gut und Leicht unten. */
-.knopf-zone.raster .knopf-zone-raster:not(.drei) { grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-template-rows: none; grid-auto-rows: 56px; }
-.knopf-zone.raster .knopf-zone-raster:not(.drei) > .platz-1 { grid-column: 1; grid-row: 1; }
-.knopf-zone.raster .knopf-zone-raster:not(.drei) > .platz-2 { grid-column: 2; grid-row: 1; }
-.knopf-zone.raster .knopf-zone-raster:not(.drei) > .note.platz-3 { grid-column: 1; grid-row: 2; }
-.knopf-zone.raster .knopf-zone-raster:not(.drei) > .note.platz-4 { grid-column: 2; grid-row: 2; }
-.knopf-zone.raster .knopf-zone-raster > .knopf:only-child { grid-column: 1 / -1; grid-row: 1; }
-.knopf-zone.raster .antwort { flex-direction: row; gap: var(--a-2); }
-.knopf-zone.raster .note .noten-sinn { display: none; }
 
 /* Innehalten nach „sicher, aber falsch“ (f8, 15.12.2026): Die Lösung steht
    allein und größer da, ehe verbucht wird. */
@@ -2696,3 +2697,34 @@ div.listenzeile { cursor: default; }
 .kernpunkt-liste li + li { margin-top: var(--a-1); }
 .schritt-notiz { margin-top: var(--a-2); width: 100%; }
 .schritt-notiz-alt { padding: var(--a-3) var(--a-4); border-radius: var(--r-2); background: var(--grund-2); }
+/* Am Tablet ohne Tastatur keine Tastenhinweise. */
+@media (pointer: coarse) { .knopf-zone kbd.ziffer { display: none; } }
+/* Langer Plus-Knopf oben in der Seitenleiste, nur am PC (19.12.2026). */
+.leiste-neu { padding: 0 var(--a-3) var(--a-3); }
+.leiste-neu > span, .leiste-neu > span > span:first-child { display: flex !important; width: 100%; }
+.leiste-neu-knopf { width: 100%; justify-content: center; gap: var(--a-2); font-weight: 600; }
+.leiste-neu .menue { left: 0; right: 0; min-width: 100%; }
+/* Fokus am PC (19.12.2026): Liste und Seitenleiste weg, das Detail mittig. */
+.ld-detail { position: relative; }
+.fokus-knopf { position: absolute; top: var(--a-5); left: calc(-1 * var(--a-3)); z-index: 2;
+  width: 28px; height: 28px; display: grid; place-items: center; border-radius: var(--r-4);
+  border: 1px solid var(--rand); background: var(--grund-2); color: var(--schrift-matt); cursor: pointer;
+  transition: color var(--dauer-1), border-color var(--dauer-1); }
+.fokus-knopf:hover { color: var(--schrift); border-color: var(--akzent-rand); }
+.liste-detail.fokus { grid-template-columns: minmax(0, 1fr); max-width: calc(var(--lesebreite) + 280px); }
+.liste-detail.fokus .fokus-knopf { left: -36px; }
+:root.fokus-an .leiste { display: none; }
+/* Fach › Ordner als Weg (ui/Herkunft.jsx, 19.12.2026). */
+.herkunft { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 0 var(--a-1); min-width: 0;
+  color: var(--schrift-matt); }
+.herkunft .fach-punkt { margin-right: var(--a-1); }
+.herkunft-stufe { color: inherit; text-decoration: none; border-radius: var(--r-1); padding: 0 2px; margin: 0 -2px; }
+.herkunft-stufe:hover { color: var(--schrift); text-decoration: underline; text-underline-offset: 3px; }
+.herkunft-stufe:focus-visible { outline: 2px solid var(--akzent-rand); outline-offset: 1px; }
+.herkunft-trenner { color: var(--schrift-blass); }
+.herkunft-danach { color: var(--schrift-matt); }
+.weiter-karte .herkunft { margin: 2px 0 var(--a-1); }
+.punkt-verweis { display: inline-grid; place-items: center; padding: var(--a-2); margin: calc(-1 * var(--a-2));
+  border-radius: var(--r-4); }
+.punkt-verweis:hover .fach-punkt { transform: scale(1.35); }
+.punkt-verweis .fach-punkt { transition: transform var(--dauer-1); }

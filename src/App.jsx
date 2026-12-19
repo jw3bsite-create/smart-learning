@@ -16,7 +16,7 @@ import { zustaendeImPlan } from "./core/warteschlange.js";
 import { tagesLage } from "./core/straehne.js";
 import { anwenden as gestaltungAnwenden } from "./core/gestaltung.js";
 import { fortschreiben, vorheriger, naechster } from "./core/verlauf.js";
-import { Symbol, useTastatur } from "./ui/basis.jsx";
+import { Symbol, useTastatur, useMerker } from "./ui/basis.jsx";
 import Seitenleiste from "./ui/Seitenleiste.jsx";
 import Bibliothek from "./ui/Bibliothek.jsx";
 import Stapelansicht from "./ui/Stapelansicht.jsx";
@@ -462,11 +462,29 @@ export default function App() {
 
 /* Die Wege. Eigenes Bauteil, damit der Zeitmesser oben bei jedem Weg dabei ist. */
 /** Zwei Spalten: links die Liste, rechts das Gewählte in Lesebreite. */
+/*
+ * Fokus (19.12.2026, Wunsch des Nutzers): Ein Knopf blendet Liste und
+ * Seitenleiste aus, der geöffnete Stapel oder das Fach steht allein und
+ * breiter da. Gemerkt je Gerät; Taste F (außerhalb von Feldern) schaltet um.
+ */
 function ListeUndDetail({ liste, detail }) {
+  const [fokus, setFokus] = useMerker("fokusAnsicht", false);
+  useEffect(() => {
+    document.documentElement.classList.toggle("fokus-an", Boolean(fokus));
+    return () => document.documentElement.classList.remove("fokus-an");
+  }, [fokus]);
+  useTastatur({ f: () => setFokus(!fokus), F: () => setFokus(!fokus) });
   return (
-    <div className="liste-detail">
-      <div className="ld-liste">{liste}</div>
-      <div className="ld-detail">{detail}</div>
+    <div className={"liste-detail" + (fokus ? " fokus" : "")}>
+      {!fokus && <div className="ld-liste">{liste}</div>}
+      <div className="ld-detail">
+        <button type="button" className="fokus-knopf" onClick={() => setFokus(!fokus)}
+          title={fokus ? "Liste und Seitenleiste zeigen (F)" : "Nur diese Seite zeigen (F)"}
+          aria-label={fokus ? "Liste und Seitenleiste zeigen" : "Nur diese Seite zeigen"} aria-pressed={Boolean(fokus)}>
+          <Symbol name={fokus ? "pfeilRechts" : "pfeilLinks"} groesse={16} />
+        </button>
+        {detail}
+      </div>
     </div>
   );
 }

@@ -142,7 +142,7 @@ export default function Fragen({ bereichArt = "alles", bereichId = null, aufSchl
     });
 
     return (
-      <ModusRahmen titel={haerteAn ? "Härtetest" : "Fragen"} symbol="wuerfel" aufSchliessen={aufSchliessen}>
+      <ModusRahmen titel={haerteAn ? "Härtetest" : "Fragen"} symbol="sprechblase" aufSchliessen={aufSchliessen}>
         <h1 className="unten-8">{haerteAn ? "Härtetest" : "Ein paar Fragen"}</h1>
         <p className="matt" style={{ marginTop: 0, maxWidth: "62ch" }}>
           {haerteAn
@@ -248,7 +248,7 @@ export default function Fragen({ bereichArt = "alles", bereichId = null, aufSchl
 
   if (!runde.aufgaben.length) {
     return (
-      <ModusRahmen titel={haerteAn ? "Härtetest" : "Fragen"} symbol="wuerfel" aufSchliessen={aufSchliessen}>
+      <ModusRahmen titel={haerteAn ? "Härtetest" : "Fragen"} symbol="sprechblase" aufSchliessen={aufSchliessen}>
         <Leer symbol="haken" titel="Nichts zum Fragen"
           text="In diesem Bereich gibt es keine Karten, die nicht abgehakt sind.">
           <Knopf art="voll" onClick={() => setRunde(null)}>Zurück</Knopf>
@@ -262,7 +262,7 @@ export default function Fragen({ bereichArt = "alles", bereichId = null, aufSchl
   if (fertig) {
     const richtig = ergebnisse.filter(Boolean).length;
     return (
-      <ModusRahmen titel={haerteAn ? "Härtetest" : "Fragen"} symbol="wuerfel" aufSchliessen={aufSchliessen}>
+      <ModusRahmen titel={haerteAn ? "Härtetest" : "Fragen"} symbol="sprechblase" aufSchliessen={aufSchliessen}>
         <Ergebnis titel="Runde vorbei" richtig={richtig} gesamt={ergebnisse.length}
           setId={runde.aufgaben[0]?.stapel?.id}
           aufNochmal={() => { setRunde(null); setTimeout(losgehen, 0); }}>
@@ -335,7 +335,7 @@ export default function Fragen({ bereichArt = "alles", bereichId = null, aufSchl
   };
 
   return (
-    <ModusRahmen titel={haerteAn ? "Härtetest" : "Fragen"} symbol="wuerfel" aufSchliessen={aufSchliessen}
+    <ModusRahmen titel={haerteAn ? "Härtetest" : "Fragen"} symbol="sprechblase" aufSchliessen={aufSchliessen}
       anteil={nummer / runde.aufgaben.length}
       rechts={<>
         <span className="klein matt">{nummer + 1} / {runde.aufgaben.length}</span>

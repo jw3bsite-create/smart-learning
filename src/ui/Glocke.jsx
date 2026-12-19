@@ -10,7 +10,7 @@ import { mitteilungenBilden, verworfenAufraeumen, RUHE } from "../core/mitteilun
 import { gehe } from "../App.jsx";
 import { Symbol, Knopf } from "./basis.jsx";
 
-const SINNBILD = { pruefung: "papier", ruht: "uhr", lange: "blitz" };
+const SINNBILD = { pruefung: "klemmbrett", ruht: "uhr", lange: "blitz" };
 
 export default function Glocke({ seite = "rechts" }) {
   const {
