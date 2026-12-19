@@ -32,7 +32,7 @@ Sprache, soweit sie die Sache benennen (`karten`, `zustaende`, `abrufVerbuchen`)
 ```
 npm install
 npm run dev      # http://localhost:5180
-npm test         # 849 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
+npm test         # 857 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
 npm run test:oberflaeche   # die gebaute App in Edge, am Handymaß (playwright-core)
                  # in der Cloud: BROWSER_PFAD=/opt/pw-browsers/chromium davor
 node werkzeug/stapeldatei-pruefen.mjs <stapel.json|.csv>
@@ -106,7 +106,7 @@ prompts/      Die Systemanweisungen als eigene Dateien, versioniert
 src/modes/    Abrufen, Fragen, Feynman, Pretest, Tutor, Pruefung + die sieben
               Übungsmodi
 src/ui/       Bildschirme und Bausteine
-test/         849 Prüfungen (npm test), darunter der ganze Weg der Daten
+test/         857 Prüfungen (npm test), darunter der ganze Weg der Daten
               gegen einen Testspeicher (fake-indexeddb)
 werkzeug/     Erzeugt die Symbole aus dem Logo (Python: pymupdf, pillow)
 ```
@@ -1766,6 +1766,48 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
     nächste Prüfungen, alle Vorschläge. Auf
     „Fächer“ stehen sie nicht mehr (Regel 201 insoweit aufgehoben); die
     zuletzt erstellten Stapel bleiben auf „Stapel“.
+
+214. **Wünsche vom 19.12.2026** (Nutzer mit Bildschirmfotos; Notiz
+    `notizen/Aufgaben/2026-12-19 Wünsche Startseite und Abrufen.md`).
+    - **Herkunft** (`stapelHerkunft` in `core/fachordner.js`, `ui/Herkunft.jsx`,
+      `test/herkunft.test.js`): Fach › Fachordner bzw. allgemeine Ordner als
+      Weg. Steht über dem Stapeltitel und in „Weitermachen“ (der Punkt führt
+      ins Fach); der Zurück-Pfeil ohne Verlauf führt in die nächste Stufe.
+      Verweise in einer Zeile: `Zeile geschachtelt` (dann kein `<button>`).
+    - **Fokus am PC** (`ListeUndDetail` in `App.jsx`, `fokusAnsicht`, Taste F):
+      Liste und Seitenleiste weg (`html.fokus-an`).
+    - **Neu-Knopf am PC** oben in der Seitenleiste (Akzent, Menü Stapel,
+      Ordner, Erstellen-Blatt); am Telefon die kleinen Knöpfe wie bisher.
+    - **Fragen und Härtetest sind ein Eintrag** („Fragen“, Schalter auf der
+      Seite; `/fragen/haerte` besteht weiter). Die Flammenzeile in der
+      Seitenleiste ist entfallen.
+    - **Sinnbilder**: `sprechblase` (Fragen), `klemmbrett` (Prüfungen),
+      `waage` (Kalibrierung). Töne neu abgestimmt (gleich hell, gedämpft);
+      unter „Verwalten“ sind Fächer und Stapel grau (Regel 68 insoweit).
+    - **Keine Karteikarten-Wahl** mehr für Startseite und Stapel (die
+      Schlüssel `startseiteModus`/`stapelOben` wirken nicht mehr); kein 2 × 2
+      (eine gespeicherte Wahl `raster` gilt als nebeneinander).
+    - **Abrufen**: Bewertungen nur Name und Abstand (`NOTEN_SINN` als
+      `title`). Ziffern 1–4 über `code` (`Digit1`…, Ziffernblock), ohne Fokus
+      im Feld direkt, beim Schreiben mit Alt; vorher rief 1–3 beim Ein-Tipp
+      (f1) die Bewertung. Tastenhinweise als `kbd.ziffer` leise in der Ecke,
+      nur breit und mit feinem Zeiger.
+    - **Lernsnack**: „Lieber tippen“ gilt nur für die eine Karte — vorher
+      blieb es je Gerät gemerkt, und am PC kam nie wieder die Einschätzung.
+    - **Reaktionsgleichung** als `Flaeche` mit `Pillen`, ohne zweiten Titel.
+    - **Beispielreste** (`ui/BeispielRest.jsx`): Wer Beispielfach oder
+      -ordner löscht, behält dessen Stapel (Regel 51); unter Fortschritt und
+      Alle Stapel steht dann „Hier liegen noch Beispieldaten · Entfernen“.
+    - **Leerer Stapel** (`istLeererStapel` in `core/model.js`): Verlässt man
+      den Editor eines unbenannten, leeren Stapels, fragt die App, ob er weg
+      soll (Papierkorb).
+    - **Eigene Stimme**: Das Klangelement wird vorab geladen und im Tipp
+      gespielt (vorher `play()` nach einem `await`, das Safari nicht mehr dem
+      Tipp zuschreibt); zweiter Tipp hält an; unspielbares Format → Meldung.
+      Während der Aufnahme Akzent statt Rot, nur das Mikrofon rot.
+    - **Erscheinungsbild „Anchor“** (nach „Anchor grün“, Farbsatz `anker`):
+      Logo-Grün auf kühlem Nachtblau, Schibsted Grotesk und Literata,
+      „fällig“ in eigenem Gold (`faellig` im Farbsatz, sonst der Akzent).
 
 Aus der Verbesserungsliste vom 16.12.2026 **nicht** gebaut: der Meteor-Modus
 (vom Nutzer gestrichen), Bibliothek, Entwicklermodus, Rechtschreib-Modus

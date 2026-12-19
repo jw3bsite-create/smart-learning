@@ -71,21 +71,48 @@ function Aufnahme({ cardId, seite, autoAbspielen = false, knapp = false, nurSymb
     };
   }, [cardId, seite]);
 
-  /* Von allein abspielen, sobald die Lösung offenliegt.
-     Eigener Effekt, weil beim Umdrehen einer Karteikarte nichts neu geladen
-     wird: Stünde das oben, spielte die Aufnahme nur beim Kartenwechsel. */
+  /*
+   * Abspielen (19.12.2026, Nutzer: „ich kann es nicht noch einmal
+   * abspielen“). Vorher holte der Tipp die Aufnahme erst aus der Datenbank
+   * und rief `play()` nach diesem Warten — Safari am iPhone rechnet das nicht
+   * mehr dem Tipp zu und spielt nicht. Jetzt liegt das Klangelement fertig
+   * geladen bereit, sobald es eine Aufnahme gibt; der Tipp spielt sofort von
+   * vorn oder hält an. Kann der Browser das Format nicht (etwa eine am PC
+   * aufgenommene WebM-Datei auf einem älteren iPhone), steht das da.
+   */
+  const [fassung, setFassung] = useState(0);   // zählt neue Aufnahmen, lädt neu
   useEffect(() => {
-    if (autoAbspielen && zustand === "vorhanden") abspielen();
-  }, [autoAbspielen, zustand, cardId, seite]);
+    if (zustand !== "vorhanden") return undefined;
+    let aus = false;
+    tonAdresse(cardId, seite).then((url) => {
+      if (aus || !url) return;
+      if (!klang.current) klang.current = new Audio();
+      const a = klang.current;
+      a.preload = "auto";
+      a.onended = () => setSpielt(false);
+      a.onpause = () => setSpielt(false);
+      a.onplay = () => setSpielt(true);
+      a.onerror = () => {
+        setSpielt(false);
+        setFehler("Diese Aufnahme lässt sich auf diesem Gerät nicht abspielen. Nimm sie hier neu auf.");
+      };
+      if (a.src !== url) { a.src = url; a.load(); }
+      if (autoAbspielen) a.play().catch(() => setSpielt(false));
+    });
+    return () => { aus = true; };
+  }, [zustand, cardId, seite, fassung, autoAbspielen]);
 
-  const abspielen = async () => {
-    const url = await tonAdresse(cardId, seite);
-    if (!url) return;
-    if (!klang.current) klang.current = new Audio();
-    klang.current.src = url;
-    klang.current.onended = () => setSpielt(false);
-    setSpielt(true);
-    klang.current.play().catch(() => setSpielt(false));
+  const abspielen = () => {
+    const a = klang.current;
+    if (!a || !a.src) return;
+    if (!a.paused) { a.pause(); a.currentTime = 0; return; }
+    setFehler("");
+    try { a.currentTime = 0; } catch (e) { /* noch nicht geladen */ }
+    a.play().catch((e) => {
+      setSpielt(false);
+      if (e?.name === "NotSupportedError")
+        setFehler("Diese Aufnahme lässt sich auf diesem Gerät nicht abspielen. Nimm sie hier neu auf.");
+    });
   };
 
   const beenden = async () => {
@@ -97,6 +124,8 @@ function Aufnahme({ cardId, seite, autoAbspielen = false, knapp = false, nurSymb
     if (!ergebnis) { setZustand(dauer ? "vorhanden" : "leer"); return; }
     await tonAblegen(cardId, seite, ergebnis.blob, ergebnis.sekunden);
     setDauer(ergebnis.sekunden);
+    setFehler("");
+    setFassung((n) => n + 1);
     setZustand("vorhanden");
   };
 
@@ -133,6 +162,7 @@ function Aufnahme({ cardId, seite, autoAbspielen = false, knapp = false, nurSymb
   };
 
   const loeschen = async () => {
+    if (klang.current) { klang.current.pause(); klang.current.removeAttribute("src"); }
     await tonEntfernen(cardId, seite);
     setDauer(0); setZustand("leer");
   };
@@ -155,7 +185,8 @@ function Aufnahme({ cardId, seite, autoAbspielen = false, knapp = false, nurSymb
         </>
       ) : zustand === "vorhanden" ? (
         <>
-          <Knopf art="klein" symbol={spielt ? "laut" : "abspielen"} onClick={halt(abspielen)}>
+          <Knopf art="klein" symbol={spielt ? "stopp" : "abspielen"} onClick={halt(abspielen)}
+            aria-label={spielt ? "Eigene Stimme anhalten" : "Eigene Stimme abspielen"}>
             Eigene Stimme
           </Knopf>
           <span className="klein blass mono">{dauerAnzeige(dauer)}</span>

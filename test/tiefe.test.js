@@ -17,14 +17,16 @@ test("Tiefe steht an erster Stelle und trägt ihren Farbsatz", () => {
 });
 
 test("die übrigen Bilder haben keinen Farbsatz und sonst dieselben Werte", () => {
-  for (const p of PALETTEN.slice(1)) assert.equal(p.werte.farbsatz, null, p.name);
+  /* Seit dem 19.12.2026 hat auch „Anchor“ einen eigenen Satz. */
+  for (const p of PALETTEN.slice(1).filter((x) => x.name !== "Anchor")) assert.equal(p.werte.farbsatz, null, p.name);
+  assert.equal(PALETTEN.find((p) => p.name === "Anchor").werte.farbsatz, "anker");
   const gruen = PALETTEN.find((p) => p.name === "Anchor grün").werte;
   assert.equal(gruen.akzent, "#064237");
   assert.equal(gruen.schriftKarten, "tahoma");
 });
 
 test("in jeder Stufe: Text 4,5 : 1, Haupttaste 3 : 1", () => {
-  for (const [stufe, f] of Object.entries(FARBSAETZE.tiefe)) {
+  for (const [stufe, f] of Object.values(FARBSAETZE).flatMap((satz) => Object.entries(satz))) {
     for (const flaeche of [f.grund, f.flaeche, f.gehoben]) {
       assert.ok(kontrast(f.schrift, flaeche) >= 4.5, stufe + " Text auf " + flaeche);
       assert.ok(kontrast(f.neben, flaeche) >= 4.5, stufe + " Nebentext auf " + flaeche);
@@ -35,6 +37,8 @@ test("in jeder Stufe: Text 4,5 : 1, Haupttaste 3 : 1", () => {
       assert.ok(kontrast(f.fehler, flaeche) >= 3, stufe + " Fehler");
     }
     assert.ok(kontrast(f.aufAkzent, f.akzent) >= 4.5, stufe + " Schrift auf der Haupttaste");
+    if (f.faellig) for (const flaeche of [f.grund, f.flaeche])
+      assert.ok(kontrast(f.faellig, flaeche) >= 3, stufe + " fällig");
   }
 });
 

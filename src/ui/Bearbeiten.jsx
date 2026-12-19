@@ -12,7 +12,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useDaten } from "../core/store.jsx";
 import { bildAufnehmen, bildLoeschen, dateiAusEreignis } from "../core/media.js";
 import { anzahl } from "../core/util.js";
-import { kartenArt, KARTENARTEN, clozeTeile, lueckeSetzen } from "../core/model.js";
+import { kartenArt, KARTENARTEN, clozeTeile, lueckeSetzen, istLeererStapel } from "../core/model.js";
 import { gehe, zurueckZu } from "../App.jsx";
 import {
   Symbol, SymbolKnopf, Knopf, Menue, MenuePunkt, Bild, Stern, Leer, Dialog, useMerker, HilfeLink,
@@ -27,7 +27,7 @@ import KiGenerator from "./KiGenerator.jsx";
 import { useZiehen } from "./ziehen.js";
 import { gliederung, folgeVon } from "../core/abschnitte.js";
 import { schritteAlsText, textAlsSchritte } from "../core/schritte.js";
-import { karteMitRueckfrageLoeschen } from "./Rueckfragen.jsx";
+import { karteMitRueckfrageLoeschen, bestaetigen } from "./Rueckfragen.jsx";
 import WachsFeld from "./WachsFeld.jsx";
 import Maskieren from "./Maskieren.jsx";
 import DiagrammDialog from "./Diagramm.jsx";
@@ -511,7 +511,7 @@ export default function Bearbeiten({ setId, zielKarte = null }) {
   const {
     stapel, kartenVon, stapelAendern, karteAnlegen, karteEinfuegen, karteAendern, karteLoeschen,
     kartenGliedern, abschnittAnlegen, abschnittUmbenennen, abschnittRuecken, abschnittEntfernen,
-    entwuerfe,
+    entwuerfe, stapelLoeschen,
   } = useDaten();
   const [frischerAbschnitt, setFrischerAbschnitt] = useState(null);
   const [textEinfuhr, setTextEinfuhr] = useState(false);
@@ -537,6 +537,30 @@ export default function Bearbeiten({ setId, zielKarte = null }) {
   const { zeile, anfassen, griff } = useZiehen({
     kennungen: folge, aufOrdnen: (f) => kartenGliedern(setId, f), abstand: 18,
   });
+
+  /* Leer verlassen (19.12.2026, Wunsch des Nutzers): Wer einen neuen Stapel
+     weder benennt noch füllt und geht, wird gefragt, ob er weg soll. Die
+     Rückfrage kommt nach dem Verlassen; liegt der Weg noch im Editor (React
+     baut beim Entwickeln doppelt auf), fragt sie nicht. */
+  const leer = useRef(false);
+  leer.current = istLeererStapel(derStapel, karten, wartendeEntwuerfe);
+  const loeschen = useRef(stapelLoeschen);
+  loeschen.current = stapelLoeschen;
+  useEffect(() => () => {
+    if (!leer.current) return;
+    const hier = "/stapel/" + setId;
+    if (window.location.hash.replace(/^#/, "").startsWith(hier + "/bearbeiten")) return;
+    setTimeout(async () => {
+      if (!(await bestaetigen({
+        titel: "Leeren Stapel löschen?",
+        text: "Er hat noch keinen Namen und keine Karten. Du findest ihn danach im Papierkorb.",
+        ja: "Löschen", nein: "Behalten", gefahr: true,
+      }))) return;
+      await loeschen.current(setId);
+      const jetzt = window.location.hash.replace(/^#/, "");
+      if (jetzt === hier || jetzt.startsWith(hier + "/")) gehe("/");
+    }, 0);
+  }, [setId]);
 
   /* „Bearbeiten“ an einer Karte (/stapel/<id>/bearbeiten/<karte>): gleich zu
      ihr, Zeiger ans Ende der Vorderseite, kurz hervorgehoben (01.12.2026;

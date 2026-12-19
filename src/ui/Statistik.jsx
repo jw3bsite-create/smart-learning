@@ -21,6 +21,7 @@ import { Symbol, Balken, Leer, Knopf } from "./basis.jsx";
 import Flamme from "./Flamme.jsx";
 import Lernzeit, { useLernzeiten } from "./Lernzeit.jsx";
 import Wochenbild from "./Wochenbild.jsx";
+import BeispielRest from "./BeispielRest.jsx";
 
 const MODUS_NAME = {
   karten: "Karteikarten", lernen: "Lernen", schreiben: "Schreiben",
@@ -299,6 +300,7 @@ export default function Statistik() {
       )}
 
       <h3 className="unten-12">Nach Stapel</h3>
+      <BeispielRest className="unten-12" />
       <div style={{ display: "grid", gap: "var(--a-3)", marginBottom: "var(--a-6)" }}>
         {stapel.map((s) => {
           const eigene = kartenNachStapel.get(s.id) || [];

@@ -236,6 +236,22 @@ export const FARBSAETZE = {
     tief: { grund: "#000000", flaeche: "#0e1716", gehoben: "#1a2725", schrift: "#e8eeea",
       neben: "#9db0aa", akzent: "#f2b24a", aufAkzent: "#1b1204", gut: "#5fb892", fehler: "#f07a6e" },
   },
+  /* „Anchor“ (19.12.2026, vom Nutzer erbeten: eine optimierte Grundeinstellung):
+     kühles Nachtblau, das Grün des Logos als einzige Haupttaste, „fällig“
+     in gedämpftem Gold statt im Akzent (`faellig`), damit Grün nicht
+     zugleich „fällig“ und „richtig“ heißt. Alle Werte geprüft in
+     test/tiefe.test.js (Text 4,5 : 1, Tasten und Zeichen 3 : 1). */
+  anker: {
+    dunkel: { grund: "#0f1620", flaeche: "#17212d", gehoben: "#212d3b", schrift: "#e7ecf2",
+      neben: "#a3afbe", akzent: "#2fb08a", aufAkzent: "#04201a", gut: "#5fbf91", fehler: "#e9808a",
+      faellig: "#d8b866" },
+    hell: { grund: "#f3f5f8", flaeche: "#ffffff", gehoben: "#e4e9ef", schrift: "#121a24",
+      neben: "#4b5869", akzent: "#0d7a5b", aufAkzent: "#ffffff", gut: "#1f7a52", fehler: "#b83a45",
+      faellig: "#8a5d00" },
+    tief: { grund: "#000000", flaeche: "#0d131b", gehoben: "#18212c", schrift: "#e7ecf2",
+      neben: "#a3afbe", akzent: "#2fb08a", aufAkzent: "#04201a", gut: "#5fbf91", fehler: "#e9808a",
+      faellig: "#d8b866" },
+  },
 };
 
 export const PALETTEN = [
@@ -247,6 +263,12 @@ export const PALETTEN = [
     werte: { ...GEMEINSAM, design: "dunkel", akzent: "#064237", schriftgroesse: 14,
       schriftOberflaeche: "helvetica", schriftKarten: "tahoma", dichte: "eng", rundung: 24,
       grundton: "#0e1725", logoHintergrund: true } },
+  /* Die optimierte Grundeinstellung (19.12.2026): mitgelieferte Schriften
+     (laufen auch ohne Netz), mittlere Dichte und Rundung, 15 Punkte. */
+  { name: "Anchor", beschreibung: "abgestimmt: Logo-Grün auf kühlem Nachtblau, ruhige Töne, Karten in Buchschrift",
+    werte: { ...GEMEINSAM, design: "dunkel", akzent: "#2fb08a", schriftgroesse: 15, zeilenhoehe: 1.5,
+      schriftOberflaeche: "schibsted", schriftKarten: "literata", dichte: "normal", rundung: 16,
+      grundton: null, sinnbilderFarbig: true, logoHintergrund: true, farbsatz: "anker" } },
   { name: "Grün", beschreibung: "kräftiges Grün auf Anthrazit, Systemschrift, eng",
     werte: { ...GEMEINSAM, design: "dunkel", akzent: "#0a9e54", schriftgroesse: 14,
       schriftOberflaeche: "system", schriftKarten: "system", dichte: "eng", rundung: 10,
@@ -595,8 +617,9 @@ export function anwenden(el, g = {}) {
       s.setProperty("--akzent-tief", abdunkeln(akzent));
       s.setProperty("--akzent-schrift", satz.aufAkzent);
     }
-    /* „fällig“ ist im Satz der Akzent. */
-    for (const v of ["--gelb", "--ton-gelb"]) s.setProperty(v, akzent);
+    /* „fällig“ ist im Satz der Akzent — außer der Satz nennt eine eigene
+       Farbe dafür (`faellig`, „Anchor“). */
+    for (const v of ["--gelb", "--ton-gelb"]) s.setProperty(v, satz.faellig || akzent);
   } else {
     for (const v of SATZ_VARS) s.removeProperty(v);
   }

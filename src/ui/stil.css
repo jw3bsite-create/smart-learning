@@ -467,7 +467,9 @@ select.feld { appearance: none; padding-right: var(--a-6);
   min-width: 0; padding: 0 4px; background: none; border: 1px solid var(--rand); border-radius: var(--r-1);
   font: inherit; font-size: var(--s-1); line-height: 1.4; color: var(--schrift-blass); opacity: .8; }
 .knopf-zone.hoch .antwort kbd.ziffer { top: 50%; transform: translateY(-50%); right: var(--a-3); }
-.knopf-zone.hoch .note .noten-abstand { margin-right: var(--a-6); }
+@media (min-width: 861px) and (pointer: fine) {
+  .knopf-zone.hoch .note .noten-abstand { margin-right: var(--a-6); }
+}
 
 .frage-block { background: var(--grund-2); border: 1px solid var(--rand); border-radius: var(--r-4);
   padding: var(--a-6); margin-bottom: var(--a-5); min-height: 170px; display: flex;
@@ -807,8 +809,14 @@ select.feld { appearance: none; padding-right: var(--a-6);
 .karte-seite .ton-zeile { justify-content: center; margin-top: var(--a-4); }
 @keyframes ton-puls { 50% { opacity: 0.25; } }
 /* Aufnahme läuft: derselbe Knopf, Mikrofon rot, statt des Textes die Welle. */
-.knopf.ton-laeuft { color: var(--rot); border-color: var(--rot); justify-content: center; }
-.knopf.ton-laeuft svg { animation: ton-puls calc(var(--dauer-3) * 2) ease-in-out infinite; }
+/* Während der Aufnahme (19.12.2026, Nutzer: „ob Rot die richtige Farbe
+   ist“): Knopf und Welle im Akzent, nur das Mikrofon behält ein Rot und
+   pulst — das kennt man vom Telefon als „nimmt auf“, ohne dass der ganze
+   Knopf nach Fehler aussieht. */
+.knopf.ton-laeuft { color: var(--schrift); border-color: var(--akzent-rand); justify-content: center;
+  background: color-mix(in srgb, var(--akzent) 14%, var(--grund-2)); }
+.knopf.ton-laeuft svg { color: var(--rot); animation: ton-puls calc(var(--dauer-3) * 2) ease-in-out infinite; }
+.knopf.ton-laeuft .ton-welle i { background: var(--akzent-text); }
 .ton-welle { display: inline-flex; align-items: center; gap: 2px; height: 18px; }
 .ton-welle i {
   display: block; width: 3px; height: 100%; border-radius: 2px; background: currentColor;
@@ -1851,8 +1859,14 @@ html.tastatur-offen .runden-leiste { display: none; }
 .reaktion-stufen { display: flex; flex-wrap: wrap; gap: var(--a-2); }
 .reaktion-namen { line-height: 1.4; }
 .reaktion-teil { display: inline-flex; align-items: center; gap: var(--a-1); }
-.reaktion-zahl { width: 2.6em; min-width: 0; padding: var(--a-2) var(--a-1); text-align: center; font-size: max(16px, var(--s-4)); }
-.reaktion-formel { width: 6em; min-width: 0; padding: var(--a-2) var(--a-2); font-size: max(16px, var(--s-4)); }
+.reaktion-zahl { width: 2.4em; min-width: 0; height: 2.2em; padding: 0 var(--a-1); text-align: center;
+  font-size: max(16px, var(--s-4)); border-radius: var(--r-2); }
+.reaktion-formel { width: 6em; min-width: 0; height: 2.2em; padding: 0 var(--a-2); font-size: max(16px, var(--s-4));
+  border-radius: var(--r-2); }
+/* Seit dem 19.12.2026 eine Fläche der Bausteine: Stufen oben, gelöst rechts. */
+.reaktion-kopf { display: flex; align-items: center; justify-content: space-between; gap: var(--a-2); flex-wrap: wrap; }
+.reaktion-kopf .pille { min-height: 30px; padding-top: 0; padding-bottom: 0; font-size: var(--s-2); }
+.reaktion-titel { font-weight: 600; }
 .reaktion-plus, .reaktion-pfeil { color: var(--schrift-matt); }
 .reaktion-pfeil { font-size: var(--s-5); padding: 0 2px; }
 .chemie-formel sub, .chemie-formel sup { font-size: 0.65em; }
@@ -1864,7 +1878,8 @@ html.tastatur-offen .runden-leiste { display: none; }
 .punkte-klammer::after { content: ")"; margin-left: 2px; font-size: 1.3em; }
 .marke.lila { color: var(--ton-lila); border-color: var(--ton-lila); }
 .reaktion-hinweise { margin: var(--a-2) 0 0; padding-left: var(--a-5); display: grid; gap: var(--a-1); }
-.reaktion-erklaerung summary { cursor: pointer; color: var(--akzent-text); }
+.reaktion-erklaerung summary { cursor: pointer; color: var(--schrift-matt); }
+.reaktion-erklaerung summary:hover { color: var(--schrift); }
 .reaktion-erklaerung ol { margin: var(--a-2) 0 0; padding-left: var(--a-5); display: grid; gap: var(--a-1); }
 .reaktion-weg { border-collapse: collapse; }
 .reaktion-weg th { text-align: left; padding: 2px var(--a-3) 2px 0; }
@@ -2728,3 +2743,4 @@ div.listenzeile { cursor: default; }
   border-radius: var(--r-4); }
 .punkt-verweis:hover .fach-punkt { transform: scale(1.35); }
 .punkt-verweis .fach-punkt { transition: transform var(--dauer-1); }
+.beispiel-rest { display: flex; align-items: center; gap: var(--a-3); flex-wrap: wrap; }
