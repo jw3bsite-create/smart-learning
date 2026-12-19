@@ -8,10 +8,9 @@ import { useDaten } from "../core/store.jsx";
 import { baueBaum } from "../core/model.js";
 import { allgemeineOrdner } from "../core/fachordner.js";
 import { fehlerZahlKurz } from "../core/fehler.js";
-import { gehe, START } from "../App.jsx";
-import { Symbol, Sinnbild, SymbolKnopf, Knopf, useMerker, KLICKBAR, FachPunkt } from "./basis.jsx";
+import { gehe, START, erstellenOeffnen } from "../App.jsx";
+import { Symbol, Sinnbild, SymbolKnopf, Knopf, useMerker, KLICKBAR, FachPunkt, Menue, MenuePunkt } from "./basis.jsx";
 import { erfragen } from "./Rueckfragen.jsx";
-import Flamme from "./Flamme.jsx";
 import Glocke from "./Glocke.jsx";
 import Logo from "./Logo.jsx";
 
@@ -145,6 +144,21 @@ export default function Seitenleiste({ offen, aufSchliessen, aufAbgleich }) {
         </div>
       </form>
 
+      {/* Am PC ein langer Plus-Knopf in der Akzentfarbe (19.12.2026, Wunsch
+          des Nutzers): Stapel, Ordner, oder das ganze Erstellen-Blatt. Am
+          Telefon bleiben die kleinen Knöpfe unter „Verwalten“. */}
+      <div className="leiste-neu nur-breit">
+        <Menue ausrichtung="links" knopf={
+          <button type="button" className="knopf voll leiste-neu-knopf" title="Neu anlegen (Alt+E)">
+            <Symbol name="plus" groesse={18} /><span>Neu</span>
+          </button>}>
+          <MenuePunkt symbol="stapel" onClick={neuerStapel}>Stapel</MenuePunkt>
+          <MenuePunkt symbol="ordner" onClick={neuerOrdner}>Ordner</MenuePunkt>
+          <hr />
+          <MenuePunkt symbol="plus" onClick={erstellenOeffnen}>Mehr: Bild, Text, Datei, Klausur, Fach …</MenuePunkt>
+        </Menue>
+      </div>
+
       {/* Drei Gruppen (17.12.2026, Auftrag „Tiefe“): Üben, Auswerten,
           Verwalten. Kein Eintrag ist weggefallen, nur umsortiert. */}
       <div className="leiste-inhalt">
@@ -153,9 +167,10 @@ export default function Seitenleiste({ offen, aufSchliessen, aufAbgleich }) {
           {faellig > 0 && <span className="marke gelb klein">{faellig}</span>}
         </Zeile>
         <Zeile aktiv={weg.startsWith("/erklaeren")} ziel="/erklaeren" sinn="schreiben" ton="lila" name="Erklären" />
-        <Zeile aktiv={weg.startsWith("/fragen") && weg !== "/fragen/haerte"} ziel="/fragen" sinn="wuerfel" ton="gelb" name="Fragen" />
-        <Zeile aktiv={weg === "/fragen/haerte"} ziel="/fragen/haerte" sinn="blitz" ton="gelb" name="Härtetest" />
-        <Zeile aktiv={weg.startsWith("/pruefung")} ziel="/pruefung" sinn="papier" ton="orange" name="Prüfungen" />
+        {/* Fragen und Härtetest waren dieselbe Seite (19.12.2026, Nutzer):
+            ein Eintrag, die Härtetest-Schalter stehen auf der Seite selbst. */}
+        <Zeile aktiv={weg.startsWith("/fragen")} ziel="/fragen" sinn="sprechblase" ton="gelb" name="Fragen" />
+        <Zeile aktiv={weg.startsWith("/pruefung")} ziel="/pruefung" sinn="klemmbrett" ton="orange" name="Prüfungen" />
         {/* Tutoren: auf Wunsch des Nutzers ausgeblendet (19. November 2026).
             Der Weg /tutor besteht weiter, er ist nur nicht mehr verlinkt. */}
 
@@ -164,9 +179,11 @@ export default function Seitenleiste({ offen, aufSchliessen, aufAbgleich }) {
         <Zeile aktiv={weg.startsWith("/fehler")} ziel="/fehler" sinn="kreuz" ton="rot" name="Fehlerheft">
           {fehlerZahl > 0 && <span className="klein blass zahlen">{fehlerZahl}</span>}
         </Zeile>
-        <Zeile aktiv={weg.startsWith("/kalibrierung")} ziel="/kalibrierung" sinn="auge" ton="tuerkis" name="Kalibrierung" />
+        <Zeile aktiv={weg.startsWith("/kalibrierung")} ziel="/kalibrierung" sinn="waage" ton="tuerkis" name="Kalibrierung" />
         <Zeile aktiv={weg.startsWith("/statistik")} ziel="/statistik" sinn="statistik" ton="tuerkis" name="Fortschritt" />
-        <Flamme knapp />
+        {/* Die Flamme hatte eine eigene Zeile und führte zum Fortschritt wie
+            die Zeile darüber (19.12.2026, Nutzer: unnötig). Sie steht auf
+            der Startseite in der Zahlenzeile. */}
 
         <div className="leiste-gruppe">Verwalten</div>
         <div {...KLICKBAR} className={"baum-zeile" + (weg.startsWith("/faecher") ? " aktiv" : "")}
@@ -183,7 +200,9 @@ export default function Seitenleiste({ offen, aufSchliessen, aufAbgleich }) {
               <Symbol name={faecherOffen ? "runter" : "weiter"} groesse={14} />
             )}
           </span>
-          <Sinnbild name="buch" ton="gruen" />
+          {/* Verwalten ist neutral (19.12.2026): Farbe tragen die Wege, auf
+              denen gelernt und ausgewertet wird. */}
+          <Sinnbild name="buch" ton="grau" />
           <span className="name dehnen">Fächer</span>
           {faecher.length > 0 && <span className="klein blass">{faecher.length}</span>}
         </div>
@@ -209,7 +228,7 @@ export default function Seitenleiste({ offen, aufSchliessen, aufAbgleich }) {
             if (nutzlast) stapelAendern(nutzlast, { folderId: null });
           }}>
           <span className="pfeil" />
-          <Sinnbild name="stapel" ton="blau" />
+          <Sinnbild name="stapel" ton="grau" />
           <span className="name" style={{ flex: 1 }}>Stapel</span>
           <span className="klein blass">{stapel.length}</span>
         </div>
@@ -228,7 +247,7 @@ export default function Seitenleiste({ offen, aufSchliessen, aufAbgleich }) {
           </div>
         )}
 
-        <div className="reihe" style={{ margin: "var(--a-2) 0 0 var(--a-2)", gap: "var(--a-2)" }}>
+        <div className="reihe nur-schmal" style={{ margin: "var(--a-2) 0 0 var(--a-2)", gap: "var(--a-2)" }}>
           <Knopf art="klein" symbol="plus" onClick={neuerOrdner}>Ordner</Knopf>
           <Knopf art="klein" symbol="plus" onClick={neuerStapel}>Stapel</Knopf>
         </div>

@@ -1929,23 +1929,10 @@ export default function Einstellungen({ aufAbgleich, teil = null }) {
               {schalter("satzzeichenEgal", "Satzzeichen übergehen")}
             </Abschnitt>
 
-            <Abschnitt titel="Oben im Stapel"
-              hinweis="Zum Ausprobieren: Was beim Öffnen eines Stapels ganz oben steht.">
-              <div className="reihe umbruch" style={{ gap: "var(--a-2)" }} role="radiogroup" aria-label="Oben im Stapel">
-                {[["abrufen", "Abrufen"], ["karteikarten", "Karteikarten wie bei Quizlet"]].map(([wert, name]) => {
-                  const an = (einstellungen.stapelOben || "abrufen") === wert;
-                  return (
-                    <Knopf key={wert} art={an ? "voll" : ""} role="radio" aria-checked={an}
-                      onClick={() => setzeEinstellung("stapelOben", wert)}>{name}</Knopf>
-                  );
-                })}
-              </div>
-            </Abschnitt>
-
             <Abschnitt titel="Bewertungsknöpfe"
-              hinweis="Übereinander: breite Zeilen, für jede Hand gleich gut erreichbar und weg vom ungenauen Rand. Nebeneinander passt zu den Tasten 1 bis 4 und liest sich wie eine Skala. 2 × 2: Nochmal und Schwer oben, Gut und Leicht unten (im Abrufen, sonst nebeneinander). Automatisch: am Handy übereinander, am PC nebeneinander. Gilt für Einschätzung und Bewertung, im Abrufen und auf der Startseite.">
+              hinweis="Übereinander: breite Zeilen, für jede Hand gleich gut erreichbar und weg vom ungenauen Rand. Nebeneinander spart Platz und liest sich wie eine Skala. Automatisch: am Handy übereinander, am PC nebeneinander. Gilt für Einschätzung und Bewertung, im Abrufen und auf der Startseite.">
               <div className="reihe umbruch" style={{ gap: "var(--a-2)" }} role="radiogroup" aria-label="Bewertungsknöpfe">
-                {[["automatisch", "Automatisch"], ["uebereinander", "Übereinander"], ["nebeneinander", "Nebeneinander"], ["raster", "2 × 2"]].map(([wert, name]) => {
+                {[["automatisch", "Automatisch"], ["uebereinander", "Übereinander"], ["nebeneinander", "Nebeneinander"]].map(([wert, name]) => {
                   const an = (einstellungen.bewertungKnoepfe || "automatisch") === wert;
                   return (
                     <Knopf key={wert} art={an ? "voll" : ""} role="radio" aria-checked={an}
@@ -1968,17 +1955,7 @@ export default function Einstellungen({ aufAbgleich, teil = null }) {
               </div>
             </Abschnitt>
 
-            <Abschnitt titel="Auf der Startseite"
-              hinweis="Zum Ausprobieren: Abrufen im kleinen Fenster oder die anstehenden Karten zum Durchblättern.">
-              <div className="reihe umbruch" style={{ gap: "var(--a-2)" }} role="radiogroup" aria-label="Auf der Startseite">
-                {[["abrufen", "Abrufen"], ["karteikarten", "Karteikarten"]].map(([wert, name]) => {
-                  const an = (einstellungen.startseiteModus || "abrufen") === wert;
-                  return (
-                    <Knopf key={wert} art={an ? "voll" : ""} role="radio" aria-checked={an}
-                      onClick={() => setzeEinstellung("startseiteModus", wert)}>{name}</Knopf>
-                  );
-                })}
-              </div>
+            <Abschnitt titel="Reaktionsgleichung des Tages">
               {/* Reaktionsgleichung des Tages: erscheint nur mit einem Fach Chemie;
                   hier lässt sie sich auf der Seite Fächer aus- oder anstellen
                   (bis 17.12.2026 auf der Startseite; der Schlüssel heißt weiter so). */}

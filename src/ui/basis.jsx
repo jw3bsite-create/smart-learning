@@ -76,6 +76,12 @@ const PFADE = {
   /* Leer: hält in Menüs den Platz eines Hakens frei. */
   leer: "",
   wuerfel: "M5 5h14v14H5zM8.5 8.5h.01M12 12h.01M15.5 15.5h.01",
+  /* Seit dem 19.12.2026 (Icon-Überarbeitung, Wunsch des Nutzers): Fragen als
+     Sprechblase mit Fragezeichen, Prüfungen als Klemmbrett mit Haken,
+     Kalibrierung als Waage. */
+  sprechblase: "M4 4h16v12H9l-5 4zM10 8.5a2 2 0 1 1 2.8 1.8c-.5.3-.8.7-.8 1.2M12 13.5h.01",
+  klemmbrett: "M9 3h6v3H9zM9 4.5H6v16.5h12V4.5h-3M9 13.5l2 2 4-4",
+  waage: "M12 4v16M8 20h8M4 7h16M7 7l-3 7M7 7l3 7M4 14a3 3 0 0 0 6 0M17 7l-3 7M17 7l3 7M14 14a3 3 0 0 0 6 0",
 };
 
 export function Symbol({ name, groesse = 18, fuell = false, ...rest }) {
@@ -554,7 +560,7 @@ export function Liste({ titel, rechts, className = "", children }) {
  * `pfeil` zeigt, dass es weitergeht; `hinten` nimmt eine eigene Taste auf
  * (die dann den Klick selbst aufhält).
  */
-export function Zeile({ vorn, name, unter, wert, hinten, pfeil = false, onClick, className = "", ...rest }) {
+export function Zeile({ vorn, name, unter, wert, hinten, pfeil = false, onClick, geschachtelt = false, className = "", ...rest }) {
   const inhalt = (
     <>
       {vorn != null && <span className="zeile-vorn">{vorn}</span>}
@@ -568,7 +574,9 @@ export function Zeile({ vorn, name, unter, wert, hinten, pfeil = false, onClick,
     </>
   );
   if (!onClick) return <div className={"listenzeile " + className} {...rest}>{inhalt}</div>;
-  if (hinten) {
+  /* Mit Verweisen darin (`geschachtelt`, etwa Fach › Ordner) darf die Zeile
+     kein Knopf sein: Ein Verweis in einem Knopf ist kein gültiges HTML. */
+  if (hinten || geschachtelt) {
     return <div className={"listenzeile " + className} {...KLICKBAR} onClick={onClick} {...rest}>{inhalt}</div>;
   }
   return <button type="button" className={"listenzeile " + className} onClick={onClick} {...rest}>{inhalt}</button>;

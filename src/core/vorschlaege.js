@@ -124,7 +124,7 @@ export function lernvorschlaege({
   // 6. Alles erledigt: weiterüben ohne Wirkung auf den Plan.
   if (offen === 0) {
     liste.push({
-      id: "fragen", sinnbild: "wuerfel", ton: "gelb",
+      id: "fragen", sinnbild: "sprechblase", ton: "gelb",
       titel: "Für heute erledigt",
       text: "Wer weitermachen will: Fragen üben. Das zählt als Übung und verschiebt keine Termine.",
       weg: "/fragen",

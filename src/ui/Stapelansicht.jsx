@@ -3,11 +3,13 @@
  */
 
 import { ZurueckKnopf, titelKlasse, Liste, Zeile } from "./basis.jsx";
+import Herkunft from "./Herkunft.jsx";
+import { stapelHerkunft } from "../core/fachordner.js";
 import React, { useEffect, useMemo, useState } from "react";
 import { stapelGeoeffnet } from "./zuletzt.js";
 import { useDaten } from "../core/store.jsx";
 import { stapelStand, stapelKartenStand, rueckkehrStand } from "../core/warteschlange.js";
-import { ruht, istRelevant, richtungenFuer } from "../core/model.js";
+import { ruht, richtungenFuer } from "../core/model.js";
 import { anzahl, datumKurz, mische } from "../core/util.js";
 import { alsCsv, alsText, alsAnkiText, alsCsvMitPlan } from "../core/importer.js";
 import { sprich, SPRACHEN } from "../core/speech.js";
@@ -23,7 +25,6 @@ import {
   HilfeLink,
 } from "./basis.jsx";
 import Formel, { Vorderseite } from "./Formel.jsx";
-import KartenVorschau from "./KartenVorschau.jsx";
 import AbrufEinstieg from "./AbrufEinstieg.jsx";
 import Auswahlleiste from "./Kartenauswahl.jsx";
 import { useZiehen } from "./ziehen.js";
@@ -44,7 +45,7 @@ export default function Stapelansicht({ setId }) {
     stapel, ordner, kartenVon, karteAendern, stapelAendern,
     stapelLoeschen, stapelVervielfaeltigen, kartenOrdnen, seitenTauschen, kartenGliedern,
     zustandZuruecksetzen, stapelZusammenfuehren, wiederherstellen,
-    faecher, zustaende, stapelVon, fachVon, karteLoeschen, einstellungen,
+    faecher, zustaende, stapelVon, fachVon, karteLoeschen,
   } = useDaten();
   /* Für „Zuletzt gelernt“ auf der Startseite (ui/zuletzt.js). */
   useEffect(() => { if (stapel.some((s) => s.id === setId)) stapelGeoeffnet(setId); }, [setId]);
@@ -113,16 +114,18 @@ export default function Stapelansicht({ setId }) {
   /* Fortschritt in Karten, nicht in Richtungen — er steht neben „38 Karten“
      und über den Zeilen, die je Karte ihre Stufe zeigen. */
   const jeKarte = stapelKartenStand(karten, zustaende, derStapel);
-  const derOrdner = ordner.find((o) => o.id === derStapel.folderId);
   const vorherName = wegName(vorigerWeg(), {
     fach: (id) => fachVon(id)?.name,
     ordner: (id) => ordner.find((o) => o.id === id)?.name,
     stapel: (id) => stapel.find((x) => x.id === id)?.title,
   });
-  const ersatzWeg = derOrdner ? "/ordner/" + derOrdner.id
-    : derStapel.subjectId && fachVon(derStapel.subjectId) ? "/fach/" + derStapel.subjectId : "/";
-  const ersatzName = derOrdner ? derOrdner.name
-    : fachVon(derStapel.subjectId)?.name || "Alle Stapel";
+  /* Ohne Vorgänger zurück in die nächste Stufe darüber: Fachordner, Fach,
+     allgemeiner Ordner (19.12.2026, `stapelHerkunft`; vorher führte ein
+     Fachordner in den allgemeinen Ordnerbaum). */
+  const herkunft = stapelHerkunft(derStapel, ordner, faecher);
+  const naechste = herkunft[herkunft.length - 1] || null;
+  const ersatzWeg = naechste ? naechste.weg : "/";
+  const ersatzName = naechste ? naechste.name : "Alle Stapel";
   const markierte = karten.filter((k) => k.starred).length;
 
   const ausfuhr = (art) => {
@@ -212,8 +215,15 @@ export default function Stapelansicht({ setId }) {
         );
       })()}
 
+      {/* Fach › Ordner zum Antippen (19.12.2026, Nutzer: aus dem Stapel kam
+          man nicht zurück in Ordner und Fach). */}
+      {herkunft.length > 0 && (
+        <nav className="stapel-pfad klein unten-8" aria-label="Wo dieser Stapel liegt">
+          <Herkunft stufen={herkunft} farbe={fachVon(derStapel.subjectId)?.farbe} />
+        </nav>
+      )}
       {derStapel.description && (
-        <p className="matt" style={{ marginTop: "calc(-1 * var(--a-2))", marginBottom: "var(--a-1)" }}>{derStapel.description}</p>
+        <p className="matt" style={{ marginTop: herkunft.length ? 0 : "calc(-1 * var(--a-2))", marginBottom: "var(--a-1)" }}>{derStapel.description}</p>
       )}
       {derStapel.createdAt && (
         <p className="klein blass" style={{ marginTop: derStapel.description ? 0 : -8 }}>
@@ -229,12 +239,6 @@ export default function Stapelansicht({ setId }) {
         </Leer>
       ) : (
         <>
-          {/* Oben wie bei Quizlet: die Karten zum Durchblättern (Einstellungen →
-              Lernen → „Oben im Stapel“, seit dem 25.11.2026). */}
-          {einstellungen.stapelOben === "karteikarten" && (
-            <KartenVorschau setId={setId} karten={karten.filter(istRelevant)} />
-          )}
-
           {/* ------------------------- Der Lernweg ---------------------- */}
           {(() => {
             const fachWahl = (

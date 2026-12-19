@@ -23,7 +23,7 @@ import { karteikartenStand, weitermachenFeld } from "../core/weitermachen.js";
 import { useRunde } from "./runde.js";
 import { rundeGilt } from "../core/runde.js";
 import { gehe } from "../App.jsx";
-import { Symbol, Sinnbild, Knopf, Leer, FachPunkt, Liste, Zeile } from "./basis.jsx";
+import { Symbol, Sinnbild, Knopf, Leer, FachPunkt, Liste, Zeile, KLICKBAR } from "./basis.jsx";
 import Formel from "./Formel.jsx";
 import { seitenFuer } from "../core/kartenseiten.js";
 import { straehne, MINDESTTAG } from "../core/straehne.js";
@@ -37,7 +37,9 @@ import RundenLeiste from "./RundenLeiste.jsx";
 import { sicherAberFalschGestern } from "../core/fehler.js";
 import { ZielFlaeche } from "./Ziele.jsx";
 import { zuletztLesen, NICHT_GEOEFFNET } from "./zuletzt.js";
-import { StartKarten, StartNebenbei } from "./Nebenbei.jsx";
+import { StartNebenbei } from "./Nebenbei.jsx";
+import Herkunft from "./Herkunft.jsx";
+import { stapelHerkunft } from "../core/fachordner.js";
 
 /*
  * Weitermachen als kurze Liste (17.12.2026; vorher Reiter mit Vorschau):
@@ -45,7 +47,7 @@ import { StartKarten, StartNebenbei } from "./Nebenbei.jsx";
  * Karteikarten an ihrer Karte, Abrufen in seiner Runde (`weitermachenFeld`).
  */
 function Weitermachen({ zuletzt }) {
-  const { kartenVon, fachVon } = useDaten();
+  const { kartenVon, fachVon, ordner, faecher } = useDaten();
   const runde = useRunde();
   const eintraege = useMemo(() => new Map(zuletztLesen().map((e) => [e.setId, e])), []);
   const zeilen = useMemo(() => zuletzt.map(({ s, zeit }) => {
@@ -64,7 +66,14 @@ function Weitermachen({ zuletzt }) {
         ? "Abrufen, " + Math.min(offen.stelle + 1, offen.aufgaben.length) + " von " + offen.aufgaben.length
         : "Abrufen";
     }
-    return s.subjectId && fachVon(s.subjectId) ? fachVon(s.subjectId).name : "Stapel";
+    return null;
+  };
+  /* Fach › Ordner zum Antippen, dahinter, wo man stand (19.12.2026). */
+  const unter = (s, feld) => {
+    const stufen = stapelHerkunft(s, ordner, faecher);
+    const dort = wo(s, feld);
+    if (!stufen.length) return dort || "Stapel";
+    return <Herkunft stufen={stufen} danach={dort} />;
   };
   const oeffnen = (s, feld) => {
     if (feld?.art === "karteikarten") gehe("/stapel/" + s.id + "/karten");
@@ -84,7 +93,7 @@ function Weitermachen({ zuletzt }) {
   const stelle = (feld) => {
     if (feld?.art === "karteikarten") return "Karte " + (feld.stelle + 1) + " von " + feld.gesamt;
     if (feld?.art === "stapel") return "Karte " + (feld.start + 1) + " von " + feld.karten.length;
-    return wo(erste.s, feld);
+    return wo(erste.s, feld) || "";
   };
   const aktuell = karteVon(erste.feld);
   const frage = aktuell ? seitenFuer(aktuell.karte, aktuell.richtung || "td").frage : "";
@@ -92,21 +101,27 @@ function Weitermachen({ zuletzt }) {
   return (
     <section className="abschnitt">
       <h2 className="abschnitt-titel unten-8">Weitermachen</h2>
-      <button type="button" className="flaeche weiter-karte" onClick={() => oeffnen(erste.s, erste.feld)}>
+      <div className="flaeche weiter-karte" {...KLICKBAR} onClick={() => oeffnen(erste.s, erste.feld)}>
         <span className="weiter-karte-kopf">
-          {erste.s.subjectId && fachVon(erste.s.subjectId) && <FachPunkt farbe={fachVon(erste.s.subjectId).farbe} />}
           <strong className="dehnen">{erste.s.title || "Ohne Titel"}</strong>
           <span className="matt">{stelle(erste.feld)}</span>
         </span>
+        <Herkunft className="klein" stufen={stapelHerkunft(erste.s, ordner, faecher)}
+          farbe={fachVon(erste.s.subjectId)?.farbe} />
         {frage && <span className="frage-text" style={{ display: "block" }}><Formel text={frage} /></span>}
         {!frage && <span className="matt klein" style={{ display: "block" }}>{wo(erste.s, erste.feld)}</span>}
-      </button>
+      </div>
       {rest.length > 0 && (
         <Liste className="oben-8">
           {rest.map(({ s, zeit, feld }) => (
-            <Zeile key={s.id} onClick={() => oeffnen(s, feld)}
-              vorn={s.subjectId && fachVon(s.subjectId) ? <FachPunkt farbe={fachVon(s.subjectId).farbe} /> : null}
-              name={s.title || "Ohne Titel"} unter={wo(s, feld)} wert={datumKurz(zeit)} />
+            <Zeile key={s.id} onClick={() => oeffnen(s, feld)} geschachtelt
+              vorn={s.subjectId && fachVon(s.subjectId) ? (
+                <a href={"#/fach/" + s.subjectId} className="punkt-verweis" aria-label={"Zum Fach " + fachVon(s.subjectId).name}
+                  onClick={(e) => { e.stopPropagation(); e.preventDefault(); gehe("/fach/" + s.subjectId); }}
+                  onKeyDown={(e) => e.stopPropagation()}>
+                  <FachPunkt farbe={fachVon(s.subjectId).farbe} />
+                </a>) : null}
+              name={s.title || "Ohne Titel"} unter={unter(s, feld)} wert={datumKurz(zeit)} />
           ))}
         </Liste>
       )}
@@ -178,14 +193,15 @@ export default function Startseite() {
         </Leer>
       ) : (
         <>
-          {/* Die Karte: Lernsnack oder, auf Wunsch, die Karteikarten (Einstellungen → Lernen). */}
+          {/* Die Karte: immer der Lernsnack (seit dem 19.12.2026 ohne Wahl,
+              Wunsch des Nutzers: Karteikarten oben kann raus). */}
           {offen > 0 ? (
-            einstellungen.startseiteModus === "karteikarten" ? <StartKarten /> : <AbrufEinstieg startseite />
+            <AbrufEinstieg startseite />
           ) : (
             <div className="start-fertig">
               <Symbol name="haken" groesse={22} />
               <p className="start-fertig-text">Für heute ist nichts mehr fällig.</p>
-              <Knopf symbol="wuerfel" onClick={() => gehe("/fragen")}>Fragen üben</Knopf>
+              <Knopf symbol="sprechblase" onClick={() => gehe("/fragen")}>Fragen üben</Knopf>
             </div>
           )}
 
