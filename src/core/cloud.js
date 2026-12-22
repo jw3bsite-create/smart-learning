@@ -140,8 +140,7 @@ export function adressFehler(roh) {
   if (fremd)
     return "In der Adresse steht \u201e" + fremd + "\u201c. Kopiere sie noch einmal frisch.";
   if (!/^https?:[/][/][^/]+[.]/i.test(adresse))
-    return "Das sieht nicht nach einer Adresse aus \u2014 erwartet wird etwas wie "
-      + "https://abcdefg.supabase.co";
+    return "Das ist keine Adresse. Sie sieht etwa so aus: https://abcdefg.supabase.co";
   return "";
 }
 

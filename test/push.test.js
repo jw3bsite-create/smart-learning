@@ -9,7 +9,7 @@ import { readFileSync } from "node:fs";
 import webpush from "web-push";
 import {
   tagesplan, ortszeit, sollSenden, nachricht, geheimnisZusammensetzen, geheimnisZerlegen,
-  grundOhneSenden, letzterTermin, zeitplanOrdnen, fruehesteStunde, uhrzeitOrdnen,
+  grundOhneSenden, letzterTermin, zeitplanOrdnen, fruehesteStunde, uhrzeitOrdnen, zeitplanKurz, naechsteUhrzeit,
 } from "../src/core/pushplan.js";
 import { senden } from "../werkzeug/push-senden.mjs";
 
@@ -296,4 +296,13 @@ test("wolke.sql liefert den Zeitplan an den Absender", () => {
   assert.match(sql, /add column if not exists zeitplan jsonb/);
   assert.match(sql, /drop function if exists public\.anchor_push_auftraege\(text\);\s*create function public\.anchor_push_auftraege/);
   assert.match(sql, /a\.letzte, coalesce\(l\.plan, '\{\}'::jsonb\), a\.zeitplan/);
+});
+
+test("Zeitplan in drei Worten und die nächste Uhrzeit", () => {
+  assert.equal(zeitplanKurz({ 0: [], 1: ["22:00"], 2: ["22:00"] }), "22:00");
+  assert.equal(zeitplanKurz({ 1: ["20:00", "17:00"] }), "17:00 und 20:00");
+  assert.equal(zeitplanKurz({ 1: ["07:00", "17:00"], 2: ["20:00"] }), "3 Uhrzeiten");
+  assert.equal(zeitplanKurz({ 1: [] }), "keine Uhrzeit");
+  assert.equal(naechsteUhrzeit([]), "17:00");
+  assert.equal(naechsteUhrzeit(["22:30"]), "01:30");
 });

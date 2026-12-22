@@ -20,6 +20,7 @@ import "./ui/stil/stapel.css";
 import "./ui/stil/faecher.css";
 import "./ui/stil/punkte.css";
 import "./ui/stil/heft.css";
+import "./ui/stil/einstellungen.css";
 // Früh zuhören: Der Browser meldet „installierbar“ oft vor dem ersten Zeichnen.
 import "./ui/installieren.js";
 import "./ui/tastatur.js";
@@ -74,7 +75,7 @@ document.addEventListener("focusout", (e) => {
 let druck = null;
 document.addEventListener("pointerdown", (e) => {
   if (e.pointerType !== "touch") { druck = null; return; }
-  const ziel = e.target.closest?.("button, a, [role=button], .kachel, .listenzeile, .baum-zeile, .einstellungs-zeile");
+  const ziel = e.target.closest?.("button, a, [role=button], .kachel, .listenzeile, .baum-zeile");
   druck = ziel ? { ziel, x: e.clientX, y: e.clientY, weg: false } : null;
 }, true);
 document.addEventListener("pointermove", (e) => {

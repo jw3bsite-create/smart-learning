@@ -85,6 +85,23 @@ export function guete(stimme) {
   return "einfach";
 }
 
+/* Wie eine Stimme in der Liste heißt: „Microsoft Conrad Online (Natural) -
+   German (Germany)“ wird zu „Conrad (Deutschland)“. */
+const LAENDER = {
+  Germany: "Deutschland", Austria: "Österreich", Switzerland: "Schweiz", Spain: "Spanien",
+  Mexico: "Mexiko", "United States": "USA", "United Kingdom": "Großbritannien", France: "Frankreich",
+  Argentina: "Argentinien", Colombia: "Kolumbien",
+};
+const LAENDER_KURZ = { DE: "Deutschland", AT: "Österreich", CH: "Schweiz", ES: "Spanien", MX: "Mexiko",
+  US: "USA", GB: "Großbritannien", FR: "Frankreich", AR: "Argentinien", CO: "Kolumbien" };
+export function stimmenName(stimme) {
+  const name = String(stimme?.name || "");
+  const edge = /^Microsoft\s+(\S+).*?-\s*[^(]+\(([^)]+)\)/.exec(name);
+  if (edge) return edge[1] + " (" + (LAENDER[edge[2]] || edge[2]) + ")";
+  const land = LAENDER_KURZ[String(stimme?.lang || "").slice(3).toUpperCase()];
+  return name.replace(/^(Microsoft|Google|Apple)\s+/, "") + (land && !name.includes("(") ? " (" + land + ")" : "");
+}
+
 export const GUETE_NAMEN = { natuerlich: "natürlich", erweitert: "erweitert", einfach: "einfach" };
 
 /** Punkte für die Reihenfolge: Güte zuerst, dann Gegend, dann männlich. */

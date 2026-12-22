@@ -30,6 +30,7 @@ import { bewerte } from "./scheduler.js";
 import { stempeln } from "./feldzeit.js";
 import { stellenSatz } from "./stellen.js";
 import { geloeschtUm, mitgegangen } from "./papierkorb.js";
+import { unterlegenesInWorten } from "./unterlegen.js";
 import { blobAusDatenUrl } from "./datenurl.js";
 import { standNachAntwort, pruefeUndRechne } from "./lernstand.js";
 import { neuerZustand, freigeben, parameterSetzen, eigeneParameterAktiv } from "./fsrs.js";
@@ -1212,6 +1213,19 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
 
   /* --------------------------- Kontowechsel --------------------------- */
 
+  /* Unterlegene Fassungen aus dem Abgleich (core/unterlegen.js). Zurückgeholt
+     werden nur die geschriebenen Felder, als gewöhnliche neue Änderung. */
+  const unterlegeneLesen = async () => unterlegenesInWorten(await db.all("ueberholt"));
+  async function unterlegeneZurueck(kennung) {
+    const u = (await db.all("ueberholt")).find((x) => x.id === kennung);
+    const [lesbar] = u ? unterlegenesInWorten([u]) : [];
+    const neu = lesbar && await aendereIn(LADEN[u.ablage], u.ablage, u.satzId,
+      (alt) => ({ ...alt, ...Object.fromEntries(lesbar.felder.map(({ feld }) => [feld, u.satz[feld]])) }));
+    if (!neu) return false;
+    await db.remove("ueberholt", kennung);
+    return true;
+  }
+
   /*
    * Für ein anderes Konto neu beginnen (core/konto.js, 2.12.2026): erst eine
    * Kopie in die Sicherungsdatenbank, dann alle Daten des Geräts leeren, die
@@ -1358,7 +1372,7 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
     karteAnlegen, karteEinfuegen, kartenAnlegenViele, karteAendern, karteLoeschen, kartenOrdnen,
     kartenKopieren, kartenVerschieben, stapelZusammenfuehren, kartenLoeschenViele, seitenTauschen,
     antwortVerbuchen, antwortZuruecknehmen, standZuruecksetzen, sitzungMerken,
-    papierkorbLesen, wiederherstellen, zurueckInKorb, endgueltigLoeschen,
+    papierkorbLesen, wiederherstellen, zurueckInKorb, endgueltigLoeschen, unterlegeneLesen, unterlegeneZurueck,
     alsSicherung, ausSicherung, datenFuerKontowechselLeeren,
     setWolkeStand, setAenderungsMelder, speicherfehlerVergessen,
     fachAnlegen, fachAendern, fachLoeschen,

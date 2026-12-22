@@ -41,7 +41,7 @@ export default function Seite({ titel, ueberschrift, zurueck, rechts, gross = tr
   const [marke, vorbei] = useVorbei();
   const text = ueberschrift ?? titel;
   return (
-    <div className={"mitte " + className}>
+    <div className={"mitte " + (gross ? "" : "nur-kopf ") + className}>
       <Kopf titel={titel} zurueck={zurueck} rechts={rechts} sichtbar={!gross || vorbei} />
       {gross ? <h1 ref={marke} className={"seite-titel" + (String(text).length > 24 ? " lang" : "")}>{text}</h1>
         : <h1 className="nur-vorlesen">{titel}</h1>}

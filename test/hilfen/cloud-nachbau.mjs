@@ -9,7 +9,7 @@ const vergleiche = (a, b) => a.geaendert - b.geaendert
   || (a.art < b.art ? -1 : a.art > b.art ? 1 : 0) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
 export function starteCloud({ hoechstens = 1000 } = {}) {
-  const zeilen = new Map(), dateien = new Map();
+  const zeilen = new Map(), dateien = new Map(), einladungen = new Map();
   /* `vorAntwort(weg, nummer)`: hier greifen Prüfungen dazwischen. */
   const haken = { nachSeite: null, scheitern: null };
   let uhr = 0;
@@ -63,6 +63,13 @@ export function starteCloud({ hoechstens = 1000 } = {}) {
         return undefined;
       }
       if (weg === "/rest/v1/rpc/karteikasten_schreiben") return json(schreibe(JSON.parse(rumpf).zeilen));
+      /* Konto und Einladungen, für die Klicktests: Dieses Konto verwaltet. */
+      if (weg === "/auth/v1/health") return json({ name: "GoTrue" });
+      if (weg === "/auth/v1/logout") return json({});
+      if (weg === "/rest/v1/rpc/anchor_bin_verwalter") return json(true);
+      if (weg === "/rest/v1/rpc/anchor_einladungen") return json([...einladungen.values()]);
+      if (weg === "/rest/v1/rpc/anchor_einladen") { const { adresse: email } = JSON.parse(rumpf); einladungen.set(email, { email, eingeloest: false }); return json(null); }
+      if (weg === "/rest/v1/rpc/anchor_einladung_entfernen") { einladungen.delete(JSON.parse(rumpf).adresse); return json(null); }
       if (weg === "/storage/v1/object/list/bilder") {
         const { limit, offset = 0 } = JSON.parse(rumpf);
         return json([...dateien.keys()].map((n) => ({ name: n.split("/").pop() }))
@@ -84,7 +91,7 @@ export function starteCloud({ hoechstens = 1000 } = {}) {
     } catch (e) { return json({ message: e.message }, 500); }
   });
   return new Promise((fertig) => server.listen(0, () => fertig({
-    port: server.address().port, zeilen, dateien, schreibe, haken,
+    port: server.address().port, zeilen, dateien, einladungen, schreibe, haken,
     zu: () => { server.closeAllConnections?.(); server.close(); },
   })));
 }

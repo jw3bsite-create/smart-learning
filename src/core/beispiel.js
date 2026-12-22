@@ -21,6 +21,7 @@
 import * as db from "./db.js";
 import * as model from "./model.js";
 import { alsDatensatz } from "./lernzeit.js";
+import { lerntagBeginn } from "./util.js";
 import { neuerZustand, bewerteKarte, NOTEN, KONFIDENZ, State } from "./fsrs.js";
 import {
   KANT_GRUND, KANT_AESTHETIK, KANT_ANALYTIK, KANT_DIALEKTIK,
@@ -234,6 +235,8 @@ const ZAEH = new Set([
  * gab. Eine Prüfung hätte das in einer Sekunde gezeigt.
  */
 export function baueBeispieldaten({ jetzt = Date.now() } = {}) {
+  /* Heute ist noch nichts gelernt: Sonst begrüßte die Startseite mit „Genug für heute“. */
+  const gesternSpaet = lerntagBeginn(jetzt) - 5 * 3600 * 1000;
   const wuerfel = zufall();
   const stapelListe = [];
   const kartenListe = [];
@@ -446,7 +449,7 @@ export function baueBeispieldaten({ jetzt = Date.now() } = {}) {
     /* Vier von zehn Karten wurden zuletzt vor einigen Tagen gesehen. Dadurch
        ist heute etwas fällig — sonst stünde die Warteschlange leer da und man
        könnte den Abrufmodus gar nicht ausprobieren. */
-    const ende = !zaeh && wuerfel() < 0.42 ? jetzt - Math.round((1 + wuerfel() * 11) * TAG) : jetzt;
+    const ende = !zaeh && wuerfel() < 0.42 ? jetzt - Math.round((1 + wuerfel() * 11) * TAG) : gesternSpaet;
 
     for (const richtung of model.richtungenFuer(karte, stapel)) {
       const ergebnis = historieFuer({
@@ -485,10 +488,10 @@ export function baueBeispieldaten({ jetzt = Date.now() } = {}) {
      damit der Bestand nicht von einer Einstellung abhängt, die der Nutzer
      später verstellen kann. */
   const PENSUM = 15;
-  const heute = new Date(jetzt); heute.setHours(0, 0, 0, 0);
+  const heute = new Date(gesternSpaet + TAG); heute.setHours(0, 0, 0, 0);
   const lueckenTage = new Set([9, 23]);      // zwei Ruhetage
 
-  for (let vor = 0; vor < 60; vor++) {
+  for (let vor = 1; vor < 60; vor++) {
     if (lueckenTage.has(vor)) continue;
     const tag = heute.getTime() - vor * TAG;
     const vorhanden = proTag.get(tag) || 0;
@@ -522,12 +525,8 @@ export function baueBeispieldaten({ jetzt = Date.now() } = {}) {
     const auswahl = uebbar.filter((k) => k.setId === stapelWahl.id);
     if (!auswahl.length) continue;
 
-    /* Die Uhrzeit muss beim heutigen Tag an der jetzigen enden. Vorher lag
-       die Übung fest zwischen sechzehn und einundzwanzig Uhr — wer den
-       Bestand am Vormittag anlegte, bekam Antworten aus der Zukunft, und die
-       Behaltenskurve rechnete mit negativen Abständen. */
     const frueh = tag + 8 * 3600 * 1000;
-    const spaet = Math.min(jetzt, tag + 21 * 3600 * 1000);
+    const spaet = tag + 21 * 3600 * 1000;
     const spanne = Math.max(60000, spaet - frueh);
     const wann = () => frueh + Math.round(wuerfel() * spanne);
 

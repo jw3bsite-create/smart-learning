@@ -8,6 +8,7 @@ import * as model from "../../src/core/model.js";
 import { neuerZustand } from "../../src/core/fsrs.js";
 import { standNachAntwort } from "../../src/core/lernstand.js";
 import { alsDatensatz } from "../../src/core/lernzeit.js";
+import { lerntagBeginn } from "../../src/core/util.js";
 import { neueLeistung, neuesNotenfach } from "../../src/core/noten.js";
 
 const TAG = 86400000;
@@ -113,7 +114,7 @@ function schwieriges(fach, jetzt) {
 
 /** `heute`: so viele fällige Karten sind heute schon abgerufen (Ende der Tagesrunde). */
 export function probebestand({ jetzt = Math.floor(Date.now() / 300000) * 300000, vielfach = 1, heute = 0, schwierig = false, gross = false, einstellungen = {} } = {}) {
-  const w = zufall(7);
+  const w = zufall(7), vorabend = lerntagBeginn(jetzt) - 12 * 3600000;      // heute ist noch nichts gelernt
   const subjects = FAECHER.map(([n, f], i) => ({ ...model.neuesFach(n, f), id: "f" + i, reihenfolge: i, neuProTag: 4 }));
   const fachVon = (n) => subjects.find((f) => f.name === n);
   fachVon("Deutsch").klausuren = [{ id: "kd", name: "Klausur", datum: jetzt + 30 * TAG, ordnerIds: [], stapelIds: [] }];
@@ -133,7 +134,7 @@ export function probebestand({ jetzt = Math.floor(Date.now() / 300000) * 300000,
         let zeit = jetzt - (6 + w() * 55) * TAG;
         let stand = neuerZustand(karte.id, richtung, set.id, f.id, zeit);
         const historie = [];
-        for (let n = 0; n < 14 && zeit < jetzt - 0.55 * TAG; n += 1) {
+        for (let n = 0; n < 14 && zeit < vorabend - 16 * 3600000; n += 1) {
           const gewusst = w() < 0.45 + sitzt * 0.5;
           const konfidenz = gewusst ? (w() < 0.7 ? 1 : 2) : (w() < 0.25 ? 1 : w() < 0.6 ? 2 : 3);
           const r = { ...model.neuesReview({ cardId: karte.id, richtung, setId: set.id, subjectId: f.id, bewertung: gewusst ? (w() < 0.2 ? 2 : 3) : 1,
@@ -148,7 +149,7 @@ export function probebestand({ jetzt = Math.floor(Date.now() / 300000) * 300000,
     });
   }
   /* Gestern waren sieben Antworten falsch, drei davon galten als sicher. */
-  const gestern = jetzt - 1.02 * TAG, letzte = new Map();
+  const gestern = vorabend + 3600000, letzte = new Map();
   for (const r of reviews) letzte.set(r.cardId, Math.max(letzte.get(r.cardId) || 0, r.zeit));
   const alte = cardstates.filter((z) => letzte.get(z.cardId) < gestern - TAG);
   for (let i = 0; i < 7 && alte.length; i += 1) {

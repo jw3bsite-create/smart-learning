@@ -10,7 +10,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { guete, bewerte, stimmenFuer, besteStimme, vorname } from "../src/core/speech.js";
+import { guete, bewerte, stimmenFuer, besteStimme, vorname, stimmenName } from "../src/core/speech.js";
 
 const s = (name, lang, zusatz = {}) => ({ name, lang, voiceURI: name, localService: true, ...zusatz });
 
@@ -68,4 +68,11 @@ test("ohne gute Stimme bleibt die einfache die beste — die Einstellungen sagen
   const b = besteStimme("es", IPHONE);
   assert.equal(b.name, "Mónica");
   assert.equal(guete(b), "einfach");
+});
+
+test("Stimmen heißen kurz und auf Deutsch", () => {
+  assert.equal(stimmenName({ name: "Microsoft Conrad Online (Natural) - German (Germany)", lang: "de-DE" }), "Conrad (Deutschland)");
+  assert.equal(stimmenName({ name: "Google español", lang: "es-ES" }), "español (Spanien)");
+  assert.equal(stimmenName({ name: "Markus (Premium)", lang: "de-DE" }), "Markus (Premium)");
+  assert.equal(stimmenName(null), "");
 });

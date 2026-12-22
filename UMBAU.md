@@ -119,16 +119,16 @@ Aus dem heutigen Code zusammengestellt. ✓ heißt: im neuen Aussehen gebaut und
 - [ ] Fortschritt: Wochenbild, Lernzeit, drei Monate, Strähne, Auswertung der Maßnahmen, Vorschläge → Fortschritt
 - [ ] Erklären mit Fassungen und Lücken, Fragen, Härtetest, Fehler abfragen → Anders lernen
 - [x] Papierkorb mit Ansehen, Probelauf, Zurückholen, Leeren → Papierkorb
-- [ ] Einstellungen: Lernen, Stimme, Erinnerung, Aussehen, Cloud, Daten, Erweitert, Fragen zur App → Einstellungen
-- [ ] Anmeldung, Einladungen, Konto löschen, Kontowechsel → Cloud und Geräte
-- [ ] Sicherung, Einlesen, automatische Kopien, Unterlegenes zurückholen, Umzug → Daten und Sicherung
+- [x] Einstellungen: Lernen, Stimme, Erinnerung, Aussehen, Cloud, Daten, Erweitert, Fragen zur App → Einstellungen
+- [x] Anmeldung, Einladungen, Konto löschen, Kontowechsel → Cloud und Geräte
+- [x] Sicherung, Einlesen, automatische Kopien, Unterlegenes zurückholen, Umzug → Daten und Sicherung
 - [ ] Quizlet-Knopf, Sprachmodell, Planer-Parameter, Prompts → Erweitert
 
 **Überall**
 - [ ] Tastenkürzel (Alt+N, Alt+E, F, Kürzel der Modi), Maustasten zurück → bleiben
 - [ ] Meldungen: Speichern misslungen, neue Fassung, Abgleich → Meldung unten
-- [ ] Ruhige Oberfläche, Erklärtexte → Einstellungen, Aussehen
-- [ ] Eigene Schriften → Einstellungen, Aussehen, Schrift der Fragen
+- [x] Ruhige Oberfläche, Erklärtexte → Einstellungen, Aussehen
+- [x] Eigene Schriften → Einstellungen, Aussehen, Schrift der Fragen
 
 ## Messwerte
 

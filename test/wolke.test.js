@@ -221,7 +221,7 @@ test("die Adresse wird auf Brauchbarkeit geprüft", () => {
   assert.equal(adressFehler("https://musterprojektbeispie.supabase.co/rest/v1/"), "");
   assert.equal(adressFehler("musterprojektbeispie.supabase.co"), "");
   assert.match(adressFehler(""), /fehlt/i);
-  assert.match(adressFehler("supabase"), /Adresse aus/i);
+  assert.match(adressFehler("supabase"), /keine Adresse/i);
   assert.match(adressFehler("https://beispiel….supabase.co"), /…/);
 });
 

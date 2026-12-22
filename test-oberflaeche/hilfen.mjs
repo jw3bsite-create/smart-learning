@@ -6,6 +6,9 @@ import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
+import { starteCloud } from "../test/hilfen/cloud-nachbau.mjs";
+
+process.env.TZ = "Europe/Berlin";                                     // wie der Browser unten: Der Lerntag beginnt um 4 Uhr Ortszeit
 
 /** In der Cloud gibt es kein Edge, aber ein Chromium unter festem Pfad. */
 const CLOUD_BROWSER = "/opt/pw-browsers/chromium";
@@ -48,6 +51,17 @@ export const einspielen = (seite, bestand) => seite.evaluate((b) => new Promise(
     zug.onerror = () => schlecht(zug.error);
   };
 }), bestand);
+
+/** Eine Cloud im Arbeitsspeicher unter CLOUD_ADRESSE, nur für diese Seite. */
+export const CLOUD_ADRESSE = "https://klicktest.supabase.co", CLOUD_SCHLUESSEL = "sb_publishable_klicktest";
+export async function cloudAnschliessen(seite) {
+  const cloud = await starteCloud();
+  await seite.route(CLOUD_ADRESSE + "/**", async (weg) => {
+    const a = await weg.fetch({ url: weg.request().url().replace(CLOUD_ADRESSE, "http://127.0.0.1:" + cloud.port) });
+    await weg.fulfill({ response: a, headers: { ...a.headers(), "access-control-allow-origin": "*" } });
+  });
+  return cloud;
+}
 
 export async function oeffnen({ pc = false, dsf = 1, breite = null, hoehe = null, bestand = null, adresse = null } = {}) {
   const s = adresse ? null : await server();

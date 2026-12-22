@@ -22,8 +22,8 @@
 .korb-knopf > .korb-linie::after { content: ""; position: absolute; left: -3px; bottom: -4px; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
 .korb-knopf > .korb-linie.bald { color: var(--rot); }
 .korb-zeile .kz-auf > div { padding-left: 34px; }
-.korb-tun { display: flex; gap: 8px; padding: 2px 0 18px; }
-.korb-tun .knopf { min-height: 50px; padding: 0 18px; border-radius: 25px; white-space: nowrap; }
+.korb-tun { display: flex; flex-wrap: wrap; gap: 8px 4px; padding: 2px 0 18px; }
+.korb-tun .knopf { min-height: 50px; padding: 0 13px; border-radius: 25px; white-space: nowrap; }
 .korb-tun .symbolknopf { width: 50px; height: 50px; border-radius: 50%; background: var(--flaeche); }
 .korb-tun .knopf.fest { background: var(--rot); color: var(--auf-rot); }
 .korb-leeren { margin-top: 20px; }

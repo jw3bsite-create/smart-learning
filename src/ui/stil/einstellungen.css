@@ -1,0 +1,29 @@
+/* Einstellungen: Teile, Anleitungen, Rückmeldungen. */
+.teil { margin-top: 44px; }
+.teil > h3 { margin-bottom: 12px; }
+.teil > h3 + .neben { margin-top: -4px; }
+.konto-name { font: 400 var(--s32)/1.15 var(--titelschrift); letter-spacing: -0.015em; overflow-wrap: anywhere; margin-bottom: 6px; }
+.listenzeile:disabled { opacity: 0.45; }
+.listenzeile.warnt { color: var(--rot); }
+
+/* Was gerade geschehen ist: eine Linie links statt eines Kastens. */
+.auskunft { position: relative; padding-left: 18px; font-size: var(--s16); line-height: 1.45; overflow-wrap: anywhere; }
+.auskunft::before { content: ""; position: absolute; left: 0; top: 4px; bottom: 4px; width: 3px; border-radius: 2px; background: var(--akzent-text); }
+.auskunft.schlecht::before { background: var(--rot); }
+
+.feld.zahl-kurz { flex: none; width: 92px; text-align: center; }
+.feld.code { font-family: ui-monospace, Menlo, Consolas, monospace; }
+.uhrzeit { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; }
+.uhrzeit .feld { flex: 1; min-width: 0; }
+.pillen-hoch { display: grid; gap: 8px; }
+.unterlegen { align-items: flex-start; }
+
+/* Schritte einer Anleitung: die Zahl steht in der Spalte links. */
+.anleitung { counter-reset: schritt; list-style: none; margin: 0; padding: 0; }
+.anleitung li { counter-increment: schritt; position: relative; padding: 0 0 14px 34px; line-height: 1.5; color: var(--neben); }
+.anleitung li::before { content: counter(schritt); position: absolute; left: 0; top: 0; color: var(--akzent-text); font-weight: 600; }
+.anleitung strong, .anleitung a { color: var(--text); font-weight: 600; }
+.anleitung .textknopf { display: inline; min-height: 0; }
+
+.hilfe-antwort p { line-height: 1.55; }
+.hilfe-antwort p + p { margin-top: 12px; }

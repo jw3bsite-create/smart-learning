@@ -21,7 +21,7 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, weg, knopf, t
     await neuLaden();
     soll((await text(".sortier-knopf")).includes("Anzahl Karten"), "die Sortierung ist nach dem Neuladen weg");
     await seite.locator(".sortier-knopf").click();
-    await imBlatt("Nach Fach").click();
+    await imBlatt("Nach Fach").click(); await warte(400);
   });
   await schritt("Übersicht: gedrückt halten öffnet die Aktionen, Verschieben ordnet zu", async () => {
     const zeile = seite.locator(".stapel-zeile").first();

@@ -19,7 +19,7 @@ import { fachStil } from "../core/aussehen.js";
 import { gehe } from "./wege.js";
 import { Knopf, FachPunkt, useMerker } from "./basis.jsx";
 import { Woche } from "./Lote.jsx";
-import { UmzugHinweis } from "./Umzug.jsx";
+import { UmzugHinweis } from "./einstellungen/Umzug.jsx";
 import { zuletztLesen, NICHT_GEOEFFNET } from "./zuletzt.js";
 import { useStellenStand } from "./stellen.js";
 import { useLernvorschlaege } from "./Nebenbei.jsx";

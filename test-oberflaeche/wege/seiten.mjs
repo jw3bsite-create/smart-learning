@@ -1,7 +1,7 @@
 /* Jede Seite geht auf, und keine ragt am kleinen Handy über den Rand. */
 export const lage = { breite: 360, hoehe: 640, bestand: { schwierig: true } };
 
-const SEITEN = ["/start", "/", "/faecher", "/fach/f0", "/fach/f1/ordner/o1", "/ordner/o1", "/suche/tangente", "/mehr", "/einstellungen", "/einstellungen/lernen", "/einstellungen/stimme",
+const SEITEN = ["/start", "/", "/faecher", "/fach/f0", "/fach/f1/ordner/o1", "/ordner/o1", "/suche/tangente", "/mehr", "/einstellungen", "/einstellungen/lernen", "/einstellungen/regeln", "/hilfe/datenschutz", "/einstellungen/stimme",
   "/einstellungen/erinnerung", "/einstellungen/aussehen", "/einstellungen/cloud", "/einstellungen/daten", "/einstellungen/erweitert", "/hilfe", "/statistik", "/auswertung", "/fehler",
   "/punkte", "/kalibrierung", "/pruefung", "/erklaeren", "/tutor", "/papierkorb", "/stapel/s0_0", "/stapel/hart", "/stapel/hart/bearbeiten", "/fragen", "/fragen/haerte", "/vorab/s0_0",
   "/abrufen/alle", "/abrufen/f0", "/abrufen/f0/stapel/s0_0/ganz",

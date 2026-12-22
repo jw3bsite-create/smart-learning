@@ -1,85 +1,41 @@
 /*
- * Fragen zur App — alle Erklärungen an einem Ort (core/hilfe.js).
- *
- * Erreichbar über das kleine „?“ an der jeweiligen Stelle (`#/hilfe/<frage>`
- * öffnet und zeigt die passende Frage) und über die Einstellungen.
+ * Fragen zur App (core/hilfe.js): eine Liste zum Suchen, jede Antwort auf
+ * ihrer eigenen Seite (`#/hilfe/<frage>`). Dorthin führt auch jedes kleine „?“.
  */
 
-import { ZurueckKnopf } from "./basis.jsx";
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useState } from "react";
 import { FRAGEN, GRUPPEN } from "../core/hilfe.js";
-import { zurueck } from "./wege.js";
+import { Zeile } from "./basis.jsx";
+import Seite from "./Seite.jsx";
+import { gehe, zurueck } from "./wege.js";
 
 const klein = (t) => String(t || "").toLowerCase();
 
+function Antwort({ frage }) {
+  return (
+    <Seite titel="Fragen zur App" gross={false} zurueck={() => zurueck("/hilfe")}>
+      <h2 className="unten-16">{frage.frage}</h2>
+      <div className="hilfe-antwort unten-32">{frage.antwort.map((a, i) => <p key={i}>{a}</p>)}</div>
+      <Zeile name="Alle Fragen" onClick={() => gehe("/hilfe")} />
+    </Seite>
+  );
+}
+
 export default function Hilfe({ frage = null }) {
   const [suche, setSuche] = useState("");
-  /* Kommt man über ein „?“, steht nur diese Frage da, der Zurück-Pfeil gleich
-     darüber (10.12.2026, Nutzer: aus „Stapel bearbeiten“ sofort zurück
-     können). Vorher rollte die Seite zur Frage, und der Pfeil lag oben
-     außer Sicht. „Alle Fragen“ zeigt die ganze Liste. */
-  const [alle, setAlle] = useState(false);
-  const einzeln = frage && !alle ? FRAGEN.find((f) => f.id === frage) : null;
-  const ziel = useRef(null);
-
-  useEffect(() => {
-    if (!frage || !alle) return;
-    requestAnimationFrame(() => ziel.current?.scrollIntoView?.({ block: "start", behavior: "smooth" }));
-  }, [frage, alle]);
-
-  const treffer = useMemo(() => {
-    const s = klein(suche).trim();
-    if (!s) return FRAGEN;
-    return FRAGEN.filter((f) => klein(f.frage).includes(s) || f.antwort.some((a) => klein(a).includes(s)));
-  }, [suche]);
-
-  if (einzeln) {
-    return (
-      <div className="mitte" style={{ maxWidth: 720 }}>
-        <div className="kopfzeile">
-          <ZurueckKnopf onClick={() => zurueck("/einstellungen")} />
-          <h1 className="dehnen">{einzeln.frage}</h1>
-        </div>
-        <div className="hilfe-antwort">
-          {einzeln.antwort.map((a, i) => <p key={i}>{a}</p>)}
-        </div>
-        <button type="button" className="pfad-verweis oben-16" onClick={() => setAlle(true)}>
-          Alle Fragen zur App
-        </button>
-      </div>
-    );
-  }
-
+  const eine = frage && FRAGEN.find((f) => f.id === frage);
+  if (eine) return <Antwort frage={eine} />;
+  const worte = klein(suche).split(/\s+/).filter(Boolean);
+  const treffer = FRAGEN.filter((f) => { const alles = klein(f.frage + " " + f.antwort.join(" ")); return worte.every((w) => alles.includes(w)); });
   return (
-    <div className="mitte" style={{ maxWidth: 720 }}>
-      <div className="kopfzeile">
-        <ZurueckKnopf onClick={() => zurueck("/einstellungen")} />
-        <h1 className="dehnen">Fragen zur App</h1>
-      </div>
-
-      <input className="feld unten-24" type="search" placeholder="Suchen, z. B. umordnen"
-        value={suche} onChange={(e) => setSuche(e.target.value)} aria-label="In den Fragen suchen" />
-
-      {GRUPPEN.map((g) => {
-        const eigene = treffer.filter((f) => f.gruppe === g.id);
-        if (!eigene.length) return null;
-        return (
-          <section key={g.id} className="hilfe-gruppe">
-            <h3 className="unten-8">{g.name}</h3>
-            {eigene.map((f) => (
-              <details key={f.id} id={"hilfe-" + f.id} className="hilfe-frage"
-                open={f.id === frage || (suche.trim() !== "" && treffer.length <= 3) || undefined}
-                ref={f.id === frage ? ziel : undefined}>
-                <summary>{f.frage}</summary>
-                <div className="hilfe-antwort">
-                  {f.antwort.map((a, i) => <p key={i}>{a}</p>)}
-                </div>
-              </details>
-            ))}
-          </section>
-        );
-      })}
-      {!treffer.length && <p className="matt">Dazu gibt es noch keine Frage.</p>}
-    </div>
+    <Seite titel="Fragen zur App" gross={false} zurueck={() => zurueck("/einstellungen")}>
+      <input className="feld" type="search" placeholder="Suchen" aria-label="In den Fragen suchen" value={suche} onChange={(e) => setSuche(e.target.value)} />
+      {GRUPPEN.map((g) => [g, treffer.filter((f) => f.gruppe === g.id)]).filter(([, eigene]) => eigene.length).map(([g, eigene]) => (
+        <section key={g.id} className="teil">
+          <h3>{g.name}</h3>
+          {eigene.map((f) => <Zeile key={f.id} name={f.frage} onClick={() => gehe("/hilfe/" + f.id)} />)}
+        </section>))}
+      {!treffer.length && <p className="neben oben-24">Dazu gibt es noch keine Antwort. Versuch ein anderes Wort.</p>}
+    </Seite>
   );
 }

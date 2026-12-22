@@ -27,7 +27,9 @@ export async function pruefen(w) {
     await denken();
     await knopf(/^Unsicher/).click();
     await seite.locator(".abruf-loesung").waitFor();
-    soll((await seite.locator(".abruf-balken > span").count()) === Math.min(n, 12) || n > 12, "nicht alle " + n + " Fehler in der Runde");
+    /* Kurze Runden haben ein Stück je Karte, lange nennen die Zahl daneben. */
+    const noch = seite.locator(".abruf-noch"), da = await noch.count() ? Number((await noch.innerText()).match(/\d+/)[0]) : await seite.locator(".abruf-balken > span").count();
+    soll(da === n, "nicht alle " + n + " Fehler in der Runde, sondern " + da);
     await knopf("Runde verlassen").click();
     soll(/Fehler von gestern/.test(await text(".fortsetzen-los")), await text(".fortsetzen-los"));
     await rundeBeenden();

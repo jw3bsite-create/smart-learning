@@ -149,6 +149,19 @@ export function zeitplanOrdnen(zeitplan, stunde = 17) {
   return plan;
 }
 
+/** Der Zeitplan in drei Worten: „22:00“, „17:00 und 20:00“, „5 Uhrzeiten“, „keine Uhrzeit“. */
+export function zeitplanKurz(zeitplan) {
+  const zeiten = [...new Set(Object.values(zeitplan || {}).flat())].sort();
+  if (!zeiten.length) return "keine Uhrzeit";
+  return zeiten.length <= 2 ? zeiten.join(" und ") : zeiten.length + " Uhrzeiten";
+}
+
+/** Eine weitere Uhrzeit für einen Tag: drei Stunden nach der letzten, sonst der späte Nachmittag. */
+export function naechsteUhrzeit(liste) {
+  const letzte = liste[liste.length - 1];
+  return letzte ? zwei((Number(letzte.slice(0, 2)) + 3) % 24) + letzte.slice(2) : "17:00";
+}
+
 /** Die früheste Stunde der Woche — für einen Absender, der nur eine Stunde kennt. */
 export function fruehesteStunde(zeitplan, stunde = 17) {
   const alle = Object.values(zeitplanOrdnen(zeitplan, stunde)).flat().sort();

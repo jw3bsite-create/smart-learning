@@ -62,6 +62,16 @@ fall("Karte: dieselbe Seite auf beiden Geräten — die ältere Fassung bleibt a
   assert.equal(await pc(lies), "vom PC");
   const weg = async () => (await db.all("ueberholt")).map((u) => [u.felder.join(), u.satz.term]);
   assert.deepEqual([...await handy(weg), ...await pc(weg)], [["term", "vom Handy"]]);
+  /* Zurückholen ist eine neue Änderung: Sie gilt danach auf beiden Geräten. */
+  const holen = async () => {
+    const [u] = await A.unterlegeneLesen();
+    return u ? [u.art, u.name, u.felder[0].name, await A.unterlegeneZurueck(u.id)] : null;
+  };
+  await warte(5);
+  assert.deepEqual([await handy(holen), await pc(holen)].filter(Boolean), [["Karte", "vom Handy", "Frage", true]]);
+  await einig(handy, pc);
+  assert.equal(await handy(lies), "vom Handy");
+  assert.equal(await pc(lies), "vom Handy");
 });
 
 fall("Karte: am PC gelöscht, danach am Handy bearbeitet — sie bleibt", async ({ handy, pc }) => {

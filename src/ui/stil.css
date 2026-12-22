@@ -597,19 +597,6 @@ math-field.formel-feld::part(menu-toggle) { display: none; }
 }
 .modus-kopf > span, .modus-kopf > .mono { white-space: nowrap; flex: none; }
 
-/* ---------------- Erinnerung: Uhrzeiten je Wochentag ------------------- */
-.zeitplan { display: grid; gap: var(--a-2); }
-.zeitplan-zeile { display: flex; align-items: flex-start; gap: var(--a-3); }
-.zeitplan-tag { flex: none; width: 26px; padding-top: var(--a-2); line-height: 20px; font-size: var(--s-2); font-weight: 600;
-  color: var(--schrift-matt); }
-.zeitplan-zeiten { display: flex; flex-wrap: wrap; align-items: center; gap: var(--a-2); min-height: 36px; }
-.zeitplan-zeiten > .blass { padding: 0 var(--a-1); }
-.zeitplan-zeit { display: inline-flex; align-items: center; border: 1px solid var(--rand);
-  border-radius: var(--r-2); background: var(--grund-2); }
-.zeitplan-zeit .feld { width: auto; border: 0; background: transparent; padding: var(--a-2) 2px var(--a-2) var(--a-3);
-  font-variant-numeric: tabular-nums; }
-.zeitplan-zeit .feld:focus { box-shadow: none; }
-.zeitplan-zeit:focus-within { border-color: var(--akzent-rand); }
 
 /* ------------------------- Telefon: wie eine App ------------------------ */
 
@@ -748,25 +735,6 @@ math-field.formel-feld::part(menu-toggle) { display: none; }
   font-size: var(--s-1); color: var(--schrift-blass);
 }
 
-.einstellungs-zeile { display: flex; align-items: center; gap: var(--a-3); width: 100%; min-height: 52px;
-  padding: var(--a-3) var(--a-4); background: none; border: 0; color: var(--schrift); font: inherit; text-align: left;
-  cursor: pointer; transition: background var(--dauer-1); }
-.einstellungs-zeile + .einstellungs-zeile { border-top: 1px solid var(--rand); }
-.einstellungs-zeile:hover { background: var(--grund-3); }
-.einstellungs-zeile:active { background: var(--grund-3); }
-
-/* Fragen zur App */
-.hilfe-gruppe { margin-bottom: var(--a-5); }
-.hilfe-frage { border: 1px solid var(--rand); border-radius: var(--r-3); background: var(--grund-2);
-  margin-bottom: var(--a-2); scroll-margin-top: 80px; }
-.hilfe-frage > summary { list-style: none; cursor: pointer; padding: var(--a-3) var(--a-4); display: flex; gap: var(--a-3);
-  align-items: center; font-weight: 500; }
-.hilfe-frage > summary::-webkit-details-marker { display: none; }
-.hilfe-frage > summary::after { content: "+"; margin-left: auto; color: var(--schrift-blass); font-weight: 400; }
-.hilfe-frage[open] > summary::after { content: "–"; }
-.hilfe-frage[open] { border-color: var(--akzent-rand); }
-.hilfe-antwort { padding: 0 var(--a-4) var(--a-3); color: var(--schrift-matt); }
-.hilfe-antwort p { margin: 0 0 var(--a-2); }
 
 /* Karteikarten oben im Stapel, wie bei Quizlet (ui/KartenVorschau.jsx):
    eine große Karte, die Nachbarn schauen am Rand hervor, Ziehen läuft mit. */
@@ -858,9 +826,6 @@ math-field.formel-feld::part(menu-toggle) { display: none; }
 .vorschlag .sinnbild { margin-top: 2px; }
 .vorschlag-text { display: block; margin-top: 2px; }
 
-.einladungen { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--a-1); }
-.einladungen li { gap: var(--a-2); min-width: 0; overflow-wrap: anywhere; }
-.reaktion-stufen { display: flex; flex-wrap: wrap; gap: var(--a-2); }
 
 .chemie-formel sub, .chemie-formel sup { font-size: 0.65em; }
 
@@ -1042,7 +1007,7 @@ h3 + .wirk-zeile, .wirk-titel + .wirk-zeile { border-top: 0; padding-top: 0; }
   font-family: var(--schrift-oberflaeche);
 }
 
-.antwort:hover, .plaettchen:hover, .zeichen-knopf:hover, .formel-baustein:hover, .hilfe-frage[open] {
+.antwort:hover, .plaettchen:hover, .zeichen-knopf:hover, .formel-baustein:hover {
   border-color: var(--rand);
 }
 .abruf-einstieg { border-color: transparent; }
