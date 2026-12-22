@@ -91,6 +91,7 @@
 .knopf.weiss { background: var(--text); color: var(--grund); font-weight: 600; }
 .knopf.leer { background: none; color: var(--akzent-text); }
 .knopf.leer.ruhig { color: var(--text); font-weight: 400; }
+.knopf.leer.neben { color: var(--neben); }
 .knopf.klein { min-height: 44px; padding: 4px 16px; font-size: var(--s16); }
 .knopf.leer.klein { padding: 4px 10px; }
 .knopf.gross { min-height: 56px; }

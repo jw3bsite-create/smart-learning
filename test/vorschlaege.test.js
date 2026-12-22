@@ -67,7 +67,7 @@ test("Vorschläge: Überschätzung, Stapel ohne Fach, alles erledigt", () => {
   const v = lernvorschlaege({ reviews, karten: [], stapel: [{ id: "a" }, { id: "b", subjectId: "m" }], offen: 0, jetzt, hoechstens: 5 });
   assert.deepEqual(v.map((x) => x.id), ["kalibrierung", "ohnefach", "fragen"]);
   assert.match(v[0].text, /30 %/);
-  assert.match(v[1].text, /1 Stapel hat kein Fach und kommt/);
+  assert.match(v[1].text, /Einer hat noch kein Fach und kommt/);
 });
 
 test("zuletztGelernteFaecher und zuletztErstellteStapel", async () => {

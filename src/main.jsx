@@ -13,6 +13,7 @@ import "./ui/stil/grund.css";
 import "./ui/stil/bausteine.css";
 import "./ui/stil/bruecke.css";
 import "./ui/stil/mehr.css";
+import "./ui/stil/start.css";
 // Früh zuhören: Der Browser meldet „installierbar“ oft vor dem ersten Zeichnen.
 import "./ui/installieren.js";
 import "./ui/tastatur.js";

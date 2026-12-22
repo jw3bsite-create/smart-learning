@@ -70,7 +70,7 @@ export function lernvorschlaege({
     liste.push({
       id: "endspurt", sinnbild: "uhr", ton: "orange",
       titel: "Endspurt " + (nah.f.name || ""),
-      text: name + " " + wann + ". Im Abrufen des Fachs geht der Endspurt den ganzen Stoff durch.",
+      text: name + " " + wann + ". Geh den ganzen Stoff einmal durch.",
       weg: "/abrufen/" + nah.f.id,
     });
   }
@@ -80,8 +80,8 @@ export function lernvorschlaege({
   if (woche.length >= FEHLER_AB) {
     liste.push({
       id: "fehlerheft", sinnbild: "kreuz", ton: "rot",
-      titel: "Fehlerheft durchgehen",
-      text: anzahl(woche.length, "Abfrage", "Abfragen") + " in den letzten 7 Tagen nicht gewusst. Als Übung, die Termine bleiben.",
+      titel: "Ins Fehlerheft schauen",
+      text: anzahl(woche.length, "Antwort war", "Antworten waren") + " in den letzten sieben Tagen falsch.",
       weg: "/fehler",
     });
   }
@@ -89,11 +89,12 @@ export function lernvorschlaege({
   // 3. Dieselben Abfragen fallen immer wieder durch: verstehen statt pauken.
   const dauer = nurVorhandene(fehlerListe(reviews, { seit: jetzt - 30 * TAG }), karten)
     .filter((e) => e.fehler >= DAUERFEHLER_AB);
+  const karten30 = new Set(dauer.map((e) => e.cardId)).size;
   if (dauer.length) {
     liste.push({
       id: "erklaeren", sinnbild: "schreiben", ton: "lila",
-      titel: "Erklären statt wiederholen",
-      text: anzahl(dauer.length, "Abfrage fällt", "Abfragen fallen") + " seit Wochen immer wieder durch. Den Zusammenhang in eigenen Worten erklären hilft mehr als ein weiterer Durchgang.",
+      titel: "Erklär es mal selbst",
+      text: anzahl(karten30, "Karte fällt", "Karten fallen") + " immer wieder durch.",
       weg: "/erklaeren",
     });
   }
@@ -104,8 +105,8 @@ export function lernvorschlaege({
   if (sicher.anzahl >= KALIBRIERUNG_MINDEST && k.ueberschaetzung >= UEBERSCHAETZT_AB) {
     liste.push({
       id: "kalibrierung", sinnbild: "ziel", ton: "tuerkis",
-      titel: "Dem Gefühl weniger trauen",
-      text: "Bei „sicher“ lagst du in " + Math.round(k.ueberschaetzung * 100) + " % der Fälle falsch (30 Tage).",
+      titel: "Wie gut schätzt du dich ein?",
+      text: "Warst du dir sicher, lagst du zu " + Math.round(k.ueberschaetzung * 100) + " % falsch.",
       weg: "/kalibrierung",
     });
   }
@@ -116,7 +117,7 @@ export function lernvorschlaege({
     liste.push({
       id: "ohnefach", sinnbild: "stapel", ton: "gruen",
       titel: "Stapel einem Fach zuordnen",
-      text: anzahl(ohne, "Stapel hat", "Stapel haben") + " kein Fach und " + (ohne === 1 ? "kommt" : "kommen") + " darum im Abrufen nie dran.",
+      text: (ohne === 1 ? "Einer hat noch kein Fach und kommt" : ohne + " haben noch kein Fach und kommen") + " nie dran.",
       weg: "/faecher",
     });
   }
@@ -125,8 +126,8 @@ export function lernvorschlaege({
   if (offen === 0) {
     liste.push({
       id: "fragen", sinnbild: "sprechblase", ton: "gelb",
-      titel: "Für heute erledigt",
-      text: "Wer weitermachen will: Fragen üben. Das zählt als Übung und verschiebt keine Termine.",
+      titel: "Noch etwas üben",
+      text: "Fragen aus allen Fächern. Deine Termine bleiben, wie sie sind.",
       weg: "/fragen",
     });
   }

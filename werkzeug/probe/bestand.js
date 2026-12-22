@@ -92,7 +92,8 @@ function zufall(saat) {
   return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 
-export function probebestand({ jetzt = Date.now(), vielfach = 1, einstellungen = {} } = {}) {
+/** `heute`: so viele fällige Karten sind heute schon abgerufen (Ende der Tagesrunde). */
+export function probebestand({ jetzt = Date.now(), vielfach = 1, heute = 0, einstellungen = {} } = {}) {
   const w = zufall(7);
   const subjects = FAECHER.map(([n, f], i) => ({ ...model.neuesFach(n, f), id: "f" + i, reihenfolge: i, neuProTag: 4 }));
   const fachVon = (n) => subjects.find((f) => f.name === n);
@@ -127,6 +128,20 @@ export function probebestand({ jetzt = Date.now(), vielfach = 1, einstellungen =
       });
     });
   }
+  const faellig = cardstates.filter((z) => z.due <= jetzt);
+  for (let i = 0; i < heute && i < faellig.length; i += 1) {
+    const alt = faellig[Math.floor((i * faellig.length) / heute)];
+    const r = { ...model.neuesReview({ cardId: alt.cardId, richtung: "td", setId: alt.setId, subjectId: alt.subjectId, bewertung: i % 5 === 1 ? 1 : 3,
+      antwortzeit: 5000, konfidenz: 1, zeit: jetzt - (heute - i) * 60000, erinnerungszeit: 4000 }), id: alt.cardId + "heute" };
+    const historie = [...reviews.filter((x) => x.cardId === alt.cardId), r];
+    reviews.push(r);
+    cardstates[cardstates.indexOf(alt)] = standNachAntwort({ basis: alt, review: r, historie, fach: subjects.find((f) => f.id === alt.subjectId) });
+  }
+  /* Was zuletzt offen war, mit der Stelle darin. */
+  const stellen = [["s0_0", 5, 1], ["s11_0", 2, 20], ["s4_0", 2, 26], ["s5_0", 1, 30], ["s7_0", 3, 50]].map(([setId, i, stunden]) => {
+    const zeit = jetzt - stunden * 3600000;
+    return { id: "zuletzt:" + setId, zeit, updatedAt: zeit, inhalt: { setId, zeit, modus: "abrufen", karteId: setId + "k" + i, richtung: "td", weg: "/stapel/" + setId } };
+  });
   const noten = Object.entries(PUNKTE).flatMap(([halbjahr, werte]) => Object.entries(werte).map(([fach, p], i) => {
     const n = { ...neuesNotenfach({ halbjahr, fach, subjectId: fachVon(fach)?.id || null }), id: "n" + halbjahr + i };
     n.leistungen = [{ ...neueLeistung({ punkte: p, sorte: n.sorten[0]?.id }), id: "l" + i }, { ...neueLeistung({ punkte: Math.min(15, p + 1), sorte: n.sorten[0]?.id }), id: "m" + i },
@@ -141,6 +156,6 @@ export function probebestand({ jetzt = Date.now(), vielfach = 1, einstellungen =
     const beginn = ende - Math.round((20 + w() * 60) * 60000);
     lernzeit.push(alsDatensatz({ id: "z" + t, art: "lernen", bereich: "abrufen", beginn, ende }, ende));
   }
-  return { subjects, folders, sets, cards, cardstates, reviews, noten, lernzeit,
+  return { subjects, folders, sets, cards, cardstates, reviews, noten, lernzeit, stellen,
     settings: [{ key: "einstellungen", value: { ziele: { abi: 840, "12.1": 14 }, ...einstellungen } }] };
 }
