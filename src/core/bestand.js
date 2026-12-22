@@ -44,6 +44,7 @@ import { aktiveMassnahmen, fehlendeStichtage } from "./massnahmen.js";
 import {
   FASSUNG, planDazulegen, planErsetzen, bilderZusammen, istEintrag,
 } from "./sicherung.js";
+import { inForm, einstellungenInForm } from "./form.js";
 
 export const STANDARD_EINSTELLUNGEN = {
   /* Gestaltung — die einzelnen Werte stehen in core/gestaltung.js. Sie liegen
@@ -1265,9 +1266,10 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
       // auch beim Ersetzen. Sonst verschwänden etwa alle Lernzeiten, nur
       // weil die Datei älter ist als diese Ablage.
       if (!Array.isArray(daten[feld])) continue;
+      const ausDatei = daten[feld].map((r) => inForm(ablage, r));
       const plan = ersetzen
-        ? planErsetzen(vorhanden[ablage], daten[feld], zeit)
-        : planDazulegen(vorhanden[ablage], daten[feld]);
+        ? planErsetzen(vorhanden[ablage], ausDatei, zeit)
+        : planDazulegen(vorhanden[ablage], ausDatei);
       schreiben[ablage] = plan.schreiben;
       bericht.geschrieben += plan.schreiben.length;
       bericht.aelter += plan.aelter || 0;
@@ -1285,7 +1287,7 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
     }
     bericht.medien = (schreiben.media || []).length;
 
-    const aus = daten.einstellungen && typeof daten.einstellungen === "object" ? daten.einstellungen : {};
+    const aus = einstellungenInForm(daten.einstellungen, STANDARD_EINSTELLUNGEN);
     const einstellungen = ersetzen
       ? { ...STANDARD_EINSTELLUNGEN, ...aus, letzteSicherung: zustand.einstellungen.letzteSicherung }
       : { ...zustand.einstellungen,

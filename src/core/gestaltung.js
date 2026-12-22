@@ -319,6 +319,42 @@ export const STANDARD_GESTALTUNG = {
   farbsatz: null,                // eigene Farben je Stufe aus FARBSAETZE, etwa "tiefe" (17.12.2026)
 };
 
+/* ------------------------------- Prüfung --------------------------------- */
+
+/* Gestaltungswerte landen im Aussehen der Seite. Aus einer Datei gilt darum
+   genau das, was die Oberfläche selbst zur Wahl stellt (22.12.2026). */
+const V = STANDARD_GESTALTUNG;
+const aus = (menge, sonst) => (w) => (typeof w === "string" && Object.hasOwn(menge, w) ? w : sonst);
+const zwischen = (von, bis, sonst) => (w) => {
+  const n = typeof w === "string" && w.trim() ? Number(w) : w;
+  return typeof n === "number" && Number.isFinite(n) ? Math.min(bis, Math.max(von, n)) : sonst;
+};
+const farbton = (sonst) => (w) => (typeof w === "string" && /^#[0-9a-f]{6}$/i.test(w) ? w : sonst);
+const schalter = (w) => Boolean(w);
+
+export const GESTALTUNG_FORM = {
+  design: aus({ system: 1, hell: 1, dunkel: 1, tief: 1 }, V.design),
+  akzent: farbton(V.akzent),
+  schriftgroesse: zwischen(10, 28, V.schriftgroesse),
+  zeilenhoehe: zwischen(1, 2.5, V.zeilenhoehe),
+  schriftOberflaeche: aus(SCHRIFTEN, V.schriftOberflaeche),
+  schriftKarten: aus(SCHRIFTEN, V.schriftKarten),
+  dichte: aus(DICHTEN, V.dichte),
+  breite: aus(BREITEN, V.breite),
+  rundung: zwischen(0, 40, V.rundung),
+  kartenhoehe: zwischen(160, 800, V.kartenhoehe),
+  ruhig: schalter, sinnbilderFarbig: schalter, erklaerungen: schalter, logoHintergrund: schalter,
+  grundton: farbton(null),
+  farbsatz: aus(FARBSAETZE, null),
+};
+
+/** Die Werte eines Erscheinungsbilds; Unbekanntes fällt weg. */
+export function gestaltungInForm(werte) {
+  if (!werte || typeof werte !== "object") return {};
+  return Object.fromEntries(Object.keys(GESTALTUNG_FORM)
+    .filter((k) => Object.hasOwn(werte, k) && werte[k] !== undefined).map((k) => [k, GESTALTUNG_FORM[k](werte[k])]));
+}
+
 /* ------------------------- Eigene Erscheinungsbilder --------------------- */
 
 /*
@@ -417,6 +453,7 @@ export function logoVon(werte) {
  * gespeichert hat, lädt sie herunter und schickt sie — dann werden sie im
  * Code zu Vorgaben (PALETTEN). Gelesen werden nur bekannte Schlüssel.
  */
+const kurz = (w, laenge) => (typeof w === "string" ? w.trim().slice(0, laenge) : "");
 export const BILDER_FORMAT = "anchor-erscheinungsbilder";
 
 export function bilderAlsDatei(bilder) {
@@ -430,11 +467,11 @@ export function bilderAusDatei(text, jetzt = Date.now()) {
   try { d = JSON.parse(String(text || "")); } catch { return { bilder: [], fehler: "Die Datei ist kein lesbares JSON." }; }
   if (!d || d.format !== BILDER_FORMAT || !Array.isArray(d.bilder))
     return { bilder: [], fehler: "Das ist keine Datei mit Erscheinungsbildern." };
-  const bilder = d.bilder.filter((b) => b && typeof b.werte === "object").map((b, i) => ({
+  const bilder = d.bilder.filter((b) => b && b.werte && typeof b.werte === "object").slice(0, 200).map((b, i) => ({
     id: "eb_" + (jetzt + i).toString(36),
-    name: String(b.name || "").trim() || "Eingelesen",
-    beschreibung: String(b.beschreibung || "").trim(),
-    werte: Object.fromEntries(Object.entries(b.werte).filter(([k]) => k in STANDARD_GESTALTUNG)),
+    name: kurz(b.name, 200) || "Eingelesen",
+    beschreibung: kurz(b.beschreibung, 2000),
+    werte: gestaltungInForm(b.werte),
   }));
   return { bilder, fehler: bilder.length ? null : "In der Datei steht kein Erscheinungsbild." };
 }

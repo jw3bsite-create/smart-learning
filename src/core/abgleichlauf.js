@@ -21,6 +21,7 @@ import { UEBERLAPPUNG, neueMarke, mischen, waisenAuffangen, notenVereinen } from
 import { stempeln } from "./feldzeit.js";
 import { pruefeUndRechne } from "./lernstand.js";
 import { medienAbgleichen } from "./medienabgleich.js";
+import { inForm } from "./form.js";
 
 const SEITE = 1000;
 const BROCKEN = 500;
@@ -32,8 +33,8 @@ export const nachAussen = (arten, ablage, satz) => {
   return { id, art: arten[ablage], daten: rest, updated_at: updatedAt || Date.now(), deleted: Boolean(deleted) };
 };
 
-export const nachInnen = (zeile) => ({
-  ...(zeile.daten && typeof zeile.daten === "object" ? zeile.daten : {}),
+export const nachInnen = (zeile, ablage) => inForm(ablage, {
+  ...(zeile.daten && typeof zeile.daten === "object" && !Array.isArray(zeile.daten) ? zeile.daten : {}),
   id: String(zeile.id), updatedAt: Number(zeile.updated_at) || 0, deleted: Boolean(zeile.deleted),
 });
 
@@ -81,7 +82,7 @@ async function holen(umfeld, ab, beruehrt, speichereMarke) {
   let marke = ab.marke;
   for await (const zeilen of seiten({ ...umfeld, spalten: "*", ab: ab.von })) {
     const geholt = {};
-    for (const z of zeilen) if (ablageZu[z.art]) (geholt[ablageZu[z.art]] ||= []).push(nachInnen(z));
+    for (const z of zeilen) if (ablageZu[z.art]) (geholt[ablageZu[z.art]] ||= []).push(nachInnen(z, ablageZu[z.art]));
     fuegeZu(beruehrt, await db.einspielen(geholt, mischen));
     marke = neueMarke(marke, zeilen);
     await speichereMarke(marke);
