@@ -191,7 +191,9 @@ export function planDazulegen(vorhanden, ausDatei) {
 export function planErsetzen(vorhanden, ausDatei, jetzt = Date.now()) {
   const gueltige = (ausDatei || []).filter(istEintrag);
   const ids = new Set(gueltige.map((r) => r.id));
-  const schreiben = gueltige.map((r) => ({ ...r, updatedAt: jetzt }));
+  const schreiben = gueltige.map((r) => ({ ...r, updatedAt: jetzt,
+    // Was zusammen gelöscht wurde, kommt nur zusammen zurück — das bleibt.
+    ...(r.deleted ? { geloescht: r.geloescht ?? r.updatedAt } : {}) }));
   for (const r of vorhanden || [])
     if (!ids.has(r.id) && !r.deleted) schreiben.push({ ...r, deleted: true, updatedAt: jetzt });
   return { schreiben, ungueltig: (ausDatei || []).length - gueltige.length };

@@ -13,6 +13,10 @@
  */
 
 const lebt = (r) => ({ ...r, deleted: false });
+
+/** Wann gelöscht. Seit dem 22.12.2026 steht es am Eintrag selbst: `updatedAt`
+    kann der Abgleich nachträglich hochsetzen. */
+export const geloeschtUm = (r) => r.geloescht ?? r.updatedAt;
 const nachName = (a, b) => (a.name || a.title || "").localeCompare(b.name || b.title || "", "de");
 
 /** Ein gelöschter Stapel samt den Karten, die mit ihm gingen. */
@@ -20,7 +24,7 @@ export function stapelImKorb(inhalt, kennung) {
   const stapel = inhalt.stapel.find((s) => s.id === kennung);
   if (!stapel) return null;
   const karten = inhalt.karten
-    .filter((k) => k.setId === kennung && k.updatedAt === stapel.updatedAt)
+    .filter((k) => k.setId === kennung && geloeschtUm(k) === geloeschtUm(stapel))
     .sort((a, b) => (a.order - b.order) || a.id.localeCompare(b.id));
   return { stapel, karten };
 }
@@ -29,7 +33,7 @@ export function stapelImKorb(inhalt, kennung) {
 export function ordnerImKorb(inhalt, kennung) {
   const ordner = inhalt.ordner.find((o) => o.id === kennung);
   if (!ordner) return null;
-  const mit = (r) => r.updatedAt === ordner.updatedAt;
+  const mit = (r) => geloeschtUm(r) === geloeschtUm(ordner);
   return {
     ordner,
     unterordner: inhalt.ordner.filter((o) => o.parentId === kennung && mit(o)).sort(nachName),

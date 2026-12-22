@@ -1529,7 +1529,8 @@ function Sicherungsteil() {
         : "Dazugelegt: " + b.geschrieben + " Einträge neu oder neuer als hier"
           + (b.aelter ? ", " + b.aelter + " waren hier schon aktueller und sind geblieben" : "")
           + (b.medien ? ", " + b.medien + " Bilder und Aufnahmen" : "") + ".");
-      if (b.ungueltig) setFehler(b.ungueltig + " Einträge in der Datei waren unbrauchbar und wurden übergangen.");
+      const unbrauchbar = b.ungueltig + b.medienKaputt;
+      if (unbrauchbar) setFehler(unbrauchbar + " Einträge in der Datei waren unbrauchbar und wurden übergangen.");
       kopienLesen().then(setKopien).catch(() => {});
     } catch (e) {
       setFehler("Das Einlesen ist gescheitert, dein Bestand ist unverändert: " + (e?.message || e));
@@ -1577,7 +1578,7 @@ function Sicherungsteil() {
             {dauerhaft === true && (
               <div className="klein blass">Der Browser hält den Speicher dauerhaft.</div>
             )}
-            {dauerhaft === false && (
+            {dauerhaft === false && !alsAppGeoeffnet() && (
               <div className="klein" style={{ color: "var(--gelb)" }}>
                 Der Browser darf den Speicher räumen, wenn der Platz knapp wird. Installiere
                 Anchor als App (im Browsermenü „Installieren“ oder „Zum

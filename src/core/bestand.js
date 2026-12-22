@@ -27,16 +27,19 @@ import * as fachordner from "./fachordner.js";
 import * as gliedern from "./abschnitte.js";
 import * as noten from "./noten.js";
 import { bewerte } from "./scheduler.js";
-import { neuerZustand, bewerteKarte, freigeben, parameterSetzen, eigeneParameterAktiv } from "./fsrs.js";
-import { aufschlagFuer, istPlausibel } from "./kalibrierung.js";
-import { wirksameRetention } from "./warteschlange.js";
+import { stempeln } from "./feldzeit.js";
+import { geloeschtUm } from "./papierkorb.js";
+import { blobAusDatenUrl } from "./datenurl.js";
+import { standNachAntwort, pruefeUndRechne } from "./lernstand.js";
+import { neuerZustand, freigeben, parameterSetzen, eigeneParameterAktiv } from "./fsrs.js";
+import { istPlausibel } from "./kalibrierung.js";
 import { tagesSchluessel } from "./util.js";
 import { STANDARD_GESTALTUNG } from "./gestaltung.js";
 import { LERNZEIT_EREIGNIS } from "./lernzeit.js";
 import { kopienVon, naechsteStelle } from "./auswahl.js";
 import { tonSchluessel } from "./ton.js";
 import { migrieren } from "./migrationen.js";
-import { aktiv, aktiveMassnahmen, fehlendeStichtage } from "./massnahmen.js";
+import { aktiveMassnahmen, fehlendeStichtage } from "./massnahmen.js";
 import {
   FASSUNG, planDazulegen, planErsetzen, bilderZusammen, istEintrag,
 } from "./sicherung.js";
@@ -96,6 +99,9 @@ const LADEN = {
   reviews: "reviews", drafts: "entwuerfe", explanations: "erklaerungen",
   exams: "pruefungen", noten: "notenfaecher",
 };
+/* Antworten werden nur angehängt, Sitzungen bleiben im Gerät — beide brauchen
+   keinen Vergleich mit dem vorigen Stand. */
+const gespiegelt = new Set(dbStandard.SYNCED.filter((a) => a !== "reviews"));
 /* Diese beiden liegen als Verzeichnis Kennung → Eintrag vor, nicht als Liste. */
 const ALS_VERZEICHNIS = new Set(["staende", "zustaende"]);
 
@@ -150,6 +156,16 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
   let aenderungsMelder = () => {};
   let ladeVersprechen = null;
 
+  /* Der Stand der Datenbank, wie diese App ihn kennt: je Ablage Kennung →
+     Satz. Daran misst `schreibe`, was sich wirklich geändert hat. */
+  const spiegel = new Map();
+  const spiegelVon = (ablage) => {
+    if (!spiegel.has(ablage)) spiegel.set(ablage, new Map());
+    return spiegel.get(ablage);
+  };
+  let schreibNummer = 0;
+  const unterwegs = new Set();
+
   const lesen = () => zustand;
   const abonnieren = (fn) => { horcher.add(fn); return () => horcher.delete(fn); };
   function setze(teil) {
@@ -165,24 +181,87 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
    * → true, wenn es geklappt hat.
    */
   async function schreibe(eintraege) {
+    /* Jede Änderung bekommt ihre Zeit je Feld (core/feldzeit.js), gemessen
+       an dem Stand, den die App zuletzt gelesen oder geschrieben hat. */
+    const vorher = new Map(), hinaus = {}, nachgestellt = {};
+    for (const [ablage, liste] of Object.entries(eintraege)) {
+      const spiegelJe = gespiegelt.has(ablage) ? spiegelVon(ablage) : null;
+      hinaus[ablage] = (liste || []).map((neu) => {
+        const alt = spiegelJe?.get(neu.id) || null;
+        const satz = alt ? stempeln(ablage, alt, neu) : neu;
+        vorher.set(ablage + "|" + neu.id, alt);
+        spiegelJe?.set(neu.id, satz);
+        // Die Uhr hier geht nach: Der Stempel musste über den vorigen hinaus.
+        if (satz.updatedAt !== neu.updatedAt) (nachgestellt[ablage] ||= []).push(satz);
+        return satz;
+      });
+    }
+    if (Object.keys(nachgestellt).length) uebernehmen(nachgestellt);
+    schreibNummer += 1;
+    const auftrag = db.schreibeMehrere(hinaus, { vorher });
+    unterwegs.add(auftrag);
     try {
-      await db.schreibeMehrere(eintraege);
+      const berichtigt = await auftrag;
+      if (berichtigt && Object.keys(berichtigt).length) uebernehmen(berichtigt);
       return true;
     } catch (fehler) {
+      for (const [ablage, liste] of Object.entries(hinaus)) for (const satz of liste) {
+        const alt = vorher.get(ablage + "|" + satz.id), m = spiegel.get(ablage);
+        if (m?.get(satz.id) !== satz) continue;
+        if (alt) m.set(satz.id, alt); else m.delete(satz.id);
+      }
       console.error("Speichern misslungen:", fehler);
       setze({ speicherfehler: { text: fehlerText(fehler), zeit: jetzt() } });
       return false;
+    } finally {
+      unterwegs.delete(auftrag);
     }
+  }
+
+  /** Sätze aus der Datenbank in den Arbeitsspeicher übernehmen. */
+  function uebernehmen(saetze) {
+    const teil = {};
+    for (const [ablage, liste] of Object.entries(saetze)) {
+      const feld = LADEN[ablage];
+      if (!liste.length) continue;
+      if (gespiegelt.has(ablage)) for (const r of liste) spiegelVon(ablage).set(r.id, r);
+      if (!feld) continue;
+      if (ALS_VERZEICHNIS.has(feld)) {
+        const v = { ...zustand[feld] };
+        for (const r of liste) if (r.deleted) delete v[r.id]; else v[r.id] = r;
+        teil[feld] = v;
+      } else {
+        const nach = new Map(liste.map((r) => [r.id, r]));
+        const alte = zustand[feld].filter((r) => !nach.get(r.id)?.deleted)
+          .map((r) => { const n = nach.get(r.id); if (n) nach.delete(r.id); return n || r; });
+        teil[feld] = [...alte, ...[...nach.values()].filter((r) => !r.deleted)];
+      }
+    }
+    if (Object.keys(teil).length) setze(teil);
   }
 
   /* ------------------------------ Laden ------------------------------ */
 
   async function einlesen() {
-    const roh = await db.lesenMehrere(Object.keys(LADEN));
+    const roh = await ruhigLesen(() => db.lesenMehrere(Object.keys(LADEN)));
     const teil = {};
-    for (const [ablage, feld] of Object.entries(LADEN))
+    for (const [ablage, feld] of Object.entries(LADEN)) {
       teil[feld] = ALS_VERZEICHNIS.has(feld) ? verzeichnis(roh[ablage]) : roh[ablage];
+      if (gespiegelt.has(ablage)) spiegel.set(ablage, new Map(roh[ablage].map((r) => [r.id, r])));
+    }
     return teil;
+  }
+
+  /* Lesen, ohne dass eine Änderung des Nutzers dazwischenfällt: Kam während
+     des Lesens eine dazu, wäre das Gelesene schon überholt und nähme sie in
+     der Anzeige wieder zurück. */
+  async function ruhigLesen(holen) {
+    for (;;) {
+      await Promise.allSettled([...unterwegs]);
+      const nummer = schreibNummer;
+      const gelesen = await holen();
+      if (nummer === schreibNummer && !unterwegs.size) return gelesen;
+    }
   }
 
   /* Der Browser darf den Speicher einer Seite wegräumen, wenn der Platz knapp
@@ -229,8 +308,11 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
     return ladeVersprechen;
   }
 
-  async function neuLaden() {
-    setze(await einlesen());
+  /* Mit `betroffen` ({ ablage: [Kennungen] }, aus dem Abgleich) nur diese
+     Einträge — sonst alles. */
+  async function neuLaden(betroffen = null) {
+    if (betroffen && db.holen) uebernehmen(await ruhigLesen(() => db.holen(betroffen)));
+    else setze(await einlesen());
     ereignis(LERNZEIT_EREIGNIS);
   }
 
@@ -281,7 +363,7 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
     const stapelWeg = zustand.stapel.filter((s) => zweig.has(s.folderId));
     const ids = new Set(stapelWeg.map((s) => s.id));
     const kartenWeg = zustand.karten.filter((k) => ids.has(k.setId));
-    const tot = (r) => ({ ...r, deleted: true, updatedAt: zeit });
+    const tot = (r) => ({ ...r, deleted: true, geloescht: zeit, updatedAt: zeit });
     setze({
       ordner: zustand.ordner.filter((o) => !zweig.has(o.id)),
       stapel: zustand.stapel.filter((s) => !zweig.has(s.folderId)),
@@ -353,7 +435,7 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
 
   async function stapelLoeschen(kennung) {
     const zeit = jetzt();
-    const tot = (r) => ({ ...r, deleted: true, updatedAt: zeit });
+    const tot = (r) => ({ ...r, deleted: true, geloescht: zeit, updatedAt: zeit });
     const s = zustand.stapel.find((x) => x.id === kennung);
     const kartenWeg = zustand.karten.filter((k) => k.setId === kennung);
     setze({
@@ -497,7 +579,7 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
     const alt = zustand.karten.find((k) => k.id === kennung);
     if (!alt) return;
     setze({ karten: zustand.karten.filter((k) => k.id !== kennung) });
-    await schreibe({ cards: [{ ...alt, deleted: true, updatedAt: jetzt() }] });
+    await schreibe({ cards: [{ ...alt, deleted: true, geloescht: undefined, updatedAt: jetzt() }] });
     melde();
   }
 
@@ -793,12 +875,9 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
     let zuSchreiben = null;
     if (wirklichesFlag === "normal") {
       const basis = vorher || neuerZustand(karte.id, richtung, karte.setId, subjectId, zeit);
-      const aufschlag = aufschlagFuer([...zustand.reviews, review]
-        .filter((r) => r.cardId === karte.id && r.richtung === richtung));
-      neuerStand = bewerteKarte(basis, bewertung, {
-        zielRetention: wirksameRetention(fach, zeit, { anheben: !aktiv(zustand.einstellungen, "m3") }),
-        maximalTage: fach?.maximalTage ?? 3650,
-        zeit, wirksam: true, aufschlag,
+      neuerStand = standNachAntwort({
+        basis, review, fach, einstellungen: zustand.einstellungen,
+        historie: [...zustand.reviews.filter((r) => r.cardId === karte.id && r.richtung === richtung), review],
       });
       zuSchreiben = neuerStand;
     } else if (!vorher) {
@@ -869,7 +948,8 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
   async function zustandZuruecksetzen(setId) {
     const zeit = jetzt();
     const leer = Object.values(zustand.zustaende).filter((z) => z.setId === setId)
-      .map((z) => neuerZustand(z.cardId, z.richtung, z.setId, z.subjectId, zeit));
+      .map((z) => ({ ...neuerZustand(z.cardId, z.richtung, z.setId, z.subjectId, zeit),
+        spur: { n: 0, x: 0, ab: zeit } }));
     setze({ zustaende: { ...zustand.zustaende, ...verzeichnis(leer) } });
     await schreibe({ cardstates: leer });
     melde();
@@ -1055,7 +1135,7 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
   async function wiederherstellen(art, kennung) {
     const alles = await db.lesenMehrere(["folders", "sets", "cards"], { mitGeloeschten: true });
     const zeit = jetzt();
-    const lebt = (r) => ({ ...r, deleted: false, updatedAt: zeit });
+    const lebt = (r) => ({ ...r, deleted: false, geloescht: undefined, updatedAt: zeit });
     const lebendeOrdner = new Set(alles.folders.filter((o) => !o.deleted).map((o) => o.id));
     let ordnerZurueck = [], stapelZurueck = [], kartenZurueck = [];
 
@@ -1065,15 +1145,15 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
     } else if (art === "stapel") {
       const s = alles.sets.find((x) => x.id === kennung);
       if (!s) return;
-      const geloescht = s.updatedAt;
+      const geloescht = geloeschtUm(s);
       stapelZurueck = [{ ...lebt(s), folderId: lebendeOrdner.has(s.folderId) ? s.folderId : null }];
       kartenZurueck = alles.cards
-        .filter((k) => k.setId === kennung && k.deleted && k.updatedAt === geloescht).map(lebt);
+        .filter((k) => k.setId === kennung && k.deleted && geloeschtUm(k) === geloescht).map(lebt);
     } else {
       const o = alles.folders.find((x) => x.id === kennung);
       if (!o) return;
-      const geloescht = o.updatedAt;
-      const mit = (r) => r.deleted && r.updatedAt === geloescht;
+      const geloescht = geloeschtUm(o);
+      const mit = (r) => r.deleted && geloeschtUm(r) === geloescht;
       const zweig = model.ordnerZweig(alles.folders.filter((x) => x.id === kennung || mit(x)), kennung);
       ordnerZurueck = alles.folders.filter((x) => zweig.has(x.id) && (x.id === kennung || mit(x)))
         .map((x) => (x.id === kennung && x.parentId && !lebendeOrdner.has(x.parentId)
@@ -1103,7 +1183,7 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
    */
   async function datenFuerKontowechselLeeren() {
     await db.sicherungAnlegen("kontowechsel");
-    await db.ersetzeUndSchreibe({ leeren: [...db.SYNCED, "media", "sessions"] });
+    await db.ersetzeUndSchreibe({ leeren: [...db.SYNCED, "media", "sessions", "ausgang", "ueberholt"] });
     setze(await einlesen());
   }
 
@@ -1147,14 +1227,14 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
 
     // Die Bilder erst auspacken — das geht nicht innerhalb eines Zugs.
     const medien = [];
+    let kaputt = 0;
     for (const b of daten.bilder || []) {
       if (!istEintrag(b) || typeof b.daten !== "string") continue;
-      try {
-        const blob = await (await fetch(b.daten)).blob();
-        const rest = { ...b };
-        delete rest.daten;
-        medien.push({ ...rest, blob, type: b.type || blob.type, updatedAt: b.updatedAt || zeit });
-      } catch (e) { /* einzelnes Bild überspringen */ }
+      const blob = blobAusDatenUrl(b.daten);
+      if (!blob) { kaputt += 1; continue; }
+      const rest = { ...b };
+      delete rest.daten;
+      medien.push({ ...rest, blob, type: blob.type, updatedAt: b.updatedAt || zeit });
     }
 
     await db.sicherungAnlegen(ersetzen ? "vor-ersetzen" : "vor-dazulegen");
@@ -1162,7 +1242,7 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
     const felder = Object.entries(dbStandard.SICHERUNG_FELDER);
     const vorhanden = await db.lesenMehrere(felder.map(([a]) => a), { mitGeloeschten: true });
     const schreiben = {};
-    const bericht = { geschrieben: 0, aelter: 0, ungueltig: 0, medien: 0 };
+    const bericht = { geschrieben: 0, aelter: 0, ungueltig: 0, medien: 0, medienKaputt: kaputt };
     for (const [ablage, feld] of felder) {
       // Fehlt ein Feld (ältere Datei), bleibt die Ablage, wie sie ist —
       // auch beim Ersetzen. Sonst verschwänden etwa alle Lernzeiten, nur
@@ -1178,7 +1258,8 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
     }
 
     let leeren = [];
-    if (ersetzen && !daten.ohneMedien) {
+    /* Die Bilder hier weichen nur, wenn die aus der Datei vollständig da sind. */
+    if (ersetzen && !daten.ohneMedien && !kaputt) {
       leeren = ["media"];
       schreiben.media = medien;
     } else if (medien.length) {
@@ -1197,6 +1278,10 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
 
     await db.ersetzeUndSchreibe({ leeren, schreiben });
     parameterSetzen(einstellungen.planerParameter?.w || null);
+    /* Kamen Antworten dazu, die der Lernstand hier noch nicht kennt? */
+    const beruehrt = new Set((schreiben.reviews || []).map((r) => r.cardId + ":" + (r.richtung || "td")));
+    await db.lernstaendeUmrechnen([...beruehrt], (x) => pruefeUndRechne({ ...x, einstellungen,
+      fachVon: (id) => zustand.faecher.find((f) => f.id === id) || null }));
     setze({ einstellungen });
     await neuLaden();
     melde();

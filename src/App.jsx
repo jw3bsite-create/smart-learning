@@ -331,7 +331,7 @@ export default function App() {
         setWolkeStand({ zustand: "arbeitet", zeit: Date.now(), text }));
       // Neu geladen wird nur, wenn etwas kam: Der Takt gleicht jetzt auch
       // ohne Änderung ab, und ein Neuladen zeichnet die ganze App neu.
-      if (neuLadenNoetig(ergebnis)) await neuLaden();
+      if (neuLadenNoetig(ergebnis)) await neuLaden(ergebnis.bilder ? null : ergebnis.betroffen);
       // Einmal am Tag eine Sicherung in die Wolke (core/tagessicherung.js).
       // Scheitert sie, leidet der Abgleich nicht darunter.
       tagessicherung.wolkeSichern(aktuell.current.alsSicherung).catch(() => {});

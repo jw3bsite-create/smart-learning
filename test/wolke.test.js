@@ -56,6 +56,7 @@ test("die Namen in der Tabelle liegen fest", () => {
     exams: "pruefung",
     noten: "note",
     lernzeit: "lernzeit",
+    stellen: "stelle",
   });
 });
 
@@ -261,6 +262,7 @@ test("die Feldnamen der Sicherung liegen fest", () => {
     noten: "notenfaecher",
     lernzeit: "lernzeiten",
     sessions: "sitzungen",
+    stellen: "stellen",
   });
 });
 

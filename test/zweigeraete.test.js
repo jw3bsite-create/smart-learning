@@ -1,0 +1,286 @@
+/*
+ * Zwei Geräte, die gleichzeitig und ohne Netz ändern (22.12.2026).
+ *
+ * Jedes Gerät ist ein eigener Thread mit eigener Datenbank und dem echten
+ * Code der App, dazwischen ein nachgebauter Server. Jeder Fall hier hat vorher
+ * wirklich etwas verloren, außer dem ersten.
+ */
+import test from "node:test";
+import assert from "node:assert/strict";
+import { mitGeraeten, einig, warte } from "./hilfen/geraete.mjs";
+
+/* eslint-disable no-undef -- A, b, db, uhr … gibt es auf dem Gerät */
+const mitKarte = async ({ handy, pc }) => {
+  await handy(async () => { const s = await A.stapelAnlegen("S"); await A.karteAnlegen(s.id, "a", "b"); });
+  await einig(handy, pc);
+};
+const punkte = () => b.lesen().notenfaecher.map((n) => n.leistungen.map((l) => l.punkte).sort((x, y) => x - y));
+const fall = (name, fn, wahl) => test(name, { concurrency: true }, () => mitGeraeten(fn, wahl));
+
+fall("Punkte: dasselbe Fach, auf beiden Geräten je eine Leistung", async ({ handy, pc }) => {
+  await handy(() => A.notenfachAnlegen({ fach: "Mathe", halbjahr: "J1.1" }));
+  await einig(handy, pc);
+  await handy(() => A.leistungAnlegen(b.lesen().notenfaecher[0].id, { punkte: 11 }));
+  await pc(() => A.leistungAnlegen(b.lesen().notenfaecher[0].id, { punkte: 7 }));
+  await einig(handy, pc);
+  assert.deepEqual(await handy(punkte), [[7, 11]]);
+  assert.deepEqual(await pc(punkte), [[7, 11]]);
+});
+
+fall("Punkte: dasselbe Fach auf beiden Geräten angelegt wird eines", async ({ handy, pc }) => {
+  const anlegen = async () => {
+    const n = await A.notenfachAnlegen({ fach: "Mathe", halbjahr: "J1.1" });
+    await A.leistungAnlegen(n.id ?? b.lesen().notenfaecher[0].id, { punkte: wert });
+  };
+  await handy(anlegen, 11);
+  await pc(anlegen, 7);
+  await einig(handy, pc, handy);
+  assert.deepEqual(await handy(punkte), [[7, 11]]);
+  assert.deepEqual(await pc(punkte), [[7, 11]]);
+});
+
+fall("Karte: Vorderseite am Handy, Rückseite am PC", async ({ handy, pc }) => {
+  await mitKarte({ handy, pc });
+  await handy(() => A.karteAendern(b.lesen().karten[0].id, { term: "VORN" }));
+  await warte(5);
+  await pc(() => A.karteAendern(b.lesen().karten[0].id, { definition: "HINTEN" }));
+  await einig(handy, pc);
+  const lies = () => { const k = b.lesen().karten[0]; return [k.term, k.definition]; };
+  assert.deepEqual(await handy(lies), ["VORN", "HINTEN"]);
+  assert.deepEqual(await pc(lies), ["VORN", "HINTEN"]);
+  assert.equal(await pc(async () => (await db.all("ueberholt")).length), 0, "nichts musste weichen");
+});
+
+fall("Karte: dieselbe Seite auf beiden Geräten — die ältere Fassung bleibt aufgehoben", async ({ handy, pc }) => {
+  await mitKarte({ handy, pc });
+  await handy(() => A.karteAendern(b.lesen().karten[0].id, { term: "vom Handy" }));
+  await warte(5);
+  await pc(() => A.karteAendern(b.lesen().karten[0].id, { term: "vom PC" }));
+  await einig(handy, pc);
+  const lies = () => b.lesen().karten[0].term;
+  assert.equal(await handy(lies), "vom PC");
+  assert.equal(await pc(lies), "vom PC");
+  const weg = async () => (await db.all("ueberholt")).map((u) => [u.felder.join(), u.satz.term]);
+  assert.deepEqual([...await handy(weg), ...await pc(weg)], [["term", "vom Handy"]]);
+});
+
+fall("Karte: am PC gelöscht, danach am Handy bearbeitet — sie bleibt", async ({ handy, pc }) => {
+  await mitKarte({ handy, pc });
+  await pc(() => A.karteLoeschen(b.lesen().karten[0].id));
+  await warte(5);
+  await handy(() => A.karteAendern(b.lesen().karten[0].id, { term: "noch gebraucht" }));
+  await einig(pc, handy);
+  const lies = () => b.lesen().karten.map((k) => k.term);
+  assert.deepEqual(await handy(lies), ["noch gebraucht"]);
+  assert.deepEqual(await pc(lies), ["noch gebraucht"]);
+});
+
+fall("Was man während des Abgleichs tippt, bleibt", async ({ handy, pc }) => {
+  await mitKarte({ handy, pc });
+  await handy(() => A.karteAendern(b.lesen().karten[0].id, { term: "vom Handy" }));
+  await handy.abgleich();
+  await warte(5);
+  const steht = await pc(async () => {
+    const alt = globalThis.fetch;
+    globalThis.fetch = async (...x) => {
+      const r = await alt(...x);
+      if (String(x[0]?.url || x[0]).includes("/karteikasten?")) {
+        globalThis.fetch = alt;
+        await A.karteAendern(b.lesen().karten[0].id, { term: "am PC getippt" });
+      }
+      return r;
+    };
+    await gleichAb();
+    return b.lesen().karten[0].term;
+  });
+  assert.equal(steht, "am PC getippt");
+  await einig(pc, handy);
+  assert.equal(await handy(() => b.lesen().karten[0].term), "am PC getippt");
+});
+
+fall("Eine verstellte und wieder gerichtete Uhr hält nichts zurück", async ({ handy, pc }) => {
+  await handy(async () => { const s = await A.stapelAnlegen("S"); await A.karteAnlegen(s.id, "a", "b"); await gleichAb(); });
+  await handy(async () => {
+    uhr(0);
+    await A.karteAnlegen(b.lesen().stapel[0].id, "danach", "x");
+    await A.karteAendern(b.lesen().karten[0].id, { definition: "geändert" });
+  });
+  await handy.abgleich();
+  await pc.abgleich();
+  assert.deepEqual(await pc(() => b.lesen().karten.map((k) => k.term + k.definition).sort()), ["ageändert", "danachx"]);
+}, { versatzHandy: 3600e3 });
+
+fall("Eine dazugelegte Sicherung kommt auch am anderen Gerät an", async ({ handy, pc }) => {
+  await mitKarte({ handy, pc });
+  await handy(async () => {
+    const alt = (l) => l.map((x) => ({ ...x, id: x.id + "z", updatedAt: x.updatedAt - 30 * 864e5 }));
+    const z = b.lesen();
+    const daten = { fassung: 8, stapel: alt(z.stapel), karten: alt(z.karten).map((k) => ({ ...k, setId: k.setId + "z" })) };
+    await A.ausSicherung(daten, false);
+  });
+  await einig(handy, pc);
+  assert.equal(await handy(() => b.lesen().stapel.length), 2);
+  assert.equal(await pc(() => b.lesen().stapel.length), 2);
+});
+
+fall("Erstes Holen von 3000 Karten, während ein anderes Gerät 40 ändert", async ({ cloud, pc }) => {
+  const vor = Date.now() - 864e5;
+  for (let i = 0; i < 3000; i++)
+    cloud.zeilen.set("karte|k" + i, { art: "karte", id: "k" + i, updated_at: vor, deleted: false, geaendert: vor + (i >> 8),
+      daten: { setId: "s", term: "t" + i, definition: "", order: i } });
+  cloud.haken.nachSeite = () => {
+    cloud.haken.nachSeite = null;
+    cloud.schreibe([...Array(40)].map((_, i) => ({ art: "karte", id: "k" + i, updated_at: Date.now(), deleted: false,
+      daten: { setId: "s", term: "neu" + i, definition: "", order: i } })));
+  };
+  await pc.abgleich();
+  assert.deepEqual(await pc(() => [b.lesen().karten.length, b.lesen().karten.filter((k) => k.term.startsWith("neu")).length]),
+    [3000, 40]);
+});
+
+const abrufen = async () => {
+  const z = b.lesen();
+  await A.abrufVerbuchen({ karte: z.karten[0], stapel: z.stapel[0], fach: z.faecher[0], richtung: "td", bewertung: wert,
+    konfidenz: "sicher", eingabe: "b", antwortzeit: 9000, modus: "abrufen" });
+};
+const lernstand = () => {
+  const z = b.lesen();
+  return { antworten: z.reviews.length, je: Object.values(z.zustaende).map((s) => [s.reps, s.lapses, s.stability, s.due]) };
+};
+fall("Dieselbe Karte ohne Netz auf beiden Geräten abgerufen: der Lernstand kennt alle Antworten", async ({ handy, pc }) => {
+  await handy(async () => {
+    const f = await A.fachAnlegen("F"), s = await A.stapelAnlegen("S");
+    await A.stapelAendern(s.id, { subjectId: f.id });
+    await A.karteAnlegen(s.id, "a", "b");
+  });
+  await einig(handy, pc);
+  await handy(abrufen, 3);
+  await handy(() => uhr(5000));
+  await handy(abrufen, 3);
+  await pc(() => uhr(20000));
+  await pc(abrufen, 1);
+  await handy(() => uhr(20000));
+  await einig(handy, pc);
+  const h = await handy(lernstand), p = await pc(lernstand);
+  assert.equal(h.antworten, 3);
+  assert.equal(h.je[0][0], 3, "alle drei Antworten zählen");
+  assert.deepEqual(h, p, "beide Geräte rechnen gleich");
+});
+
+fall("PC löscht den Stapel, Handy legt eine Karte hinein: der Stapel lebt mit ihr auf", async ({ handy, pc }) => {
+  await mitKarte({ handy, pc });
+  await pc(() => A.stapelLoeschen(b.lesen().stapel[0].id));
+  await handy(() => A.karteAnlegen(b.lesen().stapel[0].id, "neu vom Handy", "x"));
+  await einig(pc, handy);
+  const lies = () => [b.lesen().stapel.map((s) => s.title), b.lesen().karten.map((k) => k.term)];
+  assert.deepEqual(await handy(lies), [["S"], ["neu vom Handy"]]);
+  assert.deepEqual(await pc(lies), [["S"], ["neu vom Handy"]]);
+});
+
+fall("Schicken bricht ab: beim nächsten Mal geht alles hinaus", async ({ cloud, handy, pc }) => {
+  await mitKarte({ handy, pc });
+  await handy(() => A.karteAendern(b.lesen().karten[0].id, { term: "neu" }));
+  cloud.haken.scheitern = (weg) => weg.endsWith("karteikasten_schreiben");
+  await assert.rejects(handy.abgleich());
+  cloud.haken.scheitern = null;
+  await einig(handy, pc);
+  assert.equal(await pc(() => b.lesen().karten[0].term), "neu");
+});
+
+fall("Fehlt droben etwas, das hier als geschickt gilt, findet es die Inventur", async ({ cloud, handy, pc }) => {
+  await mitKarte({ handy, pc });
+  const k = [...cloud.zeilen.keys()].find((x) => x.startsWith("karte|"));
+  cloud.zeilen.delete(k);
+  await handy.abgleich();
+  assert.ok(!cloud.zeilen.has(k));
+  await handy(() => db.setSetting("wolkeInventur", 0));
+  await handy.abgleich();
+  assert.ok(cloud.zeilen.has(k));
+});
+
+fall("Ruhe: Ohne Änderung wird nichts geholt und nichts geschickt", async ({ handy, pc }) => {
+  await mitKarte({ handy, pc });
+  await einig(handy, pc);
+  for (const g of [handy, pc]) {
+    const e = await g.abgleich();
+    assert.deepEqual([e.geholt, e.geschickt], [0, 0]);
+  }
+});
+
+fall("Mehr als eine Seite Bilder; ein misslungenes wird gemeldet und nachgeholt", async ({ cloud, handy, pc }) => {
+  await mitKarte({ handy, pc });
+  for (let i = 0; i < 1200; i++) cloud.dateien.set("u/a" + String(i).padStart(4, "0"), Buffer.from("x"));
+  cloud.dateien.set("u/zbild", Buffer.from("ein Bild"));
+  await handy(() => A.karteAendern(b.lesen().karten[0].id, { termImage: "zbild" }));
+  await handy.abgleich();
+  cloud.haken.scheitern = (weg) => weg.endsWith("zbild");
+  const e = await pc.abgleich();
+  assert.match(e.medienFehler, /1 Datei nicht übertragen/);
+  cloud.haken.scheitern = null;
+  assert.equal((await pc.abgleich()).medienFehler, "");
+  assert.equal(await pc(async () => (await db.get("media", "zbild")).blob.size), 8);
+});
+
+/*
+ * Zufall statt ausgedachter Fälle: Drei Geräte ändern, löschen, rufen ab und
+ * gleichen durcheinander ab. Am Ende müssen alle dasselbe haben, und keine
+ * Antwort darf fehlen.
+ */
+for (const saat of (process.env.SAATEN || "1,2,3,4").split(",").map(Number))
+  fall("Durcheinander auf drei Geräten, Saat " + saat, async ({ handy, pc, geraet, cloud }) => {
+    let z = saat * 7919;
+    const wuerfel = (n) => { z = (z * 48271) % 2147483647; return z % n; };
+    const geraete = [handy, pc, await geraet(-90e3)];
+    await handy(async () => {
+      const f = await A.fachAnlegen("F");
+      for (const t of ["S1", "S2"]) {
+        const s = await A.stapelAnlegen(t);
+        await A.stapelAendern(s.id, { subjectId: f.id });
+        for (let i = 0; i < 4; i++) await A.karteAnlegen(s.id, t + i, "x");
+      }
+      await A.notenfachAnlegen({ fach: "M", halbjahr: "J1.1" });
+    });
+    await einig(...geraete);
+    let antworten = 0;
+    for (let i = 0; i < 90; i++) {
+      const g = geraete[wuerfel(3)];
+      const tat = ["aendern", "aendern", "abrufen", "abrufen", "abrufen", "note", "karte", "loeschen", "stapel", "abgleich", "abgleich"][wuerfel(11)];
+      if (tat === "abgleich") { await g.abgleich(); continue; }
+      antworten += await g(async () => {
+        const { tat, n, m } = wert;
+        const s = b.lesen(), k = s.karten[n % (s.karten.length || 1)];
+        if (tat === "note") await A.leistungAnlegen(s.notenfaecher[0].id, { punkte: n % 16 });
+        else if (tat === "karte" && s.stapel.length) await A.karteAnlegen(s.stapel[n % s.stapel.length].id, "neu" + n, "y");
+        else if (tat === "stapel" && s.stapel.length) await A.stapelAendern(s.stapel[n % s.stapel.length].id, { title: "T" + n });
+        else if (!k) return 0;
+        else if (tat === "aendern") await A.karteAendern(k.id, { [m ? "term" : "definition"]: "w" + n });
+        else if (tat === "loeschen") await A.karteLoeschen(k.id);
+        else if (tat === "abrufen") {
+          const stapel = s.stapel.find((x) => x.id === k.setId);
+          if (!stapel) return 0;
+          await A.abrufVerbuchen({ karte: k, stapel, fach: s.faecher[0], richtung: "td", bewertung: 1 + (n % 4),
+            konfidenz: "sicher", eingabe: "b", antwortzeit: 9000, modus: "abrufen" });
+          return 1;
+        }
+        return 0;
+      }, { tat, n: wuerfel(100000), m: wuerfel(2) });
+    }
+    await einig(...geraete, ...geraete);
+    const abdruck = async () => {
+      const alles = await db.lesenMehrere(db.SYNCED, { mitGeloeschten: true });
+      return Object.fromEntries(Object.entries(alles).map(([a, l]) => [a, l
+        .map((r) => { const x = { ...r }; delete x.feldzeit; return JSON.stringify(x, Object.keys(x).sort()); }).sort()]));
+    };
+    const [x, y, w] = await Promise.all(geraete.map((g) => g(abdruck)));
+    assert.deepEqual(x, y);
+    assert.deepEqual(y, w);
+    assert.equal(x.reviews.length, antworten);
+    assert.ok(cloud.zeilen.size > 0);
+    /* Was die App zeigt, ist, was in der Datenbank steht. */
+    for (const g of geraete) assert.ok(await g(async () => {
+      const d = await db.lesenMehrere(["cards", "cardstates"]);
+      const s = b.lesen();
+      return d.cards.length === s.karten.length && d.cards.every((k) => s.karten.find((q) => q.id === k.id)?.updatedAt === k.updatedAt)
+        && d.cardstates.every((k) => s.zustaende[k.id]?.updatedAt === k.updatedAt);
+    }));
+  });

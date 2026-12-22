@@ -21,13 +21,16 @@
  * findet die abgelegten Daten allein unter diesem Namen wieder. Ein neuer Name
  * hiesse eine neue, leere Datenbank — und die alte laege unerreichbar daneben.
  */
+import { stempeln, zusammenfuehren, inhaltGleich, gleich } from "./feldzeit.js";
+
 const DB_NAME = "karteikasten";
 const SICHERUNG_DB = "karteikasten-sicherung";
-const VERSION = 7;
+const VERSION = 8;
 
 /** So viele automatische Sicherungen bleiben liegen; ältere werden weggeräumt. */
 const SICHERUNGEN_HOECHSTENS = 8;
 const TAEGLICH_HOECHSTENS = 7;     // tägliche Kopien (core/tagessicherung.js)
+const GRABSTEIN_FRIST = 60 * 24 * 3600 * 1000;
 
 /**
  * Alle Ablagen und ihre Verzeichnisse.
@@ -41,6 +44,9 @@ const TAEGLICH_HOECHSTENS = 7;     // tägliche Kopien (core/tagessicherung.js)
  * Fassung 5: exams (Prüfungssimulationen samt Kriterienraster)
  * Fassung 6: noten (Punkte der Kursstufe, ein Satz je Fach und Halbjahr)
  * Fassung 7: lernzeit (Zeitbloecke: wie lange gelernt, wie lange erstellt)
+ * Fassung 8: stellen (wo man in einem Stapel oder einer Runde steht),
+ *            ausgang (was noch zur Cloud muss), ueberholt (unterlegene
+ *            Fassungen nach einem Abgleich)
  *
  * Diese Fassung betrifft nur den Aufbau der Ablagen. Änderungen an der Form
  * der Einträge selbst regelt core/migrationen.js.
@@ -62,6 +68,9 @@ const SCHEMA = {
   exams: { keyPath: "id", indexes: { fach: "subjectId", zeit: "zeit" } },
   noten: { keyPath: "id", indexes: { halbjahr: "halbjahr", fach: "subjectId" } },
   lernzeit: { keyPath: "id", indexes: { tag: "tag", fach: "subjectId" } },
+  stellen: { keyPath: "id", indexes: {} },
+  ausgang: { keyPath: "id", indexes: {} },
+  ueberholt: { keyPath: "id", indexes: { zeit: "zeit" } },
 };
 
 export const STORES = Object.keys(SCHEMA);
@@ -69,9 +78,11 @@ export const STORES = Object.keys(SCHEMA);
  * Ablagen, die mit der Wolke abgeglichen werden.
  * `reviews` ist nur-anhängend — dort kann es keinen Streit zweier Geräte geben.
  * `kilog` bleibt bewusst auf dem Gerät: Es ist ein Protokoll, kein Bestand.
+ * `ausgang` und `ueberholt` gehören zum Abgleich dieses Geräts.
  */
 export const SYNCED = ["folders", "sets", "cards", "progress", "subjects",
-  "cardstates", "reviews", "drafts", "explanations", "exams", "noten", "lernzeit"];
+  "cardstates", "reviews", "drafts", "explanations", "exams", "noten", "lernzeit", "stellen"];
+const IST_SYNCED = new Set(SYNCED);
 
 /**
  * Wie die Ablagen in einer Sicherungsdatei heissen.
@@ -102,6 +113,7 @@ export const SICHERUNG_FELDER = {
   noten: "notenfaecher",
   lernzeit: "lernzeiten",
   sessions: "sitzungen",
+  stellen: "stellen",
 };
 
 /* ------------------------------ Meldungen ------------------------------ */
@@ -172,7 +184,8 @@ function allesLesen(verbindung, namen) {
  * gegen eine Umstellung, die schiefgeht.
  */
 async function kopieAblegen(verbindung, grund, vonFassung = VERSION) {
-  const namen = [...verbindung.objectStoreNames].filter((n) => n !== "media");
+  const namen = [...verbindung.objectStoreNames]
+    .filter((n) => !["media", "ausgang", "ueberholt"].includes(n));
   const daten = await allesLesen(verbindung, namen);
   const sicherung = await oeffneSicherungsDb();
   try {
@@ -245,6 +258,7 @@ function openDb() {
           if (!store.indexNames.contains(idx)) store.createIndex(idx, feld);
       }
     });
+    await ausgangEinlesen(verbindung);
     // Eine neuere Fassung in einem anderen Reiter will umbauen: freigeben.
     verbindung.onversionchange = () => {
       verbindung.close();
@@ -264,6 +278,7 @@ export async function _zuruecksetzen() {
     try { (await dbPromise).close(); } catch (e) { /* egal */ }
   }
   dbPromise = null;
+  ausgang = new Map();
 }
 
 /* ------------------------- Sicherungen im Browser ----------------------- */
@@ -319,8 +334,10 @@ export async function kopieAlsSicherung(kennung) {
 /**
  * Ein Zug über eine oder mehrere Ablagen.
  * `fn` bekommt die Ablage (bei einem Namen) oder ein Verzeichnis Name → Ablage.
+ * `abwarten`: `fn` stellt nach dem Lesen noch Aufträge; der Zug schließt dann
+ * von selbst, wenn keiner mehr kommt.
  */
-function tx(ablagen, mode, fn) {
+function tx(ablagen, mode, fn, { abwarten = false } = {}) {
   const namen = Array.isArray(ablagen) ? ablagen : [ablagen];
   return openDb().then((d) => new Promise((resolve, reject) => {
     let t;
@@ -338,7 +355,7 @@ function tx(ablagen, mode, fn) {
        der Browser, ob noch etwas kommt — und wird die Seite in diesem Moment
        verlassen oder neu geladen, verwirft er den ganzen Zug. Genau das
        geschah mit dem zuletzt Getippten beim Wegwischen der App. */
-    if (mode === "readwrite" && typeof t.commit === "function") {
+    if (mode === "readwrite" && !abwarten && typeof t.commit === "function") {
       try { t.commit(); } catch (e) { /* ältere Browser: schließt von selbst */ }
     }
     t.oncomplete = () => resolve(zurueck && "result" in zurueck ? zurueck.result : undefined);
@@ -368,25 +385,266 @@ export async function get(store, id) {
 }
 
 export async function put(store, rec) {
-  await tx(store, "readwrite", (s) => { s.put(rec); });
+  if (IST_SYNCED.has(store)) await schreibeMehrere({ [store]: [rec] });
+  else await tx(store, "readwrite", (s) => { s.put(rec); });
   return rec;
 }
 
 export async function putMany(store, recs) {
   if (!recs.length) return;
-  await tx(store, "readwrite", (s) => { for (const r of recs) s.put(r); });
+  await schreibeMehrere({ [store]: recs });
+}
+
+/** Einzelne Einträge nach Kennung: { cards: [id, …] } → { cards: [Satz, …] }. */
+export async function holen(kennungen) {
+  const namen = Object.keys(kennungen).filter((n) => kennungen[n]?.length);
+  const daten = Object.fromEntries(Object.keys(kennungen).map((n) => [n, []]));
+  if (!namen.length) return daten;
+  await tx(namen, "readonly", (ablagen) => {
+    for (const n of namen) for (const id of kennungen[n]) {
+      const req = ablagen[n].get(id);
+      req.onsuccess = () => { if (req.result) daten[n].push(req.result); };
+    }
+  });
+  return daten;
+}
+
+/* ------------------------------ Der Ausgang ------------------------------ */
+
+/*
+ * Was noch zur Cloud muss, steht als Liste in der Datenbank (22.12.2026).
+ *
+ * Vorher entschied die Uhr: Hinaus ging, was jünger war als das letzte
+ * Schicken. Eine dazugelegte Sicherung (alte Zeiten) oder eine verstellte
+ * Uhr fielen durch dieses Raster und kamen auf dem anderen Gerät nie an.
+ * Jetzt entsteht der Vermerk im selben Zug wie die Änderung und verschwindet
+ * erst, wenn der Server genau diese Fassung angenommen hat.
+ *
+ *   { id: "<ablage>|<kennung>", ablage, satz, zeit, grund, gesendet }
+ *
+ * `grund` ist der Stand vor der ersten noch nicht geschickten Änderung —
+ * der letzte, den alle Geräte kennen konnten.
+ */
+let ausgang = new Map();
+/* Ohne Cloud wird kein Ausgang geführt. Wer sie später einrichtet, bekommt
+   beim ersten Abgleich eine volle Bestandsaufnahme (core/abgleichlauf.js). */
+let ausgangFuehren = false;
+const imAusgang = (ablage, id) => ablage + "|" + id;
+/* Antworten werden nur angehängt; ein gemeinsamer Stand hülfe dort nichts. */
+const OHNE_GRUND = new Set(["reviews", "lernzeit", "stellen"]);
+
+async function ausgangEinlesen(verbindung) {
+  const { ausgang: liste, settings } = await allesLesen(verbindung, ["ausgang", "settings"]);
+  const wert = (k) => settings.find((s) => s.key === k)?.value;
+  ausgangFuehren = Boolean(wert("wolkeKonto") || wert("wolkeGesendet"));
+  ausgang = new Map(liste.map((e) => [e.id, e]));
+}
+
+function vormerken(ablageAusgang, ablage, id, grund = null) {
+  if (!ausgangFuehren) return;
+  const kennung = imAusgang(ablage, id);
+  const da = ausgang.get(kennung);
+  const e = {
+    id: kennung, ablage, satz: id, zeit: da?.zeit || Date.now(),
+    grund: da ? da.grund : (OHNE_GRUND.has(ablage) ? null : grund), gesendet: 0,
+  };
+  ausgang.set(kennung, e);
+  ablageAusgang.put(e);
+}
+
+/** Alle Vermerke; `offen`: nur die noch nicht angenommenen. */
+export async function ausgangLesen({ offen = true } = {}) {
+  const liste = await tx("ausgang", "readonly", (s) => s.getAll());
+  for (const e of liste) if (!ausgang.has(e.id)) ausgang.set(e.id, e);   // aus einem zweiten Fenster
+  return offen ? liste.filter((e) => !e.gesendet) : liste;
+}
+
+/**
+ * Der Server hat diese Fassungen angenommen: [{ id, updatedAt }] je Vermerk.
+ * Wurde der Eintrag inzwischen wieder geändert, bleibt der Vermerk stehen.
+ * Bei Lernständen bleibt der gemeinsame Stand noch `behalten` ms liegen: Hat
+ * ein anderes Gerät im selben Augenblick geschickt, wird daraus nachgerechnet.
+ */
+export async function ausgangAbhaken(angenommen, { behalten = 24 * 3600 * 1000, jetzt = Date.now() } = {}) {
+  if (!angenommen.length) return;
+  const namen = [...new Set(angenommen.map((a) => a.ablage))];
+  await tx([...namen, "ausgang"], "readwrite", (ablagen) => {
+    for (const { ablage, satz, updatedAt } of angenommen) {
+      const kennung = imAusgang(ablage, satz);
+      const req = ablagen[ablage].get(satz);
+      req.onsuccess = () => {
+        if (req.result && req.result.updatedAt !== updatedAt) return;
+        const e = ausgang.get(kennung);
+        if (ablage === "cardstates" && e?.grund && req.result) {
+          const n = { ...e, gesendet: jetzt };
+          ausgang.set(kennung, n);
+          ablagen.ausgang.put(n);
+        } else {
+          ausgang.delete(kennung);
+          ablagen.ausgang.delete(kennung);
+        }
+      };
+    }
+    for (const e of ausgang.values())
+      if (e.gesendet && e.gesendet < jetzt - behalten) {
+        ausgang.delete(e.id);
+        ablagen.ausgang.delete(e.id);
+      }
+  }, { abwarten: true });
+}
+
+/** Alles hier Vorhandene vormerken, was `fehlt(ablage, satz)` bejaht. */
+export async function ausgangFuellen(fehlt) {
+  const alles = await lesenMehrere(SYNCED, { mitGeloeschten: true });
+  let zahl = 0;
+  await tx("ausgang", "readwrite", (s) => {
+    for (const [ablage, liste] of Object.entries(alles))
+      for (const r of liste) if (fehlt(ablage, r)) { vormerken(s, ablage, r.id); zahl += 1; }
+  });
+  return zahl;
 }
 
 /**
  * Schreibt in mehrere Ablagen in einem Zug: { cards: [...], cardstates: [...] }.
- * Gelingt ganz oder gar nicht.
+ * Gelingt ganz oder gar nicht. Was abgeglichen wird, steht danach im Ausgang.
+ *
+ * `vorher` (Schlüssel wie im Ausgang → voriger Stand oder null) sagt, von
+ * welchem Stand die Änderungen ausgingen. Steht in der Datenbank inzwischen
+ * etwas anderes, weil ein Abgleich oder ein zweites Fenster dazwischenkam,
+ * werden nur die wirklich geänderten Felder übernommen. Geschrieben wird
+ * trotzdem zuerst und sofort: Schließt sich das Fenster im selben Moment, ist
+ * das Getippte gesichert. → { ablage: [berichtigte Sätze] }
  */
-export async function schreibeMehrere(eintraege) {
+export async function schreibeMehrere(eintraege, { vorher = null } = {}) {
   const namen = Object.keys(eintraege).filter((n) => eintraege[n]?.length);
-  if (!namen.length) return;
-  await tx(namen, "readwrite", (ablagen) => {
-    for (const n of namen) for (const r of eintraege[n]) ablagen[n].put(r);
+  if (!namen.length) return {};
+  const abzugleichen = namen.some((n) => IST_SYNCED.has(n));
+  const berichtigen = [];
+  await tx([...namen, ...(abzugleichen ? ["ausgang"] : [])], "readwrite", (ablagen) => {
+    for (const n of namen) for (const r of eintraege[n]) {
+      const alt = vorher?.get(imAusgang(n, r.id)) ?? null;
+      if (vorher && IST_SYNCED.has(n)) {
+        const req = ablagen[n].get(r.id);
+        req.onsuccess = () => {
+          const da = req.result;
+          if (da && da.updatedAt !== alt?.updatedAt) berichtigen.push({ ablage: n, alt, neu: r, da });
+        };
+      }
+      ablagen[n].put(r);
+      if (IST_SYNCED.has(n)) vormerken(ablagen.ausgang, n, r.id, alt);
+    }
   });
+  if (!berichtigen.length) return {};
+  const ergebnis = {};
+  await tx([...new Set(berichtigen.map((b) => b.ablage))], "readwrite", (ablagen) => {
+    for (const { ablage, alt, neu, da } of berichtigen) {
+      const req = ablagen[ablage].get(neu.id);
+      req.onsuccess = () => {
+        let satz = stempeln(ablage, alt, neu, da);
+        if (req.result && req.result.updatedAt !== neu.updatedAt)
+          satz = zusammenfuehren(ablage, req.result, satz).satz;
+        ablagen[ablage].put(satz);
+        (ergebnis[ablage] ||= []).push(satz);
+      };
+    }
+  }, { abwarten: true });
+  return ergebnis;
+}
+
+/**
+ * Geholtes einspielen: { ablage: [Sätze] }. Lesen, Zusammenführen und
+ * Schreiben geschehen in einem Zug — was der Nutzer währenddessen ändert,
+ * kommt davor oder danach, aber nie unter die Räder. Vorher war der Stand
+ * hier zu Beginn des Abgleichs einmal gelesen und später blind überschrieben
+ * worden.
+ *
+ * `mische(ablage, hier, droben)` → { satz, wieDroben, verworfen }
+ * → { ablage: [Kennungen der geänderten Einträge] }
+ */
+export async function einspielen(geholt, mische, { jetzt = Date.now() } = {}) {
+  const namen = Object.keys(geholt).filter((n) => geholt[n]?.length);
+  const geaendert = {};
+  if (!namen.length) return geaendert;
+  await tx([...namen, "ausgang", "ueberholt"], "readwrite", (ablagen) => {
+    for (const n of namen) for (const droben of geholt[n]) {
+      const req = ablagen[n].get(droben.id);
+      req.onsuccess = () => {
+        const hier = req.result;
+        // Alte Grabsteine, die hier schon weggeräumt sind, nicht zurückholen.
+        if (!hier && droben.deleted && (droben.updatedAt || 0) < jetzt - GRABSTEIN_FRIST) return;
+        const { satz, wieDroben, verworfen } = mische(n, hier || null, droben);
+        const vermerk = ausgang.get(imAusgang(n, droben.id));
+        const offen = vermerk && !vermerk.gesendet;
+        if (hier && offen) aufheben(ablagen.ueberholt, n, hier, droben, vermerk.grund, verworfen, jetzt);
+        if (!wieDroben) { if (!offen) vormerken(ablagen.ausgang, n, droben.id, hier || null); }
+        else if (offen) {
+          if (n === "cardstates" && vermerk.grund) {   // zum Nachrechnen aufheben
+            const e = { ...vermerk, gesendet: jetzt };
+            ausgang.set(e.id, e); ablagen.ausgang.put(e);
+          } else { ausgang.delete(vermerk.id); ablagen.ausgang.delete(vermerk.id); }
+        }
+        if (hier && hier.updatedAt === satz.updatedAt && inhaltGleich(hier, satz)) return;
+        ablagen[n].put(satz);
+        (geaendert[n] ||= []).push(droben.id);
+      };
+    }
+  }, { abwarten: true });
+  return geaendert;
+}
+
+/**
+ * Lernstände gegen ihre Antworten prüfen und wo nötig neu rechnen, in einem
+ * Zug. `rechne({ stand, grund, antworten })` → neuer Stand oder null
+ * (core/lernstand.js). → geänderte Kennungen
+ */
+export async function lernstaendeUmrechnen(schluessel, rechne) {
+  const geaendert = [];
+  if (!schluessel.length) return geaendert;
+  await tx(["cardstates", "reviews", "ausgang"], "readwrite", (ablagen) => {
+    for (const id of schluessel) {
+      const req = ablagen.cardstates.get(id);
+      req.onsuccess = () => {
+        const stand = req.result;
+        const grund = ausgang.get(imAusgang("cardstates", id))?.grund || null;
+        if (!stand || (!stand.spur && !grund)) return;
+        const frage = ablagen.reviews.index("karte").getAll(stand.cardId);
+        frage.onsuccess = () => {
+          const neu = rechne({ stand, grund,
+            antworten: frage.result.filter((r) => r.richtung === stand.richtung) });
+          if (!neu) return;
+          const satz = stempeln("cardstates", stand, { ...neu, updatedAt: Date.now() });
+          ablagen.cardstates.put(satz);
+          vormerken(ablagen.ausgang, "cardstates", id, stand);
+          geaendert.push(id);
+        };
+      };
+    }
+  }, { abwarten: true });
+  return geaendert;
+}
+
+/*
+ * Haben zwei Geräte dasselbe Feld geändert, gewinnt die jüngere Änderung.
+ * Die unterlegene Fassung bleibt neunzig Tage in `ueberholt` liegen, damit
+ * nichts Geschriebenes spurlos verschwindet. Lernstände und Zeiten gehören
+ * nicht dazu: Die werden gerechnet, nicht geschrieben.
+ */
+const AUFGEHOBEN = new Set(["folders", "sets", "cards", "subjects", "drafts", "explanations", "exams", "noten"]);
+export const UEBERHOLT_FRIST = 90 * 24 * 3600 * 1000;
+
+function aufheben(ablageUeberholt, ablage, hier, droben, grund, verworfen, jetzt) {
+  if (!AUFGEHOBEN.has(ablage)) return;
+  const strittig = (felder, verlierer, sieger) => felder.filter((f) =>
+    !grund || (!gleich(verlierer[f], grund[f]) && !gleich(sieger[f], grund[f])));
+  const weg = [
+    [hier, strittig(verworfen.hier, hier, droben), "hier"],
+    [droben, strittig(verworfen.droben, droben, hier), "droben"],
+  ];
+  for (const [satz, felder, woher] of weg)
+    if (felder.length) ablageUeberholt.put({
+      id: jetzt.toString(36) + "-" + Math.random().toString(36).slice(2, 10),
+      ablage, satzId: satz.id, felder, woher, satz, zeit: jetzt,
+    });
 }
 
 /**
@@ -396,9 +654,14 @@ export async function schreibeMehrere(eintraege) {
 export async function ersetzeUndSchreibe({ leeren = [], schreiben = {} }) {
   const namen = [...new Set([...leeren, ...Object.keys(schreiben)])];
   if (!namen.length) return;
-  await tx(namen, "readwrite", (ablagen) => {
+  const vergessen = leeren.includes("ausgang");
+  await tx([...new Set([...namen, "ausgang"])], "readwrite", (ablagen) => {
     for (const n of leeren) ablagen[n].clear();
-    for (const [n, recs] of Object.entries(schreiben)) for (const r of recs) ablagen[n].put(r);
+    if (vergessen) ausgang = new Map();
+    for (const [n, recs] of Object.entries(schreiben)) for (const r of recs) {
+      ablagen[n].put(r);
+      if (IST_SYNCED.has(n)) vormerken(ablagen.ausgang, n, r.id);
+    }
   });
 }
 
@@ -419,18 +682,27 @@ export async function getSetting(key, standard = null) {
 
 export async function setSetting(key, value) {
   await put("settings", { key, value });
+  if (key === "wolkeKonto") ausgangFuehren = Boolean(value);
   return value;
 }
 
 /** Grabsteine, die älter als 60 Tage sind, endgültig wegräumen. */
 export async function pruneTombstones() {
-  const grenze = Date.now() - 60 * 24 * 3600 * 1000;
+  const grenze = Date.now() - GRABSTEIN_FRIST;
+  await ueberholtAufraeumen();
   const alles = await lesenMehrere(SYNCED, { mitGeloeschten: true });
   const weg = Object.fromEntries(Object.entries(alles).map(([ablage, liste]) =>
-    [ablage, liste.filter((r) => r.deleted && (r.updatedAt || 0) < grenze).map((r) => r.id)]));
+    [ablage, liste.filter((r) => r.deleted && (r.updatedAt || 0) < grenze
+      && !ausgang.has(imAusgang(ablage, r.id))).map((r) => r.id)]));
   const namen = Object.keys(weg).filter((n) => weg[n].length);
   if (!namen.length) return;
   await tx(namen, "readwrite", (ablagen) => {
     for (const n of namen) for (const id of weg[n]) ablagen[n].delete(id);
   });
+}
+
+async function ueberholtAufraeumen(jetzt = Date.now()) {
+  const alt = (await tx("ueberholt", "readonly", (s) => s.getAll()))
+    .filter((u) => (u.zeit || 0) < jetzt - UEBERHOLT_FRIST);
+  if (alt.length) await tx("ueberholt", "readwrite", (s) => { for (const u of alt) s.delete(u.id); });
 }

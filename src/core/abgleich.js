@@ -14,6 +14,7 @@
  */
 
 import { VORSATZ } from "./ton.js";
+import { zusammenfuehren, inhaltGleich, hochstempeln } from "./feldzeit.js";
 
 /** So weit wird beim Holen zurückgegriffen — gegen Zeilen, die gleichzeitig ankamen. */
 export const UEBERLAPPUNG = 5 * 60 * 1000;
@@ -32,6 +33,103 @@ export function zuUebernehmen(vorhanden, eintraege) {
 /** Die neue Marke nach dem Holen: der späteste Serverstempel, nie rückwärts. */
 export function neueMarke(alt, zeilen) {
   return zeilen.reduce((m, z) => Math.max(m, Number(z.geaendert) || 0), Number(alt) || 0);
+}
+
+/**
+ * Die Regel des Abgleichs für jede Ablage: je Feld gewinnt die jüngere
+ * Änderung (core/feldzeit.js); Noten zusätzlich je Leistung.
+ */
+export function mischen(ablage, hier, droben) {
+  const z = zusammenfuehren(ablage, hier, droben);
+  if (ablage !== "noten" || !hier) return z;
+  const { leistungen, entfernt } = notenMischen(hier, droben);
+  let satz = { ...z.satz, leistungen, ...(entfernt ? { entfernt } : {}) };
+  const wieDroben = inhaltGleich(satz, droben);
+  if (!wieDroben && satz.updatedAt <= (droben.updatedAt || 0))
+    satz = hochstempeln(ablage, satz, (droben.updatedAt || 0) + 1);
+  /* Leistungen gehen beim Mischen nicht verloren, also auch nichts aufheben. */
+  const ohne = (l) => l.filter((f) => f !== "leistungen" && f !== "entfernt");
+  return { satz, wieDroben, verworfen: { hier: ohne(z.verworfen.hier), droben: ohne(z.verworfen.droben) } };
+}
+
+/**
+ * Dasselbe Fach im selben Halbjahr, auf zwei Geräten getrennt angelegt: Aus
+ * beiden wird eines. Ziel ist überall die kleinere Kennung, darum einigen sich
+ * die Geräte ohne Absprache. Das andere bleibt als Grabstein mit Verweis
+ * (`vereintMit`) — trägt ein drittes Gerät dort noch eine Leistung nach, zieht
+ * sie beim nächsten Mal um. → zu schreibende Sätze
+ */
+export function notenVereinen(alle, jetzt = Date.now()) {
+  const nachId = new Map(alle.map((n) => [n.id, n]));
+  const neu = new Map();
+  const jetziger = (id) => neu.get(id) || nachId.get(id);
+  const einziehen = (zielId, quelle) => {
+    const ziel = jetziger(zielId);
+    const da = new Set((ziel.leistungen || []).map((l) => l.id));
+    const mehr = (quelle.leistungen || []).filter((l) => l?.id && !da.has(l.id) && !ziel.entfernt?.[l.id]);
+    const punkte = ziel.endpunkte ?? quelle.endpunkte ?? null;
+    if (mehr.length || punkte !== (ziel.endpunkte ?? null)) neu.set(zielId, { ...ziel, updatedAt: jetzt,
+      ...(punkte === null ? {} : { endpunkte: punkte }),
+      leistungen: [...(ziel.leistungen || []), ...mehr].sort((a, b) =>
+        (Number(a.zeit) || 0) - (Number(b.zeit) || 0) || (a.id < b.id ? -1 : 1)) });
+  };
+  const gruppen = new Map();
+  for (const n of alle) {
+    if (n.deleted || !String(n.fach || "").trim()) continue;
+    const s = n.halbjahr + "|" + String(n.fach).trim().toLowerCase();
+    gruppen.set(s, [...(gruppen.get(s) || []), n]);
+  }
+  for (const gruppe of gruppen.values()) {
+    if (gruppe.length < 2) continue;
+    const [ziel, ...rest] = gruppe.sort((a, b) => (a.id < b.id ? -1 : 1));
+    for (const q of rest) {
+      einziehen(ziel.id, q);
+      neu.set(q.id, { ...q, deleted: true, vereintMit: ziel.id, updatedAt: jetzt });
+    }
+  }
+  for (const n of alle)
+    if (n.deleted && n.vereintMit && jetziger(n.vereintMit) && !jetziger(n.vereintMit).deleted)
+      einziehen(n.vereintMit, n);
+  return [...neu.values()];
+}
+
+/**
+ * Waisen auffangen: Auf einem Gerät wird ein Stapel gelöscht, auf dem anderen
+ * kommt ohne Netz eine Karte hinein. Beides für sich ist richtig, zusammen
+ * ergab es eine Karte ohne Stapel, die nirgends mehr zu sehen war. Jetzt lebt
+ * der Stapel mit dieser Karte wieder auf. Zeigt ein Stapel oder Ordner auf
+ * etwas Gelöschtes, steht er danach frei.
+ *
+ * `betroffen(id)`: Nur wovon gerade etwas ankam, wird angesehen.
+ */
+export function waisenAuffangen({ folders, sets, cards, subjects }, betroffen = () => true, jetzt = Date.now()) {
+  const stapel = new Map(sets.map((s) => [s.id, s]));
+  const totJe = (liste) => new Set(liste.filter((x) => x.deleted).map((x) => x.id));
+  const ordnerTot = totJe(folders), faecherTot = totJe(subjects);
+  const neu = { folders: [], sets: [], cards: [] };
+  const zurueck = new Set();
+  for (const k of cards) {
+    const s = stapel.get(k.setId);
+    if (k.deleted || !s?.deleted || !(betroffen(k.id) || betroffen(s.id))) continue;
+    zurueck.add(s.id);
+  }
+  for (const s of sets) {
+    if (s.deleted && !zurueck.has(s.id)) continue;
+    if (!zurueck.has(s.id) && !betroffen(s.id) && !betroffen(s.folderId) && !betroffen(s.subjectId)) continue;
+    const frei = {};
+    if (s.folderId && ordnerTot.has(s.folderId)) frei.folderId = null;
+    if (s.subjectId && faecherTot.has(s.subjectId)) frei.subjectId = null;
+    if (zurueck.has(s.id)) { frei.deleted = false; frei.geloescht = undefined; }
+    if (Object.keys(frei).length) neu.sets.push({ ...s, ...frei, updatedAt: jetzt });
+  }
+  for (const o of folders) {
+    if (o.deleted || !(betroffen(o.id) || betroffen(o.parentId) || betroffen(o.subjectId))) continue;
+    const frei = {};
+    if (o.parentId && ordnerTot.has(o.parentId)) frei.parentId = null;
+    if (o.subjectId && faecherTot.has(o.subjectId)) frei.subjectId = null;
+    if (Object.keys(frei).length) neu.folders.push({ ...o, ...frei, updatedAt: jetzt });
+  }
+  return neu;
 }
 
 /* ------------------------------- Medien -------------------------------- */

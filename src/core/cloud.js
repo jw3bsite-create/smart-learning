@@ -7,19 +7,15 @@
  * meldet sich mit einer Kennung an.
  *
  * Verfahren: eine einzige Tabelle, jede Zeile ein Datensatz mit `updated_at`.
- * Beim Abgleich wird geholt, was neuer ist als der letzte Abgleich, und
- * geschickt, was sich seither hier geändert hat. Bei Streit gewinnt die
- * jüngere Änderung. Das ist einfach und für einen einzelnen Nutzer mit
- * mehreren Geräten genau richtig.
+ * Hier stehen Zugang, Anmeldung und Konto; der Ablauf des Abgleichs steht in
+ * core/abgleichlauf.js, seine Regeln in core/abgleich.js.
  *
  * Die Tabelle wird mit `wolke.sql` angelegt.
  */
 
 import * as db from "./db.js";
 import { STANDARD_GESTALTUNG } from "./gestaltung.js";
-import { tonSchluessel, tonTeile } from "./ton.js";
-import { bilderDerKarte } from "./verpixeln.js";
-import { UEBERLAPPUNG, zuUebernehmen, neueMarke, medienPlan, notenMischen, notenGeaendert } from "./abgleich.js";
+import { abgleichLaufen } from "./abgleichlauf.js";
 import { KONTO_SCHLUESSEL, kontoLage, kontoName } from "./konto.js";
 
 const TABELLE = "karteikasten";
@@ -53,8 +49,8 @@ export const ARTEN = {
   exams: "pruefung",
   noten: "note",
   lernzeit: "lernzeit",
+  stellen: "stelle",
 };
-const ZURUECK = Object.fromEntries(Object.entries(ARTEN).map(([a, b]) => [b, a]));
 
 let klient = null;
 let klientSchluessel = "";
@@ -703,19 +699,6 @@ export function uebersetze(text) {
 
 /* ------------------------------- Abgleich ------------------------------ */
 
-function nachAussen(ablage, rec) {
-  const { id, updatedAt, deleted, ...rest } = rec;
-  return {
-    id, art: ARTEN[ablage],
-    daten: rest, updated_at: updatedAt || Date.now(), deleted: Boolean(deleted),
-  };
-}
-
-function nachInnen(zeile) {
-  return { id: zeile.id, ...(zeile.daten || {}),
-    updatedAt: Number(zeile.updated_at) || 0, deleted: Boolean(zeile.deleted) };
-}
-
 /* Die Tabelle stammt aus einer früheren Fassung von wolke.sql. */
 function fehltNeueFassung(text) {
   return /geaendert|karteikasten_schreiben|PGRST202|could not find the function/i
@@ -734,21 +717,10 @@ function abgleichFehler(fehler) {
   return new Error(fehltNeueFassung(text) ? NEUE_FASSUNG : uebersetze(text));
 }
 
-/** Wie weit beim Schicken zurückgegriffen wird — gegen eine verstellte Geräteuhr. */
-const SENDE_UEBERLAPPUNG = 10 * 60 * 1000;
-
 /**
- * Ein vollständiger Abgleich in beide Richtungen.
+ * Ein vollständiger Abgleich in beide Richtungen (core/abgleichlauf.js), wenn
+ * die Daten dieses Geräts zum angemeldeten Konto gehören.
  * `melde(text)` bekommt Zwischenstände für die Anzeige.
- *
- * Holen: alles, was seit dem letzten Mal beim Server angekommen ist (nach
- * seinem eigenen Stempel `geaendert`), mit etwas Überlappung. Übernommen wird
- * nur, was hier fehlt oder neuer ist.
- *
- * Schicken: alles, was sich hier seit dem letzten Schicken geändert hat. Der
- * Server nimmt eine Zeile nur an, wenn sie neuer ist als seine
- * (karteikasten_schreiben in wolke.sql) — ein Gerät mit altem Stand kann so
- * nichts Neueres überschreiben.
  */
 export async function abgleichen(melde = () => {}) {
   const k = await verbinde();
@@ -774,144 +746,14 @@ export async function abgleichen(melde = () => {}) {
     throw f;
   }
 
-  const marke = Number(await db.getSetting("wolkeMarkeServer", 0)) || 0;
-  let marke2 = marke;
-  let geholt = 0, geschickt = 0;
-
-  /* Was hier liegt, samt Grabsteinen — einmal gelesen statt je Zeile. */
-  const hier = await db.lesenMehrere(db.SYNCED, { mitGeloeschten: true });
-  const standHier = Object.fromEntries(Object.entries(hier)
-    .map(([ablage, liste]) => [ablage, new Map(liste.map((r) => [r.id, r.updatedAt || 0]))]));
-
-  const notenHier = new Map((hier.noten || []).map((r) => [r.id, r]));
-
-  /* --- Holen --- */
-  melde("Hole Änderungen …");
-  const seiten = 1000;
-  const ab = Math.max(0, marke - UEBERLAPPUNG);
-  for (let von = 0; ; von += seiten) {
-    const { data, error } = await k.from(TABELLE)
-      .select("*").gt("geaendert", ab)
-      .order("geaendert", { ascending: true })
-      .range(von, von + seiten - 1);
-    if (error) throw abgleichFehler(error);
-    if (!data || !data.length) break;
-
-    const schreiben = {};
-    for (const zeile of data) {
-      const ablage = ZURUECK[zeile.art];
-      if (!ablage) continue;
-      if (!schreiben[ablage]) schreiben[ablage] = [];
-      schreiben[ablage].push(nachInnen(zeile));
-    }
-    for (const [ablage, eintraege] of Object.entries(schreiben)) {
-      /* Noten werden je Leistung zusammengeführt, nicht als Ganzes ersetzt
-         (notenMischen in core/abgleich.js). */
-      if (ablage === "noten") {
-        const neue = [];
-        for (const e of eintraege) {
-          const gemischt = notenMischen(notenHier.get(e.id), e);
-          if (!notenGeaendert(notenHier.get(e.id), gemischt)) continue;
-          notenHier.set(e.id, gemischt);
-          standHier.noten?.set(e.id, gemischt.updatedAt);
-          neue.push(gemischt);
-        }
-        schreiben[ablage] = neue;
-        geholt += neue.length;
-        continue;
-      }
-      const neue = zuUebernehmen(standHier[ablage] || new Map(), eintraege);
-      schreiben[ablage] = neue;
-      for (const e of neue) standHier[ablage]?.set(e.id, e.updatedAt);
-      geholt += neue.length;
-    }
-    // Eine Seite in einem Zug: gelingt ganz oder gar nicht.
-    await db.schreibeMehrere(schreiben);
-    marke2 = neueMarke(marke2, data);
-    if (data.length < seiten) break;
-  }
-
-  /* --- Schicken --- */
-  melde("Schicke Änderungen …");
-  const gesendet = Number(await db.getSetting("wolkeGesendet", 0)) || 0;
-  /*
-   * Der neue Stand wird **jetzt** genommen, nicht am Ende des Abgleichs:
-   * Was der Nutzer währenddessen ändert, trägt einen späteren Zeitstempel und
-   * geht beim nächsten Mal hinaus. Zurückgegriffen wird etwas weiter als
-   * nötig, falls die Uhr des Geräts zwischendurch zurückgestellt wurde —
-   * doppelt Geschicktes schadet nicht, der Server nimmt nur Neueres an.
-   */
-  const sendeStand = Date.now();
-  const hinaus = [];
-  const nachher = await db.lesenMehrere(db.SYNCED, { mitGeloeschten: true });
-  for (const [ablage, liste] of Object.entries(nachher))
-    for (const rec of liste)
-      if ((rec.updatedAt || 0) > gesendet - SENDE_UEBERLAPPUNG) hinaus.push(nachAussen(ablage, rec));
-  for (let i = 0; i < hinaus.length; i += 500) {
-    const brocken = hinaus.slice(i, i + 500);
-    const { error } = await k.rpc("karteikasten_schreiben", { zeilen: brocken });
-    if (error) throw abgleichFehler(error);
-    geschickt += brocken.length;
-    melde("Schicke Änderungen … " + geschickt + "/" + hinaus.length);
-  }
-
-  /* --- Bilder und Aufnahmen --- */
-  melde("Gleiche Bilder und Aufnahmen ab …");
-  let medien = 0, medienFehler = "";
-  try {
-    medien = await medienAbgleichen(k, benutzer, melde);
-  } catch (e) {
-    medienFehler = String(e?.message || e);
-  }
-
-  const jetzt = Date.now();
-  await db.setSetting("wolkeMarkeServer", marke2);
-  await db.setSetting("wolkeGesendet", sendeStand);
-  await db.setSetting("wolkeZuletzt", jetzt);
-
-  return { geholt, geschickt, bilder: medien, medienFehler, zeit: jetzt };
+  return nurEinmal(() => abgleichLaufen({ k, benutzer, tabelle: TABELLE, eimer: EIMER,
+    arten: ARTEN, fehlerZu: abgleichFehler, melde }));
 }
 
-/**
- * Bilder und Aufnahmen liegen nicht in der Tabelle, sondern im Dateispeicher
- * des Projekts. Was zu tun ist, rechnet medienPlan in core/abgleich.js aus.
- */
-async function medienAbgleichen(k, benutzer, melde) {
-  const { cards, drafts } = await db.lesenMehrere(["cards", "drafts"], { mitGeloeschten: true });
-  const gebraucht = new Set();
-  for (const karte of cards) {
-    for (const b of bilderDerKarte(karte)) gebraucht.add(b);   // samt Originalen (verpixeln.js)
-    if (!karte.deleted) for (const seite of ["t", "d"]) gebraucht.add(tonSchluessel(karte.id, seite));
-  }
-  for (const e of drafts) if (e.termImage) gebraucht.add(e.termImage);
-  const lokal = await db.all("media", { mitGeloeschten: true });
-
-  const { data: liste, error } = await k.storage.from(EIMER).list(benutzer, { limit: 10000 });
-  if (error) throw new Error(uebersetze(error.message));
-  const plan = medienPlan({ lokal, droben: (liste || []).map((d) => d.name), gebraucht });
-
-  let zahl = 0;
-  const nachId = new Map(lokal.map((m) => [m.id, m]));
-  for (const { id, name } of plan.hoch) {
-    const blob = nachId.get(id)?.blob;
-    if (!blob) continue;
-    const { error: hochFehler } = await k.storage.from(EIMER)
-      .upload(benutzer + "/" + name, blob, { upsert: true, contentType: blob.type });
-    if (!hochFehler) { zahl++; melde("Lade hoch … " + zahl); }
-  }
-  for (const { id, name, stand } of plan.runter) {
-    const { data: blob } = await k.storage.from(EIMER).download(benutzer + "/" + name);
-    if (!blob) continue;
-    const ton = tonTeile(id);
-    await db.put("media", ton
-      ? { id, blob, type: blob.type, ton: true, cardId: ton.cardId, seite: ton.seite,
-        updatedAt: stand, deleted: false }
-      : { id, blob, type: blob.type, updatedAt: Date.now() });
-    zahl++; melde("Hole … " + zahl);
-  }
-  if (plan.weg.length)
-    await k.storage.from(EIMER).remove(plan.weg.map((n) => benutzer + "/" + n));
-  return zahl;
+/* Zwei offene Fenster gleichen nicht zugleich ab; das zweite wartet. */
+function nurEinmal(lauf) {
+  const sperren = typeof navigator !== "undefined" ? navigator.locks : null;
+  return sperren?.request ? sperren.request("anchor-abgleich", lauf) : lauf();
 }
 
 export async function letzterAbgleich() {
@@ -943,6 +785,7 @@ export async function kontoNeuBeginnen(aktuell) {
 export async function abgleichZuruecksetzen() {
   await db.setSetting("wolkeMarkeServer", 0);
   await db.setSetting("wolkeGesendet", 0);
+  await db.setSetting("wolkeInventur", 0);
 }
 
 /* --------------------------- Gestaltung teilen -------------------------- */
