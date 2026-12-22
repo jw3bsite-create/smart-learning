@@ -11,7 +11,7 @@ import { useDaten } from "../../core/store.jsx";
 import { heuteAnstehend, rueckkehrStand, stapelStand } from "../../core/warteschlange.js";
 import { stapelHerkunft } from "../../core/fachordner.js";
 import { loteVon, lotText } from "../../core/lote.js";
-import { abrufKnopf, kartenFolge, naechsterSatz, KARTEN_FOLGEN } from "../../core/stapelseite.js";
+import { abrufKnopf, kartenFolge, naechsterSatz, nachVorn, KARTEN_FOLGEN } from "../../core/stapelseite.js";
 import { aufgabeTeile, frageText } from "../../core/aufgabenteile.js";
 import { alsKlartext } from "../../core/formel.js";
 import { kartenArt, richtungenFuer, ruht } from "../../core/model.js";
@@ -24,6 +24,7 @@ import { rundeLaden } from "../runde.js";
 import { groesseFuerRunde } from "../rundenwahl.js";
 import { gehe, zurueck, erstellenOeffnen } from "../wege.js";
 import { zugehen } from "../aufgehen.js";
+import { useStets } from "../bedienung.js";
 import { bestaetigen } from "../Rueckfragen.jsx";
 import { useKurzmeldung } from "../Kurzmeldung.jsx";
 import { Kopf, useVorbei } from "../Seite.jsx";
@@ -34,6 +35,7 @@ import Auswahlleiste from "../Kartenauswahl.jsx";
 import Linienfeld from "./Linienfeld.jsx";
 import Kartenliste from "./Kartenliste.jsx";
 import AndersUeben from "./AndersUeben.jsx";
+import NeueZeile from "./NeueZeile.jsx";
 import StapelMenue from "./StapelMenue.jsx";
 
 /** So lange klappt eine herausgenommene Karte zu, dann ist sie weg. */
@@ -49,44 +51,35 @@ function Unterzeile({ stufen, zahl }) {
   );
 }
 
-/** Der große Knopf und was er heute verspricht. */
-function Abrufen({ stapel, karten }) {
+/** Was der große Knopf heute verspricht: `{ satz, text, tun, blatt }`. */
+function useAbrufen(stapel, karten) {
   const { zustaende, faecher, stapelAendern } = useDaten();
   const [fachWahl, setFachWahl] = useState(false);
-  const fach = faecher.find((f) => f.id === stapel.subjectId);
+  const fach = faecher.find((f) => f.id === stapel?.subjectId);
   const heute = useMemo(() => (fach ? heuteAnstehend({ karten, zustaende, fach, faecherVon: () => faecher,
     stapelVon: (id) => (id === stapel.id ? stapel : null) }).gesamt : 0), [karten, zustaende, fach, faecher, stapel]);
+  if (!stapel) return null;
   if (!fach) {
-    return (
-      <>
-        <p className="neben stapel-satz">Ohne Fach kommt dieser Stapel im Abrufen nicht dran.</p>
-        <Knopf art="voll breit" onClick={() => setFachWahl(true)}>Fach wählen</Knopf>
-        {fachWahl && (faecher.length
-          ? <WahlBlatt titel="Welches Fach?" wahl={faecher.map((f) => ({ wert: f.id, name: f.name }))} wert={null}
-            setzen={(id) => stapelAendern(stapel.id, { subjectId: id })} aufSchliessen={() => setFachWahl(false)} />
-          : <WahlBlatt titel="Welches Fach?" wahl={[{ wert: "neu", name: "Erstes Fach anlegen" }]} wert={null}
-            setzen={() => gehe("/faecher")} aufSchliessen={() => setFachWahl(false)} />)}
-      </>);
+    return { satz: "Ohne Fach kommt dieser Stapel im Abrufen nicht dran.", text: "Fach wählen", tun: () => setFachWahl(true),
+      blatt: fachWahl && (faecher.length
+        ? <WahlBlatt titel="Welches Fach?" wahl={faecher.map((f) => ({ wert: f.id, name: f.name }))} wert={null}
+          setzen={(id) => stapelAendern(stapel.id, { subjectId: id })} aufSchliessen={() => setFachWahl(false)} />
+        : <WahlBlatt titel="Welches Fach?" wahl={[{ wert: "neu", name: "Erstes Fach anlegen" }]} wert={null}
+          setzen={() => gehe("/faecher")} aufSchliessen={() => setFachWahl(false)} />) };
   }
   if (ruht(stapel)) {
     const { faellig } = rueckkehrStand(karten, zustaende, stapel);
     const seit = Math.max(0, Math.floor((Date.now() - stapel.ruht.seit) / 86400000));
-    return (
-      <>
-        <p className="neben stapel-satz">Ruht seit {seit === 0 ? "heute" : seit === 1 ? "gestern" : seit + " Tagen"}. Holst du ihn zurück, {faellig === 1 ? "ist eine Karte" : "sind " + faellig + " Karten"} fällig.</p>
-        <Knopf art="voll breit" onClick={() => stapelAendern(stapel.id, { ruht: null })}>Zurück ins Abrufen holen</Knopf>
-      </>);
+    return { satz: "Ruht seit " + (seit === 0 ? "heute" : seit === 1 ? "gestern" : seit + " Tagen") + ". Holst du ihn zurück, "
+      + (faellig === 1 ? "ist eine Karte" : "sind " + faellig + " Karten") + " fällig.",
+    text: "Zurück ins Abrufen holen", tun: () => stapelAendern(stapel.id, { ruht: null }) };
   }
   const { basis, weg } = rundenOrt({ fachId: fach.id, stapelAuswahl: [stapel.id] });
   const offen = Boolean(rundeLaden(basis));
   const { text, menge } = abrufKnopf(heute);
-  const los = () => { if (!offen && menge) groesseFuerRunde(menge); gehe(weg); };
-  return (
-    <>
-      <Knopf art="voll breit" onClick={los}>{offen ? "Runde fortsetzen" : text}</Knopf>
-      {!heute && !offen && <p className="neben stapel-satz">{naechsterSatz(stapelStand(karten, zustaende, stapel).naechste)}</p>}
-    </>
-  );
+  return { text: offen ? "Runde fortsetzen" : text, darunter: true,
+    satz: !heute && !offen ? naechsterSatz(stapelStand(karten, zustaende, stapel).naechste) : "",
+    tun: () => { if (!offen && menge) groesseFuerRunde(menge); gehe(weg); } };
 }
 
 /** Alles offen auf Papier: eine schlichte Tabelle, nur beim Drucken. */
@@ -99,7 +92,8 @@ function Druckbild({ stapel, karten }) {
   );
 }
 
-export default function Stapelseite({ setId, zielKarte = null }) {
+/** `amPC`: rechts neben der Liste (AmPC.jsx), ohne eigenen Kopf mit Zurück. */
+export default function Stapelseite({ setId, zielKarte = null, amPC = false }) {
   const { stapel, ordner, faecher, zustaende, kartenVon, karteAendern, karteLoeschen, wiederherstellen, fachVon, entwuerfe } = useDaten();
   const der = stapel.find((s) => s.id === setId && !s.deleted);
   const karten = kartenVon(setId);
@@ -114,17 +108,32 @@ export default function Stapelseite({ setId, zielKarte = null }) {
   const [uebt, setUebt] = useState(null);          // null | "stapel" | Abschnitt
   const [zeigtHeraus, setZeigtHeraus] = useState(false);
   const [druckt, setDruckt] = useState(false);
+  const [frisch, setFrisch] = useState(null);      // am PC gerade angelegt, steht zuerst
   const [melden, meldung] = useKurzmeldung();
 
   useEffect(() => { if (der) stapelGeoeffnet(setId); }, [setId]);
-  const f = useMemo(() => kartenFolge({ karten, abschnitte: der?.abschnitte || [], folge, nurMarkierte, zustaende, stapel: der }),
-    [karten, der, folge, nurMarkierte, zustaende]);
+  const f = useMemo(() => nachVorn(kartenFolge({ karten, abschnitte: der?.abschnitte || [], folge, nurMarkierte, zustaende, stapel: der }), frisch),
+    [karten, der, folge, nurMarkierte, zustaende, frisch]);
+  const abrufen = useAbrufen(der, karten);
   /* Die Linien stehen in der Folge der Liste; Aufgaben haben keine. */
   const lote = useMemo(() => loteVon(f.karten.filter((k) => k.id !== geht), zustaende, der), [f, zustaende, der, geht]);
   const loteNach = useMemo(() => new Map(lote.map((l) => [l.id, l])), [lote]);
   const nummer = useMemo(() => new Map(kartenFolge({ karten, abschnitte: der?.abschnitte || [], stapel: der }).karten.map((k, i) => [k.id, i + 1])), [karten, der]);
   const zumZiel = (id) => document.getElementById("karte-" + id)?.scrollIntoView({ block: "center" });
   useEffect(() => { if (zielKarte) requestAnimationFrame(() => zumZiel(zielKarte)); }, [zielKarte]);
+  /* Ohne eigene Wahl beginnt es bei der ersten Karte, die heute dran ist. */
+  const gewaehlt = loteNach.get(wahl) || lote.find((l) => l.tage === 0) || lote[0] || null;
+  /* Am PC trägt die gewählte Karte auch in der Liste ein Kennzeichen. Direkt
+     am Element: Die Liste neu zu zeichnen, während man über die Linien
+     fährt, wäre bei vielen Karten zu langsam. */
+  useEffect(() => {
+    if (!amPC || !gewaehlt) return undefined;
+    const zeile = document.getElementById("karte-" + gewaehlt.id);
+    zeile?.setAttribute("data-gezeigt", "");
+    return () => zeile?.removeAttribute("data-gezeigt");
+  }, [amPC, gewaehlt?.id, f]);
+  const tunStets = useStets((was, k) => tun(was, k));
+  const oeffnen = useStets((id) => { setOffen(id); if (id) setWahl(id); });
 
   if (!der) {
     return (
@@ -138,8 +147,6 @@ export default function Stapelseite({ setId, zielKarte = null }) {
   const fach = fachVon(der.subjectId);
   const stufen = stapelHerkunft(der, ordner, faecher);
   const hinauf = () => zugehen("/stapel/" + setId, () => zurueck(stufen.length ? stufen[stufen.length - 1].weg : "/"));
-  /* Ohne eigene Wahl beginnt es bei der ersten Karte, die heute dran ist. */
-  const gewaehlt = loteNach.get(wahl) || lote.find((l) => l.tage === 0) || lote[0] || null;
   const karte = gewaehlt && karten.find((k) => k.id === gewaehlt.id);
   const teile = karte && aufgabeTeile(karte, richtungenFuer(karte, der)[0] || "td");
   const zeile = gewaehlt ? "Karte " + (nummer.get(gewaehlt.id) || 1) + ", " + lotText(gewaehlt.tage) : "";
@@ -150,7 +157,7 @@ export default function Stapelseite({ setId, zielKarte = null }) {
     zumZiel(karte.id);
   };
 
-  const tun = async (was, k) => {
+  async function tun(was, k) {
     if (was === "bearbeiten") gehe("/stapel/" + setId + "/bearbeiten/" + k.id);
     else if (was === "stern") karteAendern(k.id, { starred: !k.starred });
     else if (was === "vorlesen") sprich(alsKlartext(k.term), der.termLang);
@@ -166,58 +173,86 @@ export default function Stapelseite({ setId, zielKarte = null }) {
           ? karteAendern(k.id, { nichtRelevant: false }) : wiederherstellen("karte", k.id)) });
       }, ZUKLAPPEN_MS);
     }
-  };
+  }
   const drucken = () => {
     flushSync(() => setDruckt(true));
     window.addEventListener("afterprint", () => setDruckt(false), { once: true });
     window.print();
   };
 
+  const menue = <StapelMenue stapel={der} karten={karten} folge={folge} setFolge={setFolge} drucken={drucken} aufWeg={hinauf} amPC={amPC}
+    markierte={markierte} nurMarkierte={nurMarkierte} setNurMarkierte={setNurMarkierte} auswaehlen={() => { setAuswahl(new Set()); setAlle(true); }} />;
+  const satz = abrufen.satz && <p className="neben stapel-satz">{abrufen.satz}</p>;
+  const auswahlLeiste = auswahl && <Auswahlleiste setId={setId} ausgewaehlt={auswahl} alleKennungen={f.karten.map((k) => k.id)} setAusgewaehlt={setAuswahl} aufBeenden={() => setAuswahl(null)} />;
+  const titel = <h1 ref={marke} className={(der.title || "").length > 34 ? "lang" : undefined}>{der.title || "Ohne Titel"}</h1>;
+  const linien = lote.length > 0 && (
+    <Linienfeld key={setId} lote={lote} wahl={gewaehlt.id} setWahl={setWahl} merken={setId + ":" + tagesSchluessel()} aufTipp={zurListe} beimZeigen={amPC}
+      text={zeile + ": " + (alsKlartext(frageText(teile)) || "Ein Bild")} />);
+  const gezeigteFrage = teile && <FrageInhalt teile={{ ...teile, frageBild: null, frage: teile.frage || (teile.stuecke ? "" : "Ein Bild") }} />;
+
   return (
-    <div className="mitte stapel-seite fach" style={fachStil(fach?.farbe)}>
-      <Kopf titel={der.title || "Ohne Titel"} zurueck={hinauf} sichtbar={vorbei} className="farbig"
-        rechts={<StapelMenue stapel={der} karten={karten} folge={folge} setFolge={setFolge} drucken={drucken} aufWeg={hinauf} auswaehlen={() => { setAuswahl(new Set()); setAlle(true); }} />} />
-      <header className="stapel-kopf randlos">
-        <h1 ref={marke} className={(der.title || "").length > 34 ? "lang" : undefined}>{der.title || "Ohne Titel"}</h1>
-        <Unterzeile stufen={stufen} zahl={karten.length} />
-        {lote.length > 0 && (
-          <>
-            <Linienfeld key={setId} lote={lote} wahl={gewaehlt.id} setWahl={setWahl} merken={setId + ":" + tagesSchluessel()} aufTipp={zurListe}
-              text={zeile + ": " + (alsKlartext(frageText(teile)) || "Ein Bild")} />
-            <p className="stapel-karte-stand">{zeile}</p>
-            <button type="button" className="stapel-karte-frage" aria-label="Diese Karte in der Liste zeigen" onClick={zurListe}>
-              <Passend key={gewaehlt.id} gross={27} klein={18}><FrageInhalt teile={{ ...teile, frageBild: null, frage: teile.frage || (teile.stuecke ? "" : "Ein Bild") }} /></Passend>
-            </button>
-          </>)}
-      </header>
+    <div className={"stapel-seite fach " + (amPC ? "zwei-rechts" : "mitte")} style={fachStil(fach?.farbe)}>
+      {amPC ? (
+        <div className="stapel-fest">
+          <header className="stapel-kopf">
+            <div className="stapel-kopf-zeile">
+              <div className="dehnen">{titel}<Unterzeile stufen={stufen} zahl={karten.length} /></div>
+              {karten.length > 0 && <Knopf className="farbig" onClick={() => setUebt("stapel")}>Anders üben</Knopf>}
+              {lote.length > 0 && <Knopf art="voll" onClick={abrufen.tun}>{abrufen.text}</Knopf>}
+              {menue}
+            </div>
+            {linien}
+            {(satz || der.description) && <div className="stapel-saetze">{satz}{der.description && <p className="stapel-satz">{der.description}</p>}</div>}
+            {lote.length > 0 && <><p className="stapel-karte-stand">{zeile}</p><p className="stapel-karte-zeile">{gezeigteFrage}</p></>}
+          </header>
+          {auswahlLeiste || <NeueZeile stapel={der} aufNeu={(id) => { setFrisch(id); setWahl(id); }} />}
+        </div>
+      ) : (
+        <>
+          <Kopf titel={der.title || "Ohne Titel"} zurueck={hinauf} sichtbar={vorbei} className="farbig" rechts={menue} />
+          <header className="stapel-kopf randlos">
+            {titel}
+            <Unterzeile stufen={stufen} zahl={karten.length} />
+            {linien}
+            {linien && (
+              <>
+                <p className="stapel-karte-stand">{zeile}</p>
+                <button type="button" className="stapel-karte-frage" aria-label="Diese Karte in der Liste zeigen" onClick={zurListe}>
+                  <Passend key={gewaehlt.id} gross={27} klein={18}>{gezeigteFrage}</Passend>
+                </button>
+              </>)}
+          </header>
+        </>)}
 
       {karten.length === 0 ? (
         <div className="stapel-knoepfe">
-          <p className="neben stapel-satz">Schreib Karten selbst oder hol sie aus einer Datei, einem Foto oder Quizlet.</p>
+          <p className="neben stapel-satz">{amPC ? "Tipp oben die erste Frage ein, oder hol Karten aus einer Datei, einem Foto oder Quizlet." : "Schreib Karten selbst oder hol sie aus einer Datei, einem Foto oder Quizlet."}</p>
           <Knopf art="voll breit" onClick={erstellenOeffnen}>Karten hinzufügen</Knopf>
         </div>
       ) : (
         <>
-          <div className="stapel-knoepfe">
-            {lote.length > 0 && <Abrufen stapel={der} karten={karten} />}
-            <div className="knopf-paar">
-              {karten.some((k) => kartenArt(k) !== "aufgabe") && <Knopf art="gross" onClick={() => gehe("/stapel/" + setId + "/karten")}>Karteikarten</Knopf>}
-              <Knopf art="gross" onClick={() => setUebt("stapel")}>Anders üben</Knopf>
-            </div>
-            {der.description && <p className="neben stapel-satz">{der.description}</p>}
-          </div>
-
-          <div className="karten-kopf"><h2>Karten</h2><SymbolKnopf symbol="plus" titel="Karten hinzufügen" groesse={26} onClick={erstellenOeffnen} /></div>
-          {auswahl ? (
-            <Auswahlleiste setId={setId} ausgewaehlt={auswahl} alleKennungen={f.karten.map((k) => k.id)} setAusgewaehlt={setAuswahl} aufBeenden={() => setAuswahl(null)} />
-          ) : f.karten.length > 1 || nurMarkierte ? (
-            <Pillen label="Reihenfolge" className="karten-folge" wahl={KARTEN_FOLGEN.map((x) => ({ wert: x.id, name: x.name }))} wert={folge} setzen={setFolge} />
-          ) : null}
-          {!auswahl && (markierte > 0 || nurMarkierte) && (
-            <button type="button" className="marke-wahl karten-markierte" aria-pressed={nurMarkierte} onClick={() => setNurMarkierte((x) => !x)}>
-              {markierte === 1 ? "Eine markierte" : markierte + " markierte"}</button>)}
-          <Kartenliste stapel={der} folge={f} lote={loteNach} fach={fach} offen={offen} geht={geht} auswahl={auswahl} alle={alle} setAlle={setAlle} tun={tun} abschnittUeben={setUebt}
-            setOffen={(id) => { setOffen(id); if (id) setWahl(id); }} />
+          {!amPC && (
+            <>
+              <div className="stapel-knoepfe">
+                {lote.length > 0 && <>
+                  {!abrufen.darunter && satz}
+                  <Knopf art="voll breit" onClick={abrufen.tun}>{abrufen.text}</Knopf>
+                  {abrufen.darunter && satz}</>}
+                <div className="knopf-paar">
+                  {karten.some((k) => kartenArt(k) !== "aufgabe") && <Knopf art="gross" onClick={() => gehe("/stapel/" + setId + "/karten")}>Karteikarten</Knopf>}
+                  <Knopf art="gross" onClick={() => setUebt("stapel")}>Anders üben</Knopf>
+                </div>
+                {der.description && <p className="neben stapel-satz">{der.description}</p>}
+              </div>
+              <div className="karten-kopf"><h2>Karten</h2><SymbolKnopf symbol="plus" titel="Karten hinzufügen" groesse={26} onClick={erstellenOeffnen} /></div>
+              {auswahlLeiste || ((f.karten.length > 1 || nurMarkierte) && (
+                <Pillen label="Reihenfolge" className="karten-folge" wahl={KARTEN_FOLGEN.map((x) => ({ wert: x.id, name: x.name }))} wert={folge} setzen={setFolge} />))}
+              {!auswahl && (markierte > 0 || nurMarkierte) && (
+                <button type="button" className="marke-wahl karten-markierte" aria-pressed={nurMarkierte} onClick={() => setNurMarkierte((x) => !x)}>
+                  {markierte === 1 ? "Eine markierte" : markierte + " markierte"}</button>)}
+            </>)}
+          <Kartenliste stapel={der} folge={f} lote={loteNach} fach={fach} offen={offen} geht={geht} auswahl={auswahl} alle={alle} setAlle={setAlle} tun={tunStets} abschnittUeben={setUebt}
+            setOffen={oeffnen} zeigen={amPC ? setWahl : null} />
           {entworfen > 0 && !auswahl && (
             <Knopf art="breit" className="oben-24" onClick={() => gehe("/stapel/" + setId + "/entwuerfe")}>
               {entworfen === 1 ? "Ein Entwurf wartet auf seine Antwort" : entworfen + " Entwürfe warten auf ihre Antwort"}</Knopf>)}
@@ -230,7 +265,8 @@ export default function Stapelseite({ setId, zielKarte = null }) {
                   <button type="button" className="textknopf" onClick={() => karteAendern(k.id, { nichtRelevant: false })}>Wieder lernen</button></div>))}
             </div>)}
         </>)}
-      {uebt && <AndersUeben stapel={der} karten={f.eintraege.length ? karten.filter((k) => !k.nichtRelevant) : karten} abschnitt={uebt === "stapel" ? null : uebt} aufSchliessen={() => setUebt(null)} />}
+      {uebt && <AndersUeben stapel={der} karten={f.eintraege.length ? karten.filter((k) => !k.nichtRelevant) : karten} abschnitt={uebt === "stapel" ? null : uebt} mitKarteikarten={amPC} aufSchliessen={() => setUebt(null)} />}
+      {abrufen.blatt}
       {druckt && <Druckbild stapel={der} karten={f.karten} />}
       {meldung}
     </div>

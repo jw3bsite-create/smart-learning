@@ -41,7 +41,7 @@ umgebauten Seite und fällt am Ende weg.
 | 4 | Stapel und Stapelseite |  fertig |
 | 5 | Fächer |  fertig |
 | 6 | Punkte |  fertig |
-| 7 | Mehr, Einstellungen, Fehlerheft, Papierkorb | |
+| 7 | Mehr, Einstellungen, Fehlerheft, Papierkorb |  fertig |
 | 8 | PC | |
 | 9 | Seiten ohne Vorlage | |
 | 10 | Neue Karten prüfen | |

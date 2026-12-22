@@ -16,7 +16,7 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, weg, knopf, t
     soll(await seite.locator(".stapel-gruppe-kopf").count() <= 1, "mit Filter stehen noch Fächer da");
     await seite.locator(".marke-wahl", { hasText: "Alle" }).click();
     await seite.locator(".sortier-knopf").click();
-    await imBlatt("Anzahl Karten").click();
+    await imBlatt("Anzahl Karten").click(); await warte(400);
     soll(/\d+ Karten/.test(await text(".stapel-zeile-zusatz")), "die Kartenzahl steht nicht dabei");
     await neuLaden();
     soll((await text(".sortier-knopf")).includes("Anzahl Karten"), "die Sortierung ist nach dem Neuladen weg");
@@ -34,7 +34,7 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, weg, knopf, t
     await imBlatt("Ohne Fach").click();
     await warte(300);
     soll((await ausDb("sets")).find((s) => s.title === name).subjectId === null, "das Fach blieb");
-    await seite.locator(".marke-wahl", { hasText: "Ohne Fach" }).click();
+    await seite.locator(".marke-wahl", { hasText: "Ohne Fach" }).click(); await warte(400);
     await seite.locator(".stapel-zeile", { hasText: name }).first().click({ button: "right" });
     await imBlatt("Verschieben").click();
     await imBlatt("Mathe").click();

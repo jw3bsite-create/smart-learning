@@ -2,12 +2,15 @@
  * Die Karten eines Stapels als Liste: Tippen klappt die Antwort auf, links
  * hängt die eigene Linie der Karte. In der eigenen Reihenfolge lassen sich
  * Karten und Überschriften ziehen (gedrückt halten, mit der Maus sofort).
+ *
+ * `zeigen` gibt es nur am PC: Dort steht die Antwort gleich daneben, und die
+ * Maus auf einer Zeile zeigt die Karte oben in den Linien.
  */
 
 import React, { useState } from "react";
 import { fachStil } from "../../core/aussehen.js";
 import { folgeVon, abschnittKennung } from "../../core/abschnitte.js";
-import { anfangDavon, ERST_ZEIGEN } from "../../core/stapelseite.js";
+import { anfangDavon, ERST_ZEIGEN, AM_PC_ZEIGEN } from "../../core/stapelseite.js";
 import { schritteVon } from "../../core/model.js";
 import { useZiehen } from "../ziehen.js";
 import { useDaten } from "../../core/store.jsx";
@@ -15,26 +18,27 @@ import Formel, { Vorderseite } from "../Formel.jsx";
 import { Bild, Menue, MenuePunkt, Symbol, SymbolKnopf } from "../basis.jsx";
 
 /** Was hinter der Frage steht: Antwort, Schritte, Bild, Hinweis. */
-export function Antwort({ karte }) {
+export function Antwort({ karte, ohneText = false }) {
   const schritte = schritteVon(karte);
   return (
     <div className="kz-antwort">
       {karte.termImage && <Bild kennung={karte.termImage} aufgedeckt />}
       {schritte.length > 0 && <ol>{schritte.map((s, i) => (
         <li key={i}>{s.frage && <span className="neben"><Formel text={s.frage} /></span>}<span className="frage"><Formel text={s.antwort} /></span></li>))}</ol>}
-      {karte.definition && <div className="frage"><Formel text={karte.definition} /></div>}
+      {karte.definition && !ohneText && <div className="frage"><Formel text={karte.definition} /></div>}
       {karte.defImage && <Bild kennung={karte.defImage} />}
       {karte.hint && <p className="neben">Hinweis: {karte.hint}</p>}
     </div>
   );
 }
 
-const Karte = React.memo(function Karte({ karte, lot, offen, geht, zieh, griff, waehlt, gewaehlt, aufTipp, tun }) {
+const Karte = React.memo(function Karte({ karte, lot, offen, geht, zieh, griff, waehlt, gewaehlt, aufTipp, tun, zeigen }) {
   const [war, setWar] = useState(false);
   if (offen && !war) setWar(true);
+  const schritte = zeigen && !karte.definition ? schritteVon(karte).length : 0;
   const hoehe = lot ? 6 + Math.round(lot.laenge * 34) : null;
   return (
-    <div {...zieh} className={"karte-zeile" + (geht ? " geht" : "") + (zieh?.className ? " " + zieh.className : "")} id={"karte-" + karte.id}>
+    <div {...zieh} className={"karte-zeile" + (geht ? " geht" : "") + (zieh?.className ? " " + zieh.className : "")} onMouseEnter={zeigen ? () => zeigen(karte.id) : undefined} id={"karte-" + karte.id}>
       <div className="kz-huelle">
         <button type="button" className={"kz-frage" + (offen ? " offen" : "")} onClick={aufTipp}
           {...(waehlt ? { role: "checkbox", "aria-checked": gewaehlt } : { "aria-expanded": offen })} {...griff}>
@@ -43,12 +47,14 @@ const Karte = React.memo(function Karte({ karte, lot, offen, geht, zieh, griff, 
           <span className="kz-text"><Vorderseite karte={karte} ersatz={karte.termImage ? "" : "Ohne Frage"} /></span>
           {karte.termImage && !offen && <Bild kennung={karte.termImage} klasse="kz-kleinbild" />}
           {karte.starred && <Symbol name="stern" groesse={16} fuell className="kz-stern" />}
+          {zeigen && <span className="kz-daneben">{karte.definition ? <Formel text={karte.definition} />
+            : schritte ? (schritte === 1 ? "Ein Schritt" : schritte + " Schritte") : karte.defImage ? <Bild kennung={karte.defImage} klasse="kz-kleinbild" /> : null}</span>}
         </button>
         {!waehlt && (
           <div className={"kz-auf" + (offen ? " offen" : "")} inert={offen ? undefined : ""}>
             <div>{(offen || war) && (
               <>
-                <Antwort karte={karte} />
+                <Antwort karte={karte} ohneText={Boolean(zeigen)} />
                 <div className="kz-tun">
                   <button type="button" onClick={() => tun("bearbeiten", karte)}>Bearbeiten</button>
                   <button type="button" onClick={() => tun("heraus", karte)}>Kommt nicht dran</button>
@@ -65,16 +71,17 @@ const Karte = React.memo(function Karte({ karte, lot, offen, geht, zieh, griff, 
   );
 });
 
-export default function Kartenliste({ stapel, folge, lote, fach, offen, setOffen, geht, auswahl, alle, setAlle, tun, abschnittUeben }) {
+function Kartenliste({ stapel, folge, lote, fach, offen, setOffen, geht, auswahl, alle, setAlle, tun, abschnittUeben, zeigen = null }) {
   const { kartenGliedern } = useDaten();
   const waehlt = Boolean(auswahl);
-  const gezeigt = alle || waehlt ? folge.eintraege : anfangDavon(folge.eintraege, ERST_ZEIGEN);
+  const erst = zeigen ? AM_PC_ZEIGEN : ERST_ZEIGEN;
+  const gezeigt = alle || waehlt ? folge.eintraege : anfangDavon(folge.eintraege, erst);
   const ziehbar = folge.gegliedert && !waehlt;
   const kennungen = folgeVon(gezeigt);
   /* Verdeckte Karten behalten ihren Platz hinter den gezeigten. */
   const rest = folgeVon(folge.eintraege.slice(gezeigt.length));
   const { zeile, anfassen } = useZiehen({ kennungen, abstand: 0, aufOrdnen: (neu) => kartenGliedern(stapel.id, [...neu, ...rest]) });
-  const mehr = folge.karten.length > ERST_ZEIGEN && !waehlt;
+  const mehr = folge.karten.length > erst && !waehlt;
   return (
     <div className="kartenliste fach" style={fachStil(fach?.farbe)}>
       {gezeigt.map((e, i) => {
@@ -91,7 +98,7 @@ export default function Kartenliste({ stapel, folge, lote, fach, offen, setOffen
         return (
           <Karte key={k.id} karte={k} lot={lote.get(k.id)} offen={offen === k.id} geht={geht === k.id}
             zieh={ziehbar ? zeile(k.id, i) : undefined} griff={ziehbar ? anfassen(k.id) : undefined}
-            waehlt={waehlt} gewaehlt={waehlt && auswahl.has(k.id)} tun={tun}
+            waehlt={waehlt} gewaehlt={waehlt && auswahl.has(k.id)} tun={tun} zeigen={zeigen}
             aufTipp={() => (waehlt ? tun("waehlen", k) : setOffen(offen === k.id ? null : k.id))} />);
       })}
       {mehr && <button type="button" className="textknopf mehr-zeigen" onClick={() => setAlle(!alle)}>
@@ -99,3 +106,5 @@ export default function Kartenliste({ stapel, folge, lote, fach, offen, setOffen
     </div>
   );
 }
+
+export default React.memo(Kartenliste);

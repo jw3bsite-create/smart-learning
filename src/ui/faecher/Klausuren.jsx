@@ -22,7 +22,7 @@ const ausEingabe = (text) => {
   const [j, m, t] = text.split("-").map(Number);
   return new Date(j, m - 1, t).getTime();
 };
-const datumLang = (ms) => new Date(ms).toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long",
+export const datumLang = (ms) => new Date(ms).toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long",
   ...(new Date(ms).getFullYear() !== new Date().getFullYear() ? { year: "numeric" } : {}) });
 const umschalten = (liste, id) => (liste.includes(id) ? liste.filter((x) => x !== id) : [...liste, id]);
 

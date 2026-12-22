@@ -16,7 +16,10 @@ import { gehe, zurueck, rolleSetzen, erstellenOeffnen } from "../wege.js";
 import { Knopf, SymbolKnopf } from "../basis.jsx";
 import { Kopf } from "../Seite.jsx";
 import Balken from "../Balken.jsx";
+import { bewegt } from "../uebergang.js";
 import FachInhalt from "./Fach.jsx";
+import Angaben from "./Angaben.jsx";
+import { useFaecherStand } from "./stand.js";
 import FachMenue from "./FachMenue.jsx";
 import WasKommt from "./WasKommt.jsx";
 import NeuesFach, { SCHULFAECHER } from "./NeuesFach.jsx";
@@ -27,25 +30,6 @@ const ZUG_AB = 6;
 const NAME_WEG = 46;
 
 const BEWEGUNG = { duration: 460, easing: "cubic-bezier(0.3, 0, 0.1, 1)" };
-
-/** Die Zeilen, die beim Herausziehen und im offenen Fach zu sehen sind. */
-function Angaben({ angabe, punkte }) {
-  return (
-    <>
-      <span className="fk-info-zeile">{infoText(angabe)}</span>
-      {punkte.punkte !== null && (
-        <span className="fk-stand">
-          <span><span>Punkte</span><strong>{punkteText(punkte.punkte)}{punkte.ziel !== null ? " von " + punkteText(punkte.ziel) : ""}</strong></span>
-          <Balken max={PUNKTE_MAX} erreicht={punkte.punkte} ziel={punkte.ziel} />
-        </span>)}
-      {angabe.sitzt !== null && (
-        <span className="fk-stand">
-          <span><span>Karten, die sitzen</span><strong>{Math.round(angabe.sitzt * 100)} %</strong></span>
-          <Balken max={1} erreicht={angabe.sitzt} />
-        </span>)}
-    </>
-  );
-}
 
 /**
  * Eine Karte. `stand`: "zu", "offen", "darueber" oder "darunter" (sie macht
@@ -85,7 +69,8 @@ const FachKarte = React.memo(function FachKarte({ angabe, punkte, platz, letzte,
   );
 });
 
-function ErsteFaecher() {
+/** Noch kein Fach da. */
+export function ErsteFaecher() {
   const { fachAnlegen, setzeEinstellung } = useDaten();
   const [neu, setNeu] = useState(false);
   const alle = async () => {
@@ -103,7 +88,7 @@ function ErsteFaecher() {
 }
 
 export default function Faecher({ fachId = null }) {
-  const { faecher, stapel, kartenVon, kartenNachStapel, zustaende, notenfaecher, einstellungen } = useDaten();
+  const { faecher } = useDaten();
   const [blatt, setBlatt] = useState(false);
   const [unterKopf, setUnterKopf] = useState(false);
   const [masse, setMasse] = useState({ platz: 0, gr: 1 });
@@ -111,14 +96,7 @@ export default function Faecher({ fachId = null }) {
   const huelle = useRef(null), mass = useRef(null), stapelung = useRef(null);
   const griff = useRef(null);                      // { y, i, weit, weg }
 
-  const angaben = useMemo(() => faecher.map((fach) => fachAngabe({ fach, stapel, kartenVon, zustaende, faecher })),
-    [faecher, stapel, kartenNachStapel, zustaende]);
-  const halbjahr = laufendesHalbjahr(notenfaecher, einstellungen.aktuellesHalbjahr).id;
-  const punkte = useMemo(() => new Map(faecher.map((f) => [f.id, fachPunkteStand({ notenfaecher, fachId: f.id, halbjahr, ziele: einstellungen.ziele || {} })])),
-    [faecher, notenfaecher, halbjahr, einstellungen.ziele]);
-  /* Fächer ohne Karten liegen hinter dem Kalender — außer es gibt nur solche. */
-  const mitKarten = angaben.filter((a) => a.zahl > 0);
-  const ohneKarten = mitKarten.length ? angaben.filter((a) => a.zahl === 0) : [];
+  const { mitKarten, ohneKarten, angaben, punkte } = useFaecherStand();
   const sichtbar = (mitKarten.length ? mitKarten : angaben).concat(ohneKarten.filter((a) => a.fach.id === fachId));
   const offen = fachId ? sichtbar.findIndex((a) => a.fach.id === fachId) : -1;
   const dasFach = offen >= 0 ? sichtbar[offen] : null;
@@ -146,8 +124,7 @@ export default function Faecher({ fachId = null }) {
     const alt = window.scrollY;
     rolleSetzen();
     const weit = Math.max(-360, Math.min(360, window.scrollY - alt));
-    const ruhig = getComputedStyle(document.documentElement).getPropertyValue("--wechsel").trim() === "0";
-    if (weit && !ruhig) stapelung.current?.animate?.([{ transform: `translateY(${weit}px)` }, { transform: "none" }], BEWEGUNG);
+    if (weit && bewegt()) stapelung.current?.animate?.([{ transform: `translateY(${weit}px)` }, { transform: "none" }], BEWEGUNG);
     griff.current = null;
     setZug(null);
     setUnterKopf(false);

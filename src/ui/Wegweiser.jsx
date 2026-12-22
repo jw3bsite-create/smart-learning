@@ -10,13 +10,16 @@ import Uebersicht from "./stapel/Uebersicht.jsx";
 import Stapelseite from "./stapel/Stapelseite.jsx";
 import Ordner from "./stapel/Ordner.jsx";
 import Suche from "./stapel/Suche.jsx";
+import StapelAmPC from "./stapel/AmPC.jsx";
 import Faecher from "./faecher/Brieftasche.jsx";
 import FachOrdner from "./faecher/Ordner.jsx";
+import FaecherAmPC from "./faecher/AmPC.jsx";
 import Startseite from "./Startseite.jsx";
 import Auffanglinie from "./Auffanglinie.jsx";
 import Abrufen from "../modes/Abrufen.jsx";
 import { UebungsBereich } from "../modes/gemeinsam.jsx";
 import { START, zurueck, zurueckZu } from "./wege.js";
+import { useZweiSpalten } from "./bedienung.js";
 
 /*
  * Seiten, die man beim Start nicht braucht, kommen erst, wenn man sie
@@ -156,9 +159,16 @@ function vollbild(teile, stapel) {
   return null;
 }
 
-function seite(teile, abgleichen) {
+/** Wege, die am PC links die Liste der Stapel zeigen und rechts den offenen. */
+const istStapelWeg = (teile) => !teile[0] || teile[0] === "ohnefach" || (teile[0] === "stapel" && (!teile[2] || teile[2] === "karte"));
+const istFachWeg = (teile) => teile[0] === "faecher" || teile[0] === "fach";
+
+function seite(teile, abgleichen, zwei) {
   let inhalt = <Uebersicht />;
-  if (teile[0] === "start") inhalt = <Startseite />;
+  if (zwei && istStapelWeg(teile))
+    inhalt = <StapelAmPC setId={teile[0] === "stapel" ? teile[1] : null} zielKarte={teile[2] === "karte" ? teile[3] : null} mitFilter={teile[0] === "ohnefach" ? "ohneFach" : "alle"} />;
+  else if (zwei && istFachWeg(teile)) inhalt = <FaecherAmPC fachId={teile[0] === "fach" ? teile[1] : null} ordnerId={teile[2] === "ordner" ? teile[3] : null} />;
+  else if (teile[0] === "start") inhalt = <Startseite />;
   else if (teile[0] === "ohnefach") inhalt = <Uebersicht mitFilter="ohneFach" />;
   else if (teile[0] === "ordner") inhalt = <Ordner ordnerId={teile[1] || null} />;
   else if (teile[0] === "suche") inhalt = <Suche begriff={decodeURIComponent(teile[1] || "")} />;
@@ -189,17 +199,18 @@ export const istVollbild = (teile, stapel) => vollbild(teile, stapel) !== null;
 
 export default function Wegweiser({ weg, teile, abgleichen }) {
   const { stapel } = useDaten();
+  const zwei = useZweiSpalten();
   /* Die Startkarte gehört nicht zum Ort: Das Abrufen nimmt sie nach dem
      Beginn aus der Adresse, und die Runde soll dabei weiterlaufen. */
-  const ort = teile[0] === "faecher" || (teile[0] === "fach" && teile[2] !== "ordner") ? "/faecher"
-    : teile[0] === "punkte" ? "/punkte" : weg.replace(/^(\/abrufen\/.+)\/start\/.*$/, "$1");
+  const ort = istFachWeg(teile) && (zwei || teile[2] !== "ordner") ? "/faecher"
+    : teile[0] === "punkte" ? "/punkte" : zwei && istStapelWeg(teile) ? "/stapel" : weg.replace(/^(\/abrufen\/.+)\/start\/.*$/, "$1");
   const lernen = vollbild(teile, stapel);
   /* Jede Seite in ihrer eigenen Auffanglinie. Der Schlüssel ist der Weg:
      Wer nach einem Absturz woandershin geht, bekommt eine frische Hülle. */
   const gefangen = (
     <Auffanglinie bereich key={ort}>
       <Suspense fallback={<div className="mitte" aria-busy="true"><p className="neben" style={{ paddingTop: "40vh", textAlign: "center" }}>Einen Augenblick …</p></div>}>
-        {lernen || seite(teile, abgleichen)}
+        {lernen || seite(teile, abgleichen, zwei)}
       </Suspense>
     </Auffanglinie>
   );

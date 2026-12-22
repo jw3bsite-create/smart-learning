@@ -8,7 +8,7 @@ import { alsCsv, alsAnkiText, alsCsvMitPlan } from "../../core/importer.js";
 import { alsStapeldatei } from "../../core/stapeldatei.js";
 import { herunterladen } from "../../core/datei.js";
 import { ALPHABETISCH } from "../../core/stapelseite.js";
-import { gehe } from "../wege.js";
+import { gehe, erstellenOeffnen } from "../wege.js";
 import { bestaetigen } from "../Rueckfragen.jsx";
 import { Dialog, Menue, MenuePunkt, SymbolKnopf } from "../basis.jsx";
 import { VerschiebenDialog, stapelWegwerfen } from "./Aktionen.jsx";
@@ -32,7 +32,7 @@ function SichernBlatt({ stapel, karten, aufSchliessen }) {
   );
 }
 
-export default function StapelMenue({ stapel, karten, folge, setFolge, auswaehlen, drucken, aufWeg }) {
+export default function StapelMenue({ stapel, karten, folge, setFolge, auswaehlen, drucken, aufWeg, amPC = false, markierte = 0, nurMarkierte = false, setNurMarkierte }) {
   const { stapelAendern, stapelLoeschen, stapelVervielfaeltigen, kartenOrdnen, seitenTauschen, zustandZuruecksetzen } = useDaten();
   const [blatt, setBlatt] = useState(null);
   const Blatt = blatt === "sichern" ? SichernBlatt : BLAETTER[blatt];
@@ -44,6 +44,7 @@ export default function StapelMenue({ stapel, karten, folge, setFolge, auswaehle
   return (
     <>
       <Menue titel={stapel.title || "Ohne Titel"} knopf={<SymbolKnopf symbol="mehr" titel="Mehr zum Stapel" groesse={26} />}>
+        {amPC && <MenuePunkt symbol="plus" onClick={() => erstellenOeffnen()}>Karten hinzufügen</MenuePunkt>}
         <MenuePunkt symbol="stift" onClick={() => gehe("/stapel/" + stapel.id + "/bearbeiten")}>Karten bearbeiten</MenuePunkt>
         <MenuePunkt symbol="regler" onClick={auf("angaben")}>Name, Fach und Sprachen</MenuePunkt>
         <MenuePunkt symbol="ordner" onClick={auf("verschieben")}>Verschieben</MenuePunkt>
@@ -54,6 +55,9 @@ export default function StapelMenue({ stapel, karten, folge, setFolge, auswaehle
           <>
             <hr />
             <MenuePunkt symbol="haken" onClick={auswaehlen}>Mehrere Karten auswählen</MenuePunkt>
+            {/* Am Telefon stehen diese beiden über der Liste. */}
+            {amPC && <MenuePunkt symbol="sortieren" onClick={() => setFolge(folge === "schwach" ? "eigen" : "schwach")}>{folge === "schwach" ? "Der Reihe nach zeigen" : "Schwächste zuerst zeigen"}</MenuePunkt>}
+            {amPC && (markierte > 0 || nurMarkierte) && <MenuePunkt symbol="stern" onClick={() => setNurMarkierte(!nurMarkierte)}>{nurMarkierte ? "Alle Karten zeigen" : "Nur markierte zeigen"}</MenuePunkt>}
             <MenuePunkt symbol="buchstaben" onClick={() => setFolge(folge === ALPHABETISCH ? "eigen" : ALPHABETISCH)}>{folge === ALPHABETISCH ? "Der Reihe nach zeigen" : "Nach Alphabet zeigen"}</MenuePunkt>
             <MenuePunkt symbol="mischen" onClick={() => kartenOrdnen(mische(karten).map((k) => k.id))}>Reihenfolge mischen</MenuePunkt>
             <MenuePunkt symbol="tauschen" onClick={() => seitenTauschen(stapel.id)}>Frage und Antwort tauschen</MenuePunkt>

@@ -35,7 +35,7 @@ function Erstellen({ teile, weg }) {
   const [offen, setOffen] = useState(false);
   useEffect(() => { setOffen(false); }, [weg]);
   useEffect(() => {
-    const auf = () => setOffen(true);
+    const auf = (e) => setOffen(e.detail?.neu ? "neu" : "hier");
     window.addEventListener("anchor:erstellen", auf);
     return () => window.removeEventListener("anchor:erstellen", auf);
   }, []);
@@ -51,9 +51,9 @@ function Erstellen({ teile, weg }) {
       if (fachHier) await stapelAendern(s.id, { subjectId: fachHier });
       gehe("/stapel/" + s.id + "/bearbeiten");
     } },
-    KeyE: { auchBeimTippen: true, wenn: alt, fn: () => setOffen(true) },
+    KeyE: { auchBeimTippen: true, wenn: alt, fn: () => setOffen("hier") },
   });
-  return offen ? <ErstellenBlatt fachId={fachHier} ordnerId={ordnerHier} setId={setHier} aufSchliessen={() => setOffen(false)} /> : null;
+  return offen ? <ErstellenBlatt fachId={fachHier} ordnerId={ordnerHier} setId={offen === "neu" ? null : setHier} aufSchliessen={() => setOffen(false)} /> : null;
 }
 
 export default function App() {

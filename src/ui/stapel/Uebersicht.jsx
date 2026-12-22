@@ -41,7 +41,8 @@ function HeuteKarte({ stapel, fach, heute }) {
   );
 }
 
-function Leer() {
+/** Noch kein Stapel da. */
+export function Leer() {
   const { neuLaden } = useDaten();
   const [laeuft, setLaeuft] = useState(false);
   const probieren = async () => {

@@ -40,7 +40,7 @@ export default function StapelListe({ gruppen, angaben, sortierung, aufHalten, h
       {g.name && <h3 className="fach stapel-gruppe-kopf" style={fachStil(g.fach?.farbe)}>{g.name}</h3>}
       {g.stapel.map((s) => (
         <StapelZeile key={s.id} stapel={s} karten={kartenVon(s.id)} zustaende={zustaende} fach={fachVon(s.subjectId)}
-          zusatz={stapelZusatz(s, angaben.get(s.id), sortierung)} aufHalten={aufHalten} hier={hier === s.id} />))}
+          zusatz={stapelZusatz(s, angaben.get(s.id), sortierung)} aufHalten={aufHalten} hier={hier === s.id} amPC={hier !== null} />))}
     </section>));
 }
 

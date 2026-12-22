@@ -1,0 +1,51 @@
+/* Stapel und Fächer am PC: links die Liste, rechts das Offene. */
+export const lage = { pc: true };
+
+export async function pruefen(w) {
+  const { seite, schritt, soll, warte, gehe, text, ausDb, weg } = w;
+  await gehe("/");
+  await schritt("Stapel: rechts steht gleich einer offen, die Liste wechselt ihn", async () => {
+    await seite.locator(".zwei-rechts h1").waitFor();
+    soll((await weg()).startsWith("/stapel/"), "kein Stapel offen: " + await weg());
+    await seite.locator(".zwei-liste .stapel-zeile", { hasText: "Vektoren" }).click();
+    await warte(300);
+    soll((await text(".zwei-rechts h1")) === "Vektoren", "rechts steht " + await text(".zwei-rechts h1"));
+    soll((await text(".zwei-liste .stapel-zeile.hier")).startsWith("Vektoren"), "links ist nichts hervorgehoben");
+  });
+  await schritt("Neue Karte in der Zeile: Frage, Antwort, Enter", async () => {
+    const vorher = (await ausDb("cards")).length;
+    await seite.getByPlaceholder("Neue Frage").fill("Was ist ein Ortsvektor?");
+    await seite.keyboard.press("Enter");
+    await seite.keyboard.type("Ein Pfeil vom Ursprung zu einem Punkt");
+    await seite.keyboard.press("Enter");
+    await warte(400);
+    soll((await ausDb("cards")).length === vorher + 1, "keine Karte angelegt");
+    soll((await text(".karte-zeile >> nth=0")).includes("Ortsvektor"), "die neue Karte steht nicht oben");
+    soll(await seite.evaluate(() => document.activeElement?.placeholder === "Neue Frage"), "der Cursor steht nicht wieder vorn");
+  });
+  await schritt("Maus auf einer Karte zeigt sie oben, ein Klick öffnet, was man tun kann", async () => {
+    await seite.locator(".karte-zeile").nth(2).hover(); await warte(200);
+    const frage = (await text(".karte-zeile >> nth=2 >> .kz-text")).slice(0, 12);
+    soll((await text(".stapel-karte-zeile")).startsWith(frage), "oben steht " + await text(".stapel-karte-zeile"));
+    await seite.locator(".karte-zeile .kz-frage").nth(2).click();
+    await seite.getByRole("button", { name: "Kommt nicht dran" }).waitFor();
+  });
+  await schritt("Suchen und Ordnen in der Liste", async () => {
+    await seite.locator(".zwei-suche").fill("tangente"); await warte(500);
+    soll(await seite.locator(".zwei-liste .such-karte").count() > 0, "keine Treffer");
+    await seite.locator(".zwei-liste .such-karte").first().click(); await warte(400);
+    soll((await weg()).includes("/karte/"), "der Treffer führt nach " + await weg());
+    await seite.locator(".zwei-suche").fill("");
+    await seite.getByRole("button", { name: "Ordnen" }).click();
+    await seite.getByRole("button", { name: "Name" }).click(); await warte(300);
+    soll(await seite.locator(".stapel-gruppe-kopf").count() === 0, "noch nach Fach gegliedert");
+  });
+  await schritt("Fächer: rechts was kommt, ein Fach öffnet sich daneben", async () => {
+    await gehe("/faecher");
+    await seite.getByRole("heading", { name: "Was kommt" }).waitFor();
+    await seite.locator(".fach-streifen", { hasText: "Chemie" }).click(); await warte(300);
+    soll((await text(".zwei-rechts h1")) === "Chemie", "rechts steht " + await text(".zwei-rechts h1"));
+    await seite.locator(".fach-material .stapel-zeile").first().click(); await warte(300);
+    soll((await weg()).startsWith("/stapel/"), "der Stapel öffnet nicht");
+  });
+}

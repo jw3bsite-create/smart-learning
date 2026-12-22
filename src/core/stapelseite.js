@@ -14,6 +14,7 @@ export const KARTEN_FOLGEN = [{ id: "eigen", name: "Der Reihe nach" }, { id: "sc
 export const ALPHABETISCH = "alphabetisch";
 /** So viele Karten stehen da, bevor man alle aufklappt. */
 export const ERST_ZEIGEN = 8;
+export const AM_PC_ZEIGEN = 60;
 /** Mehr nimmt der Knopf auf der Stapelseite nicht auf einmal. */
 const KNOPF_HOECHSTENS = 20;
 
@@ -46,6 +47,14 @@ export function kartenFolge({ karten, abschnitte = [], folge = "eigen", nurMarki
     sortiert.sort((a, b) => wert.get(a.id) - wert.get(b.id));
   }
   return { eintraege: sortiert.map((karte) => ({ art: "karte", karte })), karten: sortiert, heraus, gegliedert: false };
+}
+
+/** Dieselbe Folge, aber mit dieser Karte zuerst (am PC die eben angelegte). */
+export function nachVorn(folge, kennung) {
+  const i = folge.eintraege.findIndex((e) => e.karte?.id === kennung);
+  if (i < 1) return folge;
+  const eintraege = [folge.eintraege[i], ...folge.eintraege.slice(0, i), ...folge.eintraege.slice(i + 1)];
+  return { ...folge, eintraege, karten: eintraege.filter((e) => e.karte).map((e) => e.karte) };
 }
 
 /** Die ersten `n` Karten samt den Überschriften darüber. */

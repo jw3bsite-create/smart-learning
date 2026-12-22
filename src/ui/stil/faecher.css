@@ -80,3 +80,30 @@
 .ordnen-zeile > .symbolknopf { margin: 0 -6px; }
 .ordnen-griff { display: grid; place-items: center; width: 44px; height: 48px; margin-left: -12px; color: var(--neben); cursor: grab; touch-action: none; }
 .stapel-knoepfe.im-ordner { margin-bottom: 28px; }
+
+/* ----------------------------------- PC ---------------------------------- */
+.faecher-karten { margin-top: 20px; padding-bottom: 60px; }
+.fach-streifen { position: relative; display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; width: calc(100% - 16px); height: 112px; margin-bottom: -36px; padding: 18px 22px; border-radius: 28px;
+  background: var(--f); color: var(--f-text); box-shadow: var(--f-ring, none); text-align: left; transition: transform calc(0.3s * var(--wechsel)) cubic-bezier(0.3, 0, 0.1, 1); }
+.fach-streifen:last-child { height: 76px; margin: 0; }
+.fach-streifen > :first-child { min-width: 0; font-family: var(--titelschrift); font-size: calc(28px * var(--gr)); line-height: 1.25; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fach-streifen > :last-child { flex: none; margin-top: 7px; font-size: var(--s16); color: var(--f-ton); }
+.fach-streifen:hover { transform: translateX(6px); }
+.fach-streifen.hier { transform: translateX(16px); }
+.fach-streifen:focus-visible { z-index: 1; outline-offset: -4px; outline-color: var(--f-text); }
+
+.stapel-fest.frei { position: static !important; padding-bottom: 0; }
+.stapel-fest.frei .stapel-kopf { min-height: 0; padding-bottom: 32px; }
+.fach-lote { position: relative; display: block; height: 150px; margin: 18px -28px 0 -36px; color: var(--f-ton); }
+.fach-staende { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 40px; margin-top: 26px; padding-right: 8px; }
+.fach-staende .fk-stand { font-size: var(--s17); }
+.fach-staende .zielbalken, .fach-staende .zielbalken > span:not(.ziel) { border-radius: 4px; } .fach-staende .zielbalken { height: 8px; }
+.fach-spalten { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 0 48px; padding: 0 28px 0 36px; }
+.zwei-rechts > section.oben-48 { padding: 0 28px 0 36px; }
+.fach-spalten .stapel-zeile { background: none; }
+.zwei-rechts > .mitte { max-width: none; padding-top: 28px; }
+.was-kommt { max-width: 900px; padding-top: 46px; }
+.was-kommt .ausblick-text { min-height: 0; margin: 10px 0 0; font-size: var(--s18); }
+.was-kommt .ausblick { grid-auto-columns: calc(100% / 28); margin: 28px 0 0; }
+.was-kommt .ausblick button { height: 176px; }
+.was-kommt .ausblick i { width: 12px; margin-left: -6px; border-radius: 0 0 6px 6px; }

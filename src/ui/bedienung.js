@@ -15,7 +15,7 @@
  * - `erstesMal`: Hinweise, die genau einmal erscheinen.
  */
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useDaten } from "../core/store.jsx";
 import { NOTEN } from "../core/fsrs.js";
 
@@ -124,6 +124,13 @@ export function useZweiSpalten() {
     return () => m.removeEventListener?.("change", f);
   }, []);
   return an;
+}
+
+/** Eine Funktion, die immer dieselbe bleibt und doch das Neueste tut. */
+export function useStets(tun) {
+  const jetzt = useRef(tun);
+  useLayoutEffect(() => { jetzt.current = tun; });
+  return useCallback((...a) => jetzt.current(...a), []);
 }
 
 /** So lange gedrückt, bis es als Halten gilt. */

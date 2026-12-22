@@ -3,6 +3,7 @@
  * den Pfeiltasten) wählt eine Karte; ihre Linie ist weiß und trägt einen
  * kleinen Anker. Ab 120 Karten steht eine Linie für mehrere.
  *
+ *   beimZeigen  schon die Maus darüber wählt (PC)
  *   lote     je Karte, in der Folge der Liste (core/lote.js)
  *   wahl     Kennung der gewählten Karte
  *   merken   unter diesem Namen bleibt, wie tief alles zuletzt hing. Kommt
@@ -14,7 +15,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { gebuendelt, HOECHSTENS } from "../../core/lote.js";
 import { gesunken, karteBei } from "../../core/stapelseite.js";
 
-const RAND = 30;
+const RAND = 30, RAND_PC = 40;
 /** So weit muss der Finger seitlich gehen, bevor er wählt: vorher könnte er scrollen. */
 const SEITLICH = 5;
 /* Das Sinken nach dem Abrufen: Beginn, Abstand und längste Dauer. */
@@ -38,7 +39,7 @@ function useGehende(lote) {
   return gehen;
 }
 
-export default function Linienfeld({ lote, wahl, setWahl, text, aufTipp, merken }) {
+export default function Linienfeld({ lote, wahl, setWahl, text, aufTipp, merken, beimZeigen = false }) {
   const feld = useRef(null);
   const druck = useRef(null);
   const beruehrt = useRef(false);
@@ -76,7 +77,8 @@ export default function Linienfeld({ lote, wahl, setWahl, text, aufTipp, merken 
   const waehlen = (e) => {
     const b = feld.current.getBoundingClientRect();
     beruehrt.current = true;
-    setWahl(lote[karteBei((e.clientX - b.left - RAND) / (b.width - 2 * RAND), n)].id);
+    const rand = beimZeigen ? RAND_PC : RAND;
+    setWahl(lote[karteBei((e.clientX - b.left - rand) / (b.width - 2 * rand), n)].id);
   };
   const taste = (e) => {
     const um = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 10, PageDown: -10, Home: -n, End: n }[e.key];
@@ -95,7 +97,8 @@ export default function Linienfeld({ lote, wahl, setWahl, text, aufTipp, merken 
       }}
       onPointerMove={(e) => {
         const d = druck.current;
-        if (!d) return;
+        /* Am PC genügt es, mit der Maus darüberzufahren. */
+        if (!d) { if (beimZeigen && e.pointerType === "mouse") waehlen(e); return; }
         if (!d.zieht && Math.abs(e.clientX - d.x) > SEITLICH) d.zieht = true;
         if (d.zieht) waehlen(e);
       }}

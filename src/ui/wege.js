@@ -14,8 +14,9 @@ export function gehe(weg) { window.location.hash = umgeleitet(weg); }
    die App auf der Startseite. "#/" bleibt "Alle Stapel". */
 export const START = "/start";
 
-/** Öffnet das Erstellen-Blatt (Plus bei Fächern, Stapeln und im Fach, Alt+E). */
-export function erstellenOeffnen() { window.dispatchEvent(new CustomEvent("anchor:erstellen")); }
+/** Öffnet das Erstellen-Blatt (Plus bei Fächern, Stapeln und im Fach, Alt+E);
+    mit `neu` für einen neuen Stapel, auch wenn gerade einer offen ist. */
+export function erstellenOeffnen(wie) { window.dispatchEvent(new CustomEvent("anchor:erstellen", { detail: { neu: wie?.neu === true } })); }
 
 /*
  * Der Verlauf, siehe core/verlauf.js.

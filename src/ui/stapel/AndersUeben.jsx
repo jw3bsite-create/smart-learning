@@ -1,6 +1,7 @@
 /*
  * „Anders üben“: alles außer Abrufen und Karteikarten. Zählt als Übung;
- * nur „Ganzen Stapel abrufen“ zählt für das, was heute fällig ist.
+ * nur „Ganzen Stapel abrufen“ zählt für das, was heute fällig ist. Am PC
+ * stehen auch die Karteikarten hier (`mitKarteikarten`).
  */
 
 import React from "react";
@@ -12,7 +13,7 @@ import { Dialog, HilfeLink } from "../basis.jsx";
 
 const FOLGE = ["lernen", "schreiben", "buchstabieren", "test", "zuordnen", "meteor", "thema", "aufgaben"];
 
-export default function AndersUeben({ stapel, karten, abschnitt = null, aufSchliessen }) {
+export default function AndersUeben({ stapel, karten, abschnitt = null, mitKarteikarten = false, aufSchliessen }) {
   const { zustaende } = useDaten();
   const drin = abschnitt ? karten.filter((k) => k.abschnitt === abschnitt.id) : karten;
   const modi = modiFuer(drin);
@@ -21,7 +22,7 @@ export default function AndersUeben({ stapel, karten, abschnitt = null, aufSchli
   const stand = stapelStand(karten, zustaende, stapel);
   const ganz = stand.gesamt - stand.gesperrt;
   const wege = [
-    ...(abschnitt ? [["Karteikarten", weg + "/karten/" + abschnitt.id]] : [["Prüfung", "/pruefung/neu/" + stapel.id]]),
+    ...(abschnitt ? [["Karteikarten", weg + "/karten/" + abschnitt.id]] : [...(mitKarteikarten && modi.some((m) => m.id === "karten") ? [["Karteikarten", weg + "/karten"]] : []), ["Prüfung", "/pruefung/neu/" + stapel.id]]),
     ...FOLGE.map((id) => modi.find((m) => m.id === id)).filter(Boolean).map((m) => [m.name, weg + "/" + m.id + (abschnitt ? "/" + abschnitt.id : "")]),
     ...(abschnitt ? [] : [["Erklären", "/erklaeren/neu/" + stapel.id], ["Vorab abfragen", "/vorab/" + stapel.id]]),
   ];
