@@ -9,7 +9,7 @@
 #
 # Aufruf nach "npm run build":  bash werkzeug/alte-fassung.sh
 set -euo pipefail
-STAND=6fb0e68a3c10234ac0750d8c73cf901ad883a3e3
+STAND=236577879a1a7eb8ca967c33753699e289ff5750
 WURZEL="$(git rev-parse --show-toplevel)"
 ZIEL="$WURZEL/dist/alt"
 ARBEIT="$(mktemp -d)"
