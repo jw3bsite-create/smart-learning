@@ -42,35 +42,7 @@
 .balken .lernen { background: var(--gelb); }
 .balken .vertraut { background: var(--akzent-rand); }
 .balken .fest { background: var(--gruen); }
-
-/* ------------------------------ Karteikarte --------------------------- */
-
-.karten-buehne { perspective: 1600px; }
-
-/* Beide Seiten liegen im selben Rasterfeld übereinander: Die Karte ist so
-   hoch wie die längere Seite. Absolut gesetzt quoll langer Text oben und
-   unten aus der festen Höhe, und „Selbst sprechen“ lag auf der Leiste. */
-.karte-gross {
-  position: relative; width: 100%; display: grid;
-  transform-style: preserve-3d;
-  transition: transform var(--dauer-3) cubic-bezier(.3,.8,.3,1);
-  cursor: pointer;
-}
-.karte-gross.gedreht { transform: rotateX(180deg); }
-.karte-seite {
-  grid-area: 1 / 1; position: relative; min-height: var(--kartenhoehe); min-width: 0;
-  box-sizing: border-box; backface-visibility: hidden; -webkit-backface-visibility: hidden;
-  background: var(--grund-2); border: 1px solid var(--rand); border-radius: var(--r-4);
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: var(--a-4); padding: var(--a-6) var(--a-6) var(--a-6); text-align: center; box-shadow: var(--schatten-kachel);
-}
-.karte-seite.rueck { transform: rotateX(180deg); }
-.karte-text { font-family: var(--schrift-karten); font-size: var(--s-7); line-height: 1.35; max-width: 40ch; }
-.karte-text.lang { font-size: var(--s-5); }
 .karte-bild { max-height: 190px; max-width: 100%; border-radius: var(--r-2); object-fit: contain; }
-.karte-ecke { position: absolute; top: 12px; font-size: var(--s-1); color: var(--schrift-blass); }
-
-.karten-leiste { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--a-4); margin-top: var(--a-4); }
 
 /* --------------------------- Listen von Karten ------------------------ */
 
@@ -199,12 +171,9 @@
      Breite, und die Zeile ragt auf dem Telefon über den Rand. */
   .karten-zeile { grid-template-columns: minmax(0, 1fr); }
   .karten-zeile > * { min-width: 0; }
-  .karte-text { font-size: var(--s-6); }
   /* Ausnahme: Am Telefon wächst die Frage höchstens bis 28 px, sonst schob sie
      bei großer Schrift das Antwortfeld aus dem Bild. */
   .frage-text { font-size: min(var(--s-6), 28px); }
-  .karte-text.lang { font-size: var(--s-4); }
-  .karte-seite { padding: var(--a-6) var(--a-5) var(--a-5); }
 
 }
 
@@ -296,7 +265,6 @@
 /* ---------------------------- Eigene Stimme --------------------------- */
 
 .ton-zeile { gap: var(--a-2); margin-top: var(--a-3); }
-.karte-seite .ton-zeile { justify-content: center; margin-top: var(--a-4); }
 @keyframes ton-puls { 50% { opacity: 0.25; } }
 /* Aufnahme läuft: derselbe Knopf, Mikrofon rot, statt des Textes die Welle. */
 /* Während der Aufnahme (19.12.2026, Nutzer: „ob Rot die richtige Farbe
@@ -575,9 +543,6 @@ math-field.formel-feld::part(menu-toggle) { display: none; }
    nicht hinein, und das Diagramm ragte über den Rand. */
 @media (pointer: coarse) and (min-width: 481px) { .lz-saeule { min-width: 22px; } }
 
-/* Werkzeuge oben rechts auf der Karteikarte: bearbeiten und markieren. */
-.karte-werkzeuge { position: absolute; top: 8px; right: 10px; display: flex; align-items: center; gap: 2px; }
-
 /*
  * Die Kopfleiste der Lernmodi am Telefon.
  *
@@ -597,7 +562,6 @@ math-field.formel-feld::part(menu-toggle) { display: none; }
 }
 .modus-kopf > span, .modus-kopf > .mono { white-space: nowrap; flex: none; }
 
-
 /* ------------------------- Telefon: wie eine App ------------------------ */
 
 /*
@@ -615,27 +579,6 @@ math-field.formel-feld::part(menu-toggle) { display: none; }
     -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
   }
 }
-
-/* Karteikarten wischen (ui/wischen.js). Senkrecht blättert die Seite, waagrecht
-   gehört die Bewegung der Karte. */
-.karten-buehne { touch-action: pan-y; -webkit-user-select: none; user-select: none;
-  -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
-.karte-wisch { position: relative; }
-.wisch-marke {
-  position: absolute; top: 14px; z-index: 2; opacity: 0; padding: var(--a-1) var(--a-3); border-radius: 999px;
-  font-size: var(--s-3); font-weight: 600; pointer-events: none; border: 2px solid currentColor;
-  background: var(--grund-2);
-}
-/* Die Marke steht auf der Seite, die im Bild bleibt: Wer nach rechts wischt,
-   schiebt die rechte Kante hinaus. */
-.wisch-marke.gut { left: 14px; color: var(--gruen); }
-.wisch-marke.ueben { right: 14px; color: var(--gelb); }
-/* Nach oben: „gewusst, mit Mühe“ (unten mittig, die Unterkante bleibt im Bild). */
-.wisch-marke.muehe { top: auto; bottom: 14px; left: 50%; transform: translateX(-50%); color: var(--ton-blau, var(--akzent-text)); }
-/* „Noch üben“ und „Weiß ich“ in einer Zeile, auch auf schmalen Telefonen. */
-.karten-leiste .knopf { white-space: nowrap; }
-@media (max-width: 480px) { .karten-leiste { gap: var(--a-2); } }
-.karte-wisch .karte-gross { animation: karte-rein var(--dauer-2) ease-out; }
 @keyframes karte-rein { from { opacity: 0; transform: scale(0.97); } }
 
 /* ------------------------------ Die Glocke ------------------------------ */
@@ -729,13 +672,6 @@ math-field.formel-feld::part(menu-toggle) { display: none; }
 }
 .sinnbild.gross { width: 36px; height: 36px; border-radius: var(--r-1); }
 
-/* Wiedervorlage in den Karteikarten: ein leises Zeichen oben links. */
-.wieder-marke {
-  position: absolute; top: 12px; left: 14px; display: inline-flex; align-items: center; gap: var(--a-1);
-  font-size: var(--s-1); color: var(--schrift-blass);
-}
-
-
 /* Karteikarten oben im Stapel, wie bei Quizlet (ui/KartenVorschau.jsx):
    eine große Karte, die Nachbarn schauen am Rand hervor, Ziehen läuft mit. */
 .vorschau-flaeche { position: relative; height: 210px; overflow: hidden; touch-action: pan-y;
@@ -826,7 +762,6 @@ math-field.formel-feld::part(menu-toggle) { display: none; }
 .vorschlag .sinnbild { margin-top: 2px; }
 .vorschlag-text { display: block; margin-top: 2px; }
 
-
 .chemie-formel sub, .chemie-formel sup { font-size: 0.65em; }
 
 /* Eingeklammerte Fächer bei den Punkten (1.12.2026): lila gestrichelt, Punkte in Klammern. */
@@ -851,9 +786,6 @@ math-field.formel-feld::part(menu-toggle) { display: none; }
 /* Fächer: „?“ oben rechts in der Tageslage, Text klappt an Ort und Stelle auf. */
 
 /* Eine Zeile, die sich wie eine Kachel anfassen lässt (Stapel ohne Fach). */
-@media (max-width: 860px) {
-  /* Am Handy ist kein Platz für die Kartenzahl — sie steht im Stapel selbst. */
-}
 
 @keyframes schutz-ein { from { opacity: 0.45; } to { opacity: 1; } }
 
@@ -946,21 +878,6 @@ h3 + .wirk-zeile, .wirk-titel + .wirk-zeile { border-top: 0; padding-top: 0; }
 .wirk-zahl { font-size: var(--s-5); line-height: 1.2; }
 .wirk-titel { display: flex; align-items: baseline; gap: var(--a-2); flex-wrap: wrap; }
 .wirk-titel h3 { margin: 0; flex: 1 1 auto; min-width: 0; }
-
-/* Selbstlauf der Karteikarten (core/selbstlauf.js): Tempo-Wahl über der
-   Karte und darunter ein Balken, der die verbleibende Zeit zeigt —
-   bis zum Aufdecken in Akzentfarbe, danach blass. */
-.selbstlauf-zeile { display: flex; align-items: center; justify-content: center; gap: var(--a-2); flex-wrap: wrap; }
-.selbstlauf-uhr {
-  height: var(--balken); border-radius: 999px; background: var(--grund-3); overflow: hidden; pointer-events: none;
-}
-/* Ausnahme Bewegung: Die Dauer setzt der Selbstlauf (Zeit ist hier Inhalt). */
-.selbstlauf-uhr i {
-  display: block; height: 100%; width: 100%; border-radius: inherit; background: var(--akzent-rand);
-  transform-origin: left center; animation: selbstlauf-ablauf linear forwards;
-}
-.selbstlauf-uhr.lesen i { background: var(--schrift-blass); }
-.selbstlauf-uhr.steht i { animation-play-state: paused; }
 @keyframes selbstlauf-ablauf { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 
 /* Bild vergrößern (Karteikarten und übrige Übungsmodi): so groß wie die

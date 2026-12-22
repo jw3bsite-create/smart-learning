@@ -14,16 +14,13 @@
 
 import { startPhase, nachTippen, nachKonfidenz, eingabeWiederOffen } from "./ablauf.js";
 import { NOTEN, KONFIDENZ } from "./fsrs.js";
-import { fortschrittAnteil } from "./fortschritt.js";
+import { fortschrittAnteil, inStuecke, KURZE_RUNDE } from "./fortschritt.js";
 import { gleichwertig } from "./text.js";
 import { schrittBilanz } from "./model.js";
 import { sitzungBeginnen, antworten, zeitlichVorziehen } from "./wiedervorlage.js";
 
 /** So lange steht die Lösung allein, wenn „Sicher“ falsch war (f8). */
 export const INNEHALTEN_MS = 1500;
-/** Bis hierhin steht ein Balkenstück für eine Karte, darüber für fünf. */
-export const KURZE_RUNDE = 5;
-const STUECKE_HOECHSTENS = 12;
 
 const leereAntwort = { konfidenz: null, eingabe: "", schrittNr: 0, schrittErgebnisse: [], haken: [], masken: {}, mitHinweis: false,
   innehalten: null };
@@ -155,13 +152,6 @@ export function balkenStuecke(lauf) {
   const verschieden = (liste) => new Set(liste.map((a) => a.schluessel)).size;
   const gesamt = verschieden(lauf.aufgaben);
   const geschafft = gesamt * fortschrittAnteil(lauf.ergebnisse.map((e) => ({ schluessel: e.schluessel, richtig: e.note !== NOTEN.NOCHMAL })), gesamt);
-  const lang = gesamt > KURZE_RUNDE;
-  const je = lang ? Math.max(5, Math.ceil(gesamt / STUECKE_HOECHSTENS / 5) * 5) : 1;
-  return {
-    lang, gesamt, noch: lauf.fertig ? 0 : verschieden(lauf.aufgaben.slice(lauf.stelle)),
-    stuecke: Array.from({ length: Math.max(1, Math.ceil(gesamt / je)) }, (_, i) => {
-      const inhalt = Math.min(je, gesamt - i * je) || 1;
-      return Math.max(0, Math.min(1, (geschafft - i * je) / inhalt));
-    }),
-  };
+  return { lang: gesamt > KURZE_RUNDE, gesamt, noch: lauf.fertig ? 0 : verschieden(lauf.aufgaben.slice(lauf.stelle)),
+    stuecke: inStuecke(geschafft, gesamt) };
 }

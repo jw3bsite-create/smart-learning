@@ -8,6 +8,7 @@
  */
 
 import React, { useLayoutEffect, useRef } from "react";
+import { kernpunkte, ohneKernpunkte } from "../core/kernpunkte.js";
 import { Bild } from "./basis.jsx";
 import Formel from "./Formel.jsx";
 
@@ -79,6 +80,19 @@ export function FrageInhalt({ teile, aufgedeckt = false, eingabe = "", bild = {}
       {teile.stuecke
         ? <div className="frage"><Luecken stuecke={teile.stuecke} luecke={teile.luecke} aufgedeckt={aufgedeckt} eingabe={eingabe} /></div>
         : teile.frage ? <div className="frage"><Formel text={teile.frage} /></div> : null}
+    </>
+  );
+}
+
+/** Eine Rückseite zum Lesen; Zeilen mit „•“ werden eine Liste. */
+export function AntwortText({ text }) {
+  const punkte = kernpunkte(text);
+  if (!punkte.length) return text ? <div className="frage"><Formel text={text} /></div> : null;
+  const rest = ohneKernpunkte(text);
+  return (
+    <>
+      {rest && <div className="frage"><Formel text={rest} /></div>}
+      <ul className="punkte-liste">{punkte.map((t, i) => <li key={i}><Formel text={t} /></li>)}</ul>
     </>
   );
 }

@@ -6,7 +6,7 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, knopf, neuLad
     await gehe("/stapel/s0_0/karten", 900);
     const buehne = seite.locator(".karten-buehne");
     await buehne.waitFor();
-    const zahl = () => seite.locator("span.mono").filter({ hasText: /^noch \d+$/ }).first().textContent();
+    const zahl = () => seite.locator(".abruf-noch").textContent();
     const vorher = await zahl();
     const b = await buehne.boundingBox();
     const x = b.x + b.width / 2, y = b.y + b.height / 2;
@@ -17,6 +17,23 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, knopf, neuLad
     await warte(900);
     soll(await buehne.count() === 1, "nach dem Wischen ist die Karte weg");
     soll((await zahl()) !== vorher, "das Wischen blätterte nicht weiter");
+  });
+  await schritt("Karteikarten: umdrehen, zurücknehmen, bis zum Ende", async () => {
+    const zahl = () => seite.locator(".abruf-noch").textContent();
+    const nach = await zahl();
+    await knopf("Rückgängig").click();
+    await warte(300);
+    soll((await zahl()) !== nach, "Rückgängig nahm nichts zurück");
+    await seite.locator(".karteikarte").click();
+    await warte(500);
+    soll(await seite.locator(".karteikarte.gedreht").count() === 1, "die Karte dreht sich nicht um");
+    await knopf("Noch üben").click();
+    await knopf("Mit Mühe").click();
+    for (let i = 0; i < 80 && await knopf("Weiß ich").count(); i += 1) { await knopf("Weiß ich").click(); await warte(20); }
+    await seite.getByRole("heading", { name: "Geschafft." }).waitFor();
+    await knopf("Noch eine Runde").click();
+    await seite.getByText("Die mit Mühe").last().click();
+    soll(await zahl() === "noch 1", "die Runde mit Mühe hat nicht genau eine Karte");
   });
   await schritt("Bearbeiten: eine neue Karte übersteht das Neuladen", async () => {
     await gehe("/stapel/s1_0/bearbeiten", 900);

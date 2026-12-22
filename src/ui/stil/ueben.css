@@ -1,0 +1,99 @@
+/* Übungen (ui/ueben/, modes/). Kopf, Frage, Lösung und Feld kommen aus abrufen.css. */
+.ueben-probe { margin: 0; padding: 0 24px 6px; font-size: var(--s16); text-align: center; }
+.ueben.blatt { height: auto; min-height: 100dvh; overflow: visible; }
+.ueben.blatt > .abruf-kopf { position: sticky; top: 0; z-index: 20; background: var(--grund); }
+
+/* Das Blatt davor. */
+.ueben-start, .ueben-seite { flex: 1; width: 100%; max-width: 612px; margin: 0 auto; padding: 12px var(--seite) 28px; }
+.ueben-start > .seite-titel { margin-bottom: 14px; }
+.ueben-worum { margin: 0 0 6px; font-size: var(--s19); font-weight: 500; line-height: 1.35; }
+.ueben-text { margin: 0 0 30px; }
+.ueben-start > .listenzeile { width: 100%; }
+.ueben-leer { display: flex; flex-direction: column; justify-content: flex-end; }
+.ueben-leer h1 { margin: 0 0 12px; }
+.ueben-leer p { margin: 0; }
+.ueben-unten { position: sticky; bottom: 0; z-index: 10; width: 100%; max-width: 612px; margin: 0 auto; padding: 20px var(--seite) max(24px, calc(var(--unten) + 8px)); text-align: center;
+  background: linear-gradient(transparent, var(--grund) 20px); }
+.ueben-frage-dazu { margin: 0 0 12px; font-size: var(--s17); }
+
+/* Urteil über der Lösung. */
+.ueben-urteil { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 0 0 14px; color: var(--akzent-text); font-size: var(--s18); font-weight: 600; line-height: 1.3; }
+.ueben-urteil.falsch, .fehlt { color: var(--rot); }
+.ueben-urteil svg { flex: none; }
+
+/* Antworten zum Wählen. */
+.auswahl { display: grid; gap: 8px; max-height: 58dvh; overflow-y: auto; scrollbar-width: none; }
+.auswahl::-webkit-scrollbar { display: none; }
+.auswahl.zwei { grid-template-columns: 1fr 1fr; }
+.auswahl-zeile { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 12px 20px; border-radius: 26px; background: var(--flaeche); color: var(--text);
+  font-size: var(--s18); font-weight: 500; line-height: 1.3; text-align: left; overflow-wrap: anywhere; transition: background var(--kurz), color var(--kurz), opacity var(--kurz); }
+.auswahl.zwei .auswahl-zeile { justify-content: center; text-align: center; }
+.auswahl.zwei .dehnen { flex: 0 1 auto; }
+.auswahl-zeile svg { flex: none; }
+.auswahl-zeile[aria-pressed="true"] { background: var(--gewaehlt); }
+.auswahl-zeile.richtig { background: var(--akzent); color: var(--auf-akzent); }
+.auswahl-zeile.falsch { background: var(--rot); color: var(--auf-rot); }
+.auswahl-zeile.rest { opacity: 0.55; }
+.auswahl-zeile:disabled { cursor: default; }
+.auswahl-zeile kbd { flex: none; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; background: var(--linie); color: var(--neben); font: 500 14px/1 var(--schriftart); }
+.auswahl-bild { display: block; max-height: 90px; max-width: 100%; margin-top: 6px; border-radius: 10px; }
+@media (hover: hover) { .auswahl-zeile:not(:disabled):hover { background: var(--gewaehlt); } }
+/* Weiß ich nicht und Weiter teilen sich einen Platz: Nichts springt beim Antworten. */
+.ueben-danach { display: grid; align-items: center; min-height: 66px; margin-top: 12px; }
+.ueben-danach .abruf-leise { margin: 0; }
+
+/* Eine Uhr, die abläuft: Selbstlauf und Zeitdruck. */
+.ueben-uhr { flex: none; height: 3px; margin: 0 28px 4px; border-radius: 2px; overflow: hidden; background: var(--linie); }
+.ueben-uhr i { display: block; height: 100%; background: var(--text); transform-origin: 0 50%; animation: ablaufen linear forwards; }
+.ueben-uhr.lesen i { background: var(--neben); }
+.ueben-uhr.steht i { animation-play-state: paused; }
+@keyframes ablaufen { to { transform: scaleX(0); } }
+
+/* Ende. */
+.ueben-ende > .symbolknopf { display: none; }
+.ueben-ende.lang { height: auto; min-height: 100dvh; overflow: visible; }
+.ueben-ende.lang .fall { flex: none; height: 34dvh; min-height: 200px; }
+.ueben-ende .abruf-ende-text { padding-bottom: 22px; }
+.ueben-angebot { margin-top: 12px !important; }
+.ueben-ende .listenzeile { width: 100%; }
+.ueben-ende .ueben-liste { margin-top: 26px; }
+
+/* ----------------------------- Karteikarten ---------------------------- */
+.karten-buehne { flex: 1; min-height: 0; padding: 6px 18px 10px; perspective: 1600px; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.karte-wisch { position: relative; height: 100%; max-width: 760px; margin: 0 auto; }
+.karteikarte { position: relative; height: 100%; transform-style: preserve-3d; cursor: pointer; transition: transform calc(0.42s * var(--wechsel)) cubic-bezier(0.3, 0, 0.1, 1); animation: rein calc(0.18s * var(--wechsel)) ease-out; }
+.karteikarte.gedreht { transform: rotateX(180deg); }
+.karteikarte-seite { position: absolute; inset: 0; display: flex; flex-direction: column; border-radius: 32px; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  background: var(--f, var(--flaeche)); color: var(--f-text, var(--text)); box-shadow: var(--f-ring, none); }
+.karteikarte-seite.rueck { transform: rotateX(180deg); }
+.karteikarte-kopf { flex: none; display: flex; align-items: center; min-height: 60px; padding: 8px 8px 0 24px; }
+.karteikarte-kopf > span { flex: 1; min-width: 0; color: var(--f-ton, var(--neben)); font-size: var(--s16); line-height: 1.3; }
+.karteikarte .passend { flex: 1; padding: 4px 24px 28px; }
+.karteikarte .luecke { border-color: currentColor; }
+.karteikarte .luecke.offen { color: inherit; }
+.karteikarte .abruf-hinweis, .karteikarte .textknopf { color: var(--f-ton, var(--neben)); }
+.karteikarte-fuss { flex: none; display: flex; justify-content: center; align-items: center; min-height: 58px; padding: 0 20px 12px; }
+.karteikarte .stern { color: inherit; }
+.wisch-marke { position: absolute; z-index: 3; top: 22px; padding: 9px 20px; border-radius: 22px; background: var(--text); color: var(--grund); font-size: var(--s18); font-weight: 600; line-height: 1.3; opacity: 0; pointer-events: none; }
+.wisch-marke.gut { left: 22px; } .wisch-marke.ueben { right: 22px; }
+.wisch-marke.muehe { top: auto; bottom: 26px; left: 50%; transform: translateX(-50%); white-space: nowrap; }
+.karten-zeile-stand { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 48px; margin: 0 -4px 8px; font-size: var(--s16); }
+.karten-zeile-stand .textknopf { font-size: var(--s16); }
+.karten-zeile-stand > .symbolknopf:disabled { opacity: 0.3; }
+.karten-zeile-stand > span { min-width: 0; line-height: 1.3; }
+
+@media (min-width: 861px) and (min-height: 521px) {
+  .ueben > .ueben-start { flex: 0 1 auto; margin-top: clamp(10px, 8dvh, 80px); }
+  .ueben-unten { padding-bottom: 60px; }
+  .karten-buehne { max-height: 560px; margin-top: auto; padding: 10px 28px 20px; }
+  .karten-buehne + .abruf-unten { margin-bottom: auto; padding-bottom: 30px; }
+  .auswahl { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .ueben-ende .abruf-ende-text .ueben-liste { text-align: left; }
+}
+@media (max-height: 520px) and (min-width: 560px) {
+  .ueben:not(.blatt):not(.ueben-ende) { grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr) minmax(280px, 40%); }
+  .ueben.blatt, .ueben.ueben-ende { display: flex; }
+  .ueben > .ueben-uhr { grid-column: 1 / -1; }
+  .karten-buehne { padding-right: 6px; }
+}
+.ueben-ende .abruf-meldung { margin-bottom: 14px; }

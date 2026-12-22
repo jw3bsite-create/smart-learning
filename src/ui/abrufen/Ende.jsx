@@ -3,8 +3,8 @@
  * und sinkt dorthin, wo sie jetzt steht (core/rundenende.js).
  */
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
-import { rundenLinien, rundenSatz, tageKurz, LINIEN_HOECHSTENS } from "../../core/rundenende.js";
+import React, { useMemo, useRef, useState } from "react";
+import { rundenLinien, rundenSatz, tageKurz } from "../../core/rundenende.js";
 import { mengenFuer } from "../../core/rundenwahl.js";
 import { lernwoche } from "../../core/startseite.js";
 import { useDaten } from "../../core/store.jsx";
@@ -13,14 +13,12 @@ import { Mengen } from "../RundenBlatt.jsx";
 import KarteBearbeiten from "../KarteBearbeiten.jsx";
 import { Knopf, SymbolKnopf, useTastatur } from "../basis.jsx";
 import DieseRunde from "./DieseRunde.jsx";
+import Fall, { useGesunken } from "./Fall.jsx";
 import Meldung from "./Meldung.jsx";
 import WeiterMit from "./WeiterMit.jsx";
 
 /** Erst danach gelten Tasten: Die letzte Bewertung kam oft selbst per Taste. */
 const TASTEN_AB_MS = 700;
-const SINKEN_AB_MS = 450;
-/** Bis hierhin steht unter jeder Linie, wie lange die Karte hält. */
-const BESCHRIFTET = 6;
 /* Länge einer Linie, als Anteil der Fläche: nach den Maßen der Vorlage. */
 const laenge = (tage) => 34 + 58 * Math.log2(1 + Math.max(0, tage));
 
@@ -28,11 +26,12 @@ export default function Ende({ r, aufSchliessen }) {
   const { zustaende, reviews, einstellungen } = useDaten();
   const { lauf, ausblick } = r;
   const alle = useMemo(() => rundenLinien(lauf.ergebnisse, zustaende), [lauf.ergebnisse, zustaende]);
-  const linien = alle.length <= LINIEN_HOECHSTENS ? alle
-    : Array.from({ length: LINIEN_HOECHSTENS }, (_, i) => alle[Math.floor((i * alle.length) / LINIEN_HOECHSTENS)]);
-  const [gesunken, setGesunken] = useState(false);
+  const linien = useMemo(() => {
+    const groesste = Math.max(446, ...alle.map((l) => laenge(Math.max(l.alt, l.neu))));
+    return alle.map((l) => ({ schluessel: l.schluessel, von: laenge(l.alt) / groesste, nach: laenge(l.neu) / groesste, text: tageKurz(l.neu) }));
+  }, [alle]);
+  const gesunken = useGesunken();
   const seit = useRef(Date.now());
-  useEffect(() => { const t = setTimeout(() => setGesunken(true), SINKEN_AB_MS); return () => clearTimeout(t); }, []);
 
   /* Der Strich von heute wächst erst jetzt, falls diese Runde ihn verdient hat. */
   const mindest = Number(einstellungen.mindesttagAbrufe) || undefined;
@@ -57,21 +56,9 @@ export default function Ende({ r, aufSchliessen }) {
   });
 
   const uebung = r.uebungsRunde || lauf.ergebnisse.every((e) => e.flag !== "normal");
-  const groesste = Math.max(446, ...linien.map((l) => laenge(Math.max(l.alt, l.neu))));
-  const n = linien.length;
-  const rand = n <= 5 ? 13.3 : 4.1;
-  const einzeln = n <= BESCHRIFTET;
   return (
     <div className={"abruf-ende" + (gesunken ? " gesunken" : "")}>
-      <div className={"fall" + (einzeln ? "" : " viele")} aria-hidden="true">
-        {linien.map((l, i) => (
-          <div key={l.schluessel} className="fall-linie" style={{
-            left: (n === 1 ? 50 : rand + (i * (100 - 2 * rand)) / (n - 1)) + "%",
-            "--h": laenge(gesunken ? l.neu : l.alt) / groesste, "--nach": i }}>
-            <i /><b>{einzeln && <span>{tageKurz(l.neu)}</span>}</b>
-          </div>
-        ))}
-      </div>
+      <Fall linien={linien} gesunken={gesunken} />
       <div className="fall-meldung"><Meldung r={r} umbauen={setBearbeitet} /></div>
       <SymbolKnopf symbol="mehr" titel="Diese Runde ansehen" onClick={() => setFenster(true)} />
       <main className="abruf-ende-text">

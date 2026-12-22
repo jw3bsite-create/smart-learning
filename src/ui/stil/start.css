@@ -195,3 +195,7 @@
   .gleichung-knoepfe .knopf { min-height: 56px; padding: 6px 0; font-size: var(--s17); }
   .gleichung-knoepfe .knopf.weiss { padding: 6px 32px; font-size: var(--s18); }
 }
+.punkte-liste { display: grid; gap: 0.4em; margin: 0; padding: 0; list-style: none; text-align: left; }
+.punkte-liste li { position: relative; padding-left: 1.1em; overflow-wrap: break-word; }
+.punkte-liste li::before { content: ""; position: absolute; left: 0.2em; top: 0.58em; width: 0.3em; height: 0.3em; border-radius: 50%; background: currentColor; opacity: 0.7; }
+.frage + .punkte-liste { margin-top: 0.7em; }

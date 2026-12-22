@@ -3,7 +3,7 @@
  * Kartenseite, Ergebnisbild am Ende und ein paar Beschaffungshelfer.
  */
 
-import React, { createContext, useContext, useEffect, useMemo, useState } from "react";
+import React, { useContext, useEffect, useMemo, useState } from "react";
 import { useDaten } from "../core/store.jsx";
 import { sprich, schweig } from "../core/speech.js";
 import { istUebbar } from "../core/kartenseiten.js";
@@ -11,6 +11,7 @@ import { istRelevant } from "../core/model.js";
 import { gehe } from "../ui/wege.js";
 import { modusNachName } from "./modi.js";
 import { NurAnsehen } from "../ui/korbprobe.js";
+import { UebungsBereich } from "../ui/ueben/bereich.js";
 import { stapelGeoeffnet } from "../ui/zuletzt.js";
 import { Symbol, SymbolKnopf, Knopf, Bild, useTastatur, Dialog, Menue, MenuePunkt } from "../ui/basis.jsx";
 import Formel from "../ui/Formel.jsx";
@@ -32,14 +33,7 @@ const LEERER_STAPEL = {
  * Zugriff auf einen Namen ab und hinterlässt eine weiße Seite; die Modi
  * fangen den leeren Fall über ihre Abbruchbedingung ohnehin ab.
  */
-/*
- * Üben nach Überschriften: Ist ein Abschnitt gewählt (Weg
- * `/stapel/<id>/<modus>/<abschnitt>`), sehen alle Übungsmodi nur dessen
- * Karten. Über einen Rahmen statt über jeden Modus einzeln — die Modi
- * merken davon nichts. Das Abrufen bleibt davon unberührt: Was dort
- * drankommt, entscheidet der Plan.
- */
-export const UebungsBereich = createContext(null);   // { id, titel } oder null
+export { UebungsBereich };
 
 /*
  * Lange Antworten bewertet der Mensch (core/text.js, `urteilen`): Lösung und
