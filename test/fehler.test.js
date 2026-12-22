@@ -9,8 +9,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  ZEITRAEUME, von, fehlerListe, sortiere, nurFach, nurUeberschaetzt, nachFach,
-  zahlen, schluessel, fehlerZahlKurz,
+  fehlerListe, sortiere, nurFach, heftListe, heftLage, ausHeftNehmen, fehlerVonGestern, sicherVorEinerWoche,
 } from "../src/core/fehler.js";
 import { NOTEN, KONFIDENZ } from "../src/core/fsrs.js";
 
@@ -56,20 +55,42 @@ test("sicher gesagt und doch falsch wird eigens gezählt", () => {
   ]);
   assert.equal(liste[0].fehler, 2);
   assert.equal(liste[0].ueberschaetzt, 1);
-  assert.equal(nurUeberschaetzt(liste).length, 1);
 });
 
-test("der Zeitraum schneidet Ältere ab", () => {
-  const reviews = [
-    abruf({ zeit: jetzt - 2 * TAG }),
-    abruf({ cardId: "k2", zeit: jetzt - 40 * TAG }),
-    abruf({ cardId: "k3", zeit: jetzt - 200 * TAG }),
-  ];
-  assert.equal(fehlerListe(reviews, { seit: von("woche", jetzt) }).length, 1);
-  assert.equal(fehlerListe(reviews, { seit: von("monat", jetzt) }).length, 1);
-  assert.equal(fehlerListe(reviews, { seit: von("quartal", jetzt) }).length, 2);
-  assert.equal(fehlerListe(reviews, { seit: von("alles", jetzt) }).length, 3);
-  assert.equal(ZEITRAEUME.monat.tage, 30);
+test("Gestern, diese Woche, alle: gezählt wird in Lerntagen", () => {
+  const mittag = new Date(2026, 11, 22, 12).getTime(), vor = (tage, stunde = 12) => new Date(2026, 11, 22 - tage, stunde).getTime();
+  const reviews = [abruf({ cardId: "heute", zeit: vor(0, 9) }), abruf({ cardId: "nachts", zeit: vor(0, 2) }), abruf({ cardId: "gestern", zeit: vor(1) }),
+    abruf({ cardId: "woche", zeit: vor(6) }), abruf({ cardId: "alt", zeit: vor(7) })];
+  const im = (zeitraum) => heftListe(reviews, { zeitraum, zeit: mittag }).map((e) => e.cardId).sort();
+  assert.deepEqual(im("gestern"), ["gestern", "nachts"], "vor vier Uhr früh zählt zum Vortag");
+  assert.deepEqual(im("woche"), ["gestern", "heute", "nachts", "woche"]);
+  assert.equal(im("alles").length, 5);
+  assert.deepEqual(im("gestern"), fehlerVonGestern(reviews, { zeit: mittag }).map((e) => e.cardId).sort(), "dieselbe Zahl wie auf der Startseite");
+});
+
+test("Aus dem Heft genommen, bis es wieder falsch ist", () => {
+  const karten = [{ id: "k1" }], weg = ausHeftNehmen({ "fort:td": 5 }, "k1:td", karten, jetzt);
+  assert.deepEqual(weg, { "k1:td": jetzt }, "Vermerke zu verschwundenen Karten fallen weg");
+  assert.equal(fehlerListe([abruf({ zeit: jetzt - 5 })], { weg }).length, 0);
+  assert.equal(fehlerListe([abruf({ zeit: jetzt - 5, richtung: "dt" })], { weg }).length, 1, "die andere Richtung bleibt");
+  const [e] = fehlerListe([abruf({ zeit: jetzt - 5 }), abruf({ zeit: jetzt + 5 })], { weg });
+  assert.equal(e.fehler, 1, "gezählt wird nur, was danach falsch war");
+});
+
+test("Das Heft in drei Teilen, jede Karte nur in einem", () => {
+  const stapelVon = (id) => ({ s1: { id: "s1", subjectId: "f1" }, ruhend: { id: "ruhend", subjectId: "f2", ruht: { seit: 1 } } }[id]);
+  const k = (id, setId = "s1") => ({ id, setId, term: id, definition: "x", art: "basis" });
+  const karten = [k("sicher"), k("falsch"), k("haengt"), k("schlaeft", "ruhend"), { ...k("raus"), nichtRelevant: true }];
+  const reviews = [abruf({ cardId: "sicher", konfidenz: KONFIDENZ.SICHER }), abruf({ cardId: "falsch" }), abruf({ cardId: "haengt" }),
+    abruf({ cardId: "schlaeft", setId: "ruhend", subjectId: "f2" }), abruf({ cardId: "raus" }), abruf({ cardId: "geloescht" })].map((r) => ({ setId: "s1", ...r }));
+  const zustaende = { "haengt:td": { cardId: "haengt", richtung: "td", gesperrt: true, lapses: 8 }, "haengt:dt": { cardId: "haengt", richtung: "dt", gesperrt: true, lapses: 3 } };
+  const l = heftLage({ reviews, karten, zustaende, stapelVon, zeitraum: "alles", zeit: jetzt });
+  const ids = (x) => x.map((e) => e.cardId).sort();
+  assert.deepEqual([ids(l.sicher), ids(l.haengend), ids(l.sonst)], [["sicher"], ["haengt"], ["falsch", "schlaeft"]]);
+  assert.equal(l.haengend[0].rueckfaelle, 8);
+  assert.deepEqual(l.ueben.sort(), ["falsch:td", "sicher:td"], "Stillgelegtes und Ruhendes kommt nicht dran");
+  const f2 = heftLage({ reviews, karten, zustaende, stapelVon, zeitraum: "alles", fach: "f2", zeit: jetzt });
+  assert.deepEqual([ids(f2.sicher), ids(f2.haengend), ids(f2.sonst)], [[], [], ["schlaeft"]]);
 });
 
 test("die Reihenfolge stellt das Überschätzte nach oben", () => {
@@ -81,44 +102,16 @@ test("die Reihenfolge stellt das Überschätzte nach oben", () => {
   assert.deepEqual(sortiere(liste).map((e) => e.schluessel), ["b", "a", "c"]);
 });
 
-test("je Fach gebündelt, das schwerste Fach zuerst", () => {
-  const liste = fehlerListe([
-    abruf({ cardId: "k1", subjectId: "f1" }),
-    abruf({ cardId: "k2", subjectId: "f2" }),
-    abruf({ cardId: "k3", subjectId: "f2" }),
-    abruf({ cardId: "k4", subjectId: null }),
-  ]);
-  const gruppen = nachFach(liste);
-  assert.deepEqual(gruppen.map((g) => g.subjectId), ["f2", "f1", null]);
-  assert.equal(gruppen[0].eintraege.length, 2);
-  assert.equal(nurFach(liste, "f2").length, 2);
-  assert.equal(nurFach(liste, null).length, 4, "ohne Fachwahl bleibt alles");
-});
-
-test("die Zahlen über dem Heft", () => {
-  const liste = fehlerListe([
-    abruf({ konfidenz: KONFIDENZ.SICHER }),
-    abruf(),
-    abruf({ cardId: "k2" }),
-  ]);
-  assert.deepEqual(zahlen(liste), { karten: 2, fehler: 3, ueberschaetzt: 1 });
-  assert.equal(fehlerZahlKurz([abruf()], { jetzt }), 1);
-});
-
-/* Die Schluessel gehen an den Fragemodus. Passt das Format nicht, uebt man
-   entweder nichts oder alles. */
-test("die Schlüssel für die Übungsrunde haben das Format der Zustände", () => {
-  const liste = fehlerListe([abruf(), abruf({ cardId: "k2", richtung: "dt" })]);
-  const menge = schluessel(liste);
-  assert.ok(menge.has("k1:td"));
-  assert.ok(menge.has("k2:dt"));
-  assert.equal(menge.size, 2);
+test("nur ein Fach, ohne Wahl alles", () => {
+  const liste = fehlerListe([abruf({ cardId: "k1", subjectId: "f1" }), abruf({ cardId: "k2", subjectId: "f2" }), abruf({ cardId: "k4", subjectId: null })]);
+  assert.equal(nurFach(liste, "f2").length, 1);
+  assert.equal(nurFach(liste, null).length, 3);
 });
 
 test("kein Absturz ohne Daten", () => {
   for (const nichts of [null, undefined, []]) {
     assert.deepEqual(fehlerListe(nichts), []);
-    assert.deepEqual(zahlen(fehlerListe(nichts)), { karten: 0, fehler: 0, ueberschaetzt: 0 });
+    assert.deepEqual(heftLage({ reviews: nichts, karten: [], zustaende: {}, stapelVon: () => null }).ueben, []);
   }
 });
 
@@ -132,42 +125,11 @@ test("Einträge aus dem alten Fragemodus bleiben draußen, neue zählen", async 
   assert.deepEqual(liste.map((e) => e.cardId), ["k2"]);
 });
 
-test("die Zahl in der Seitenleiste ist die Zahl im Heft (27.11.2026)", async () => {
-  const { fehlerZahlKurz, nurVorhandene, fehlerListe } = await import("../src/core/fehler.js");
-  const jetzt = new Date(2026, 10, 27, 15).getTime();
-  const tag = 86400000;
-  const r = (cardId, vorTagen, richtung = "td") => ({
-    id: cardId + vorTagen + richtung, cardId, richtung, bewertung: 1, flag: "normal",
-    antwortzeit: 5000, zeit: jetzt - vorTagen * tag,
-  });
-  const reviews = [r("a", 2), r("a", 3, "dt"), r("weg", 2), r("abgehakt", 2), r("alt", 40)];
-  const karten = [
-    { id: "a" }, { id: "alt" }, { id: "weg", deleted: true }, { id: "abgehakt", nichtRelevant: true },
-  ];
-  /* 30 Tage, nur vorhandene: Karte a in zwei Richtungen = zwei Abfragen. */
-  assert.equal(fehlerZahlKurz(reviews, { zeitraum: "monat", jetzt, karten }), 2);
-  assert.equal(fehlerZahlKurz(reviews, { zeitraum: "alles", jetzt, karten }), 3);
-  assert.equal(nurVorhandene(fehlerListe(reviews, { seit: 0 }), karten).length, 3);
-});
-
-test("Nachprüfung: gestern sicher, aber falsch — bis es heute einmal geübt ist", async () => {
-  const { sicherAberFalschGestern } = await import("../src/core/fehler.js");
-  const jetzt = new Date(2026, 10, 27, 15).getTime();
-  const gesternMittag = new Date(2026, 10, 26, 12).getTime();
-  const r = (cardId, zeit, bewertung, konfidenz, richtung = "td") => ({
-    id: cardId + zeit + richtung, cardId, richtung, bewertung, konfidenz, flag: "normal", antwortzeit: 5000, zeit,
-  });
-  const reviews = [
-    r("a", gesternMittag, 1, 1),           // sicher, aber falsch
-    r("b", gesternMittag, 1, 1),           // ebenso, heute aber geübt (gewusst)
-    r("b", jetzt - 3600000, 3, null),
-    r("f", gesternMittag, 1, 1),           // ebenso, heute geübt, wieder falsch: auch erledigt
-    r("f", jetzt - 1800000, 1, null),
-    r("c", gesternMittag, 1, 2),           // unsicher und falsch: kein Fall
-    r("d", gesternMittag, 3, 1),           // sicher und richtig: kein Fall
-    r("e", jetzt - 3600000, 1, 1),         // heute, nicht gestern
-  ];
-  const karten = ["a", "b", "c", "d", "e", "f"].map((id) => ({ id }));
-  const liste = sicherAberFalschGestern(reviews, { zeit: jetzt, karten });
-  assert.deepEqual(liste.map((e) => e.cardId), ["a"]);
+test("Vor einer Woche sicher, aber falsch: genau ein Tag, bis es heute geübt ist", () => {
+  const zeit = new Date(2026, 10, 27, 15).getTime(), vor = (tage, stunde = 12) => new Date(2026, 10, 27 - tage, stunde).getTime();
+  const sicher = (cardId, z) => abruf({ cardId, zeit: z, konfidenz: KONFIDENZ.SICHER });
+  const reviews = [sicher("woche", vor(7)), sicher("acht", vor(8)), sicher("sechs", vor(6)), sicher("geuebt", vor(7)), abruf({ cardId: "geuebt", zeit: vor(0, 9), bewertung: NOTEN.GUT }),
+    abruf({ cardId: "unsicher", zeit: vor(7) }), sicher("beides", vor(7)), abruf({ cardId: "beides", zeit: vor(1) })];
+  const karten = ["woche", "acht", "sechs", "geuebt", "unsicher", "beides"].map((id) => ({ id }));
+  assert.deepEqual(sicherVorEinerWoche(reviews, { zeit, karten }).map((e) => e.cardId), ["woche"], "was gestern wieder falsch war, steht bei den Fehlern von gestern");
 });

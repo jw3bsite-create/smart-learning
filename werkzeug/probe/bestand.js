@@ -112,7 +112,7 @@ function schwieriges(fach, jetzt) {
 }
 
 /** `heute`: so viele fällige Karten sind heute schon abgerufen (Ende der Tagesrunde). */
-export function probebestand({ jetzt = Date.now(), vielfach = 1, heute = 0, schwierig = false, gross = false, einstellungen = {} } = {}) {
+export function probebestand({ jetzt = Math.floor(Date.now() / 300000) * 300000, vielfach = 1, heute = 0, schwierig = false, gross = false, einstellungen = {} } = {}) {
   const w = zufall(7);
   const subjects = FAECHER.map(([n, f], i) => ({ ...model.neuesFach(n, f), id: "f" + i, reihenfolge: i, neuProTag: 4 }));
   const fachVon = (n) => subjects.find((f) => f.name === n);
@@ -147,6 +147,17 @@ export function probebestand({ jetzt = Date.now(), vielfach = 1, heute = 0, schw
       });
     });
   }
+  /* Gestern waren sieben Antworten falsch, drei davon galten als sicher. */
+  const gestern = jetzt - 1.02 * TAG, letzte = new Map();
+  for (const r of reviews) letzte.set(r.cardId, Math.max(letzte.get(r.cardId) || 0, r.zeit));
+  const alte = cardstates.filter((z) => letzte.get(z.cardId) < gestern - TAG);
+  for (let i = 0; i < 7 && alte.length; i += 1) {
+    const alt = alte[Math.floor((i * alte.length) / 7)];
+    const r = { ...model.neuesReview({ cardId: alt.cardId, richtung: "td", setId: alt.setId, subjectId: alt.subjectId, bewertung: 1,
+      antwortzeit: 6000, konfidenz: i % 2 ? 2 : i === 6 ? 3 : 1, zeit: gestern + i * 40000, erinnerungszeit: 5000 }), id: alt.cardId + "gestern" };
+    reviews.push(r);
+    cardstates[cardstates.indexOf(alt)] = standNachAntwort({ basis: alt, review: r, historie: reviews.filter((x) => x.cardId === alt.cardId), fach: subjects.find((f) => f.id === alt.subjectId) });
+  }
   const faellig = cardstates.filter((z) => z.due <= jetzt);
   for (let i = 0; i < heute && i < faellig.length; i += 1) {
     const alt = faellig[Math.floor((i * faellig.length) / heute)];
@@ -175,6 +186,18 @@ export function probebestand({ jetzt = Date.now(), vielfach = 1, heute = 0, schw
     const beginn = ende - Math.round((20 + w() * 60) * 60000);
     lernzeit.push(alsDatensatz({ id: "z" + t, art: "lernen", bereich: "abrufen", beginn, ende }, ende));
   }
+  /* Zwei Karten bleiben nicht hängen, und im Papierkorb liegt etwas. */
+  for (const z of [cardstates.find((x) => x.setId === "s2_0"), cardstates.find((x) => x.setId === "s6_0")].filter(Boolean)) Object.assign(z, { gesperrt: true, lapses: 8, lapsesFreigabe: 0 });
+  const weg = (tage) => ({ deleted: true, geloescht: jetzt - tage * TAG, updatedAt: jetzt - tage * TAG });
+  const stapelWeg = (id, titel, fach, karten, tage, folderId = null) => {
+    sets.push({ ...model.neuerStapel(titel, folderId), id, subjectId: fachVon(fach).id, ...weg(tage) });
+    karten.forEach(([term, definition], i) => cards.push({ ...model.neueKarte(id, term, definition, i), id: id + "k" + i, ...weg(tage) }));
+  };
+  const staedte = [["Berlin", "Alemania"], ["Madrid", "España"], ["Lisboa", "Portugal"], ["París", "Francia"], ["Roma", "Italia"], ["Viena", "Austria"], ["Atenas", "Grecia"]];
+  stapelWeg("weg1", "Alte Vokabeln 11", "Spanisch", [...staedte, ...staedte.map(([a, b]) => [b, a])], 19);
+  cards.push({ ...model.neueKarte("s3_0", "Was ist Materie?", "Alles, was Masse hat und Raum einnimmt.", 99), id: "weg2", setId: sets.find((s) => s.subjectId === fachVon("Chemie").id).id, ...weg(38) });
+  folders.push({ ...model.neuerOrdner("Klausur Oktober"), id: "wegO", subjectId: fachVon("Mathe").id, ...weg(54) });
+  ["Ableitungen", "Integrale", "Vektoren"].forEach((n, i) => stapelWeg("wegO" + i, n, "Mathe", [["Was steht hier?", "Ein Beispiel."]], 54, "wegO"));
   let media = [];
   if (schwierig) {
     const hart = schwieriges(fachVon("Mathe"), jetzt);

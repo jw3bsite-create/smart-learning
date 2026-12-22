@@ -15,7 +15,7 @@ import Formel, { Vorderseite } from "../Formel.jsx";
 import { Bild, Menue, MenuePunkt, Symbol, SymbolKnopf } from "../basis.jsx";
 
 /** Was hinter der Frage steht: Antwort, Schritte, Bild, Hinweis. */
-function Antwort({ karte }) {
+export function Antwort({ karte }) {
   const schritte = schritteVon(karte);
   return (
     <div className="kz-antwort">

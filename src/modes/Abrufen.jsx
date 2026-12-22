@@ -52,6 +52,7 @@ function Runde({ orte, aufSchliessen }) {
 /* Warum diese Karte gerade kommt, wenn es nicht der Plan ist. */
 function lage(r) {
   if (r.lauf.cram) return "Endspurt, ändert keine Termine";
+  if (r.probe) return "Probe, nichts wird gespeichert";
   if (r.aufgabe.wiederholung) return r.aufgabe.grund === "langsam" ? "Zur Festigung" : "Noch einmal";
   if (r.lauf.zusatz === "vorziehen" || r.aufgabe.vorgezogen) return "Vorgezogen, zählt als Übung";
   return null;

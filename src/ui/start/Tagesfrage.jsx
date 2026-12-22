@@ -12,7 +12,7 @@ import { useDaten } from "../../core/store.jsx";
 import { aufgabeAusSchluessel, baueSitzung } from "../../core/warteschlange.js";
 import { gewichtNachKlausur, klausurHoechst } from "../../core/klausuren.js";
 import { aufgabeTeile } from "../../core/aufgabenteile.js";
-import { fehlerVonGestern } from "../../core/fehler.js";
+import { gesternZumUeben } from "../../core/fehler.js";
 import { tagesfrage } from "../../core/startseite.js";
 import { tagesSchluessel } from "../../core/util.js";
 import { gehe } from "../wege.js";
@@ -32,7 +32,7 @@ const entwurf = { schluessel: null, text: "" };
 
 export default function Tagesfrage({ schon, zuletztIds }) {
   const { karten, zustaende, stapelVon, faecher, stapel, ordner, reviews, einstellungen } = useDaten();
-  const hoechst = klausurHoechst(einstellungen);
+  const hoechst = klausurHoechst(einstellungen), { heftWeg } = einstellungen;
   const plan = useMemo(() => baueSitzung({ karten, zustaende, stapelVon, faecherVon: () => faecher, umfang: 100000,
     gewicht: gewichtNachKlausur(faecher, stapel, ordner, Date.now(), hoechst) }).aufgaben,
   [karten, zustaende, stapelVon, faecher, stapel, ordner, hoechst]);
@@ -43,8 +43,8 @@ export default function Tagesfrage({ schon, zuletztIds }) {
     try { localStorage.setItem(MERKER, JSON.stringify({ tag: tagesSchluessel(), schluessel: heutige.schluessel })); } catch { /* gesperrt */ }
   }, [heutige?.schluessel]);
 
-  const fehler = useMemo(() => fehlerVonGestern(reviews, { karten })
-    .map((e) => aufgabeAusSchluessel(e.schluessel, { karten, zustaende, stapelVon })).filter(Boolean), [reviews, karten, zustaende, stapelVon]);
+  const fehler = useMemo(() => gesternZumUeben({ reviews, karten, zustaende, stapelVon, weg: heftWeg })
+    .map((s) => aufgabeAusSchluessel(s, { karten, zustaende, stapelVon })).filter(Boolean), [reviews, karten, zustaende, stapelVon, heftWeg]);
   const [stelle, setStelle] = useState(-1);           // −1: Tagesfrage, sonst der wievielte Fehler
   const beimFehler = stelle >= 0 && stelle < fehler.length;
   const aufgabe = beimFehler ? fehler[stelle] : heutige;

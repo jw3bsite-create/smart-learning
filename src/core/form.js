@@ -126,7 +126,7 @@ const richtungen = (w) => {
 const feldzeit = (w) => (istObjekt(w) && Number.isFinite(w.stand) && (w.felder === undefined || istObjekt(w.felder))
   ? satzRichten(w, { stand: zeit, sonst: zeit, felder: verzeichnisVon(zeit) }) : null);
 const verwaltung = { id: kennung, updatedAt: zeit, createdAt: zeit, deleted: janein, beispiel: janein,
-  geloescht: zeitOderNull, feldzeit };
+  geloescht: zeitOderNull, endgueltig: zeitOderNull, feldzeit };
 
 const MASKE = teil(mit(["x", "y", "b", "h"], { id: kennung, x: zahl(0, 0, 1), y: zahl(0, 0, 1), b: zahl(0, 0, 1), h: zahl(0, 0, 1) }));
 const RICHTUNGSSTAND = (w) => (istObjekt(w) ? satzRichten(w, mit(["box", "due"], {

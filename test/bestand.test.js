@@ -277,6 +277,36 @@ test("ein zurückgeholter Ordner bringt seine Stapel und Karten mit", async () =
   assert.ok(z.karten.some((x) => x.id === k.id));
 });
 
+test("Zurückholen lässt sich rückgängig machen, mit der alten Frist", async () => {
+  const b = await oeffnen();
+  const { s, k } = await stapelMitKarte(b);
+  uhr += 1000;
+  await b.aktionen.stapelLoeschen(s.id);
+  const geloescht = (await b.aktionen.papierkorbLesen()).stapel.find((x) => x.id === s.id).geloescht;
+  uhr += 5000;
+  const teil = await b.aktionen.wiederherstellen("stapel", s.id);
+  uhr += 1000;
+  await b.aktionen.zurueckInKorb(teil);
+  assert.ok(!b.lesen().stapel.some((x) => x.id === s.id) && !b.lesen().karten.some((x) => x.id === k.id));
+  const korb = await (await neustart()).aktionen.papierkorbLesen();
+  assert.equal(korb.stapel.find((x) => x.id === s.id).geloescht, geloescht);
+  await b.aktionen.wiederherstellen("stapel", s.id);
+  assert.ok(b.lesen().karten.some((x) => x.id === k.id), "und noch einmal zurückholen bringt alles");
+});
+
+test("Endgültig gelöscht ist aus dem Papierkorb weg, der Grabstein bleibt für die anderen Geräte", async () => {
+  const b = await oeffnen();
+  const { s, k } = await stapelMitKarte(b);
+  uhr += 1000;
+  await b.aktionen.stapelLoeschen(s.id);
+  uhr += 1000;
+  await b.aktionen.endgueltigLoeschen("stapel", s.id);
+  const korb = await b.aktionen.papierkorbLesen();
+  assert.ok(!korb.stapel.some((x) => x.id === s.id) && !korb.karten.some((x) => x.id === k.id));
+  const { sets, cards } = await db.lesenMehrere(["sets", "cards"], { mitGeloeschten: true });
+  assert.ok(sets.find((x) => x.id === s.id).deleted && cards.find((x) => x.id === k.id).deleted);
+});
+
 test("ein kopierter Stapel behält Reihenfolge und Fach", async () => {
   const b = await oeffnen();
   const fach = await b.aktionen.fachAnlegen("Mathe");

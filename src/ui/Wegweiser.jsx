@@ -4,7 +4,7 @@
  * Seite mit Leiste.
  */
 
-import React, { Suspense, lazy, useEffect } from "react";
+import React, { Suspense, lazy } from "react";
 import { useDaten } from "../core/store.jsx";
 import Uebersicht from "./stapel/Uebersicht.jsx";
 import Stapelseite from "./stapel/Stapelseite.jsx";
@@ -16,7 +16,6 @@ import Startseite from "./Startseite.jsx";
 import Auffanglinie from "./Auffanglinie.jsx";
 import Abrufen from "../modes/Abrufen.jsx";
 import { UebungsBereich } from "../modes/gemeinsam.jsx";
-import { korb } from "./korbprobe.js";
 import { START, zurueck, zurueckZu } from "./wege.js";
 
 /*
@@ -87,9 +86,11 @@ function vollbild(teile, stapel) {
     return (<Fragen
       bereichArt={teile[1] === "fehler" ? "fehler" : teile[1] === "nachpruefung" ? "nachpruefung"
         : teile[1] === "haerte" ? "haerte" : teile[1] ? "fach" : "alles"}
-      bereichId={teile[1] === "fehler" ? (teile[2] || null)
+      // /fragen/fehler/<fach|alle>/<zeitraum>: die Runde aus dem Fehlerheft
+      zeitraum={teile[3]}
+      bereichId={teile[1] === "fehler" ? (teile[2] && teile[2] !== "alle" ? teile[2] : null)
         : teile[1] === "nachpruefung" || teile[1] === "haerte" ? null : (teile[1] || null)}
-      aufSchliessen={() => zurueck(teile[1] === "fehler" ? "/fehler" : teile[1] === "nachpruefung" ? START : "/")} />);
+      aufSchliessen={() => zurueck(teile[1] === "fehler" ? "/fehler" : teile[1] === "nachpruefung" ? START : "/mehr")} />);
   }
 
   if (teile[0] === "erklaeren") {
@@ -188,11 +189,6 @@ export const istVollbild = (teile, stapel) => vollbild(teile, stapel) !== null;
 
 export default function Wegweiser({ weg, teile, abgleichen }) {
   const { stapel } = useDaten();
-  /* „Nein, trotzdem weiter“ gilt, solange man bei diesem Stapel bleibt. */
-  useEffect(() => {
-    const bei = teile[0] === "papierkorb" && teile[1] === "stapel" ? teile[2] : null;
-    for (const id of korb.erlaubt) if (id !== bei) korb.erlaubt.delete(id);
-  }, [weg]);
   /* Die Startkarte gehört nicht zum Ort: Das Abrufen nimmt sie nach dem
      Beginn aus der Adresse, und die Runde soll dabei weiterlaufen. */
   const ort = teile[0] === "faecher" || (teile[0] === "fach" && teile[2] !== "ordner") ? "/faecher"

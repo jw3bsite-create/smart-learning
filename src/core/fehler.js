@@ -15,18 +15,15 @@
  * erwünscht (man rät vor dem Unterricht), und sie würden das Heft zumüllen.
  */
 
-import { NOTEN, KONFIDENZ } from "./fsrs.js";
+import { NOTEN, KONFIDENZ, rueckfaelleSeitFreigabe } from "./fsrs.js";
+import { istRelevant, richtungenFuer, ruht } from "./model.js";
 import { lerntagBeginn } from "./util.js";
 
-const TAG = 86400000;
 
-/** Zeiträume für die Auswahl im Heft. `null` heißt: alles. */
-export const ZEITRAEUME = {
-  woche: { name: "7 Tage", tage: 7 },
-  monat: { name: "30 Tage", tage: 30 },
-  quartal: { name: "3 Monate", tage: 90 },
-  alles: { name: "Alles", tage: null },
-};
+/** Zeiträume für die Auswahl im Heft. */
+export const ZEITRAEUME = { gestern: "Gestern", woche: "Diese Woche", alles: "Alle" };
+/** „Diese Woche“ sind sieben Lerntage bis heute — am Montag ist sie sonst leer. */
+const WOCHE_TAGE = 7;
 
 /** Flags, deren Fehler nicht ins Heft gehören. */
 const AUSGENOMMEN = new Set(["pretest"]);
@@ -37,11 +34,6 @@ const AUSGENOMMEN = new Set(["pretest"]);
  */
 const unzuverlaessig = (r) => r.modus === "fragen" && !(r.fassung >= 2);
 
-export function von(zeitraum, jetzt = Date.now()) {
-  const eintrag = ZEITRAEUME[zeitraum] || ZEITRAEUME.monat;
-  return eintrag.tage === null ? 0 : jetzt - eintrag.tage * TAG;
-}
-
 const schluesselVon = (r) => r.cardId + ":" + (r.richtung || "td");
 
 /**
@@ -50,8 +42,11 @@ const schluesselVon = (r) => r.cardId + ":" + (r.richtung || "td");
  * Gezählt wird die Bewertung „Nochmal" — das ist die Stelle, an der man selbst
  * gesagt hat: nicht gewusst. Die Schreibprüfung wird bewusst nicht befragt;
  * ein Tippfehler ist kein Wissensfehler, und die Bewertung stand danach.
+ *
+ * `weg` sagt, wann eine Abfrage aus dem Heft genommen wurde: Was bis dahin
+ * falsch war, zählt nicht mehr. Der nächste Fehler bringt sie zurück.
  */
-export function fehlerListe(reviews, { seit = 0, bis = Infinity } = {}) {
+export function fehlerListe(reviews, { seit = 0, bis = Infinity, weg = null } = {}) {
   const nach = new Map();
   for (const r of reviews || []) {
     if (!r || r.deleted || !r.cardId) continue;
@@ -60,6 +55,7 @@ export function fehlerListe(reviews, { seit = 0, bis = Infinity } = {}) {
     if (r.bewertung !== NOTEN.NOCHMAL) continue;
 
     const schluessel = schluesselVon(r);
+    if (weg && r.zeit <= weg[schluessel]) continue;
     let e = nach.get(schluessel);
     if (!e) {
       e = {
@@ -96,49 +92,6 @@ export function nurFach(liste, subjectId) {
   return subjectId ? liste.filter((e) => e.subjectId === subjectId) : liste;
 }
 
-/** Nur die teure Sorte: „sicher" gesagt und doch falsch. */
-export function nurUeberschaetzt(liste) {
-  return liste.filter((e) => e.ueberschaetzt > 0);
-}
-
-/** Je Fach gebündelt, das Fach mit den meisten Fehlern zuerst. */
-export function nachFach(liste) {
-  const karte = new Map();
-  for (const e of liste) {
-    const schluessel = e.subjectId || null;
-    if (!karte.has(schluessel))
-      karte.set(schluessel, { subjectId: schluessel, eintraege: [], fehler: 0, ueberschaetzt: 0 });
-    const g = karte.get(schluessel);
-    g.eintraege.push(e);
-    g.fehler += e.fehler;
-    g.ueberschaetzt += e.ueberschaetzt;
-  }
-  for (const g of karte.values()) g.eintraege = sortiere(g.eintraege);
-  return [...karte.values()].sort((a, b) => b.fehler - a.fehler);
-}
-
-/** Die Zahlen über dem Heft. */
-export function zahlen(liste) {
-  return {
-    karten: liste.length,
-    fehler: liste.reduce((n, e) => n + e.fehler, 0),
-    ueberschaetzt: liste.filter((e) => e.ueberschaetzt > 0).length,
-  };
-}
-
-/**
- * Die Schlüssel für eine Übungsrunde.
- *
- * Wichtig für die Grundregel dieser App: Damit lässt sich *üben*, nicht
- * wiederholen. Der Plan entscheidet weiter allein, wann eine Karte im Abrufen
- * wiederkommt; eine Runde aus dem Fehlerheft zählt als Übung und verschiebt
- * keine Termine.
- */
-export function schluessel(liste) {
-  return new Set(liste.map((e) => e.schluessel));
-}
-
-/** Gibt es überhaupt etwas im Heft? Für die Seitenleiste. */
 /**
  * Nur Fehler an Karten, die es noch gibt und die drankommen. Gelöschtes und
  * Abgehaktes gehört nicht ins Heft — man kann dort nichts mehr tun.
@@ -151,63 +104,78 @@ export function nurVorhandene(liste, karten) {
   });
 }
 
-/**
- * Die Zahl an „Fehlerheft“ in der Seitenleiste — dieselbe wie auf der Seite:
- * gleicher Zeitraum, nur vorhandene Karten. Vorher zählte die Leiste immer
- * 30 Tage und auch Gelöschtes (111 neben 93 auf der Seite, 27.11.2026).
- */
-export function fehlerZahlKurz(reviews, { zeitraum = "monat", jetzt = Date.now(), karten = null } = {}) {
-  const liste = fehlerListe(reviews, { seit: von(zeitraum, jetzt) });
-  return (karten ? nurVorhandene(liste, karten) : liste).length;
+/* Heute schon einmal Geübtes ist erledigt, gleich wo und gleich wie es
+   ausging: Gesucht ist die zweite Übung, nicht eine Prüfung. */
+function heuteUngeuebt(liste, reviews, heute) {
+  const geuebt = new Set();
+  for (const r of reviews || [])
+    if (r && !r.deleted && r.cardId && r.zeit >= heute) geuebt.add(schluesselVon(r));
+  return liste.filter((e) => !geuebt.has(e.schluessel));
 }
 
 /**
- * Nachprüfung am Folgetag (UX-Bericht, 27.11.2026): was du am vorigen
- * Lerntag für sicher hieltest und doch nicht wusstest. Solche Fehler werden
- * nach der Rückmeldung besonders gut korrigiert (Hyperkorrektur, Butterfield
- * und Metcalfe 2001), kehren ohne zweite Übung aber nach einer Woche oft
- * zurück (Butler, Fazio und Marsh 2011). Geübt wird als Übung — die Termine
- * bleiben beim Plan.
- *
- * Erledigt ist, was heute schon einmal geübt wurde (gleich wo, gleich wie
- * es ausging): Die Nachprüfung ist die zweite Übung, nicht eine Prüfung —
- * die Fragenrunde wertet nach genauer Übereinstimmung, und eine lange
- * Antwort träfe sie fast nie.
+ * Was man vor einer Woche für sicher hielt und doch nicht wusste (M2). Solche
+ * Fehler werden nach der Rückmeldung besonders gut korrigiert (Butterfield und
+ * Metcalfe 2001), kehren ohne zweite Übung aber nach etwa einer Woche oft
+ * zurück (Butler, Fazio und Marsh 2011). Gemeint ist der Lerntag vor sieben
+ * Tagen; was gestern wieder falsch war, steht schon bei den Fehlern von gestern.
  */
-export function sicherAberFalschGestern(reviews, { zeit = Date.now(), karten = null, woche = false } = {}) {
+export function sicherVorEinerWoche(reviews, { zeit = Date.now(), karten = null, weg = null } = {}) {
   const heute = lerntagBeginn(zeit);
-  const gestern = lerntagBeginn(heute - 1);
-  let liste = fehlerListe(reviews, { seit: gestern, bis: heute - 1 }).filter((e) => e.ueberschaetzt > 0);
-  /* Nach etwa einer Woche noch einmal (M2, 1.12.2026): Sichere Fehler kehren
-     nach rund einer Woche oft zurück. Gemeint ist der Lerntag vor sieben
-     Tagen; was gestern schon drin ist, steht nicht doppelt da. */
-  if (woche) {
-    const vorWoche = lerntagBeginn(heute - 7 * 86400000 + 12 * 3600000);
-    const ende = lerntagBeginn(vorWoche + 36 * 3600000) - 1;
-    const schon = new Set(liste.map((e) => e.schluessel));
-    const alt = fehlerListe(reviews, { seit: vorWoche, bis: ende })
-      .filter((e) => e.ueberschaetzt > 0 && !schon.has(e.schluessel))
-      .map((e) => ({ ...e, vorWoche: true }));
-    liste = [...liste, ...alt];
-  }
-  if (karten) liste = nurVorhandene(liste, karten);
-  const heuteGeuebt = new Set((reviews || [])
-    .filter((r) => r && !r.deleted && r.cardId && r.zeit >= heute)
-    .map((r) => r.cardId + ":" + (r.richtung || "td")));
-  return liste.filter((e) => !heuteGeuebt.has(e.schluessel));
+  const tag = lerntagBeginn(heute - 7 * 86400000 + 12 * 3600000);
+  const gestern = new Set(fehlerVonGestern(reviews, { zeit }).map((e) => e.schluessel));
+  const liste = fehlerListe(reviews, { seit: tag, bis: lerntagBeginn(tag + 36 * 3600000) - 1, weg })
+    .filter((e) => e.ueberschaetzt > 0 && !gestern.has(e.schluessel));
+  return heuteUngeuebt(karten ? nurVorhandene(liste, karten) : liste, reviews, heute);
 }
 
 /**
  * Alles, was am vorigen Lerntag falsch war (22.12.2026). Heute schon einmal
  * Geübtes ist erledigt, gleich wie es ausging. Sicher Geglaubtes zuerst.
  */
-export function fehlerVonGestern(reviews, { zeit = Date.now(), karten = null } = {}) {
+export function fehlerVonGestern(reviews, { zeit = Date.now(), karten = null, weg = null } = {}) {
   const heute = lerntagBeginn(zeit);
-  const liste = fehlerListe(reviews, { seit: lerntagBeginn(heute - 1), bis: heute - 1 });
-  const geuebt = new Set();
-  for (const r of reviews || [])
-    if (r && !r.deleted && r.cardId && r.zeit >= heute) geuebt.add(schluesselVon(r));
-  return (karten ? nurVorhandene(liste, karten) : liste)
-    .filter((e) => !geuebt.has(e.schluessel))
+  const liste = fehlerListe(reviews, { seit: lerntagBeginn(heute - 1), bis: heute - 1, weg });
+  return heuteUngeuebt(karten ? nurVorhandene(liste, karten) : liste, reviews, heute)
     .sort((a, b) => b.ueberschaetzt - a.ueberschaetzt || b.zuletzt - a.zuletzt);
+}
+
+/** Was in diesem Zeitraum im Heft steht, das Wichtigste zuerst. */
+export function heftListe(reviews, { zeitraum = "gestern", karten = null, weg = null, fach = null, zeit = Date.now() } = {}) {
+  if (zeitraum === "gestern") return nurFach(fehlerVonGestern(reviews, { zeit, karten, weg }), fach);
+  let seit = 0;
+  if (zeitraum === "woche") { seit = lerntagBeginn(zeit); for (let i = 1; i < WOCHE_TAGE; i += 1) seit = lerntagBeginn(seit - 1); }
+  const liste = fehlerListe(reviews, { seit, weg });
+  return sortiere(nurFach(karten ? nurVorhandene(liste, karten) : liste, fach));
+}
+
+/**
+ * Das Heft in seinen drei Teilen: „Da warst du dir sicher“, „Bleibt nicht
+ * hängen“ (stillgelegt, unabhängig vom Zeitraum) und „Auch falsch“. Jede
+ * Abfrage steht nur in einem Teil. `ueben` sind die Schlüssel für die Runde;
+ * Stillgelegtes und Ruhendes fehlt darin, denn es kommt nirgends dran.
+ */
+export function heftLage({ reviews, karten, zustaende, stapelVon, zeitraum = "gestern", weg = null, fach = null, zeit = Date.now() }) {
+  const nachId = new Map(karten.map((k) => [k.id, k]));
+  const haengend = new Map();
+  for (const z of Object.values(zustaende)) {
+    const karte = z.gesperrt && nachId.get(z.cardId);
+    if (!karte || !istRelevant(karte) || (fach && stapelVon(karte.setId)?.subjectId !== fach)) continue;
+    const e = haengend.get(karte.id) || { schluessel: karte.id, cardId: karte.id, richtung: z.richtung || "td", setId: karte.setId, rueckfaelle: 0 };
+    e.rueckfaelle = Math.max(e.rueckfaelle, rueckfaelleSeitFreigabe(z));
+    haengend.set(karte.id, e);
+  }
+  const liste = heftListe(reviews, { zeitraum, karten, weg, fach, zeit }).filter((e) => !haengend.has(e.cardId));
+  const uebbar = (e) => { const s = stapelVon(e.setId); return s && !ruht(s) && richtungenFuer(nachId.get(e.cardId), s).includes(e.richtung); };
+  return { sicher: liste.filter((e) => e.ueberschaetzt > 0), haengend: [...haengend.values()], sonst: liste.filter((e) => !e.ueberschaetzt),
+    ueben: liste.filter(uebbar).map((e) => e.schluessel) };
+}
+
+/** Die Fehler von gestern, die sich üben lassen — dieselben auf der Startseite, unter „Mehr“ und im Heft. */
+export const gesternZumUeben = (lage) => heftLage({ ...lage, zeitraum: "gestern" }).ueben;
+
+/** Eine Abfrage aus dem Heft nehmen. Vermerke zu Karten, die es nicht mehr gibt, fallen weg. */
+export function ausHeftNehmen(weg, schluessel, karten, zeit = Date.now()) {
+  const da = new Set(karten.map((k) => k.id));
+  return Object.fromEntries([...Object.entries(weg || {}).filter(([k]) => da.has(k.split(":")[0])), [schluessel, zeit]]);
 }

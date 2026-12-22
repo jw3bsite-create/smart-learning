@@ -5,8 +5,6 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { startPhase, nachTippen, nachKonfidenz, erinnerungVorbei } from "../src/core/ablauf.js";
 import { nachReihenfolge, kalibrierung } from "../src/core/kalibrierung.js";
-import { sicherAberFalschGestern } from "../src/core/fehler.js";
-import { lerntagBeginn } from "../src/core/util.js";
 
 /* Die Folge der Phasen bis „aufgedeckt“, mit den Entscheidungen dazwischen. */
 function folge(opt) {
@@ -48,21 +46,6 @@ test("Kalibrierung: alte und neue Einschätzungen werden nicht vermischt", () =>
   assert.equal(davor.length, 2);
   assert.equal(kalibrierung(danach).ueberschaetzung, 0);
   assert.equal(kalibrierung(davor).ueberschaetzung, 1);
-});
-
-test("sicher, aber falsch: gestern und, mit M2, vor einer Woche", () => {
-  const jetzt = new Date(2026, 11, 10, 15).getTime();
-  const heute = lerntagBeginn(jetzt);
-  const r = (cardId, tageZurueck) => ({ cardId, zeit: heute - tageZurueck * 86400000 + 3 * 3600000,
-    bewertung: 1, konfidenz: 1, flag: "normal" });
-  const reviews = [r("gestern", 1), r("woche", 7), r("fuenf", 5), r("acht", 8)];
-  assert.deepEqual(sicherAberFalschGestern(reviews, { zeit: jetzt }).map((e) => e.cardId), ["gestern"]);
-  const mit = sicherAberFalschGestern(reviews, { zeit: jetzt, woche: true });
-  assert.deepEqual(mit.map((e) => e.cardId), ["gestern", "woche"]);
-  assert.ok(mit[1].vorWoche);
-  // heute schon geübt: erledigt
-  const geuebt = [...reviews, { cardId: "woche", zeit: heute + 3600000, bewertung: 3, flag: "practice" }];
-  assert.deepEqual(sicherAberFalschGestern(geuebt, { zeit: jetzt, woche: true }).map((e) => e.cardId), ["gestern"]);
 });
 
 import { eingabeWiederOffen } from "../src/core/ablauf.js";

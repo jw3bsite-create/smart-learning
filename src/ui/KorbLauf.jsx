@@ -1,5 +1,5 @@
 /*
- * Ein Modus mit einem Stapel aus dem Papierkorb — „Nein, trotzdem weiter“.
+ * Ein Modus mit einem Stapel aus dem Papierkorb — „Nur ausprobieren“.
  *
  * Der Modus läuft auf einem eigenen Bestand im Arbeitsspeicher
  * (`ProbeSpeicher`, core/papierkorb.js): Er rechnet wie immer, speichert aber
@@ -21,7 +21,6 @@ export default function KorbLauf({ stapelId, children }) {
   korb.stapel = stapelId;
   useEffect(() => {
     korb.stapel = stapelId;
-    korb.erlaubt.add(stapelId);
     return () => { korb.stapel = null; };
   }, [stapelId]);
 

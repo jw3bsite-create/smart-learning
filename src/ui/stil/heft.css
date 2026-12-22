@@ -1,0 +1,32 @@
+/* Fehlerheft und Papierkorb: Zeilen, die aufklappen und beim Weggehen zufallen. */
+.heft .seite-titel { margin-bottom: 20px; }
+.heft-fach { display: flex; align-items: center; justify-content: space-between; min-height: 48px; margin-top: 10px; color: var(--neben); }
+.heft-teil > h2 { margin: 38px 0 14px; }
+.heft-teil > .neben { margin: -4px 0 16px; line-height: 1.45; }
+.heft-zeile .kz-frage { min-height: 68px; padding: 18px 0 18px 18px; font-size: var(--s19); line-height: 1.38; }
+.heft-zeile .kz-frage > i { position: absolute; left: 0; top: 20px; bottom: 20px; width: 4px; border-radius: 2px; background: var(--f-seite); }
+.heft-zeile .kz-auf > div { padding-left: 18px; }
+.heft-zeile .kz-antwort .frage { font-size: calc(22px * var(--fr)); }
+.heft-zeile .kz-antwort > .neben { font-size: var(--s16); line-height: 1.4; }
+.heft-zeile .kz-tun { gap: 24px; }
+.heft-zeile .kz-tun > button { min-height: 48px; font-size: var(--s17); font-weight: 500; }
+.heft-stapel { position: relative; font: inherit; color: inherit; text-align: left; text-decoration: underline; text-decoration-color: var(--linie); text-underline-offset: 4px; }
+.heft-stapel::after { content: ""; position: absolute; inset: -11px -4px; }
+
+.korb-satz { margin: -12px 0 26px; line-height: 1.45; }
+.heft-zeile > .kz-huelle, .korb-zeile > .kz-huelle { border-top: 1px solid var(--linie); }
+.korb-knopf { position: relative; display: block; width: 100%; min-height: 76px; padding: 12px 0 12px 34px; text-align: left; color: var(--text); }
+.korb-knopf > strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; font-size: var(--s19); font-weight: 500; line-height: 1.35; }
+.korb-knopf > span { display: block; margin-top: 2px; font-size: var(--s16); line-height: 1.4; color: var(--neben); }
+.korb-knopf > .korb-linie { position: absolute; left: 8px; top: 0; width: 2px; height: var(--h); margin: 0; color: var(--f-seite); background: linear-gradient(transparent, currentColor); }
+.korb-knopf > .korb-linie::after { content: ""; position: absolute; left: -3px; bottom: -4px; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.korb-knopf > .korb-linie.bald { color: var(--rot); }
+.korb-zeile .kz-auf > div { padding-left: 34px; }
+.korb-tun { display: flex; gap: 8px; padding: 2px 0 18px; }
+.korb-tun .knopf { min-height: 50px; padding: 0 18px; border-radius: 25px; white-space: nowrap; }
+.korb-tun .symbolknopf { width: 50px; height: 50px; border-radius: 50%; background: var(--flaeche); }
+.korb-tun .knopf.fest { background: var(--rot); color: var(--auf-rot); }
+.korb-leeren { margin-top: 20px; }
+.korb-knoepfe { display: grid; gap: 10px; margin: 0 -6px 28px; }
+.korb-karten .kz-frage, .korb-karten .kz-auf > div { padding-left: 0; }
+.korb-zeile .kz-antwort { margin-bottom: 12px; }

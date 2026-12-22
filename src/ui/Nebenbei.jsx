@@ -12,6 +12,7 @@ import { datumKurz } from "../core/util.js";
 import { lernvorschlaege, zuletztGelernteFaecher, zuletztErstellteStapel } from "../core/vorschlaege.js";
 import { gewichtNachKlausur, klausurHoechst } from "../core/klausuren.js";
 import { chemieFach } from "../core/reaktionen.js";
+import { aktiv } from "../core/massnahmen.js";
 import { gehe } from "./wege.js";
 import { Sinnbild, FachPunkt } from "./basis.jsx";
 import KartenVorschau from "./KartenVorschau.jsx";
@@ -46,9 +47,9 @@ export function StartKarten() {
 
 /* Lernvorschläge (core/vorschlaege.js): welcher Weg lohnt, nie welche Karten. */
 export function useLernvorschlaege() {
-  const { reviews, karten, faecher, stapel, offen } = useDaten();
-  return useMemo(() => lernvorschlaege({ reviews, karten, faecher, stapel, offen: offen.gesamt }),
-    [reviews, karten, faecher, stapel, offen]);
+  const { reviews, karten, faecher, stapel, offen, einstellungen } = useDaten();
+  return useMemo(() => lernvorschlaege({ reviews, karten, faecher, stapel, offen: offen.gesamt, heftWeg: einstellungen.heftWeg, nachpruefung: aktiv(einstellungen, "m2") }),
+    [reviews, karten, faecher, stapel, offen, einstellungen]);
 }
 
 export function VorschlagZeile({ v }) {

@@ -11,7 +11,6 @@ export const NurAnsehen = createContext(false);
 
 export const korb = {
   stapel: null,          // Kennung des Stapels, der gerade probeweise läuft
-  erlaubt: new Set(),    // „Nein, trotzdem weiter“ — gilt, solange man bei ihm bleibt
 };
 
 /**

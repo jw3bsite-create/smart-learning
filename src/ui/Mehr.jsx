@@ -6,7 +6,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useDaten } from "../core/store.jsx";
 import { gehe } from "./wege.js";
-import { fehlerListe, fehlerVonGestern, nurVorhandene } from "../core/fehler.js";
+import { fehlerListe, gesternZumUeben, nurVorhandene } from "../core/fehler.js";
 import { kalibrierung } from "../core/kalibrierung.js";
 import { verlauf, wochenBeginn, summe, dauerText } from "../core/lernzeit.js";
 import { ABI_MAX, abiStand } from "../core/noten.js";
@@ -52,14 +52,14 @@ function Mitteilungen() {
 }
 
 export default function Mehr() {
-  const { reviews, karten, einstellungen, notenfaecher } = useDaten();
-  const bloecke = useLernzeiten();
+  const { reviews, karten, zustaende, stapelVon, einstellungen, notenfaecher } = useDaten();
+  const bloecke = useLernzeiten(), { heftWeg } = einstellungen;
   const letzter = useMemo(() => {
-    const e = nurVorhandene(fehlerListe(reviews), karten).sort((a, b) => b.zuletzt - a.zuletzt)[0];
+    const e = nurVorhandene(fehlerListe(reviews, { weg: heftWeg }), karten).sort((a, b) => b.zuletzt - a.zuletzt)[0];
     const karte = e && karten.find((k) => k.id === e.cardId);
     return karte ? seitenFuer(karte, e.richtung).frage : null;
-  }, [reviews, karten]);
-  const gestern = useMemo(() => fehlerVonGestern(reviews, { karten }).length, [reviews, karten]);
+  }, [reviews, karten, heftWeg]);
+  const gestern = useMemo(() => gesternZumUeben({ reviews, karten, zustaende, stapelVon, weg: heftWeg }).length, [reviews, karten, zustaende, stapelVon, heftWeg]);
   const stufen = useMemo(() => kalibrierung(reviews).stufen, [reviews]);
   const woche = useMemo(() => {
     const tage = verlauf(bloecke || [], "tag", 7).map((s) => s.lernen);

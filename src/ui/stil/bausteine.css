@@ -228,8 +228,8 @@ h1, .dialog-kopf h2 { -webkit-hyphens: auto; hyphens: auto; }
 
 /* ------------------------------- Meldung ------------------------------- */
 .meldung { position: fixed; z-index: 45; left: 50%; transform: translateX(-50%); bottom: calc(var(--leiste-unten) + var(--leiste-hoehe) + 14px);
-  width: max-content; max-width: calc(100vw - 28px); min-height: 52px; padding: 4px 8px 4px 22px; border-radius: 26px;
-  display: flex; align-items: center; gap: 12px; background: var(--gewaehlt); color: var(--text); font-size: var(--s16);
+  width: max-content; max-width: calc(100vw - 28px); min-height: 58px; padding: 5px 22px; border-radius: 29px;
+  display: flex; align-items: center; gap: 16px; background: var(--gewaehlt); color: var(--text); font-size: var(--s16);
   animation: meldung-auf calc(0.24s * var(--wechsel)) ease-out; }
 @keyframes meldung-auf { from { opacity: 0; transform: translate(-50%, 16px); } }
 

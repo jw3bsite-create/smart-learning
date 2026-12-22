@@ -29,7 +29,7 @@ import * as noten from "./noten.js";
 import { bewerte } from "./scheduler.js";
 import { stempeln } from "./feldzeit.js";
 import { stellenSatz } from "./stellen.js";
-import { geloeschtUm } from "./papierkorb.js";
+import { geloeschtUm, mitgegangen } from "./papierkorb.js";
 import { blobAusDatenUrl } from "./datenurl.js";
 import { standNachAntwort, pruefeUndRechne } from "./lernstand.js";
 import { neuerZustand, freigeben, parameterSetzen, eigeneParameterAktiv } from "./fsrs.js";
@@ -1145,56 +1145,68 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
   async function papierkorbLesen() {
     const { folders, sets, cards } = await db.lesenMehrere(
       ["folders", "sets", "cards"], { mitGeloeschten: true });
-    return {
-      ordner: folders.filter((x) => x.deleted),
-      stapel: sets.filter((x) => x.deleted),
-      karten: cards.filter((x) => x.deleted),
-    };
+    const drin = (x) => x.deleted && x.endgueltig !== geloeschtUm(x);
+    return { ordner: folders.filter(drin), stapel: sets.filter(drin), karten: cards.filter(drin) };
   }
+
+  const korbAlles = () => db.lesenMehrere(["folders", "sets", "cards"], { mitGeloeschten: true });
 
   /**
    * Holt Gelöschtes zurück. Ein Stapel bringt die Karten mit, die mit ihm
    * gelöscht wurden (derselbe Zeitstempel) — nicht aber Karten, die schon
    * vorher einzeln im Papierkorb lagen. Ein Ordner bringt alles mit, was
-   * mit ihm ging.
+   * mit ihm ging. Die Antwort nimmt `zurueckInKorb`, falls es ein Versehen war.
    */
   async function wiederherstellen(art, kennung) {
-    const alles = await db.lesenMehrere(["folders", "sets", "cards"], { mitGeloeschten: true });
+    const alles = await korbAlles();
     const zeit = jetzt();
     const lebt = (r) => ({ ...r, deleted: false, geloescht: undefined, updatedAt: zeit });
-    const lebendeOrdner = new Set(alles.folders.filter((o) => !o.deleted).map((o) => o.id));
-    let ordnerZurueck = [], stapelZurueck = [], kartenZurueck = [];
-
-    if (art === "karte") {
-      const k = alles.cards.find((x) => x.id === kennung);
-      if (k) kartenZurueck = [lebt(k)];
-    } else if (art === "stapel") {
-      const s = alles.sets.find((x) => x.id === kennung);
-      if (!s) return;
-      const geloescht = geloeschtUm(s);
-      stapelZurueck = [{ ...lebt(s), folderId: lebendeOrdner.has(s.folderId) ? s.folderId : null }];
-      kartenZurueck = alles.cards
-        .filter((k) => k.setId === kennung && k.deleted && geloeschtUm(k) === geloescht).map(lebt);
-    } else {
-      const o = alles.folders.find((x) => x.id === kennung);
-      if (!o) return;
-      const geloescht = geloeschtUm(o);
-      const mit = (r) => r.deleted && geloeschtUm(r) === geloescht;
-      const zweig = model.ordnerZweig(alles.folders.filter((x) => x.id === kennung || mit(x)), kennung);
-      ordnerZurueck = alles.folders.filter((x) => zweig.has(x.id) && (x.id === kennung || mit(x)))
-        .map((x) => (x.id === kennung && x.parentId && !lebendeOrdner.has(x.parentId)
-          ? { ...lebt(x), parentId: null } : lebt(x)));
-      stapelZurueck = alles.sets.filter((s) => zweig.has(s.folderId) && mit(s)).map(lebt);
-      const ids = new Set(stapelZurueck.map((s) => s.id));
-      kartenZurueck = alles.cards.filter((k) => ids.has(k.setId) && mit(k)).map(lebt);
-    }
-
+    const da = new Set(alles.folders.filter((o) => !o.deleted).map((o) => o.id));
+    const faecher = new Set(zustand.faecher.map((f) => f.id));
+    const teil = mitgegangen(alles, art, kennung);
+    for (const o of teil.ordner) da.add(o.id);
+    /* Ist der Ordner darüber oder das Fach weg, steht es danach frei. */
+    const frei = (r) => ({ ...lebt(r), subjectId: faecher.has(r.subjectId) ? r.subjectId : null });
+    const ordnerNeu = teil.ordner.map((o) => ({ ...frei(o), parentId: da.has(o.parentId) ? o.parentId : null }));
+    const stapelNeu = teil.stapel.map((s) => ({ ...frei(s), folderId: da.has(s.folderId) ? s.folderId : null }));
+    const kartenNeu = teil.karten.map(lebt);
     setze({
-      ordner: [...zustand.ordner, ...ordnerZurueck],
-      stapel: [...zustand.stapel, ...stapelZurueck],
-      karten: [...zustand.karten, ...kartenZurueck],
+      ordner: [...zustand.ordner, ...ordnerNeu],
+      stapel: [...zustand.stapel, ...stapelNeu],
+      karten: [...zustand.karten, ...kartenNeu],
     });
-    await schreibe({ folders: ordnerZurueck, sets: stapelZurueck, cards: kartenZurueck });
+    await schreibe({ folders: ordnerNeu, sets: stapelNeu, cards: kartenNeu });
+    melde();
+    return teil;
+  }
+
+  /** Doch nicht zurückholen: Alles liegt wieder im Papierkorb, mit seiner alten Frist. */
+  async function zurueckInKorb(teil) {
+    const zeit = jetzt();
+    const platz = (r) => Object.fromEntries(["folderId", "parentId", "subjectId"].filter((f) => f in r).map((f) => [f, r[f]]));
+    const wieder = (jetzige, alte) => {
+      const nach = new Map(alte.map((r) => [r.id, r]));
+      return jetzige.filter((r) => nach.has(r.id)).map((r) => ({ ...r, ...platz(nach.get(r.id)), deleted: true, geloescht: geloeschtUm(nach.get(r.id)), updatedAt: zeit }));
+    };
+    const folders = wieder(zustand.ordner, teil.ordner), sets = wieder(zustand.stapel, teil.stapel), cards = wieder(zustand.karten, teil.karten);
+    const ohne = (liste, weg) => { const ids = new Set(weg.map((r) => r.id)); return liste.filter((r) => !ids.has(r.id)); };
+    setze({ ordner: ohne(zustand.ordner, folders), stapel: ohne(zustand.stapel, sets), karten: ohne(zustand.karten, cards) });
+    await schreibe({ folders, sets, cards });
+    melde();
+  }
+
+  /**
+   * Aus dem Papierkorb nehmen, ohne zurückzuholen. Der Grabstein bleibt, bis
+   * die Frist um ist: Fehlte er, brächte das nächste Gerät alles wieder.
+   * `endgueltig` nennt das Löschen, für das es gilt — kommt der Eintrag über
+   * ein anderes Gerät zurück und geht noch einmal, liegt er wieder im Korb.
+   */
+  async function endgueltigLoeschen(art, kennung) {
+    /* Ohne Kennung: alles, der Papierkorb wird geleert. */
+    const teil = art === "alles" ? await papierkorbLesen() : mitgegangen(await korbAlles(), art, kennung);
+    const zeit = jetzt();
+    const weg = (r) => ({ ...r, geloescht: geloeschtUm(r), endgueltig: geloeschtUm(r), updatedAt: zeit });
+    await schreibe({ folders: teil.ordner.map(weg), sets: teil.stapel.map(weg), cards: teil.karten.map(weg) });
     melde();
   }
 
@@ -1346,7 +1358,7 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
     karteAnlegen, karteEinfuegen, kartenAnlegenViele, karteAendern, karteLoeschen, kartenOrdnen,
     kartenKopieren, kartenVerschieben, stapelZusammenfuehren, kartenLoeschenViele, seitenTauschen,
     antwortVerbuchen, antwortZuruecknehmen, standZuruecksetzen, sitzungMerken,
-    papierkorbLesen, wiederherstellen,
+    papierkorbLesen, wiederherstellen, zurueckInKorb, endgueltigLoeschen,
     alsSicherung, ausSicherung, datenFuerKontowechselLeeren,
     setWolkeStand, setAenderungsMelder, speicherfehlerVergessen,
     fachAnlegen, fachAendern, fachLoeschen,

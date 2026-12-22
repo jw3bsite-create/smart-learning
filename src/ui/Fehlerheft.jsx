@@ -1,237 +1,130 @@
 /*
- * Das Fehlerheft.
- *
- * Eine Liste dessen, was zuletzt schiefging — mit der eigenen Einschätzung
- * daneben. Ganz oben steht, was man für sicher hielt und doch nicht wusste.
- *
- * Geübt wird von hier aus als Übung, nicht als Wiederholung: Die Termine im
- * Abrufen bleiben dem Plan überlassen (siehe core/fehler.js).
+ * Das Fehlerheft: zuerst, was man für sicher hielt, dann Stillgelegtes mit
+ * dem Rat, es aufzuteilen, dann der Rest (core/fehler.js). Tippen klappt die
+ * Lösung auf. Geübt wird von hier als Übung — die Termine bleiben beim Plan.
  */
 
-import { ZurueckKnopf } from "./basis.jsx";
-import { zurueck as zurueckNach } from "./wege.js";
 import React, { useMemo, useState } from "react";
 import { useDaten } from "../core/store.jsx";
-import {
-  ZEITRAEUME, von, fehlerListe, sortiere, nurFach, nurUeberschaetzt, nachFach, zahlen, nurVorhandene,
-} from "../core/fehler.js";
-import { richtungName, istRelevant } from "../core/model.js";
-import { rueckfaelleSeitFreigabe } from "../core/fsrs.js";
+import { heftLage, ausHeftNehmen, ZEITRAEUME } from "../core/fehler.js";
+import { fachStil } from "../core/aussehen.js";
+import { seitenFuer } from "../core/kartenseiten.js";
 import { anzahl, datumKurz } from "../core/util.js";
-import { gehe } from "./wege.js";
-import { Symbol, Knopf, Leer, useMerker, FachPunkt } from "./basis.jsx";
+import { gehe, zurueck } from "./wege.js";
+import { useKurzmeldung } from "./Kurzmeldung.jsx";
+import { Bild, Knopf, Leer, Pillen, SymbolKnopf, WahlBlatt, useMerker } from "./basis.jsx";
 import Formel, { Vorderseite } from "./Formel.jsx";
+import Seite from "./Seite.jsx";
 
-function Wahl({ werte, wert, setWert }) {
+const ERST = 40;                     // so viele Zeilen je Teil, der Rest auf Tipp
+
+const Zeile = React.memo(function Zeile({ e, karte, stapel, farbe, offen, geht, aufTipp, tun }) {
+  const [war, setWar] = useState(false);
+  if (offen && !war) setWar(true);
+  const s = seitenFuer(karte, e.richtung);
+  const haengt = e.rueckfaelle !== undefined;
   return (
-    <div className="reihe" style={{ gap: "var(--a-1)", flexWrap: "wrap" }} role="group">
-      {werte.map(([schluessel, name]) => (
-        <Knopf key={schluessel} art={"klein" + (wert === schluessel ? " voll" : "")}
-          aria-pressed={wert === schluessel} onClick={() => setWert(schluessel)}>
-          {name}
-        </Knopf>
-      ))}
+    <div className={"karte-zeile heft-zeile fach" + (geht ? " geht" : "")} style={fachStil(farbe)}>
+      <div className="kz-huelle">
+        <button type="button" className={"kz-frage" + (offen ? " offen" : "")} aria-expanded={offen} onClick={() => aufTipp(e.schluessel)}>
+          <i aria-hidden="true" />
+          <span className="kz-text">{haengt || !s.frage ? <Vorderseite karte={karte} ersatz={s.frageBild ? "Bild" : "Ohne Frage"} /> : <Formel text={s.frage} />}</span>
+        </button>
+        <div className={"kz-auf" + (offen ? " offen" : "")} inert={offen ? undefined : ""}>
+          <div>{(offen || war) && (
+            <>
+              <div className="kz-antwort">
+                {s.frageBild && <Bild kennung={s.frageBild} aufgedeckt />}
+                {s.antwort && <div className="frage"><Formel text={s.antwort} /></div>}
+                {s.antwortBild && <Bild kennung={s.antwortBild} />}
+                <p className="neben">{haengt ? anzahl(e.rueckfaelle, "Rückfall", "Rückfälle")
+                  : e.fehler === 1 ? "Einmal falsch" + (e.ueberschaetzt ? ", obwohl du sicher warst" : "") + ", " + datumKurz(e.zuletzt)
+                    : e.fehler + "-mal falsch" + (e.ueberschaetzt ? ", " + (e.ueberschaetzt === 1 ? "einmal" : e.ueberschaetzt + "-mal") + " warst du sicher" : "") + ", zuletzt " + datumKurz(e.zuletzt)}
+                {stapel && <>, aus <button type="button" className="heft-stapel" onClick={() => gehe("/stapel/" + stapel.id)}>{stapel.title || "Ohne Titel"}</button></>}</p>
+              </div>
+              <div className="kz-tun">
+                {stapel && <button type="button" onClick={() => gehe("/stapel/" + stapel.id + "/bearbeiten/" + karte.id)}>Umschreiben</button>}
+                {haengt ? <button type="button" onClick={() => tun("frei", e)}>Unverändert freigeben</button>
+                  : <button type="button" onClick={() => tun("weg", e)}>Aus dem Heft nehmen</button>}
+              </div>
+            </>)}</div>
+        </div>
+      </div>
     </div>
+  );
+});
+
+function Teil({ titel, text = null, liste, bauen }) {
+  const [alle, setAlle] = useState(false);
+  if (!liste.length) return null;
+  return (
+    <section className="heft-teil">
+      <h2>{titel}</h2>
+      {text && <p className="neben">{text}</p>}
+      {(alle ? liste : liste.slice(0, ERST)).map(bauen)}
+      {liste.length > ERST && !alle && <button type="button" className="textknopf mehr-zeigen" onClick={() => setAlle(true)}>Alle {liste.length} zeigen</button>}
+    </section>
   );
 }
 
 export default function Fehlerheft({ fachId = null }) {
-  const { reviews, karten, faecher, stapelVon, fachVon, zustaende, karteEntsperren } = useDaten();
-  const [zeitraum, setZeitraum] = useMerker("fehlerZeitraum", "monat");
-  const [nurTeuer, setNurTeuer] = useState(false);
+  const { reviews, karten, faecher, stapelVon, fachVon, zustaende, karteEntsperren, einstellungen, setzeEinstellung } = useDaten();
+  const [gemerkt, setZeitraum] = useMerker("heftZeitraum", "gestern");
+  const zeitraum = ZEITRAEUME[gemerkt] ? gemerkt : "gestern";
   const [fach, setFach] = useState(fachId);
+  const [blatt, setBlatt] = useState(false);
+  const [offen, setOffen] = useState(null);
+  const [geht, setGeht] = useState(null);
+  const [melden, meldung] = useKurzmeldung();
+  const weg = einstellungen.heftWeg || null;
 
-  const kartenNachId = useMemo(
-    () => new Map(karten.map((k) => [k.id, k])), [karten]);
+  const lage = useMemo(() => heftLage({ reviews, karten, zustaende, stapelVon, zeitraum, weg, fach }),
+    [reviews, karten, zustaende, stapelVon, zeitraum, weg, fach]);
+  const nachId = useMemo(() => new Map(karten.map((k) => [k.id, k])), [karten]);
+  const leer = !lage.sicher.length && !lage.haengend.length && !lage.sonst.length;
+  const dasFach = fach ? fachVon(fach) : null;
 
-  const alle = useMemo(
-    () => fehlerListe(reviews, { seit: von(zeitraum) }), [reviews, zeitraum]);
-
-  /* Karten, die inzwischen gelöscht oder abgehakt sind, gehören nicht ins
-     Heft: Sie kommen nirgends mehr dran, und man kann nichts tun. */
-  const vorhanden = useMemo(() => nurVorhandene(alle, karten), [alle, karten]);
-
-  const gefiltert = useMemo(() => {
-    let liste = nurFach(vorhanden, fach);
-    if (nurTeuer) liste = nurUeberschaetzt(liste);
-    return sortiere(liste);
-  }, [vorhanden, fach, nurTeuer]);
-
-  const gruppen = useMemo(() => nachFach(gefiltert), [gefiltert]);
-
-  /* Stillgelegte Karten, je Karte einmal — auch wenn beide Richtungen hängen. */
-  const haengend = useMemo(() => {
-    const nachKarte = new Map();
-    for (const z of Object.values(zustaende)) {
-      if (!z.gesperrt) continue;
-      const k = kartenNachId.get(z.cardId);
-      if (!istRelevant(k)) continue;
-      const s = stapelVon(k.setId);
-      if (fach && s?.subjectId !== fach) continue;
-      const e = nachKarte.get(k.id) || { karte: k, stapel: s, rueckfaelle: 0 };
-      e.rueckfaelle = Math.max(e.rueckfaelle, rueckfaelleSeitFreigabe(z));
-      nachKarte.set(k.id, e);
-    }
-    return [...nachKarte.values()];
-  }, [zustaende, kartenNachId, stapelVon, fach]);
-  const z = zahlen(gefiltert);
-  const teuer = zahlen(vorhanden).ueberschaetzt;
-
-  const fachName = (id) => (id ? fachVon(id)?.name || "Gelöschtes Fach" : "Ohne Fach");
+  /* Die Zeile klappt erst zu, dann verschwindet sie aus der Liste. */
+  const tun = (was, e) => {
+    setGeht(e.schluessel); setOffen(null);
+    setTimeout(async () => {
+      setGeht(null);
+      if (was === "frei") { await karteEntsperren(e.cardId); melden("Die Karte kommt wieder dran"); return; }
+      setzeEinstellung("heftWeg", ausHeftNehmen(weg, e.schluessel, karten));
+      melden("Aus dem Heft, bis sie wieder falsch ist", { zurueck: () => setzeEinstellung("heftWeg", weg || {}) });
+    }, 380);
+  };
+  const bauen = (e) => {
+    const stapel = stapelVon(e.setId);
+    return <Zeile key={e.schluessel} e={e} karte={nachId.get(e.cardId)} stapel={stapel} farbe={fachVon(stapel?.subjectId)?.farbe}
+      offen={offen === e.schluessel} geht={geht === e.schluessel} aufTipp={(s) => setOffen(offen === s ? null : s)} tun={tun} />;
+  };
 
   return (
-    <div className="mitte">
-      <div className="kopfzeile">
-        <ZurueckKnopf onClick={() => zurueckNach("/start")} />
-        <h1>Fehlerheft</h1>
-        {gefiltert.length > 0 && (
-          <div className="kopf-werkzeuge">
-            <Knopf art="voll" symbol="wuerfel"
-              onClick={() => gehe("/fragen/fehler" + (fach ? "/" + fach : ""))}>
-              Fehler üben
-            </Knopf>
-          </div>
-        )}
-      </div>
-
-      <p className="klein matt" style={{ marginTop: 0, maxWidth: "70ch" }}>
-        Alles, was du im gewählten Zeitraum mit <strong>Nochmal</strong> bewertet
-        hast. Oben steht, was du für sicher hieltest und doch nicht wusstest, das
-        ist die teuerste Sorte. Üben von hier zählt als Übung und verschiebt keine
-        Termine.
-      </p>
-
-      <div className="reihe umbruch" style={{ gap: "var(--a-3)", margin: "var(--a-4) 0 var(--a-4)" }}>
-        <Wahl werte={Object.entries(ZEITRAEUME).map(([k, v]) => [k, v.name])}
-          wert={zeitraum} setWert={setZeitraum} />
-        <div className="dehnen" />
-        <Knopf art={"klein" + (nurTeuer ? " voll" : "")}
-          aria-pressed={nurTeuer} onClick={() => setNurTeuer((x) => !x)}>
-          Nur überschätzte
-        </Knopf>
-        {faecher.length > 0 && (
-          <select className="feld klein" style={{ width: "auto" }} value={fach || ""}
-            onChange={(e) => setFach(e.target.value || null)}>
-            <option value="">Alle Fächer</option>
-            {faecher.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
-          </select>
-        )}
-      </div>
-
-      {haengend.length > 0 && (
-        <section className="zahl-kachel unten-24">
-          <div className="reihe unten-8">
-            <Symbol name="stopp" groesse={16} style={{ color: "var(--rot)" }} />
-            <h3 className="dehnen" style={{ margin: 0 }}>
-              {anzahl(haengend.length, "Karte hängt", "Karten hängen")}
-            </h3>
-          </div>
-          <p className="klein matt oben-0">
-            Diese Karten hast du immer wieder gewusst und wieder vergessen. Die App legt
-            sie still, weil dann meist die Karte zu groß ist, nicht dein Gedächtnis zu
-            schlecht. Teile sie auf oder formuliere sie um, dann kommen sie von selbst
-            wieder dran. Oder gib sie unverändert frei.
-          </p>
-          <div style={{ display: "grid", gap: "var(--a-2)" }}>
-            {haengend.map(({ karte, stapel, rueckfaelle }) => (
-              <div key={karte.id} className="reihe umbruch" style={{ gap: "var(--a-2)" }}>
-                <span className="dehnen"><Vorderseite karte={karte} ersatz="(ohne Text)" /></span>
-                <span className="klein blass">
-                  {stapel?.title || "Stapel gelöscht"} · {anzahl(rueckfaelle, "Rückfall", "Rückfälle")}
-                </span>
-                {stapel && (
-                  <Knopf art="klein" symbol="stift"
-                    onClick={() => gehe("/stapel/" + stapel.id + "/bearbeiten/" + karte.id)}>
-                    Bearbeiten
-                  </Knopf>
-                )}
-                <Knopf art="klein" onClick={() => karteEntsperren(karte.id)}>Freigeben</Knopf>
-              </div>
-            ))}
-          </div>
-        </section>
+    <Seite titel="Fehlerheft" zurueck={() => zurueck("/mehr")} className="heft"
+      rechts={faecher.length > 1 && <SymbolKnopf symbol="regler" titel="Nur ein Fach" groesse={26} className={fach ? "farbe" : ""} onClick={() => setBlatt(true)} />}>
+      <Pillen label="Zeitraum" className="knopfbreit" wahl={Object.entries(ZEITRAEUME).map(([wert, name]) => ({ wert, name }))} wert={zeitraum} setzen={(z) => { setZeitraum(z); setOffen(null); }} />
+      {lage.ueben.length > 0 && (
+        <div className="knopfbreit oben-12"><Knopf art="voll breit" onClick={() => gehe("/fragen/fehler/" + (fach || "alle") + "/" + zeitraum)}>
+          {lage.ueben.length} noch mal üben
+        </Knopf></div>
       )}
-
-      {gefiltert.length === 0 ? (
-        <Leer symbol="haken" titel="Nichts im Heft"
-          text={nurTeuer
-            ? "Keine Karte, die du für sicher hieltest und doch nicht wusstest. Das ist ein gutes Zeichen."
-            : "In diesem Zeitraum hast du nichts mit „Nochmal“ bewertet."}>
-          <Knopf onClick={() => gehe("/abrufen")}>Zum Abrufen</Knopf>
+      {dasFach && <p className="heft-fach">Nur {dasFach.name}<button type="button" className="textknopf" onClick={() => setFach(null)}>Alle Fächer</button></p>}
+      {leer ? (
+        <Leer titel={zeitraum === "gestern" ? "Von gestern ist nichts offen" : "Nichts im Heft"}
+          text={zeitraum === "gestern" ? "Was du beim Abrufen nicht weißt, steht hier am nächsten Tag." : "Was du beim Abrufen nicht weißt, sammelt sich hier."}>
+          {zeitraum !== "alles" ? <Knopf onClick={() => setZeitraum("alles")}>Alle Fehler ansehen</Knopf> : <Knopf onClick={() => gehe("/abrufen/alle")}>Abrufen</Knopf>}
         </Leer>
       ) : (
         <>
-          <div className="gitter" style={{ gridTemplateColumns:
-            "repeat(auto-fit, minmax(150px, 1fr))", marginBottom: "var(--a-5)" }}>
-            <div className="zahl-kachel">
-              <div className="reihe klein matt" title="Je Abfragerichtung gezählt, wie die Zeilen unten">
-                <Symbol name="kreuz" groesse={15} /> Abfragen</div>
-              <div className="zahl">{z.karten}</div>
-              <div className="klein blass">{anzahl(z.fehler, "Fehler", "Fehler")} insgesamt</div>
-            </div>
-            <div className="zahl-kachel">
-              <div className="reihe klein matt"><Symbol name="auge" groesse={15} /> Überschätzt</div>
-              <div className="zahl" style={{ color: z.ueberschaetzt ? "var(--rot)" : undefined }}>
-                {z.ueberschaetzt}
-              </div>
-              <div className="klein blass">„sicher“ gesagt und doch falsch</div>
-            </div>
-          </div>
-
-          {!nurTeuer && teuer > 0 && (
-            <p className="klein matt" style={{ marginTop: "calc(-1 * var(--a-3))", marginBottom: "var(--a-4)" }}>
-              Wenig Zeit? {anzahl(teuer, "Karte", "Karten")} davon sind überschätzt,
-              die lohnen zuerst.
-            </p>
-          )}
-
-          {gruppen.map((g) => (
-            <section className="unten-24" key={g.subjectId || "ohne"}>
-              <div className="reihe unten-8">
-                <FachPunkt farbe={fachVon(g.subjectId)?.farbe || "var(--rand)"} />
-                <h3 className="dehnen" style={{ margin: 0 }}>{fachName(g.subjectId)}</h3>
-                <span className="klein blass">{anzahl(g.fehler, "Fehler", "Fehler")}</span>
-              </div>
-
-              <div style={{ display: "grid", gap: "var(--a-2)" }}>
-                {g.eintraege.map((e) => {
-                  const karte = kartenNachId.get(e.cardId);
-                  const stapel = stapelVon(e.setId);
-                  const frage = e.richtung === "dt" ? karte.definition : karte.term;
-                  const loesung = e.richtung === "dt" ? karte.term : karte.definition;
-                  return (
-                    <div key={e.schluessel} className="kachel" style={{ cursor: "default" }}>
-                      <div className="reihe umbruch" style={{ gap: "var(--a-2)" }}>
-                        <strong className="dehnen"><Formel text={frage || "(ohne Text)"} /></strong>
-                        {e.ueberschaetzt > 0 && (
-                          <span className="marke rot">
-                            {e.ueberschaetzt}× „sicher“ und falsch
-                          </span>
-                        )}
-                        <span className="marke">{anzahl(e.fehler, "Fehler", "Fehler")}</span>
-                      </div>
-                      <div className="matt"><Formel text={loesung} /></div>
-                      <div className="reihe umbruch klein blass" style={{ gap: "var(--a-2)" }}>
-                        <span>{stapel?.title || "Stapel gelöscht"}</span>
-                        <span>· {richtungName(e.richtung, stapel)}</span>
-                        <span>· zuletzt {datumKurz(e.zuletzt)}</span>
-                        {e.imLernen > 0 && <span>· davon {e.imLernen} beim Üben</span>}
-                        <div className="dehnen" />
-                        {stapel && (
-                          <Knopf art="klein leer" symbol="stapel"
-                            onClick={() => gehe("/stapel/" + stapel.id)}>
-                            Zum Stapel
-                          </Knopf>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-          ))}
+          <Teil key={"s" + zeitraum + fach} titel="Da warst du dir sicher" liste={lage.sicher} bauen={bauen} />
+          <Teil key={"h" + fach} titel="Bleibt nicht hängen" text="Diese Karten pausieren, bis du sie änderst. Oft steckt zu viel in einer." liste={lage.haengend} bauen={bauen} />
+          <Teil key={"a" + zeitraum + fach} titel={lage.sicher.length || lage.haengend.length ? "Auch falsch" : "Falsch"} liste={lage.sonst} bauen={bauen} />
         </>
       )}
-    </div>
+      {blatt && <WahlBlatt titel="Fach" wahl={[{ wert: null, name: "Alle Fächer" }, ...faecher.map((f) => ({ wert: f.id, name: f.name }))]}
+        wert={fach} setzen={setFach} aufSchliessen={() => setBlatt(false)} />}
+      {meldung}
+    </Seite>
   );
 }

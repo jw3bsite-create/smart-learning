@@ -55,7 +55,7 @@ Aus dem heutigen Code zusammengestellt. ✓ heißt: im neuen Aussehen gebaut und
 - [x] Abi-Ziel und Halbjahr mit Erreicht, Verschenkt, Hochrechnung, Ziel → Zielbalken oben, Tipp öffnet Punkte
 - [x] Lernsnack: Einschätzung im Kopf, tippen, aufdecken, Kernpunkte, bewerten, Rückgängig → Frage der Startseite
 - [ ] Größe des Snacks (5/10/20/ohne Ende) → Einstellungen, Lernen, „Karten je Runde“
-- [ ] Nachprüfung „sicher, aber falsch“ (gestern, vor einer Woche) → geht auf in „Fehler von gestern“; die Wochenprüfung unter Vorschläge
+- [x] Nachprüfung „sicher, aber falsch“ (gestern, vor einer Woche) → geht auf in „Fehler von gestern“; die Wochenprüfung unter Vorschläge
 - [x] Zuletzt gelernt, Weitermachen mit Stelle (Karteikarten, Abrufen, Stapel) → Weitermachen, höchstens fünf Karten
 - [x] Offene Runde → Leiste „Fortsetzen“
 - [x] Zuletzt gelernte Fächer → Fächer mit Punkt
@@ -114,11 +114,11 @@ Aus dem heutigen Code zusammengestellt. ✓ heißt: im neuen Aussehen gebaut und
 - [x] Verhältnis schriftlich zu mündlich, Anzeige gerundet oder genau → Balken Gewichtung, drei Punkte
 
 **Mehr**
-- [ ] Fehlerheft: Zeitraum, Fach, sicher aber falsch, stillgelegt, abfragen → Fehlerheft
+- [x] Fehlerheft: Zeitraum, Fach, sicher aber falsch, stillgelegt, abfragen → Fehlerheft
 - [ ] Kalibrierung, Behaltenskurve → Einschätzung
 - [ ] Fortschritt: Wochenbild, Lernzeit, drei Monate, Strähne, Auswertung der Maßnahmen, Vorschläge → Fortschritt
 - [ ] Erklären mit Fassungen und Lücken, Fragen, Härtetest, Fehler abfragen → Anders lernen
-- [ ] Papierkorb mit Ansehen, Probelauf, Zurückholen, Leeren → Papierkorb
+- [x] Papierkorb mit Ansehen, Probelauf, Zurückholen, Leeren → Papierkorb
 - [ ] Einstellungen: Lernen, Stimme, Erinnerung, Aussehen, Cloud, Daten, Erweitert, Fragen zur App → Einstellungen
 - [ ] Anmeldung, Einladungen, Konto löschen, Kontowechsel → Cloud und Geräte
 - [ ] Sicherung, Einlesen, automatische Kopien, Unterlegenes zurückholen, Umzug → Daten und Sicherung

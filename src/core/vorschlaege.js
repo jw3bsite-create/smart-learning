@@ -10,7 +10,7 @@
  */
 
 import { verlauf } from "./lernzeit.js";
-import { fehlerListe, nurVorhandene } from "./fehler.js";
+import { fehlerListe, heftListe, nurVorhandene, sicherVorEinerWoche } from "./fehler.js";
 import { kalibrierung } from "./kalibrierung.js";
 import { tageBisPruefung } from "./warteschlange.js";
 import { anzahl } from "./util.js";
@@ -54,7 +54,7 @@ export function wochenbild(bloecke, reviews, jetzt = Date.now()) {
  * { id, sinnbild, ton, titel, text, weg }.
  */
 export function lernvorschlaege({
-  reviews = [], karten = [], faecher = [], stapel = [], offen = 0,
+  reviews = [], karten = [], faecher = [], stapel = [], offen = 0, heftWeg = null, nachpruefung = true,
   jetzt = Date.now(), hoechstens = 3,
 } = {}) {
   const liste = [];
@@ -75,18 +75,29 @@ export function lernvorschlaege({
     });
   }
 
-  // 2. Viele Fehler in den letzten sieben Tagen: Fehlerheft.
-  const woche = nurVorhandene(fehlerListe(reviews, { seit: jetzt - 7 * TAG }), karten);
+  // 2. Vor einer Woche sicher, aber falsch: Das gilt nur heute.
+  const damals = nachpruefung ? sicherVorEinerWoche(reviews, { zeit: jetzt, karten, weg: heftWeg }).length : 0;
+  if (damals) {
+    liste.push({
+      id: "nachpruefung", sinnbild: "zurueckSetzen", ton: "rot",
+      titel: "Vor einer Woche warst du dir sicher",
+      text: anzahl(damals, "Antwort war", "Antworten waren") + " trotzdem falsch. Sitzt es jetzt?",
+      weg: "/fragen/nachpruefung",
+    });
+  }
+
+  // 3. Viele Fehler in dieser Woche: Fehlerheft.
+  const woche = heftListe(reviews, { zeitraum: "woche", karten, weg: heftWeg, zeit: jetzt });
   if (woche.length >= FEHLER_AB) {
     liste.push({
       id: "fehlerheft", sinnbild: "kreuz", ton: "rot",
       titel: "Ins Fehlerheft schauen",
-      text: anzahl(woche.length, "Antwort war", "Antworten waren") + " in den letzten sieben Tagen falsch.",
+      text: anzahl(woche.length, "Antwort war", "Antworten waren") + " diese Woche falsch.",
       weg: "/fehler",
     });
   }
 
-  // 3. Dieselben Abfragen fallen immer wieder durch: verstehen statt pauken.
+  // 4. Dieselben Abfragen fallen immer wieder durch: verstehen statt pauken.
   const dauer = nurVorhandene(fehlerListe(reviews, { seit: jetzt - 30 * TAG }), karten)
     .filter((e) => e.fehler >= DAUERFEHLER_AB);
   const karten30 = new Set(dauer.map((e) => e.cardId)).size;
@@ -99,7 +110,7 @@ export function lernvorschlaege({
     });
   }
 
-  // 4. „Sicher“ gesagt und doch oft falsch: Kalibrierung ansehen.
+  // 5. „Sicher“ gesagt und doch oft falsch: Kalibrierung ansehen.
   const k = kalibrierung((reviews || []).filter((r) => r && r.zeit >= jetzt - 30 * TAG));
   const sicher = k.stufen[1];
   if (sicher.anzahl >= KALIBRIERUNG_MINDEST && k.ueberschaetzung >= UEBERSCHAETZT_AB) {
@@ -111,7 +122,7 @@ export function lernvorschlaege({
     });
   }
 
-  // 5. Stapel ohne Fach kommen im Abrufen nie dran.
+  // 6. Stapel ohne Fach kommen im Abrufen nie dran.
   const ohne = stapel.filter((s) => s && !s.deleted && !s.subjectId).length;
   if (ohne) {
     liste.push({
@@ -122,7 +133,7 @@ export function lernvorschlaege({
     });
   }
 
-  // 6. Alles erledigt: weiterüben ohne Wirkung auf den Plan.
+  // 7. Alles erledigt: weiterüben ohne Wirkung auf den Plan.
   if (offen === 0) {
     liste.push({
       id: "fragen", sinnbild: "sprechblase", ton: "gelb",

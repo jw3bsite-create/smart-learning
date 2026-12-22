@@ -1,299 +1,184 @@
 /*
- * Papierkorb: Gelöschtes bleibt sechzig Tage liegen und lässt sich zurückholen.
- * Danach räumt der Speicher es beim Start von selbst weg.
+ * Papierkorb: Gelöschtes bleibt sechzig Tage und lässt sich zurückholen;
+ * die Linie zeigt, wie viel Zeit bleibt. Danach räumt der Speicher es beim
+ * Start selbst weg.
  *
- * Seit dem 28.11.2026 lässt sich Gelöschtes auch öffnen (Wunsch des
- * Nutzers): Ordner zeigen ihre Stapel, Stapel ihre gewohnte Ansicht ohne
- * Bearbeiten, Karten Vorder- und Rückseite. Wer dort lernen oder abrufen
- * will, wird einmal gefragt, ob der Stapel zurückkommen soll; „Nein“ läuft
- * als Probe, die nichts speichert (ui/KorbLauf.jsx).
+ * Stapel und Ordner lassen sich ansehen, ein Stapel auch ausprobieren: Die
+ * Probe rechnet wie immer, speichert aber nichts (ui/KorbLauf.jsx).
  */
 
 import React, { useEffect, useMemo, useState } from "react";
-import { ZurueckKnopf, Symbol, Sinnbild, Knopf, Leer, Dialog, KLICKBAR } from "./basis.jsx";
-import { zurueck as zurueckNach, gehe, ersetze } from "./wege.js";
-import { MODI } from "../modes/modi.js";
 import { useDaten } from "../core/store.jsx";
-import { datumKurz, anzahl } from "../core/util.js";
-import { stapelImKorb, ordnerImKorb } from "../core/papierkorb.js";
-import { baueSitzung, aufgabeAusSchluessel } from "../core/warteschlange.js";
-import { seitenFuer } from "../core/kartenseiten.js";
-import { istRelevant, richtungenFuer } from "../core/model.js";
-import { KONFIDENZ } from "../core/fsrs.js";
-import { korb } from "./korbprobe.js";
+import { stapelImKorb, ordnerImKorb, korbListe } from "../core/papierkorb.js";
+import { fachStil } from "../core/aussehen.js";
+import { modiFuer } from "../modes/modi.js";
+import { zurueck as zurueckNach, gehe, ersetze } from "./wege.js";
+import { bestaetigen } from "./Rueckfragen.jsx";
+import { useKurzmeldung } from "./Kurzmeldung.jsx";
+import { Dialog, Knopf, Leer, Liste, SymbolKnopf, Zeile } from "./basis.jsx";
 import Formel, { Vorderseite } from "./Formel.jsx";
+import { Antwort } from "./stapel/Kartenliste.jsx";
+import Seite from "./Seite.jsx";
+
+const ERST = 60;                     // so viele Zeilen zuerst, der Rest auf Tipp
+const kartenText = (n) => (n === 0 ? "keine Karten" : n === 1 ? "eine Karte" : n + " Karten");
+
+/** Was zurückkommt und wie man es nennt. */
+const kurz = (name) => (name.length > 30 ? name.slice(0, 28).trimEnd() + "…" : name);
 
 export default function Papierkorb({ art = null, kennung = null }) {
-  const { papierkorbLesen, stapel } = useDaten();
+  const { papierkorbLesen, ordner, stapel, karten, faecher, stapelVon, fachVon } = useDaten();
   const [inhalt, setInhalt] = useState(null);
+  /* Neu gelesen, sobald etwas hineinkommt oder zurückgeht. */
+  useEffect(() => { let da = true; papierkorbLesen().then((x) => da && setInhalt(x)); return () => { da = false; }; }, [ordner, stapel, karten]);
+  const liste = useMemo(() => (inhalt ? korbListe(inhalt, {
+    woher: (setId) => { const s = stapelVon(setId); return s ? fachVon(s.subjectId)?.name || s.title || "" : null; } }) : null), [inhalt, faecher]);
 
-  const laden = () => papierkorbLesen().then(setInhalt);
-  /* Neu gelesen auch, wenn sich der Bestand ändert (Zurückgeholtes). */
-  useEffect(() => { laden(); }, [art, kennung, stapel]);
-
-  if (!inhalt) return <div className="mitte"><div className="matt">Wird gelesen …</div></div>;
-  if (art === "stapel") return <StapelAnsicht key={kennung} inhalt={inhalt} kennung={kennung} />;
-  if (art === "ordner") return <OrdnerAnsicht inhalt={inhalt} kennung={kennung} laden={laden} />;
-  return <Uebersicht inhalt={inhalt} laden={laden} />;
+  if (!inhalt) return <Seite titel="Papierkorb" zurueck={() => zurueckNach("/mehr")} />;
+  if (art === "stapel") return <StapelAnsicht key={kennung} inhalt={inhalt} liste={liste} kennung={kennung} />;
+  if (art === "ordner") return <OrdnerAnsicht inhalt={inhalt} kennung={kennung} />;
+  return <Uebersicht liste={liste} neuLesen={() => papierkorbLesen().then(setInhalt)} />;
 }
 
-const Kopf = ({ titel, ersatz = "/papierkorb", children }) => (
-  <div className="kopfzeile">
-    <ZurueckKnopf onClick={() => zurueckNach(ersatz)} />
-    <h1>{titel}</h1>
-    {children && <div className="kopf-werkzeuge">{children}</div>}
-  </div>
-);
-
-/* Eine Zeile mit Gelöschtem: Tippen öffnet, der Knopf holt zurück. */
-function Zeile({ art, name, zusatz, rec, aufOeffnen, aufZurueck }) {
+const KorbZeile = React.memo(function KorbZeile({ z, farbe, offen, fragt, geht, tun }) {
+  const [war, setWar] = useState(false);
+  if (offen && !war) setWar(true);
   return (
-    <div {...KLICKBAR} className="karten-zeile korb-zeile" onClick={aufOeffnen}>
-      <div className="seite reihe" style={{ gap: "var(--a-2)" }}>
-        <Symbol name={art === "ordner" ? "ordner" : art === "stapel" ? "stapel" : "papier"} groesse={16} />
-        <span>{name || "Ohne Titel"}</span>
-      </div>
-      <div className="seite klein matt">{zusatz}</div>
-      <div className="werkzeuge">
-        <span className="klein blass">{datumKurz(rec.updatedAt)}</span>
-        {aufZurueck && (
-          <Knopf art="klein" symbol="zurueckSetzen"
-            onClick={(e) => { e.stopPropagation(); aufZurueck(); }}>
-            Zurückholen
-          </Knopf>
-        )}
-      </div>
-    </div>
-  );
-}
-
-/** Eine gelöschte Karte: Vorder- und Rückseite. */
-function KartenBlatt({ karte, aufZurueck = null, aufSchliessen }) {
-  const s = seitenFuer(karte, "td");
-  return (
-    <Dialog titel="Gelöschte Karte" aufSchliessen={aufSchliessen}
-      fuss={<>
-        <Knopf onClick={aufSchliessen}>Schließen</Knopf>
-        {aufZurueck && <Knopf art="voll" symbol="zurueckSetzen" onClick={aufZurueck}>Zurückholen</Knopf>}
-      </>}>
-      <div className="klein matt">Vorderseite</div>
-      <div className="korb-seite"><Formel text={s.frage || "—"} /></div>
-      <div className="klein matt oben-12">Rückseite</div>
-      <div className="korb-seite"><Formel text={s.antwort || "—"} /></div>
-    </Dialog>
-  );
-}
-
-function Uebersicht({ inhalt, laden }) {
-  const { wiederherstellen, stapel } = useDaten();
-  const [karte, setKarte] = useState(null);
-  const leer = !inhalt.ordner.length && !inhalt.stapel.length && !inhalt.karten.length;
-  const zurueckholen = async (art, id) => {
-    await wiederherstellen(art, id);
-    setKarte(null);
-    laden();
-  };
-
-  return (
-    <div className="mitte">
-      <Kopf titel="Papierkorb" ersatz="/start" />
-      {leer ? (
-        <Leer symbol="papierkorb" titel="Nichts gelöscht"
-          text="Gelöschtes bleibt hier sechzig Tage." />
-      ) : (
-        <div style={{ display: "grid", gap: "var(--a-2)", gridTemplateColumns: "minmax(0, 1fr)" }}>
-          {inhalt.ordner.map((o) => (
-            <Zeile key={o.id} art="ordner" name={o.name} zusatz="Ordner" rec={o}
-              aufOeffnen={() => gehe("/papierkorb/ordner/" + o.id)}
-              aufZurueck={() => zurueckholen("ordner", o.id)} />
-          ))}
-          {inhalt.stapel.map((s) => (
-            <Zeile key={s.id} art="stapel" name={s.title} zusatz="Stapel" rec={s}
-              aufOeffnen={() => gehe("/papierkorb/stapel/" + s.id)}
-              aufZurueck={() => zurueckholen("stapel", s.id)} />
-          ))}
-          {inhalt.karten
-            .filter((k) => !inhalt.stapel.some((s) => s.id === k.setId))
-            .slice(0, 200)
-            .map((k) => (
-              <Zeile key={k.id} art="karte" name={k.term} rec={k}
-                zusatz={"Karte aus „" + (stapel.find((s) => s.id === k.setId)?.title || "gelöschtem Stapel") + "“"}
-                aufOeffnen={() => setKarte(k)} aufZurueck={() => zurueckholen("karte", k.id)} />
-            ))}
+    <div className={"karte-zeile korb-zeile fach" + (geht ? " geht" : "")} style={fachStil(farbe)}>
+      <div className="kz-huelle">
+        <button type="button" className="korb-knopf" aria-expanded={offen} onClick={() => tun("oeffnen", z)}>
+          <i className={"korb-linie" + (z.tage < 10 ? " bald" : "")} style={{ "--h": 8 + Math.round((z.tage / 60) * 50) + "px" }} aria-hidden="true" />
+          <strong>{z.karte ? <Vorderseite karte={z.karte} ersatz={z.karte.termImage ? "Bild" : "Ohne Frage"} /> : <Formel text={z.name} />}</strong>
+          <span>{z.was}</span>
+        </button>
+        <div className={"kz-auf" + (offen ? " offen" : "")} inert={offen ? undefined : ""}>
+          <div>{(offen || war) && (
+            <>
+              {z.karte && <Antwort karte={z.karte} />}
+              <div className="korb-tun">
+                <Knopf art="voll" onClick={() => tun("zurueck", z)}>Zurückholen</Knopf>
+                <Knopf className={fragt ? "fest" : ""} onClick={() => tun("loeschen", z)}><span aria-live="polite">{fragt ? "Wirklich löschen?" : "Löschen"}</span></Knopf>
+                {!z.karte && !fragt && <SymbolKnopf symbol="auge" titel="Ansehen" groesse={24} onClick={() => gehe("/papierkorb/" + z.art + "/" + z.id)} />}
+              </div>
+            </>)}</div>
         </div>
-      )}
-      {!leer && (
-        <p className="klein blass oben-16">
-          {anzahl(inhalt.karten.length, "gelöschte Karte", "gelöschte Karten")} insgesamt.
-          Karten aus gelöschten Stapeln kommen mit dem Stapel zurück.
-        </p>
-      )}
-      {karte && (
-        <KartenBlatt karte={karte} aufSchliessen={() => setKarte(null)}
-          aufZurueck={() => zurueckholen("karte", karte.id)} />
-      )}
+      </div>
     </div>
+  );
+});
+
+function Uebersicht({ liste, neuLesen }) {
+  const { wiederherstellen, zurueckInKorb, endgueltigLoeschen, stapelVon, fachVon } = useDaten();
+  const [offen, setOffen] = useState(null);
+  const [fragt, setFragt] = useState(null);
+  const [geht, setGeht] = useState(null);
+  const [alle, setAlle] = useState(false);
+  const [melden, meldung] = useKurzmeldung();
+
+  const tun = (was, z) => {
+    if (was === "oeffnen") { setOffen(offen === z.id ? null : z.id); setFragt(null); return; }
+    if (was === "loeschen" && fragt !== z.id) { setFragt(z.id); return; }
+    setGeht(z.id); setOffen(null); setFragt(null);
+    /* Die Zeile klappt erst zu, dann ist sie weg. */
+    setTimeout(async () => {
+      if (was === "loeschen") await endgueltigLoeschen(z.art, z.id);
+      else {
+        const teil = await wiederherstellen(z.art, z.id);
+        melden(z.karte ? "Die Karte ist zurück" : kurz(z.name) + " ist zurück", { zurueck: () => zurueckInKorb(teil) });
+      }
+      await neuLesen();
+      setGeht(null);
+    }, 380);
+  };
+  const leeren = async () => {
+    if (!(await bestaetigen({ titel: "Papierkorb leeren?", ja: "Alles löschen", gefahr: true, text: "Danach lässt sich nichts davon zurückholen." }))) return;
+    await endgueltigLoeschen("alles");
+    await neuLesen();
+  };
+  const farbe = (z) => fachVon(z.karte ? stapelVon(z.karte.setId)?.subjectId : z.subjectId)?.farbe;
+
+  return (
+    <Seite titel="Papierkorb" zurueck={() => zurueckNach("/mehr")}>
+      {liste.length === 0 ? <Leer titel="Nichts gelöscht" text="Was du löschst, bleibt 60 Tage hier und lässt sich zurückholen." /> : (
+        <>
+          <p className="neben korb-satz">Alles bleibt 60 Tage hier. Je kürzer die Linie, desto weniger Zeit ist übrig.</p>
+          {(alle ? liste : liste.slice(0, ERST)).map((z) => (
+            <KorbZeile key={z.id} z={z} farbe={farbe(z)} offen={offen === z.id} fragt={fragt === z.id} geht={geht === z.id} tun={tun} />))}
+          {liste.length > ERST && !alle && <button type="button" className="textknopf mehr-zeigen" onClick={() => setAlle(true)}>Alle {liste.length} zeigen</button>}
+          <button type="button" className="textknopf ruhig korb-leeren" onClick={leeren}>Papierkorb leeren</button>
+        </>
+      )}
+      {meldung}
+    </Seite>
   );
 }
 
 function Verschwunden() {
   return (
-    <div className="mitte">
-      <Kopf titel="Papierkorb" />
-      <Leer symbol="papierkorb" titel="Nicht mehr im Papierkorb" text="">
-        <Knopf art="voll" onClick={() => ersetze("/papierkorb")}>Zum Papierkorb</Knopf>
+    <Seite titel="Papierkorb" zurueck={() => zurueckNach("/papierkorb")}>
+      <Leer titel="Nicht mehr im Papierkorb" text="Es wurde zurückgeholt oder endgültig gelöscht.">
+        <Knopf onClick={() => ersetze("/papierkorb")}>Zum Papierkorb</Knopf>
       </Leer>
-    </div>
+    </Seite>
   );
 }
 
-function OrdnerAnsicht({ inhalt, kennung, laden }) {
+function OrdnerAnsicht({ inhalt, kennung }) {
   const { wiederherstellen } = useDaten();
   const o = ordnerImKorb(inhalt, kennung);
   if (!o) return <Verschwunden />;
-  const ordnerZurueck = async () => {
-    await wiederherstellen("ordner", kennung);
-    ersetze("/ordner/" + kennung);
-  };
+  const zurueckholen = async () => { await wiederherstellen("ordner", kennung); ersetze("/ordner/" + kennung); };
   return (
-    <div className="mitte">
-      <Kopf titel={o.ordner.name || "Ordner"}>
-        <Knopf art="voll" symbol="zurueckSetzen" onClick={ordnerZurueck}>Ordner zurückholen</Knopf>
-      </Kopf>
-      <p className="klein matt">Im Papierkorb seit {datumKurz(o.ordner.updatedAt)}.</p>
-      {!o.unterordner.length && !o.stapel.length ? (
-        <Leer symbol="ordner" titel="Der Ordner war leer" text="" />
-      ) : (
-        <div style={{ display: "grid", gap: "var(--a-2)", gridTemplateColumns: "minmax(0, 1fr)" }}>
-          {o.unterordner.map((u) => (
-            <Zeile key={u.id} art="ordner" name={u.name} zusatz="Ordner" rec={u}
-              aufOeffnen={() => gehe("/papierkorb/ordner/" + u.id)} />
-          ))}
-          {o.stapel.map((s) => (
-            <Zeile key={s.id} art="stapel" name={s.title} zusatz="Stapel" rec={s}
-              aufOeffnen={() => gehe("/papierkorb/stapel/" + s.id)}
-              aufZurueck={async () => { await wiederherstellen("stapel", s.id); laden(); }} />
-          ))}
-        </div>
-      )}
-    </div>
+    <Seite titel={o.ordner.name || "Ordner"} zurueck={() => zurueckNach("/papierkorb")}>
+      <p className="neben korb-satz">Dieser Ordner liegt im Papierkorb.</p>
+      <div className="korb-knoepfe"><Knopf art="voll breit" onClick={zurueckholen}>Zurückholen</Knopf></div>
+      {!o.unterordner.length && !o.stapel.length ? <p className="neben">Er war leer.</p> : (
+        <Liste>
+          {o.unterordner.map((u) => <Zeile key={u.id} name={u.name || "Ordner"} wert="Ordner" pfeil onClick={() => gehe("/papierkorb/ordner/" + u.id)} />)}
+          {o.stapel.map((s) => <Zeile key={s.id} name={s.title || "Ohne Titel"} wert={kartenText(stapelImKorb(inhalt, s.id).karten.length)} pfeil onClick={() => gehe("/papierkorb/stapel/" + s.id)} />)}
+        </Liste>)}
+    </Seite>
   );
 }
 
-const STUFEN = [
-  [KONFIDENZ.SICHER, "Sicher", "haken", "var(--gruen)"],
-  [KONFIDENZ.UNSICHER, "Unsicher", "auge", "var(--gelb)"],
-  [KONFIDENZ.KEINE_AHNUNG, "Keine Ahnung", "kreuz", "var(--rot)"],
-];
-
-/* Die gewohnte Stapelansicht, nur ohne Bearbeiten. */
-function StapelAnsicht({ inhalt, kennung }) {
-  const { wiederherstellen, zustaende, faecher, fachVon } = useDaten();
+/* Der Stapel, wie er war — ohne Bearbeiten. */
+function StapelAnsicht({ inhalt, liste, kennung }) {
+  const { wiederherstellen, fachVon } = useDaten();
   const gefunden = useMemo(() => stapelImKorb(inhalt, kennung), [inhalt, kennung]);
-  const [frage, setFrage] = useState(null);      // wohin, sobald beantwortet
-  const [karte, setKarte] = useState(null);
-  const fach = gefunden ? fachVon(gefunden.stapel.subjectId) : null;
-
-  /* Die erste Frage, wie oben im Stapel: aus dem Plan; steht nichts an, die
-     erste Karte. */
-  const aufgabe = useMemo(() => {
-    if (!gefunden || !fach) return null;
-    const s = { ...gefunden.stapel, ruht: null };
-    const karten = gefunden.karten.map((k) => ({ ...k, deleted: false })).filter(istRelevant);
-    const stapelVon = (id) => (id === kennung ? s : null);
-    const sitzung = baueSitzung({ karten, zustaende, fach, stapelVon, faecherVon: () => faecher, umfang: 1 });
-    return sitzung.aufgaben[0]
-      || (karten[0] ? aufgabeAusSchluessel(karten[0].id + ":" + (richtungenFuer(karten[0], s)[0] || "td"), { karten, zustaende, stapelVon }) : null);
-  }, [gefunden, fach]);
-
+  const [probe, setProbe] = useState(false);
+  const [offen, setOffen] = useState(null);
+  const [alle, setAlle] = useState(false);
   if (!gefunden) return <Verschwunden />;
-  const { stapel, karten } = gefunden;
-  const seiten = aufgabe ? seitenFuer(aufgabe.karte, aufgabe.richtung) : null;
-
-  /* Wohin es nach dem Zurückholen geht — der echte Weg zum selben Ziel. */
-  const echterWeg = (ziel) => (ziel.startsWith("abrufen")
-    ? "/abrufen/" + stapel.subjectId + "/stapel/" + kennung + ziel.slice("abrufen".length)
-    : "/stapel/" + kennung + (ziel ? "/" + ziel : ""));
-  const probeWeg = (ziel) => "/papierkorb/stapel/" + kennung + "/" + ziel;
-
-  /* Einmal fragen; nach „Nein“ geht es ohne Rückfrage weiter. */
-  const wollen = (ziel) => (korb.erlaubt.has(kennung) ? gehe(probeWeg(ziel)) : setFrage(ziel));
-  const zurueckholen = async (ziel = "") => {
-    setFrage(null);
-    await wiederherstellen("stapel", kennung);
-    ersetze(echterWeg(ziel));
-  };
-
+  const { stapel, karten } = gefunden, fach = fachVon(stapel.subjectId);
+  const eintrag = liste.find((z) => z.id === kennung);
+  const zurueckholen = async () => { await wiederherstellen("stapel", kennung); ersetze("/stapel/" + kennung); };
+  const wege = [...(fach ? [["Abrufen", "abrufen"]] : []), ...modiFuer(karten).filter((m) => !["thema", "aufgaben"].includes(m.id)).map((m) => [m.name, m.id])];
   return (
-    <div className="mitte">
-      <Kopf titel={stapel.title || "Ohne Titel"}>
-        <Knopf art="voll" symbol="zurueckSetzen" onClick={() => zurueckholen()}>Zurückholen</Knopf>
-      </Kopf>
-      <p className="klein matt">
-        Im Papierkorb seit {datumKurz(stapel.updatedAt)} · {anzahl(karten.length, "Karte", "Karten")}
-      </p>
-      {stapel.description && <p className="matt">{stapel.description}</p>}
-
-      {karten.length === 0 ? <Leer titel="Keine Karten" text="" /> : (
-        <>
-          {aufgabe && (
-            <div className="kachel abruf-einstieg">
-              <div className="reihe unten-8" style={{ gap: "var(--a-2)" }}>
-                <Sinnbild name="blitz" ton="blau" />
-                <span className="dehnen klein matt">Wie sicher bist du dir?</span>
-              </div>
-              <div className="korb-frage">
-                <div className="frage-text"><Formel text={seiten.frage || "…"} /></div>
-              </div>
-              <div className="korb-stufen">
-                {STUFEN.map(([wert, name, symbol, farbe]) => (
-                  <button key={wert} type="button" className="antwort"
-                    onClick={() => wollen("abrufen/start/" + encodeURIComponent(aufgabe.schluessel) + "/" + wert)}>
-                    <Symbol name={symbol} groesse={17} style={{ color: farbe }} />
-                    <span>{name}</span>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          <div className="modus-raster unten-24">
-            {MODI.map((m) => (
-              <Knopf key={m.id} title={m.text} onClick={() => wollen(m.id)}>
-                <Sinnbild name={m.symbol} ton={m.ton} />{m.name}
-              </Knopf>
-            ))}
-          </div>
-
-          <div style={{ display: "grid", gap: "var(--a-2)", gridTemplateColumns: "minmax(0, 1fr)" }}>
-            {karten.map((k) => (
-              <button key={k.id} type="button" className="listenzeile korb-karte" onClick={() => setKarte(k)}>
-                <span className="dehnen eine-zeile"><Vorderseite karte={k} ersatz="—" /></span>
-                <span className="dehnen eine-zeile matt"><Formel text={k.definition || ""} /></span>
+    <Seite titel={stapel.title || "Ohne Titel"} zurueck={() => zurueckNach("/papierkorb")} className="fach">
+      <p className="neben korb-satz">{eintrag ? eintrag.was.replace(/^Stapel/, "Im Papierkorb") : "Im Papierkorb, " + kartenText(karten.length)}</p>
+      <div className="korb-knoepfe">
+        <Knopf art="voll breit" onClick={zurueckholen}>Zurückholen</Knopf>
+        {karten.length > 0 && <Knopf art="breit" onClick={() => setProbe(true)}>Nur ausprobieren</Knopf>}
+      </div>
+      <div className="fach korb-karten" style={fachStil(fach?.farbe)}>
+        {(alle ? karten : karten.slice(0, ERST)).map((k) => (
+          <div key={k.id} className="karte-zeile korb-zeile">
+            <div className="kz-huelle">
+              <button type="button" className="kz-frage" aria-expanded={offen === k.id} onClick={() => setOffen(offen === k.id ? null : k.id)}>
+                <span className="kz-text"><Vorderseite karte={k} ersatz={k.termImage ? "Bild" : "Ohne Frage"} /></span>
               </button>
-            ))}
+              <div className={"kz-auf" + (offen === k.id ? " offen" : "")} inert={offen === k.id ? undefined : ""}><div>{offen === k.id && <Antwort karte={k} />}</div></div>
+            </div>
+          </div>))}
+        {karten.length > ERST && !alle && <button type="button" className="textknopf mehr-zeigen" onClick={() => setAlle(true)}>Alle {karten.length} Karten zeigen</button>}
+      </div>
+      {probe && (
+        <Dialog titel="Nur ausprobieren" aufSchliessen={() => setProbe(false)}>
+          <p className="neben ueben-satz">Nichts davon wird gespeichert: kein Lernstand, keine Statistik.</p>
+          <div className="ueben-wege">
+            {wege.map(([name, ziel]) => <button key={ziel} type="button" onClick={() => { setProbe(false); gehe("/papierkorb/stapel/" + kennung + "/" + ziel); }}>{name}</button>)}
           </div>
-        </>
-      )}
-
-      {karte && <KartenBlatt karte={karte} aufSchliessen={() => setKarte(null)} />}
-      {frage !== null && (
-        <Dialog titel="Stapel zurückholen?" aufSchliessen={() => setFrage(null)}
-          fuss={<>
-            <Knopf onClick={() => { korb.erlaubt.add(kennung); setFrage(null); gehe(probeWeg(frage)); }}>
-              Nein, trotzdem weiter
-            </Knopf>
-            <Knopf art="voll" symbol="zurueckSetzen" onClick={() => zurueckholen(frage)}>Zurückholen</Knopf>
-          </>}>
-          <p style={{ marginTop: 0 }}>
-            „{stapel.title || "Ohne Titel"}“ liegt im Papierkorb.
-          </p>
-          <p className="matt" style={{ marginBottom: 0 }}>
-            Ohne Zurückholen kannst du weitermachen, aber nichts wird gespeichert: kein Lernstand,
-            keine Strähne, keine Statistik.
-          </p>
-        </Dialog>
-      )}
-    </div>
+        </Dialog>)}
+    </Seite>
   );
 }

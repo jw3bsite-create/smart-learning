@@ -53,6 +53,14 @@ test("Vorschläge: Endspurt vor der Klausur, Fehlerheft, Erklären, höchstens d
   for (const x of v) assert.doesNotMatch(x.weg, /k\d|start/);
 });
 
+test("Vorschläge: vor einer Woche sicher, aber falsch — nur an diesem Tag und nur mit der Maßnahme", () => {
+  const damals = [{ cardId: "k", zeit: jetzt - 7 * TAG, bewertung: 1, konfidenz: 1, flag: "normal" }];
+  const karten = [{ id: "k" }], ids = (o) => lernvorschlaege({ reviews: damals, karten, offen: 1, jetzt, ...o }).map((v) => v.id);
+  assert.deepEqual(ids(), ["nachpruefung"]);
+  assert.deepEqual(ids({ nachpruefung: false }), []);
+  assert.deepEqual(ids({ jetzt: jetzt + TAG }), []);
+});
+
 test("Vorschläge: Klausur weit weg oder vorbei zählt nicht; gelöschte Karten auch nicht", () => {
   const fern = { id: "d", name: "Deutsch", pruefungsdatum: jetzt + 30 * TAG };
   const reviews = Array.from({ length: 9 }, (_, i) => ({ cardId: "weg" + i, zeit: jetzt - TAG, bewertung: 1, flag: "normal" }));

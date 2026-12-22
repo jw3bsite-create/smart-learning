@@ -815,16 +815,7 @@ math-field.formel-feld::part(menu-toggle) { display: none; }
 .hier-einfuegen:active::before { background: var(--grund-3); }
 
 /* Gelöschtes ansehen (ui/Papierkorb.jsx). */
-.korb-zeile { padding: var(--a-3) var(--a-4); cursor: pointer; }
 
-.korb-frage { text-align: center; padding: var(--a-3) var(--a-1) var(--a-4); }
-.korb-frage .frage-text { font-size: var(--s-5); }
-.korb-stufen { display: grid; gap: var(--a-2); }
-.korb-stufen .antwort { justify-content: center; min-height: 50px; padding: var(--a-2) var(--a-4); }
-@media (min-width: 701px) { .korb-stufen { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-.korb-karte { gap: var(--a-3); text-align: left; }
-.korb-karte > span { flex-basis: 0; min-width: 0; }
-.korb-seite { font-family: var(--schrift-karten); font-size: var(--s-5); overflow-wrap: anywhere; }
 .korb-hinweis { margin: 0; padding: var(--a-2) var(--a-4); text-align: center; font-size: var(--s-2);
   background: color-mix(in srgb, var(--gelb) 16%, var(--grund)); color: var(--schrift); }
 .bedarf { color: var(--schrift-matt); }
