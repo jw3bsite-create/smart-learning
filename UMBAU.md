@@ -1,19 +1,133 @@
-# Umbau „unter der Oberfläche“
+# Umbau: Unterbau und neues Design
 
-Auftrag vom 22.12.2026 (zweite Fassung, ersetzt die vom selben Morgen): Daten, Sicherheit,
-Code und Tempo. **Aussehen, Anordnung und Texte bleiben, wie sie sind.** Diese Datei reicht
-einer neuen Sitzung zum Weiterarbeiten und wird nach jedem Schritt nachgeführt.
+Zwei Aufträge vom 22.12.2026: der Unterbau (Daten, Sicherheit, Code, Tempo) und das neue
+Design nach den Vorlagen des Nutzers. Diese Datei reicht einer neuen Sitzung zum
+Weiterarbeiten und wird nach jedem Schritt nachgeführt.
 
-**Stand:** Bereich 1 (Daten) gebaut und geprüft, liegt auf dem Zweig, **nicht veröffentlicht**.
-Als Nächstes: kritische Lücken.
-**Sicherung:** Commit `b881fa0` (main). **Zweig:** `claude/quirky-ride-hg8coz`.
-**Veröffentlichen:** nur nach ausdrücklichem Ja (geht hier der Regel in CLAUDE.md vor).
+**Stand:** Bereich Daten ist seit dem 22.12.2026 online. Das neue Design entsteht auf dem
+Zweig; der Abschnitt „Neues Design“ unten sagt, was fertig ist.
+**Sicherung:** Tag `sicherung-2026-12-22-vor-neuem-design` (nur lokal), Commit `d3b91cb` (main).
+**Zweig:** `claude/quirky-ride-hg8coz`.
+**Veröffentlichen:** das neue Design erst, wenn alles fertig ist und der Nutzer Ja sagt.
 **Sicherheit:** Offene Funde stehen nicht hier, weil das Repo öffentlich ist. Sie wurden im
 Chat berichtet und kommen erst nach der Behebung in eine Datei.
 
-**Reihenfolge:** Daten, kritische Lücken, Code, Tempo, Kartenlogik, restliche Sicherheit.
+**Reihenfolge danach:** kritische Lücken, Code, Tempo, Kartenlogik, restliche Sicherheit.
 **Je Schritt:** Verhalten vorher in Prüfungen festhalten, umbauen, Lint, `npm test`, Oberflächentest,
-Bilder vergleichen (`node test-oberflaeche/vergleich.mjs <dist-alt> <dist-neu> <ordner>`). Nur erfundene Konten und Beispieldaten.
+Bilder neben die Vorlage legen. Nur erfundene Konten und Beispieldaten.
+
+## Neues Design: Plan
+
+Go des Nutzers am 22.12.2026, mit diesen Entscheidungen:
+
+1. Durchbauen, ohne nach jeder Seite auf ein Ja zu warten; Fragen am Ende gesammelt.
+2. Alte Erscheinungsbilder, Dichte, Breite, Rundung, Zeilenabstand und Kartenhöhe entfallen.
+   Alle Geräte beginnen mit Tiefsee.
+3. „Genug für heute“ nach einer Runde in der eingestellten Größe; ist mehr fällig, steht es dabei.
+4. „Neue Karten prüfen“ kommt am Ende mit (`zweck`, `zweckKlausur`, `wartet`).
+5. Fehler von gestern: alles Falsche vom Vortag, heute schon Geübtes fällt heraus.
+6. Die Frage der Startseite kommt aus zuletzt gelernten Stapeln, sonst aus allem Fälligen.
+7. „Lieber tippen“ gilt für die eine Karte. „Aus dem Heft nehmen“ ist neu: weg, bis wieder falsch.
+
+**Aufbau:** Die Rechnung liegt in `src/core` (`aussehen.js`, `lote.js`, `startseite.js` …), jede
+Seite hat ein eigenes Stilblatt unter `src/ui/stil/`. Das alte `stil.css` schrumpft mit jeder
+umgebauten Seite und fällt am Ende weg.
+
+| Nr. | Schritt | Stand |
+|---|---|---|
+| 1 | Grundlage: Farben, Schriften, Leiste, Bausteine | |
+| 2 | Startseite | |
+| 3 | Abrufen mit Ende | |
+| 4 | Stapel und Stapelseite | |
+| 5 | Fächer | |
+| 6 | Punkte | |
+| 7 | Mehr, Einstellungen, Fehlerheft, Papierkorb | |
+| 8 | PC | |
+| 9 | Seiten ohne Vorlage | |
+| 10 | Neue Karten prüfen | |
+| 11 | Alten Stil entfernen, CLAUDE.md und DESIGN.md nachführen | |
+
+## Neues Design: jede Funktion und ihr Ort
+
+Aus dem heutigen Code zusammengestellt. ✓ heißt: im neuen Aussehen gebaut und geprüft.
+
+**Startseite**
+- [ ] Abi-Ziel und Halbjahr mit Erreicht, Verschenkt, Hochrechnung, Ziel → Zielbalken oben, Tipp öffnet Punkte
+- [ ] Lernsnack: Einschätzung im Kopf, tippen, aufdecken, Kernpunkte, bewerten, Rückgängig → Frage der Startseite
+- [ ] Größe des Snacks (5/10/20/ohne Ende) → Einstellungen, Lernen, „Karten je Runde“
+- [ ] Nachprüfung „sicher, aber falsch“ (gestern, vor einer Woche) → geht auf in „Fehler von gestern“; die Wochenprüfung unter Vorschläge
+- [ ] Zuletzt gelernt, Weitermachen mit Stelle (Karteikarten, Abrufen, Stapel) → Weitermachen, höchstens fünf Karten
+- [ ] Offene Runde → Leiste „Fortsetzen“
+- [ ] Zuletzt gelernte Fächer → Fächer mit Punkt
+- [ ] Nächste Prüfungen → Klausurkarte in Weitermachen, Fächer, Kalender
+- [ ] Reaktionsgleichung: Stufen, Hinweise, Lösungsweg, Erklärung, gelöst je Tag → Gleichung des Tages
+- [ ] Vorschläge → Vorschläge
+- [ ] Lernzeit, Abrufe, Strähne mit Mindesttag und Ruhetagen → Lernwoche
+- [ ] Begrüßung für neue Nutzer, Beispieldaten laden → leerer Zustand
+- [ ] Umzugshinweis (PC) → Vorschläge
+- [ ] Glocke mit Mitteilungen → Mehr, oberste Zeile
+
+**Abrufen**
+- [ ] Alles, Fach, Ordner, Stapel, ganzer Stapel, Brücke, Endspurt, Startkarte → Anker, Anker halten, Fach, Stapel
+- [ ] Rundengröße 5/10/20/ohne Ende → Anker halten, Ende der Runde, Einstellungen
+- [ ] Fächerwahl vor der Runde → Anker halten
+- [ ] Tippen, im Kopf, Ein-Tipp-Einschätzung, Weiterschreiben → Abrufen
+- [ ] Rechenweg in Schritten, Notiz zum falschen Schritt → erscheinen mit dem Antwortfeld
+- [ ] Lückentext, Bilder, Bildmasken mit Feldern, Vergrößern, Formeln, Zeichenleiste → Abrufen
+- [ ] Kernpunkte abhaken mit Vorbelegung → Lösung
+- [ ] Bewerten mit Abstand, „Leicht“ nach den Regeln, Tippschutz → Bewertungspille
+- [ ] Innehalten nach „sicher, aber falsch“, „Warum lag ich falsch?“ → Lösung, Meldung unten
+- [ ] Problemkarte: zerlegen, Merkhilfe → Meldung unten
+- [ ] Rückgängig, Bewertungen dieser Runde ändern → Meldung unten, drei Punkte
+- [ ] Vorlesen, Stern, Aufnahme, Bearbeiten, Kommt nicht dran, Tastenkürzel, Einstellungen → drei Punkte
+- [ ] Hinweis nach zehn Sekunden → unter der Frage
+- [ ] Runde fortsetzen, mehrere offene Runden, Vorsprung aus dem Snack → Leiste „Fortsetzen“
+- [ ] Ende: Fazit in Tagen, noch eine Runde, weitermachen mit neuen oder vorgezogenen, morgen wartet → Ende
+
+**Stapel und Karten**
+- [ ] Alle Stapel, Heute dran, Filter nach Fach, ohne Fach, Sortierung → Stapel
+- [ ] Ordnerbaum mit Unterordnern, umbenennen, verschieben, auflösen → Mehr, Ordner; Stapel, Filter
+- [ ] Suche über Stapel und Karten → Lupe bei Stapeln und Mehr
+- [ ] Mehrfachauswahl von Stapeln und Karten (verschieben, kopieren, löschen) → drei Punkte
+- [ ] Tiefenprofil → Linien
+- [ ] Übungsmodi Karteikarten, Lernen, Schreiben, Buchstabieren, Test, Zuordnen, Meteor, Thema, Aufgaben → Karteikarten groß, alle übrigen hinter „Anders üben“
+- [ ] Ganzen Stapel abrufen, vorab abfragen, Entwürfe → „Anders üben“
+- [ ] Stapelmenü: bearbeiten, umbenennen, Fach, Ordner, ruhen lassen, zusammenführen, Datei, drucken, löschen → drei Punkte
+- [ ] Abschnitte, nur einen Abschnitt üben → Kartenliste
+- [ ] Karte ansehen, bearbeiten, Stern, vorlesen, abhaken, löschen mit Rückgängig → Zeile aufklappen
+- [ ] Bearbeiten: Zeilen, Kernpunkt, Lückenhilfe, Formeln, Bilder, Masken, Diagramm, Ton, Hinweis, Pflichtbegriffe, Arten, Richtung, Ziehen, Überschriften → Bearbeiten
+- [ ] Einlesen: Text, Quizlet, Datei, Bild, Stapeldatei, Sprachmodell, Durchsicht → Erstellen
+- [ ] Herkunft Fach, Ordner → Stapelkopf
+
+**Fächer und Prüfungen**
+- [ ] Fachliste mit heute, Klausurtermin, umordnen → Brieftasche; umordnen im Fachmenü
+- [ ] Ausblick 30 Tage, Rückstau, Tageslage, Fächer ohne Karten → Kalender
+- [ ] Fachseite: abrufen, Auswahl, Ordner, Stapel, neue Karten, Klausuren, Kalenderausfuhr, Endspurt, Pensum, Kalibrierung → Fach
+- [ ] Fach: Name, Farbe, Ziel-Retention, Tageslimit, Priorität, löschen → drei Punkte
+- [ ] Prüfungen auf Zeit mit Kriterien und Rückmeldung → Mehr, Prüfungen
+
+**Punkte**
+- [ ] Halbjahre, Fächer, Leistungen, Sorten, Gewichte, Endpunkte, eingeklammert, ausstehend → Punkte
+- [ ] Ziele, Hochrechnung, verschenkt, Bedarf, nächste Arbeit → Punkte
+- [ ] Probe-Modus → Säulen ziehen
+- [ ] Verhältnis schriftlich zu mündlich, Anzeige gerundet oder genau → Balken Gewichtung, drei Punkte
+
+**Mehr**
+- [ ] Fehlerheft: Zeitraum, Fach, sicher aber falsch, stillgelegt, abfragen → Fehlerheft
+- [ ] Kalibrierung, Behaltenskurve → Einschätzung
+- [ ] Fortschritt: Wochenbild, Lernzeit, drei Monate, Strähne, Auswertung der Maßnahmen, Vorschläge → Fortschritt
+- [ ] Erklären mit Fassungen und Lücken, Fragen, Härtetest, Fehler abfragen → Anders lernen
+- [ ] Papierkorb mit Ansehen, Probelauf, Zurückholen, Leeren → Papierkorb
+- [ ] Einstellungen: Lernen, Stimme, Erinnerung, Aussehen, Cloud, Daten, Erweitert, Fragen zur App → Einstellungen
+- [ ] Anmeldung, Einladungen, Konto löschen, Kontowechsel → Cloud und Geräte
+- [ ] Sicherung, Einlesen, automatische Kopien, Unterlegenes zurückholen, Umzug → Daten und Sicherung
+- [ ] Quizlet-Knopf, Sprachmodell, Planer-Parameter, Prompts → Erweitert
+
+**Überall**
+- [ ] Tastenkürzel (Alt+N, Alt+E, F, Kürzel der Modi), Maustasten zurück → bleiben
+- [ ] Meldungen: Speichern misslungen, neue Fassung, Abgleich → Meldung unten
+- [ ] Ruhige Oberfläche, Erklärtexte → Einstellungen, Aussehen
+- [ ] Eigene Schriften → Einstellungen, Aussehen, Schrift der Fragen
 
 ## Messwerte
 
