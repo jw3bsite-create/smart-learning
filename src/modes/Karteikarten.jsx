@@ -26,7 +26,7 @@ import UebenEnde from "../ui/ueben/Ende.jsx";
 import Uebung, { NichtsZuUeben, Noch } from "../ui/ueben/Rahmen.jsx";
 import { Hinweis } from "../ui/ueben/Teile.jsx";
 import { useWischen } from "../ui/wischen.js";
-import { RICHTUNGEN } from "./gemeinsam.jsx";
+import { RICHTUNGEN } from "./gemeinsam.js";
 
 const NAME = "Karteikarten";
 /* Muss zu den Tasten in `Karte` passen. */

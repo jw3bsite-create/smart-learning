@@ -190,3 +190,24 @@
   .ueben.zuordnen, .ueben.meteor { display: flex; }
   .plaettchen-feld { grid-template-columns: repeat(4, 1fr); }
 }
+
+/* ------------------- Erklären, Prüfungen, Fachtutoren ------------------- */
+.luecken ol { display: grid; gap: 18px; margin: 22px 0 6px; padding: 0; list-style: none; }
+.luecken li { display: grid; gap: 3px; padding-left: 18px; border-left: 2px solid var(--rot); font-size: var(--s18); line-height: 1.35; overflow-wrap: anywhere; }
+.luecken li > .neben, .luecken li > .fehlt { font-size: var(--s16); }
+.ueben q { quotes: "„" "“"; }
+.fassung + .fassung { border-top: 1px solid var(--linie); }
+.fassung summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 56px; font-size: var(--s18); cursor: pointer; list-style: none; }
+.fassung summary::-webkit-details-marker { display: none; }
+.fassung summary .neben { font-size: var(--s16); }
+.fassung p { margin: 0 0 20px; line-height: 1.5; overflow-wrap: anywhere; }
+.kriterium { padding: 16px 0 18px; }
+.kriterium + .kriterium { border-top: 1px solid var(--linie); }
+.kriterium p { margin: 0 0 12px; font-size: var(--s18); line-height: 1.35; overflow-wrap: anywhere; }
+.kriterium p.neben { font-size: var(--s16); }
+.gespraech { display: grid; gap: 22px; margin-top: 26px; font-size: var(--s18); line-height: 1.45; }
+.gespraech p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.gespraech p.neben { margin-top: 8px; font-size: var(--s16); }
+.gespraech .ich { justify-self: end; max-width: 86%; padding: 12px 18px; border-radius: 22px; background: var(--flaeche); }
+.gespraech-unten { display: flex; align-items: flex-end; gap: 10px; text-align: left; }
+.gespraech-unten .wachsfeld { flex: 1; max-height: 40dvh; }

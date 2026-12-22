@@ -1,19 +1,21 @@
 /*
- * Die Linien eines Stapels, groß: Mit dem Finger darüber ziehen (oder mit
- * den Pfeiltasten) wählt eine Karte; ihre Linie ist weiß und trägt einen
- * kleinen Anker. Ab 120 Karten steht eine Linie für mehrere.
+ * Linien nebeneinander, groß: Mit dem Finger darüber ziehen (oder mit den
+ * Pfeiltasten) wählt eine; sie ist weiß und trägt einen kleinen Anker. Im
+ * Stapel steht jede für eine Karte (ab 120 für mehrere), unter Fortschritt
+ * für einen Tag.
  *
  *   beimZeigen  schon die Maus darüber wählt (PC)
- *   lote     je Karte, in der Folge der Liste (core/lote.js)
- *   wahl     Kennung der gewählten Karte
+ *   name     was man durchgeht, fürs Vorleseprogramm
+ *   lote     [{ id, laenge }], Länge von 0 bis 1 (core/lote.js)
+ *   wahl     Kennung der gewählten Linie
  *   merken   unter diesem Namen bleibt, wie tief alles zuletzt hing. Kommt
  *            man vom Abrufen zurück, sinken nacheinander genau die Linien,
  *            die man gekonnt hat.
  */
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { gebuendelt, HOECHSTENS } from "../../core/lote.js";
-import { gesunken, karteBei } from "../../core/stapelseite.js";
+import { gebuendelt, HOECHSTENS } from "../core/lote.js";
+import { gesunken, karteBei } from "../core/stapelseite.js";
 
 const RAND = 30, RAND_PC = 40;
 /** So weit muss der Finger seitlich gehen, bevor er wählt: vorher könnte er scrollen. */
@@ -39,7 +41,7 @@ function useGehende(lote) {
   return gehen;
 }
 
-export default function Linienfeld({ lote, wahl, setWahl, text, aufTipp, merken, beimZeigen = false }) {
+export default function Linienfeld({ name = "Karten durchgehen", lote, wahl, setWahl, text, aufTipp, merken = null, klasse = "", beimZeigen = false }) {
   const feld = useRef(null);
   const druck = useRef(null);
   const beruehrt = useRef(false);
@@ -59,7 +61,7 @@ export default function Linienfeld({ lote, wahl, setWahl, text, aufTipp, merken,
     ]);
     return () => uhren.forEach(clearTimeout);
   }, []);
-  useEffect(() => { zuletzt.set(merken, new Map(lote.map((l) => [l.id, l.laenge]))); }, [lote, merken]);
+  useEffect(() => { if (merken) zuletzt.set(merken, new Map(lote.map((l) => [l.id, l.laenge]))); }, [lote, merken]);
 
   const n = lote.length;
   const stelle = Math.max(0, lote.findIndex((l) => l.id === wahl));
@@ -86,8 +88,8 @@ export default function Linienfeld({ lote, wahl, setWahl, text, aufTipp, merken,
     else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); aufTipp?.(); }
   };
   return (
-    <div ref={feld} className={"linienfeld" + (m > 60 ? " viele" : m > 30 ? " mehrere" : "") + (viele ? " buendel" : "")}
-      role="slider" tabIndex={0} aria-label="Karten durchgehen" aria-valuemin={1} aria-valuemax={n} aria-valuenow={stelle + 1} aria-valuetext={text}
+    <div ref={feld} className={"linienfeld " + klasse + (m > 60 ? " viele" : m > 30 ? " mehrere" : "") + (viele ? " buendel" : "")}
+      role="slider" tabIndex={0} aria-label={name} aria-valuemin={1} aria-valuemax={n} aria-valuenow={stelle + 1} aria-valuetext={text}
       onKeyDown={taste}
       onPointerDown={(e) => {
         if (e.button) return;

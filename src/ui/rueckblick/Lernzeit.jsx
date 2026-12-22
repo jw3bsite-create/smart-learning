@@ -1,0 +1,73 @@
+/*
+ * Lernzeit unter „Fortschritt“: eine Linie je Tag, Woche oder Monat. Mit dem
+ * Finger darüber gezogen, steht oben, was in der Zeit war. Darunter, wie sie
+ * sich auf die Fächer verteilt.
+ */
+
+import React, { useMemo, useState } from "react";
+import { useDaten } from "../../core/store.jsx";
+import { dauerText, jahresBeginn, jeFach, monatsBeginn, wochenBeginn } from "../../core/lernzeit.js";
+import { EINHEITEN, jahrText, raumText, rueckblick } from "../../core/rueckblick.js";
+import { fachStil } from "../../core/aussehen.js";
+import { gehe } from "../wege.js";
+import { useBreit } from "../bedienung.js";
+import { Dialog, HilfeLink, Pillen, Zeile, useMerker } from "../basis.jsx";
+import Linienfeld from "../Linienfeld.jsx";
+
+const ZEITRAEUME = [
+  { wert: "woche", name: "Woche", von: wochenBeginn }, { wert: "monat", name: "Monat", von: monatsBeginn },
+  { wert: "jahr", name: "Jahr", von: jahresBeginn }, { wert: "gesamt", name: "Alles", von: () => -Infinity },
+];
+
+export function Lernzeit({ bloecke }) {
+  const { reviews } = useDaten();
+  const [einheit, setEinheit] = useMerker("lernzeitEinheit", "tag");
+  const [wahl, setWahl] = useState(null);
+  const [tabelle, setTabelle] = useState(false);
+  const amPC = useBreit();
+  const raeume = useMemo(() => rueckblick(bloecke, reviews, einheit), [bloecke, reviews, einheit]);
+  const der = raeume.find((r) => r.id === wahl) || raeume[raeume.length - 1];
+  return (
+    <section>
+      <h2 className="nur-vorlesen">Lernzeit</h2>
+      <Pillen label="Eine Linie steht für" wahl={EINHEITEN} wert={einheit} setzen={(e) => { setWahl(null); setEinheit(e); }} />
+      <p className="rueck-zahl">{dauerText(der.lernen)}</p>
+      <p className="neben">{der.lang}<br />{raumText(der)}</p>
+      <Linienfeld key={einheit} name="Lernzeit durchgehen" lote={raeume} wahl={der.id} setWahl={setWahl} beimZeigen={amPC}
+        text={der.lang + ": " + dauerText(der.lernen) + ", " + raumText(der)} />
+      <p className="rueck-achse" aria-hidden="true"><span>{raeume[0].kurz}</span><span>{raeume[raeume.length - 1].kurz}</span></p>
+      <p className="neben oben-16">{jahrText(bloecke)} <HilfeLink frage="lernzeit" titel="Was als Lernzeit zählt" /></p>
+      <Zeile className="oben-8" name="Als Tabelle" pfeil onClick={() => setTabelle(true)} />
+      {tabelle && (
+        <Dialog titel="Lernzeit" aufSchliessen={() => setTabelle(false)}>
+          {[...raeume].reverse().map((r) => <Zeile key={r.id} name={r.lang} unter={raumText(r)} wert={dauerText(r.lernen)} />)}
+        </Dialog>)}
+    </section>
+  );
+}
+
+export function ZeitJeFach({ bloecke }) {
+  const { fachVon } = useDaten();
+  const [raum, setRaum] = useMerker("lernzeitFach", "monat");
+  const zeilen = useMemo(() => jeFach(bloecke || [], (ZEITRAEUME.find((z) => z.wert === raum) || ZEITRAEUME[1]).von(Date.now())), [bloecke, raum]);
+  const hoechst = Math.max(1, ...zeilen.map((z) => z.lernen));
+  return (
+    <section>
+      <h2>Zeit je Fach</h2>
+      <Pillen label="Zeitraum" wahl={ZEITRAEUME} wert={raum} setzen={setRaum} />
+      {!zeilen.length && <p className="neben">In diesem Zeitraum noch nichts.</p>}
+      {zeilen.map((z) => {
+        const fach = z.subjectId ? fachVon(z.subjectId) : null;
+        const inhalt = (
+          <>
+            <div><strong>{fach?.name || (z.subjectId ? "Gelöschtes Fach" : "Ohne Fach")}</strong><span>{dauerText(z.lernen)}</span></div>
+            {z.erstellen > 0 && <span className="neben">{dauerText(z.erstellen)} an Karten geschrieben</span>}
+            <i style={{ width: Math.max(1, (100 * z.lernen) / hoechst) + "%" }} />
+          </>);
+        return fach
+          ? <button key={z.subjectId} type="button" className="zeit-fach fach" style={fachStil(fach.farbe)} onClick={() => gehe("/fach/" + fach.id)}>{inhalt}</button>
+          : <div key={z.subjectId || "ohne"} className="zeit-fach">{inhalt}</div>;
+      })}
+    </section>
+  );
+}

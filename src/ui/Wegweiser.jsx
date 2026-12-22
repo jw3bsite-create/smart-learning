@@ -17,7 +17,7 @@ import FaecherAmPC from "./faecher/AmPC.jsx";
 import Startseite from "./Startseite.jsx";
 import Auffanglinie from "./Auffanglinie.jsx";
 import Abrufen from "../modes/Abrufen.jsx";
-import { UebungsBereich } from "../modes/gemeinsam.jsx";
+import { UebungsBereich } from "./ueben/bereich.js";
 import { START, zurueck, zurueckZu } from "./wege.js";
 import { useZweiSpalten } from "./bedienung.js";
 
@@ -32,13 +32,13 @@ import { useZweiSpalten } from "./bedienung.js";
 const Bearbeiten = lazy(() => import("./Bearbeiten.jsx"));
 const QuizletUebernahme = lazy(() => import("./Einfuhr.jsx").then((m) => ({ default: m.QuizletUebernahme })));
 const Einstellungen = lazy(() => import("./Einstellungen.jsx"));
-const Statistik = lazy(() => import("./Statistik.jsx"));
+const Fortschritt = lazy(() => import("./rueckblick/Fortschritt.jsx"));
 const Papierkorb = lazy(() => import("./Papierkorb.jsx"));
 const KorbLauf = lazy(() => import("./KorbLauf.jsx"));
 const Mehr = lazy(() => import("./Mehr.jsx"));
 const Fehlerheft = lazy(() => import("./Fehlerheft.jsx"));
-const Kalibrierung = lazy(() => import("./Kalibrierung.jsx"));
-const Auswertung = lazy(() => import("./Auswertung.jsx"));
+const Einschaetzung = lazy(() => import("./rueckblick/Einschaetzung.jsx"));
+const Auswertung = lazy(() => import("./rueckblick/Auswertung.jsx"));
 const Punkte = lazy(() => import("./punkte/Punkte.jsx"));
 const Hilfe = lazy(() => import("./Hilfe.jsx"));
 const Fragen = lazy(() => import("../modes/Fragen.jsx"));
@@ -46,6 +46,9 @@ const EntwuerfeAnsicht = lazy(() => import("./Entwuerfe.jsx"));
 const Feynman = lazy(() => import("../modes/Feynman.jsx"));
 const Pretest = lazy(() => import("../modes/Pretest.jsx"));
 const Tutor = lazy(() => import("../modes/Tutor.jsx"));
+const Tutoren = lazy(() => import("./Tutoren.jsx"));
+const Erklaerungen = lazy(() => import("./Erklaerungen.jsx"));
+const Pruefungen = lazy(() => import("./Pruefungen.jsx"));
 const Pruefung = lazy(() => import("../modes/Pruefung.jsx"));
 const Karteikarten = lazy(() => import("../modes/Karteikarten.jsx"));
 const Lernen = lazy(() => import("../modes/Lernen.jsx"));
@@ -96,26 +99,11 @@ function vollbild(teile, stapel) {
       aufSchliessen={() => zurueck(teile[1] === "fehler" ? "/fehler" : teile[1] === "nachpruefung" ? START : "/mehr")} />);
   }
 
-  if (teile[0] === "erklaeren") {
-    const aus = teile[1] === "neu" ? stapel.find((s) => s.id === teile[2]) : null;
-    if (teile[1] === "neu") return <Feynman vorgabe={aus} aufSchliessen={() => zurueck(aus ? "/stapel/" + aus.id : "/faecher")} />;
-    return (<Feynman erklaerungId={teile[1] || null}
-      aufSchliessen={() => (teile[1] ? zurueckZu("/erklaeren") : zurueck("/faecher"))} />);
-  }
-
-  if (teile[0] === "pruefung") {
-    // /pruefung/neu/<stapel> oder /pruefung/neu/fach/<fach>
-    const fach = teile[1] === "neu" && teile[2] === "fach" ? teile[3] : null;
-    const aus = fach ? { subjectId: fach } : teile[1] === "neu" ? stapel.find((s) => s.id === teile[2]) : null;
-    if (teile[1] === "neu") return <Pruefung vorgabe={aus} aufSchliessen={() => zurueck(fach ? "/fach/" + fach : aus ? "/stapel/" + aus.id : "/faecher")} />;
-    return (<Pruefung pruefungId={teile[1] || null}
-      aufSchliessen={() => (teile[1] ? zurueckZu("/pruefung") : zurueck("/faecher"))} />);
-  }
-
-  if (teile[0] === "tutor") {
-    return (<Tutor tutorSchluessel={teile[1] || null}
-      aufSchliessen={() => (teile[1] ? zurueckZu("/tutor") : zurueck("/faecher"))} />);
-  }
+  /* Ohne Kennung ist es die Liste, eine gewöhnliche Seite (unten). */
+  const eines = teile[1] && teile[1] !== "neu";
+  if (teile[0] === "erklaeren" && eines) return <Feynman erklaerungId={teile[1]} aufSchliessen={() => zurueckZu("/erklaeren")} />;
+  if (teile[0] === "pruefung" && eines) return <Pruefung pruefungId={teile[1]} aufSchliessen={() => zurueckZu("/pruefung")} />;
+  if (teile[0] === "tutor" && eines) return <Tutor tutorSchluessel={teile[1]} aufSchliessen={() => zurueckZu("/tutor")} />;
 
   if (teile[0] === "vorab" && teile[1]) {
     return (<Pretest setId={teile[1]} aufSchliessen={() => zurueckZu("/stapel/" + teile[1])} />);
@@ -144,7 +132,7 @@ function vollbild(teile, stapel) {
     && teile[2] !== "entwuerfe") {
     const setId = teile[1];
     const modus = teile[2];
-    // Nur ein Abschnitt? (siehe UebungsBereich in modes/gemeinsam.jsx)
+    // Nur ein Abschnitt? (ui/ueben/bereich.js)
     const bereich = teile[3]
       ? (stapel.find((s) => s.id === setId)?.abschnitte || []).find((a) => a.id === teile[3]) || null
       : null;
@@ -163,8 +151,11 @@ function vollbild(teile, stapel) {
 const istStapelWeg = (teile) => !teile[0] || teile[0] === "ohnefach" || (teile[0] === "stapel" && (!teile[2] || teile[2] === "karte"));
 const istFachWeg = (teile) => teile[0] === "faecher" || teile[0] === "fach";
 
-function seite(teile, abgleichen, zwei) {
+function seite(teile, abgleichen, zwei, stapel) {
   let inhalt = <Uebersicht />;
+  // /pruefung/neu/<stapel>, /pruefung/neu/fach/<fach> und /erklaeren/neu/<stapel> beginnen gleich mit dem Blatt.
+  const neuAus = teile[1] === "neu" ? stapel.find((s) => s.id === teile[2]) || null : null;
+  const neuFach = teile[1] === "neu" && teile[2] === "fach" ? teile[3] : null;
   if (zwei && istStapelWeg(teile))
     inhalt = <StapelAmPC setId={teile[0] === "stapel" ? teile[1] : null} zielKarte={teile[2] === "karte" ? teile[3] : null} mitFilter={teile[0] === "ohnefach" ? "ohneFach" : "alle"} />;
   else if (zwei && istFachWeg(teile)) inhalt = <FaecherAmPC fachId={teile[0] === "fach" ? teile[1] : null} ordnerId={teile[2] === "ordner" ? teile[3] : null} />;
@@ -178,12 +169,16 @@ function seite(teile, abgleichen, zwei) {
   else if (teile[0] === "einstellungen")
     inhalt = <Einstellungen teil={teile[1] || null} aufAbgleich={() => abgleichen(false)} />;
   else if (teile[0] === "mehr") inhalt = <Mehr />;
-  else if (teile[0] === "statistik") inhalt = <Statistik />;
+  else if (teile[0] === "statistik") inhalt = <Fortschritt />;
   else if (teile[0] === "papierkorb") inhalt = <Papierkorb art={teile[1] || null} kennung={teile[2] || null} />;
   else if (teile[0] === "fach" && teile[2] === "ordner") inhalt = <FachOrdner fachId={teile[1]} ordnerId={teile[3]} />;
   /* Liste und Fach sind eine Seite: Die Karte wächst zur Seite. */
   else if (teile[0] === "faecher" || teile[0] === "fach") inhalt = <Faecher fachId={teile[0] === "fach" ? teile[1] : null} />;
-  else if (teile[0] === "kalibrierung") inhalt = <Kalibrierung />;
+  else if (teile[0] === "erklaeren") inhalt = <Erklaerungen vorgabe={neuAus} />;
+  else if (teile[0] === "pruefung")
+    inhalt = <Pruefungen vorgabe={neuFach ? { subjectId: neuFach } : neuAus} zurueckNach={neuFach ? "/fach/" + neuFach : neuAus ? "/stapel/" + neuAus.id : "/mehr"} />;
+  else if (teile[0] === "tutor") inhalt = <Tutoren />;
+  else if (teile[0] === "kalibrierung") inhalt = <Einschaetzung />;
   else if (teile[0] === "auswertung") inhalt = <Auswertung />;
   else if (teile[0] === "fehler") inhalt = <Fehlerheft fachId={teile[1] || null} />;
   else if (teile[0] === "punkte") inhalt = <Punkte fachId={teile[1] === "fach" ? teile[2] : null} />;
@@ -210,7 +205,7 @@ export default function Wegweiser({ weg, teile, abgleichen }) {
   const gefangen = (
     <Auffanglinie bereich key={ort}>
       <Suspense fallback={<div className="mitte" aria-busy="true"><p className="neben" style={{ paddingTop: "40vh", textAlign: "center" }}>Einen Augenblick …</p></div>}>
-        {lernen || seite(teile, abgleichen, zwei)}
+        {lernen || seite(teile, abgleichen, zwei, stapel)}
       </Suspense>
     </Auffanglinie>
   );

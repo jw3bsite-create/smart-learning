@@ -1,0 +1,79 @@
+/* Fortschritt und Einschätzung (core/rueckblick.js). */
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { abstandName, behalten, einschaetzung, gefuehlText, jahrText, raumText, reiheText, rueckblick, stapelStaende, tageszeile } from "../src/core/rueckblick.js";
+import { lerntagBeginn, tagesSchluessel } from "../src/core/util.js";
+
+const TAG = 86400000;
+const jetzt = new Date(2026, 11, 1, 15, 0).getTime();   // Dienstag, 1. Dezember, 15 Uhr
+const heute = lerntagBeginn(jetzt);
+
+test("Rückblick: vierzehn Lerntage, Abrufe nur aus dem Abrufweg", () => {
+  const reviews = [
+    { zeit: heute + 3600e3, flag: "normal" }, { zeit: heute + 3700e3, flag: "normal" },
+    { zeit: heute + 3800e3, flag: "practice" }, { zeit: heute + 3900e3, flag: "normal", deleted: true },
+    { zeit: heute - 1000, flag: "normal" },              // 3:59 Uhr: noch gestern
+    { zeit: heute - 14 * TAG - 1000, flag: "normal" },   // vor dem Fenster
+  ];
+  const bloecke = [{ beginn: heute + 60e3, sekunden: 600, art: "lernen" }, { beginn: heute + 120e3, sekunden: 60, art: "erstellen" },
+    { beginn: heute - 5000e3, sekunden: 1200, art: "lernen" }];
+  const r = rueckblick(bloecke, reviews, "tag", jetzt);
+  assert.equal(r.length, 14);
+  assert.deepEqual(r.slice(-2).map((x) => [x.abrufe, x.lernen, x.laenge]), [[1, 1200, 1], [2, 600, 0.5]]);
+  assert.equal(raumText(r[13]), "2 Abrufe, 1 Min. an Karten geschrieben");
+  assert.equal(raumText(r[0]), "Nichts gelernt");
+  assert.equal(r.reduce((n, x) => n + x.abrufe, 0), 3);
+  assert.equal(rueckblick(bloecke, reviews, "monat", jetzt).length, 12);
+  assert.equal(rueckblick(null, [], "tag", jetzt).length, 14);   // Zeiten noch nicht geladen
+  assert.equal(jahrText(bloecke, jetzt), "Dieses Jahr 30 Min. gelernt und 1 Min. an Karten geschrieben.");
+  assert.equal(jahrText([], jetzt), "");
+});
+
+test("Tageszeile: beginnt am ersten Lerntag, zeigt aber mindestens vier Wochen", () => {
+  const jeTag = new Map([[tagesSchluessel(jetzt), 20], [tagesSchluessel(jetzt - 2 * TAG), 6]]);
+  const t = tageszeile(jeTag, { pensum: 15, mindest: 5, jetzt });
+  assert.equal(t.length, 28);
+  assert.deepEqual([t[27].laenge, t[27].text], [1, "Dienstag, 1. Dezember, 20 Abrufe"]);
+  assert.match(t[25].text, /6 Abrufe, Tag gehalten$/);
+  assert.match(t[26].text, /, nichts$/);
+  jeTag.set(tagesSchluessel(jetzt - 60 * TAG), 3);
+  assert.equal(tageszeile(jeTag, { pensum: 15, mindest: 5, jetzt }).length, 61);
+  assert.equal(tageszeile(new Map(), { pensum: 15, mindest: 5, jetzt }).length, 28);
+});
+
+test("Tage in Folge: was heute noch fehlt, längste Reihe, Ruhetage", () => {
+  const s = { laenge: 3, heuteAbrufe: 2, fehlendHeute: 13, ruhetageUebrig: 1 };
+  const opt = { pensum: 15, mindest: 5, beste: 9 };
+  assert.equal(reiheText(s, opt), "Heute 2 von 15, ab 5 zählt der Tag. Deine längste Reihe waren 9 Tage. Ein Ruhetag ist diesen Monat noch frei.");
+  assert.match(reiheText({ ...s, heuteGeschafft: true, ruhetageUebrig: 0 }, { ...opt, beste: 3 }), /^Heute ist geschafft\. Die Ruhetage sind/);
+  assert.match(reiheText({ ...s, heuteGehalten: true }, opt), /^Heute ist gehalten, bis zum vollen Tag fehlen 13\./);
+});
+
+test("Einschätzung: vor und nach dem Antworten werden nie gemischt", () => {
+  const r = (konfidenz, bewertung, tage, mehr = {}) => ({ zeit: jetzt - tage * TAG, flag: "normal", konfidenz, bewertung, subjectId: "f", ...mehr });
+  const danach = { massnahmen: ["m2"] };
+  const alle = [r(1, 3, 1, danach), r(1, 1, 1, danach), r(3, 1, 1, danach), r(1, 3, 40), r(1, 3, 40), { ...r(1, 3, 1), flag: "practice" }, { ...r(1, 3, 1), flag: "implausible" }];
+  const e = einschaetzung(alle, { jetzt });
+  assert.deepEqual([e.teil, e.beide, e.gesamt, e.treffer], ["danach", true, 3, 0.5]);
+  assert.deepEqual(e.jeFach, [{ id: "f", treffer: 0.5, sicher: 2 }]);
+  assert.deepEqual([e.geuebt, e.durchgeklickt, e.entwicklung], [1, 1, null]);
+  assert.equal(einschaetzung(alle, { jetzt, wahl: "davor" }).treffer, 1);
+  assert.equal(einschaetzung([], { jetzt }).treffer, null);
+  const viele = [...Array(6)].flatMap((_, i) => [r(1, i ? 3 : 1, 2, danach), r(1, i > 2 ? 3 : 1, 50, danach)]);
+  assert.deepEqual(einschaetzung(viele, { jetzt }).entwicklung, { frueher: 0.5, jetzt: 1 - 1 / 6 });
+  assert.match(gefuehlText(0.95), /Verlass/);
+  assert.match(gefuehlText(0.5), /sicherer, als du bist/);
+});
+
+test("Behalten zeigt nur Abstände mit genug Antworten", () => {
+  const karte = (id, tage) => [{ cardId: id, zeit: jetzt - 100 * TAG, flag: "normal", bewertung: 3 }, { cardId: id, zeit: jetzt - (100 - tage) * TAG, flag: "normal", bewertung: id === "a" ? 1 : 3 }];
+  const k = behalten([...karte("a", 6), ...karte("b", 6), ...karte("c", 6), ...karte("d", 25)]);
+  assert.deepEqual(k.map((x) => [x.tage, Math.round(x.quote * 100)]), [[7, 67]]);
+  assert.deepEqual([1, 7, 30, 90, 365].map((t) => abstandName(t).kurz), ["1 Tag", "7 Tage", "1 Monat", "3 Monate", "1 Jahr"]);
+});
+
+test("Stapel ohne Karten stehen nicht in der Liste", () => {
+  const s = [{ id: "a", richtung: "td" }, { id: "b", richtung: "td" }];
+  const l = stapelStaende(s, new Map([["a", [{ id: "k", setId: "a", term: "x", definition: "y" }]]]), {});
+  assert.deepEqual(l.map((x) => [x.stapel.id, x.karten, x.fest, x.anteil]), [["a", 1, 0, 0]]);
+});

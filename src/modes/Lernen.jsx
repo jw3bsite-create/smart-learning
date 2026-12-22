@@ -14,7 +14,7 @@ import Uebung, { MehrereZeile, NichtsZuUeben, Noch, NurMarkierte, Start, UrteilZ
 import Schreibfrage from "../ui/ueben/Schreibfrage.jsx";
 import Wahlfrage from "../ui/ueben/Wahlfrage.jsx";
 import { gehe } from "../ui/wege.js";
-import { gesucht, RICHTUNGEN } from "./gemeinsam.jsx";
+import { gesucht, RICHTUNGEN } from "./gemeinsam.js";
 
 const NAME = "Lernen";
 const KUERZEL = [[["1", "2", "3", "4"], "Antwort wählen"], [["Enter"], "Prüfen, dann weiter"]];

@@ -18,7 +18,7 @@ import { useReihe } from "../ui/ueben/reihe.js";
 import UebenEnde, { aufAnhieb, dieFalschen } from "../ui/ueben/Ende.jsx";
 import Uebung, { NichtsZuUeben, Noch, NurMarkierte, Start, UrteilZeichen, WahlZeile } from "../ui/ueben/Rahmen.jsx";
 import { AntwortFeld } from "../ui/ueben/Teile.jsx";
-import { kartenZahl, useBrauchbar, useModus } from "./gemeinsam.jsx";
+import { kartenZahl, useBrauchbar, useModus } from "./gemeinsam.js";
 
 const NAME = "Buchstabieren";
 const KUERZEL = [[["Enter"], "Prüfen, dann weiter"]];

@@ -27,7 +27,7 @@ import { LETZTE_KARTEIKARTEN, standGilt } from "../../core/weitermachen.js";
 import {
   antworten, fehlerlisteStapel, kappen, referenz, sitzungBeginnen, stapelMedian, werteFuer, zeitenAusVerlauf, zeitlichVorziehen, zusammenfassung,
 } from "../../core/wiedervorlage.js";
-import { useBrauchbar, useModus } from "../../modes/gemeinsam.jsx";
+import { useBrauchbar, useModus } from "../../modes/gemeinsam.js";
 import { stelleMerken } from "../stellen.js";
 import { useStoppuhr } from "../stoppuhr.js";
 import { stapelStelle } from "../zuletzt.js";

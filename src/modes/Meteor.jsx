@@ -15,7 +15,7 @@ import { Bild, useMerker } from "../ui/basis.jsx";
 import Formel from "../ui/Formel.jsx";
 import UebenEnde from "../ui/ueben/Ende.jsx";
 import Uebung, { NichtsZuUeben, NurMarkierte, Start, UrteilZeichen, WahlZeile } from "../ui/ueben/Rahmen.jsx";
-import { RICHTUNGEN, useBrauchbar, useModus } from "./gemeinsam.jsx";
+import { RICHTUNGEN, useBrauchbar, useModus } from "./gemeinsam.js";
 
 const NAME = "Meteor";
 const KUERZEL = [[["Enter"], "Antwort abschicken"]];

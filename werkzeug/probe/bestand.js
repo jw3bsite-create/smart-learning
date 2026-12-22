@@ -186,7 +186,8 @@ export function probebestand({ jetzt = Math.floor(Date.now() / 300000) * 300000,
     if (t % 6 === 4) continue;
     const ende = jetzt - t * TAG - 3600000;
     const beginn = ende - Math.round((20 + w() * 60) * 60000);
-    lernzeit.push(alsDatensatz({ id: "z" + t, art: "lernen", bereich: "abrufen", beginn, ende }, ende));
+    lernzeit.push(alsDatensatz({ id: "z" + t, art: "lernen", bereich: "abrufen", subjectId: subjects[t % 5]?.id, beginn, ende }, ende));
+    if (t % 5 === 1) lernzeit.push(alsDatensatz({ id: "ze" + t, art: "erstellen", bereich: "bearbeiten", subjectId: subjects[0]?.id, beginn: beginn - 1200000, ende: beginn - 300000 }, ende));
   }
   /* Zwei Karten bleiben nicht hängen, und im Papierkorb liegt etwas. */
   for (const z of [cardstates.find((x) => x.setId === "s2_0"), cardstates.find((x) => x.setId === "s6_0")].filter(Boolean)) Object.assign(z, { gesperrt: true, lapses: 8, lapsesFreigabe: 0 });
@@ -200,11 +201,30 @@ export function probebestand({ jetzt = Math.floor(Date.now() / 300000) * 300000,
   cards.push({ ...model.neueKarte("s3_0", "Was ist Materie?", "Alles, was Masse hat und Raum einnimmt.", 99), id: "weg2", setId: sets.find((s) => s.subjectId === fachVon("Chemie").id).id, ...weg(38) });
   folders.push({ ...model.neuerOrdner("Klausur Oktober"), id: "wegO", subjectId: fachVon("Mathe").id, ...weg(54) });
   ["Ableitungen", "Integrale", "Vektoren"].forEach((n, i) => stapelWeg("wegO" + i, n, "Mathe", [["Was steht hier?", "Ein Beispiel."]], 54, "wegO"));
+  /* Zwei Erklärungen, dazu eine Prüfung in jedem Zustand. */
+  const erkl = (id, thema, fach, tage, mehr) => ({ ...model.neueErklaerung({ thema, subjectId: fachVon(fach).id }), id, updatedAt: jetzt - tage * TAG, ...mehr });
+  const explanations = [
+    erkl("x1", "Warum die Kettenregel gilt", "Mathe", 2, { runden: 2,
+      fassungen: [{ text: "Man leitet außen ab und multipliziert mit der inneren Ableitung.", zeit: jetzt - 9 * TAG, lueckenZahl: 3 },
+        { text: "Hängt eine Größe von einer zweiten ab und die zweite von einer dritten, dann multiplizieren sich die Änderungen. Wächst x ein wenig, ändert sich zuerst das Innere und damit auch das Äußere. Darum leitet man außen ab und rechnet mal die innere Ableitung.", zeit: jetzt - 2 * TAG, lueckenZahl: 2 }],
+      offeneLuecken: [{ art: "luecke", stelle: "multiplizieren sich die Änderungen", frage: "Warum werden sie multipliziert und nicht addiert?" },
+        { art: "ungenau", stelle: "leitet man außen ab", frage: "An welcher Stelle wird die äußere Ableitung ausgewertet?" }] }),
+    erkl("x2", "Gewaltenteilung", "GGK", 16, { runden: 1, erledigt: true, fassungen: [{ text: "Gesetze machen, anwenden und darüber urteilen liegen in verschiedenen Händen, damit niemand allein bestimmt und jede Gewalt die anderen beiden kontrolliert.", zeit: jetzt - 16 * TAG, lueckenZahl: 0 }] }),
+  ];
+  const pruef = (id, angaben, mehr) => ({ ...model.neuePruefung(angaben), id, zeit: jetzt - TAG, ...mehr });
+  const exams = [
+    pruef("p1", { titel: "Analysis, Wahlteil", subjectId: fachVon("Mathe").id, minuten: 90, hilfsmittelfrei: true, aufgabe: "Gegeben ist f(x) = x³ − 6x² + 9x.\n\na) Bestimme die Nullstellen.\nb) Berechne die Extrempunkte und weise ihre Art nach.\nc) Bestimme den Wendepunkt.",
+      kriterien: ["Nullstellen x = 0 und x = 3", "Erste Ableitung richtig gebildet", "Art der Extrempunkte nachgewiesen", "Wendepunkt mit Funktionswert"] }),
+    pruef("p2", { titel: "Erörterung Gewaltenteilung", subjectId: fachVon("GGK").id, minuten: 60, aufgabe: "Erörtere, ob die Verwaltung in Deutschland ausreichend kontrolliert wird.", kriterien: ["Die drei Gewalten benannt", "Eigene Stellungnahme mit Begründung", "Ein Beispiel genannt"] },
+      { zeit: jetzt - 6 * TAG, begonnen: jetzt - 6 * TAG, abgegeben: jetzt - 6 * TAG + 52 * 60000, gebrauchteZeit: 52 * 60000, text: "Die Macht im Staat ist auf drei Gewalten verteilt. Gesetze entstehen im Parlament, die Regierung führt sie aus, Gerichte prüfen beides.\n\nIch halte die Kontrolle für ausreichend, weil jeder Bescheid vor Gericht angegriffen werden kann.",
+        selbstpruefung: { 0: "ja" }, ergebnis: [{ kriterium: "Eigene Stellungnahme mit Begründung", stand: "ja", stelle: "Ich halte die Kontrolle für ausreichend" }, { kriterium: "Ein Beispiel genannt", stand: "unklar", stelle: "" }] }),
+    pruef("p3", { titel: "Redoxreaktionen", subjectId: fachVon("Chemie").id, minuten: 45, aufgabe: "Stelle die Teilgleichungen auf." }, { begonnen: jetzt - 12 * 60000, text: "Zink gibt zwei Elektronen ab" }),
+  ];
   let media = [];
   if (schwierig) {
     const hart = schwieriges(fachVon("Mathe"), jetzt);
     sets.push(hart.set); cards.push(...hart.cards); media = hart.media;
   }
-  return { ...(media.length ? { media } : {}), subjects, folders, sets, cards, cardstates, reviews, noten, lernzeit, stellen,
+  return { ...(media.length ? { media } : {}), subjects, folders, sets, cards, cardstates, reviews, noten, lernzeit, stellen, explanations, exams,
     settings: [{ key: "einstellungen", value: { ziele: { abi: 840, "12.1": 14 }, ...einstellungen } }] };
 }

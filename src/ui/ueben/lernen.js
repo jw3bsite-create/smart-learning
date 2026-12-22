@@ -8,7 +8,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { seitenFuer } from "../../core/kartenseiten.js";
 import { fortschritt, nachAntwort, rundeBauen } from "../../core/lernsitzung.js";
 import { mische, ziehe } from "../../core/util.js";
-import { useBrauchbar, useModus } from "../../modes/gemeinsam.jsx";
+import { useBrauchbar, useModus } from "../../modes/gemeinsam.js";
 import { useMerker } from "../basis.jsx";
 
 const LEER = { stufen: {}, runden: 0 };

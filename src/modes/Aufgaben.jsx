@@ -15,7 +15,7 @@ import Formel from "../ui/Formel.jsx";
 import UebenEnde from "../ui/ueben/Ende.jsx";
 import Fruehere from "../ui/ueben/Fruehere.jsx";
 import Uebung, { NichtsZuUeben } from "../ui/ueben/Rahmen.jsx";
-import { useModus } from "./gemeinsam.jsx";
+import { useModus } from "./gemeinsam.js";
 
 const NAME = "Aufgaben";
 

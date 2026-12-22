@@ -11,7 +11,7 @@
  * der vernünftige Ersatz (etwa nach einem Neuladen der Seite).
  *
  * Diese Datei enthält nur, was sich ohne Browser prüfen lässt: die Liste
- * der Wege und ihre Fortschreibung. Das Anbinden steht in App.jsx.
+ * der Wege und ihre Fortschreibung. Das Anbinden steht in ui/wege.js.
  */
 
 /**
@@ -29,35 +29,8 @@ export function fortschreiben(wege, tiefe, weg, { neu = false } = {}) {
   return liste;
 }
 
-/** Der Weg nach dem jetzigen (für „Vor“) — oder null. */
-export function naechster(wege, tiefe) {
-  if (!Number.isFinite(tiefe)) return null;
-  return (wege || [])[tiefe + 1] ?? null;
-}
-
 /** Der Weg vor dem jetzigen — oder null. */
 export function vorheriger(wege, tiefe) {
   if (!Number.isFinite(tiefe) || tiefe <= 0) return null;
   return (wege || [])[tiefe - 1] ?? null;
-}
-
-/**
- * Wie ein Weg heißt, damit der Zurück-Knopf sagen kann, wohin er führt.
- * `namen` liefert Namen für Fächer, Ordner und Stapel.
- */
-export function wegName(weg, { fach = () => null, ordner = () => null, stapel = () => null } = {}) {
-  if (!weg) return null;
-  const [a, b, c] = weg.split("/").filter(Boolean);
-  switch (a) {
-    case undefined: return "Alle Stapel";
-    case "start": return "Start";
-    case "fach": return fach(b) || "Fach";
-    case "faecher": return "Fächer";
-    case "ordner": return ordner(b) || "Ordner";
-    case "suche": return "Suche";
-    case "fehler": return "Fehlerheft";
-    case "statistik": return "Fortschritt";
-    case "stapel": return c ? null : stapel(b) || "Stapel";
-    default: return null;
-  }
 }

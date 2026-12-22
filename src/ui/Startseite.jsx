@@ -22,7 +22,7 @@ import { Woche } from "./Lote.jsx";
 import { UmzugHinweis } from "./einstellungen/Umzug.jsx";
 import { zuletztLesen, NICHT_GEOEFFNET } from "./zuletzt.js";
 import { useStellenStand } from "./stellen.js";
-import { useLernvorschlaege } from "./Nebenbei.jsx";
+import { useLernvorschlaege } from "./vorschlaege.js";
 import Ziele from "./start/Ziele.jsx";
 import { useBreit } from "./bedienung.js";
 import Tagesfrage, { FehlerKarten, useFehlerVonGestern } from "./start/Tagesfrage.jsx";

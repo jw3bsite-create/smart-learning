@@ -1,33 +1,29 @@
 /*
- * Die Übungsmodi: Name, Sinnbild, Farbton (ui/basis.jsx, `Sinnbild`) und ein
- * Satz, was sie tun.
- *
- * Eigene Datei, damit die Modi selbst ihren Satz nachschlagen können, ohne
- * die ganze App einzubinden. Der Satz steht nicht mehr auf den Kacheln der
- * Stapelansicht, sondern hinter dem „?“ im Kopf des Modus.
+ * Die Übungsmodi: Name, Zeichen und ein Satz, was sie tun. Eigene Datei,
+ * damit jeder Modus nachschlagen kann, ohne die ganze App einzubinden.
  */
 
 export const MODI = [
-  { id: "karten", name: "Karteikarten", symbol: "stapel", ton: "blau",
+  { id: "karten", name: "Karteikarten", symbol: "stapel",
     text: "Durchblättern und umdrehen, mit Vorlesen und Selbsteinschätzung." },
-  { id: "lernen", name: "Lernen", symbol: "ziel", ton: "lila",
+  { id: "lernen", name: "Lernen", symbol: "ziel",
     text: "Erst erkennen, dann schreiben, in Runden, bis jede Karte sitzt." },
-  { id: "schreiben", name: "Schreiben", symbol: "schreiben", ton: "gruen",
+  { id: "schreiben", name: "Schreiben", symbol: "schreiben",
     text: "Antwort tippen. Verzeiht Tippfehler, nicht aber Unwissen." },
-  { id: "buchstabieren", name: "Buchstabieren", symbol: "buchstaben", ton: "tuerkis",
+  { id: "buchstabieren", name: "Buchstabieren", symbol: "buchstaben",
     text: "Anhören und schreiben, für Vokabeln und Rechtschreibung." },
-  { id: "test", name: "Test", symbol: "papier", ton: "orange",
+  { id: "test", name: "Test", symbol: "papier",
     text: "Klassenarbeit im Kleinen: gemischte Aufgaben, Note am Ende." },
-  { id: "zuordnen", name: "Zuordnen", symbol: "raster", ton: "gelb",
+  { id: "zuordnen", name: "Zuordnen", symbol: "raster",
     text: "Paare finden, auf Zeit. Die Bestzeit wird festgehalten." },
-  { id: "meteor", name: "Meteor", symbol: "rakete", ton: "rot",
+  { id: "meteor", name: "Meteor", symbol: "rakete",
     text: "Begriffe fallen, du tippst die Antwort. Wird schneller." },
   /* M6 (1.12.2026): ein Thema zusammenhängend aus dem Gedächtnis, dann die
      Kernpunkte des Stapels abhaken. Ohne Wirkung auf den Plan. */
-  { id: "thema", name: "Thema abrufen", symbol: "buch", ton: "lila", nurMitKernpunkten: true,
+  { id: "thema", name: "Thema abrufen", symbol: "buch", nurMitKernpunkten: true,
     text: "Nur der Titel steht da: alles aufschreiben oder sagen, was dazugehört, dann die Kernpunkte abhaken." },
   /* M9 (1.12.2026): Prüfungsaufgaben mit Zeit und Erwartungshorizont. */
-  { id: "aufgaben", name: "Aufgaben", symbol: "papier", ton: "orange", nurMitAufgaben: true,
+  { id: "aufgaben", name: "Aufgaben", symbol: "papier", nurMitAufgaben: true,
     text: "Prüfungsaufgabe mit Operator und Zeitvorgabe, auf Papier bearbeiten, dann den Erwartungshorizont abhaken." },
 ];
 

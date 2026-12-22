@@ -426,12 +426,12 @@ export function neueErklaerung({ thema, subjectId = null, setId = null }) {
   };
 }
 
-/** Hängt eine überarbeitete Fassung an. */
+/** Hängt eine überarbeitete Fassung an; `luecken` null heißt: nicht geprüft. */
 export function mitFassung(erklaerung, text, luecken) {
   return {
     ...erklaerung,
     fassungen: [...erklaerung.fassungen,
-      { text, zeit: jetzt(), lueckenZahl: (luecken || []).length }],
+      { text, zeit: jetzt(), lueckenZahl: luecken ? luecken.length : null }],
     offeneLuecken: luecken || [],
     runden: erklaerung.runden + 1,
     erledigt: Array.isArray(luecken) && luecken.length === 0,

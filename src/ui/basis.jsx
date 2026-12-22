@@ -103,20 +103,6 @@ export function Symbol({ name, groesse = 18, fuell = false, ...rest }) {
   );
 }
 
-/*
- * Ein Sinnbild in seinem Farbton: ein kleines getöntes Feld mit dem Zeichen
- * darin. Jede Funktion hat überall denselben Ton (Abrufen blau, Fächer grün,
- * Fehlerheft rot …), so findet man sie wieder, ohne zu lesen. Die Töne
- * stehen in stil.css, je Design abgestimmt.
- */
-export function Sinnbild({ name, ton = "blau", groesse = 16, className = "" }) {
-  return (
-    <span className={"sinnbild ton-" + ton + (className ? " " + className : "")} aria-hidden="true">
-      <Symbol name={name} groesse={groesse} />
-    </span>
-  );
-}
-
 /* -------------------------------- Knöpfe ------------------------------- */
 
 /*

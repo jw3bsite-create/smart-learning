@@ -1,0 +1,139 @@
+/* Was unter Fortschritt und Einschätzung steht, ohne Oberfläche. */
+
+import { anteileNachStufe } from "./fsrs.js";
+import { behaltenskurve, kalibrierung, kalibrierungJeFach, nachReihenfolge } from "./kalibrierung.js";
+import { dauerText, jahresBeginn, summe, verlauf } from "./lernzeit.js";
+import { tagesArt } from "./straehne.js";
+import { anzahl, lerntagBeginn, tagesSchluessel } from "./util.js";
+import { stapelStand } from "./warteschlange.js";
+
+/** Tage, Wochen oder Monate, wie sie nebeneinander passen. */
+export const EINHEITEN = [
+  { wert: "tag", name: "Tage", zahl: 14 }, { wert: "woche", name: "Wochen", zahl: 12 }, { wert: "monat", name: "Monate", zahl: 12 },
+];
+
+/* Linien von 0 bis 1, die längste ganz unten; unter `mindest` am größten Wert wird nichts aufgeblasen. */
+const laengenVon = (werte, mindest = 1) => {
+  const hoechst = Math.max(mindest, ...werte);
+  return werte.map((w) => (w > 0 ? Math.max(0.05, w / hoechst) : 0.015));
+};
+
+/**
+ * Lernzeit und Abrufe je Zeitraum, das Jüngste zuletzt. Abrufe sind nur, was
+ * im Abrufen bewertet wurde, wie überall, wo „Abrufe“ steht.
+ */
+export function rueckblick(bloecke, reviews, einheit = "tag", jetzt = Date.now()) {
+  const { zahl } = EINHEITEN.find((e) => e.wert === einheit) || EINHEITEN[0];
+  const raeume = verlauf(bloecke || [], einheit, zahl, jetzt).map((r) => ({ ...r, id: String(r.beginn), abrufe: 0 }));
+  const erste = raeume[0].beginn;
+  for (const r of reviews || []) {
+    if (!r || r.deleted || r.flag !== "normal" || !(r.zeit >= erste)) continue;
+    const raum = raeume.find((x) => r.zeit >= x.beginn && r.zeit < x.ende);
+    if (raum) raum.abrufe += 1;
+  }
+  const laengen = laengenVon(raeume.map((r) => r.lernen));
+  return raeume.map((r, i) => ({ ...r, laenge: laengen[i] }));
+}
+
+/** „24 Abrufe, 10 Min. an Karten geschrieben“ */
+export function raumText(r) {
+  return [r.abrufe ? anzahl(r.abrufe, "Abruf", "Abrufe") : "", r.erstellen ? dauerText(r.erstellen) + " an Karten geschrieben" : ""]
+    .filter(Boolean).join(", ") || (r.lernen ? "Nur geübt" : "Nichts gelernt");
+}
+
+export function jahrText(bloecke, jetzt = Date.now()) {
+  const s = summe(bloecke || [], jahresBeginn(jetzt));
+  if (!s.lernen && !s.erstellen) return "";
+  return "Dieses Jahr " + dauerText(s.lernen) + " gelernt" + (s.erstellen ? " und " + dauerText(s.erstellen) + " an Karten geschrieben" : "") + ".";
+}
+
+/** So weit reicht die Tageszeile zurück, und so viele Tage zeigt sie mindestens. */
+export const TAGE_ZURUECK = 91;
+const TAGE_MINDESTENS = 28;
+
+/** Die letzten drei Monate, Tag für Tag, heute zuletzt; leere Tage vor dem ersten Abruf fallen weg. */
+export function tageszeile(jeTag, { pensum, mindest, jetzt = Date.now() }) {
+  const d = new Date(lerntagBeginn(jetzt));
+  d.setDate(d.getDate() - (TAGE_ZURUECK - 1));
+  const tage = Array.from({ length: TAGE_ZURUECK }, () => {
+    const id = tagesSchluessel(d.getTime());
+    const zahl = jeTag.get(id) || 0;
+    const art = tagesArt(zahl, pensum, mindest);
+    const tag = d.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" });
+    d.setDate(d.getDate() + 1);
+    return { id, zahl, art,
+      text: tag + ", " + (zahl ? anzahl(zahl, "Abruf", "Abrufe") : "nichts") + (art === "gehalten" ? ", Tag gehalten" : "") };
+  });
+  const erster = tage.findIndex((t) => t.zahl);
+  const ab = erster < 0 ? TAGE_ZURUECK - TAGE_MINDESTENS : Math.min(erster, TAGE_ZURUECK - TAGE_MINDESTENS);
+  const da = tage.slice(ab), laengen = laengenVon(da.map((t) => t.zahl), pensum);
+  return da.map((t, i) => ({ ...t, laenge: laengen[i] }));
+}
+
+/** Wie es heute um die Reihe steht; `s` aus straehne(). */
+export function reiheText(s, { pensum, mindest, beste }) {
+  const heute = s.heuteGeschafft ? "Heute ist geschafft." : s.heuteGehalten ? "Heute ist gehalten, bis zum vollen Tag fehlen " + s.fehlendHeute + "."
+    : "Heute " + s.heuteAbrufe + " von " + pensum + ", ab " + mindest + " zählt der Tag.";
+  const ruhe = ["Die Ruhetage sind für diesen Monat verbraucht.", "Ein Ruhetag ist diesen Monat noch frei."][s.ruhetageUebrig]
+    || "Zwei Ruhetage sind diesen Monat noch frei.";
+  return [heute, beste > s.laenge ? "Deine längste Reihe waren " + anzahl(beste, "Tag", "Tage") + "." : "", ruhe].filter(Boolean).join(" ");
+}
+
+/** Je Stapel mit Karten, wie viel davon sitzt: { stapel, karten, fest, abfragen, anteil }. */
+export function stapelStaende(stapel, kartenNachStapel, zustaende) {
+  return stapel.flatMap((s) => {
+    const eigene = kartenNachStapel.get(s.id) || [];
+    if (!eigene.length) return [];
+    const stand = stapelStand(eigene, zustaende, s);
+    const stufen = anteileNachStufe(stand.zustaende);
+    return [{ stapel: s, karten: eigene.length, abfragen: stand.gesamt, fest: stufen[3], anteil: (stufen[3] + stufen[2] * 0.6) / Math.max(1, stand.gesamt) }];
+  });
+}
+
+/** Der Abstand der Behaltenskurve: kurz für die Linie, lang für den Satz. */
+export function abstandName(tage) {
+  if (tage === 1) return { kurz: "1 Tag", lang: "nach einem Tag" };
+  if (tage < 30) return { kurz: tage + " Tage", lang: "nach " + tage + " Tagen" };
+  if (tage < 60) return { kurz: "1 Monat", lang: "nach einem Monat" };
+  if (tage < 365) return { kurz: Math.round(tage / 30) + " Monate", lang: "nach " + Math.round(tage / 30) + " Monaten" };
+  return { kurz: "1 Jahr", lang: "nach einem Jahr" };
+}
+
+const TAG_MS = 86400000;
+/** Ab so vielen „Sicher“ je Seite lohnt der Vergleich mit früher. */
+const VERGLEICH_AB = 6;
+const trefferVon = (k) => (k.ueberschaetzung === null ? null : 1 - k.ueberschaetzung);
+
+/**
+ * Alles für „Einschätzung“. Vor und nach dem Antworten eingeschätzt ist nicht
+ * dasselbe und wird nie gemischt (Regel 119); ohne Wahl gilt die heutige
+ * Reihenfolge, sobald es dazu Antworten gibt.
+ */
+export function einschaetzung(alle, { wahl = null, jetzt = Date.now() } = {}) {
+  const teile = nachReihenfolge(alle);
+  const hat = (liste) => liste.some((r) => r.konfidenz && r.flag === "normal");
+  const beide = hat(teile.danach) && hat(teile.davor);
+  const teil = wahl || (hat(teile.danach) ? "danach" : "davor");
+  const reviews = teile[teil], gesamt = kalibrierung(reviews), grenze = jetzt - 30 * TAG_MS;
+  const frueher = kalibrierung(reviews.filter((r) => r.zeit < grenze)), jung = kalibrierung(reviews.filter((r) => r.zeit >= grenze));
+  const genug = frueher.stufen[1].anzahl >= VERGLEICH_AB && jung.stufen[1].anzahl >= VERGLEICH_AB;
+  return {
+    teil, beide, gesamt: gesamt.gesamt, stufen: gesamt.stufen, treffer: trefferVon(gesamt),
+    jeFach: Object.entries(kalibrierungJeFach(reviews)).filter(([, k]) => k.stufen[1].anzahl)
+      .map(([id, k]) => ({ id, treffer: trefferVon(k), sicher: k.stufen[1].anzahl })),
+    entwicklung: genug ? { frueher: trefferVon(frueher), jetzt: trefferVon(jung) } : null,
+    geuebt: alle.filter((r) => r.flag === "practice").length,
+    durchgeklickt: alle.filter((r) => r.flag === "implausible").length,
+  };
+}
+
+/** Die Behaltenskurve für die Anzeige, ohne Abstände, zu denen es kaum Antworten gibt. */
+export const behalten = (reviews) => behaltenskurve(reviews).filter((k) => k.gesamt > 2);
+
+/** Was die eigene Einschätzung taugt: Anteil der „Sicher“, die stimmten. */
+export function gefuehlText(treffer) {
+  if (treffer === null) return "Du hast dich noch nie sicher gefühlt.";
+  if (treffer >= 0.9) return "Auf dein Gefühl ist Verlass.";
+  if (treffer >= 0.75) return "Meist stimmt dein Gefühl. Schau, in welchem Fach es dich täuscht.";
+  return "Du hältst dich für sicherer, als du bist. Horch genauer hin, ehe du aufdeckst.";
+}

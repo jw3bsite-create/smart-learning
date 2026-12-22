@@ -15,7 +15,7 @@ import { useBruecke } from "../ui/ueben/Ende.jsx";
 import Uebung, { MehrereZeile, NichtsZuUeben, Noch, NurMarkierte, Start, UrteilZeichen, WahlZeile } from "../ui/ueben/Rahmen.jsx";
 import { Auswahl, Pflicht, pflichtFuer, SelbstUrteil } from "../ui/ueben/Teile.jsx";
 import { gehe } from "../ui/wege.js";
-import { RICHTUNGEN, useBrauchbar, useModus } from "./gemeinsam.jsx";
+import { RICHTUNGEN, useBrauchbar, useModus } from "./gemeinsam.js";
 
 const NAME = "Test";
 const ARTEN = [{ wert: "schreiben", name: "Schreiben" }, { wert: "auswahl", name: "Wählen" }, { wert: "wahrFalsch", name: "Stimmt das?" }, { wert: "zuordnen", name: "Zuordnen" }];

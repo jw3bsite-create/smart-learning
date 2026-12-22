@@ -184,7 +184,7 @@ export const FORMEN = {
     eigene: text(), termImage: bild, gesehen: janein, herkunft: text("ki_vorderseite") }),
   explanations: mit(["thema", "fassungen", "offeneLuecken", "runden"], {
     ...verwaltung, themaId: kennung, thema: text("Ohne Thema"), subjectId: kennung, setId: kennung,
-    fassungen: liste(teil(mit(["text", "zeit"], { text: text(), zeit, lueckenZahl: zahl(0, 0, 1e6) }))),
+    fassungen: liste(teil(mit(["text", "zeit"], { text: text(), zeit, lueckenZahl: oderNull(zahl(0, 0, 1e6)) }))),
     offeneLuecken: liste(teil({ art: text(), stelle: text(), frage: text() })), runden: zahl(0, 0, 1e6), erledigt: janein,
   }),
   exams: mit(["titel", "kriterien", "text"], {

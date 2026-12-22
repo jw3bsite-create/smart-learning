@@ -1,37 +1,10 @@
-/*
- * Wochenbild und Lernvorschläge auf der Startseite (core/vorschlaege.js,
- * 01.12.2026).
- */
+/* Lernvorschläge und zuletzt gelernte Fächer (core/vorschlaege.js). */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { wochenbild, lernvorschlaege, FEHLER_AB } from "../src/core/vorschlaege.js";
-import { lerntagBeginn } from "../src/core/util.js";
+import { lernvorschlaege, zuletztGelernteFaecher, FEHLER_AB } from "../src/core/vorschlaege.js";
 
 const TAG = 86400000;
 const jetzt = new Date(2026, 11, 1, 15, 0).getTime();   // Dienstag, 1. Dezember, 15 Uhr
-
-test("Wochenbild: sieben Lerntage, Abrufe nur aus dem Abrufweg", () => {
-  const heute = lerntagBeginn(jetzt);
-  const reviews = [
-    { zeit: heute + 3600e3, flag: "normal" },
-    { zeit: heute + 3700e3, flag: "normal" },
-    { zeit: heute + 3800e3, flag: "practice" },             // Übung zählt nicht
-    { zeit: heute + 3900e3, flag: "normal", deleted: true }, // zurückgenommen
-    { zeit: heute - 1000, flag: "normal" },                  // 3:59 Uhr: noch gestern
-    { zeit: heute - 7 * TAG - 1000, flag: "normal" },        // vor dem Fenster
-  ];
-  const bloecke = [{ beginn: heute + 60e3, sekunden: 600, art: "lernen" },
-    { beginn: heute + 120e3, sekunden: 60, art: "erstellen" }];
-  const w = wochenbild(bloecke, reviews, jetzt);
-  assert.equal(w.length, 7);
-  assert.equal(w[6].abrufe, 2);
-  assert.equal(w[6].sekunden, 660);
-  assert.equal(w[5].abrufe, 1);
-  assert.equal(w[6].kurz, "Di");
-  assert.equal(w.reduce((n, t) => n + t.abrufe, 0), 3);
-  // ohne Lernzeit (noch nicht geladen) geht es trotzdem
-  assert.equal(wochenbild(null, [], jetzt).length, 7);
-});
 
 test("Vorschläge: nichts zu sagen, nichts gesagt", () => {
   assert.deepEqual(lernvorschlaege({ offen: 5, jetzt }), []);
@@ -78,12 +51,9 @@ test("Vorschläge: Überschätzung, Stapel ohne Fach, alles erledigt", () => {
   assert.match(v[1].text, /Einer hat noch kein Fach und kommt/);
 });
 
-test("zuletztGelernteFaecher und zuletztErstellteStapel", async () => {
-  const { zuletztGelernteFaecher, zuletztErstellteStapel } = await import("../src/core/vorschlaege.js");
+test("Zuletzt gelernte Fächer: jüngstes zuerst, ohne gelöschte Fächer und zurückgenommene Antworten", () => {
   const faecher = [{ id: "a", name: "A" }, { id: "b", name: "B" }, { id: "c", name: "C", deleted: true }];
   const reviews = [{ subjectId: "a", zeit: 5 }, { subjectId: "b", zeit: 9 }, { subjectId: "a", zeit: 7 },
     { subjectId: "c", zeit: 20 }, { subjectId: "b", zeit: 30, deleted: true }];
   assert.deepEqual(zuletztGelernteFaecher(reviews, faecher).map((x) => [x.fach.id, x.zeit]), [["b", 9], ["a", 7]]);
-  const stapel = [{ id: "1", createdAt: 3 }, { id: "2", createdAt: 8 }, { id: "3", createdAt: 9, deleted: true }, { id: "4" }];
-  assert.deepEqual(zuletztErstellteStapel(stapel).map((s) => s.id), ["2", "1"]);
 });

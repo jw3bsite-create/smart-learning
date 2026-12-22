@@ -65,7 +65,7 @@ export default function StapelAmPC({ setId = null, zielKarte = null, mitFilter =
                   <h3 className={"stapel-gruppe-kopf" + (sortierung === NACH_FACH ? "" : " oben-24")}>Ordner</h3>
                   {ablagen.map((a) => <OrdnerZeile key={a.ordner.id} ordner={a.ordner} zahl={a.stapel} aufTipp={() => gehe("/ordner/" + a.ordner.id)} />)}
                 </section>)}
-              <BeispielRest className="oben-32" />
+              <BeispielRest />
             </>)}
         </div>
       </aside>

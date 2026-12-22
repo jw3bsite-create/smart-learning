@@ -10,7 +10,7 @@ import { useReihe } from "../ui/ueben/reihe.js";
 import UebenEnde, { aufAnhieb, dieFalschen } from "../ui/ueben/Ende.jsx";
 import Uebung, { NichtsZuUeben, Noch, NurMarkierte, Start, WahlZeile } from "../ui/ueben/Rahmen.jsx";
 import Schreibfrage from "../ui/ueben/Schreibfrage.jsx";
-import { gesucht, kartenZahl, RICHTUNGEN, useBrauchbar, useModus } from "./gemeinsam.jsx";
+import { gesucht, kartenZahl, RICHTUNGEN, useBrauchbar, useModus } from "./gemeinsam.js";
 
 const NAME = "Schreiben";
 const KUERZEL = [[["Enter"], "Prüfen, dann weiter"]];

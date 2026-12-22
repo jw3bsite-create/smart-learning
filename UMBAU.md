@@ -68,7 +68,7 @@ Aus dem heutigen Code zusammengestellt. ✓ heißt: im neuen Aussehen gebaut und
 - [x] Glocke mit Mitteilungen → Mehr, oberste Zeile
 
 **Abrufen**
-- [ ] Alles, Fach, Ordner, Stapel, ganzer Stapel, Brücke, Endspurt, Startkarte → Anker, Anker halten, Fach, Stapel
+- [x] Alles, Fach, Ordner, Stapel, ganzer Stapel, Brücke, Endspurt, Startkarte → Anker, Anker halten, Fach, Stapel
 - [x] Rundengröße 5/10/20/ohne Ende → Anker halten, Ende der Runde, Einstellungen
 - [x] Fächerwahl vor der Runde → Anker halten
 - [x] Tippen, im Kopf, Ein-Tipp-Einschätzung, Weiterschreiben → Abrufen
@@ -103,9 +103,9 @@ Aus dem heutigen Code zusammengestellt. ✓ heißt: im neuen Aussehen gebaut und
 - [x] Fachliste mit heute, Klausurtermin, umordnen → Brieftasche; umordnen im Fachmenü
 - [x] Ausblick 30 Tage, Rückstau, Tageslage, Fächer ohne Karten → Kalender
 - [x] Fachseite: abrufen, Auswahl, Ordner, Stapel, neue Karten, Klausuren, Kalenderausfuhr, Endspurt, Pensum → Fach
-- [ ] Kalibrierung je Fach → Einschätzung
+- [x] Kalibrierung je Fach → Einschätzung
 - [x] Fach: Name, Farbe, Ziel-Retention, Tageslimit, Priorität, löschen → drei Punkte
-- [ ] Prüfungen auf Zeit mit Kriterien und Rückmeldung → Mehr, Prüfungen
+- [x] Prüfungen auf Zeit mit Kriterien und Rückmeldung → Mehr, Prüfungen
 
 **Punkte**
 - [x] Halbjahre, Fächer, Leistungen, Sorten, Gewichte, Endpunkte, eingeklammert, ausstehend → Punkte
@@ -115,14 +115,14 @@ Aus dem heutigen Code zusammengestellt. ✓ heißt: im neuen Aussehen gebaut und
 
 **Mehr**
 - [x] Fehlerheft: Zeitraum, Fach, sicher aber falsch, stillgelegt, abfragen → Fehlerheft
-- [ ] Kalibrierung, Behaltenskurve → Einschätzung
-- [ ] Fortschritt: Wochenbild, Lernzeit, drei Monate, Strähne, Auswertung der Maßnahmen, Vorschläge → Fortschritt
-- [ ] Erklären mit Fassungen und Lücken, Fragen, Härtetest, Fehler abfragen → Anders lernen
+- [x] Kalibrierung, Behaltenskurve → Einschätzung
+- [x] Fortschritt: Wochenbild, Lernzeit, drei Monate, Strähne, Auswertung der Maßnahmen, Vorschläge → Fortschritt
+- [x] Erklären mit Fassungen und Lücken, Fragen, Härtetest, Fehler abfragen → Anders lernen
 - [x] Papierkorb mit Ansehen, Probelauf, Zurückholen, Leeren → Papierkorb
 - [x] Einstellungen: Lernen, Stimme, Erinnerung, Aussehen, Cloud, Daten, Erweitert, Fragen zur App → Einstellungen
 - [x] Anmeldung, Einladungen, Konto löschen, Kontowechsel → Cloud und Geräte
 - [x] Sicherung, Einlesen, automatische Kopien, Unterlegenes zurückholen, Umzug → Daten und Sicherung
-- [ ] Quizlet-Knopf, Sprachmodell, Planer-Parameter, Prompts → Erweitert
+- [x] Quizlet-Knopf, Sprachmodell → Erweitert; Planer-Parameter → Auswertung; Prompt für Gleichungen → Einstellungen, Lernen
 
 **Überall**
 - [ ] Tastenkürzel (Alt+N, Alt+E, F, Kürzel der Modi), Maustasten zurück → bleiben

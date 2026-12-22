@@ -15,6 +15,7 @@
 export const GRUPPEN = [
   { id: "lernen", name: "Lernen" },
   { id: "karten", name: "Karten und Stapel" },
+  { id: "rueckblick", name: "Fortschritt" },
   { id: "punkte", name: "Punkte" },
   { id: "geraete", name: "Stimme, Erinnerung und Geräte" },
 ];
@@ -36,7 +37,7 @@ export const FRAGEN = [
     antwort: [
       "Abrufen ist der einzige Modus, der den Lernplan bewegt: Nur hier entscheidet sich, wann eine Karte wiederkommt.",
       "Der Ablauf ist immer gleich: Frage sehen, die Antwort tippen, sagen wie sicher du bist (das deckt auf) und selbst bewerten. Unter Einstellungen → Lernen lässt sich die alte Reihenfolge wählen, mit der Einschätzung vor dem Antworten. Das Tippen zwingt dich, die Antwort wirklich hervorzuholen, statt sie nur wiederzuerkennen.",
-      "Die Sicherheit vorher zeigt dir mit der Zeit, ob dein Gefühl stimmt: Wie oft war „sicher“ wirklich richtig? Das steht unter Kalibrierung.",
+      "Die Sicherheit vorher zeigt dir mit der Zeit, ob dein Gefühl stimmt: Wie oft war „sicher“ wirklich richtig? Das steht unter Mehr → Einschätzung.",
       "Die Note gibst du selbst, auch wenn die getippte Antwort Zeichen für Zeichen stimmt. Ehrlich bewerten ist Teil des Lernens.",
     ],
   },
@@ -215,6 +216,52 @@ export const FRAGEN = [
   },
 
   /* -------------------------------- Punkte ------------------------------- */
+  {
+    id: "lernzeit", gruppe: "rueckblick",
+    frage: "Was zählt als Lernzeit?",
+    antwort: [
+      "Gezählt wird nur, solange du beim Abrufen, Üben oder Schreiben von Karten wirklich etwas tust und die App vorn ist. Nach eineinhalb Minuten ohne Tippen steht die Uhr, das nächste Tippen setzt sie fort.",
+      "Abrufe sind nur, was du im Abrufen bewertet hast. Übungen zählen zur Zeit, aber nicht zu den Abrufen.",
+      "Eine Linie steht für einen Tag, eine Woche oder einen Monat. Zieh mit dem Finger darüber, dann steht oben, was in der Zeit war.",
+    ],
+  },
+  {
+    id: "einschaetzung", gruppe: "rueckblick",
+    frage: "Was sagt mir die Einschätzung?",
+    antwort: [
+      "Vor dem Aufdecken sagst du, wie sicher du dir bist. Hier steht, wie oft du es dann wirklich wusstest.",
+      "Im besten Fall hängt „Sicher“ tief und „Keine Ahnung“ kurz. Sind alle drei Linien etwa gleich lang, sagt dein Gefühl noch wenig aus. Horch dann genauer hin, ehe du aufdeckst.",
+      "Wer nach dem Antworten einschätzt, hat es leichter als davor. Beides steht darum getrennt.",
+      "Was zu schnell beantwortet ist, um gelesen zu sein, wird festgehalten, zählt aber weder für den Plan noch für die Tage in Folge.",
+    ],
+  },
+  {
+    id: "behalten", gruppe: "rueckblick",
+    frage: "Wie wird gemessen, was ich behalte?",
+    antwort: [
+      "Gemessen, nicht geschätzt: Wie oft wusstest du eine Karte noch, wenn sie nach einem Tag, einer Woche oder einem Monat wiederkam?",
+      "Dass es mit der Zeit weniger wird, ist eingeplant, deshalb kommen die Karten wieder. Fällt es unter zwei Drittel, stell im Fach unter den drei Punkten ein, dass du mehr behalten willst.",
+    ],
+  },
+  {
+    id: "auswertung", gruppe: "rueckblick",
+    frage: "Wie wird verglichen, ob eine Lernregel hilft?",
+    antwort: [
+      "Verglichen werden deine Abrufe, bei denen eine Regel galt, mit denen, bei denen sie nicht galt. Ab 30 Antworten je Seite gibt es ein Urteil.",
+      "„Wirkt“ steht da nur, wenn der Unterschied zu groß für einen Zufall ist: Die Bereiche, in denen die wahren Werte mit 95 % liegen, überschneiden sich dann nicht.",
+      "Es bleibt ein Vergleich von vorher und nachher. Eine Klausurzeit oder ältere Karten verändern die Zahlen mit.",
+      "Ein- und ausschalten kannst du jede Regel unter Einstellungen → Lernen → Lernregeln.",
+    ],
+  },
+  {
+    id: "planer", gruppe: "rueckblick",
+    frage: "Wie passt sich der Planer an mich an?",
+    antwort: [
+      "Der Planer schätzt, wann du eine Karte vergisst, und legt sie dir kurz vorher wieder vor. Anfangs rechnet er mit Werten, die aus vielen Millionen Wiederholungen anderer stammen.",
+      "Ab 300 Wiederholungen an späteren Tagen lässt sich aus deinen eigenen ablesen, wie schnell du vergisst. Gerechnet wird an vier von fünf Abfragen, geprüft an der fünften. Nur wenn die neuen Werte dort besser vorhersagen, empfiehlt Anchor sie.",
+      "Übernommen wird erst, wenn du es sagst. Deine Termine bleiben, bis eine Karte das nächste Mal drankommt, und zurück geht es jederzeit.",
+    ],
+  },
   {
     id: "punkte-schnitt", gruppe: "punkte",
     frage: "Wie werden die Punkte gerechnet, was zählt wie?",

@@ -10,7 +10,7 @@ export async function pruefen({ seite, schritt, soll, warte, gehe }) {
     await los("Aufgaben beginnen");
     await seite.locator(".test-paar button").first().click();
     await seite.locator(".dialog .blatt-zeilen button").first().click();
-    await seite.locator(".test-aufgabe .auswahl-zeile").last().click();
+    await seite.locator(".test-aufgabe .auswahl .auswahl-zeile").last().click();
     await seite.locator(".ueben-unten button").click();
     await seite.getByRole("heading", { name: /Prozent$/ }).waitFor();
     soll(await seite.locator(".test-aufgabe").count() > 5, "die Aufgaben sind nach dem Abgeben weg");

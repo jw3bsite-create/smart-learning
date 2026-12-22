@@ -50,7 +50,7 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, weg, knopf, t
     const n = await zahl(), vorher = JSON.stringify((await ausDb("cardstates")).map((z) => [z.id, z.due]).sort());
     await seite.locator(".heft .knopfbreit .knopf").first().click(); await warte(900);
     soll((await weg()).startsWith("/fragen/fehler/alle/gestern"), await weg());
-    soll((await seite.locator("body").innerText()).includes("1 / " + n), "nicht " + n + " Fragen");
+    soll((await seite.locator("body").innerText()).includes("noch " + n), "nicht " + n + " Fragen");
     await seite.locator("textarea, input.feld").first().fill("keine Ahnung"); await seite.keyboard.press("Enter"); await warte(500);
     soll(JSON.stringify((await ausDb("cardstates")).map((z) => [z.id, z.due]).sort()) === vorher, "ein Termin hat sich geändert");
   });

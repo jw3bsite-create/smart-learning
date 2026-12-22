@@ -32,7 +32,7 @@ import { FrageInhalt, Passend } from "../Frage.jsx";
 import { Knopf, Pillen, SymbolKnopf, WahlBlatt } from "../basis.jsx";
 import Formel, { Vorderseite } from "../Formel.jsx";
 import Auswahlleiste from "../Kartenauswahl.jsx";
-import Linienfeld from "./Linienfeld.jsx";
+import Linienfeld from "../Linienfeld.jsx";
 import Kartenliste from "./Kartenliste.jsx";
 import AndersUeben from "./AndersUeben.jsx";
 import NeueZeile from "./NeueZeile.jsx";

@@ -11,7 +11,7 @@ import Formel from "../ui/Formel.jsx";
 import { Passend } from "../ui/Frage.jsx";
 import UebenEnde from "../ui/ueben/Ende.jsx";
 import Uebung, { NichtsZuUeben, NurMarkierte, Start } from "../ui/ueben/Rahmen.jsx";
-import { useBrauchbar, useModus } from "./gemeinsam.jsx";
+import { useBrauchbar, useModus } from "./gemeinsam.js";
 
 const NAME = "Zuordnen";
 const PAARE = 6;

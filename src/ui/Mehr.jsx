@@ -7,12 +7,12 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useDaten } from "../core/store.jsx";
 import { gehe } from "./wege.js";
 import { fehlerListe, gesternZumUeben, nurVorhandene } from "../core/fehler.js";
-import { kalibrierung } from "../core/kalibrierung.js";
+import { einschaetzung } from "../core/rueckblick.js";
 import { verlauf, wochenBeginn, summe, dauerText } from "../core/lernzeit.js";
 import { ABI_MAX, abiStand } from "../core/noten.js";
 import { mitteilungenBilden, verworfenAufraeumen, RUHE } from "../core/mitteilungen.js";
 import { seitenFuer } from "../core/kartenseiten.js";
-import { useLernzeiten } from "./Lernzeit.jsx";
+import { useLernzeiten } from "./lernzeiten.js";
 import { Knopf, SymbolKnopf, Zeile } from "./basis.jsx";
 import Formel from "./Formel.jsx";
 import Seite from "./Seite.jsx";
@@ -60,7 +60,7 @@ export default function Mehr() {
     return karte ? seitenFuer(karte, e.richtung).frage : null;
   }, [reviews, karten, heftWeg]);
   const gestern = useMemo(() => gesternZumUeben({ reviews, karten, zustaende, stapelVon, weg: heftWeg }).length, [reviews, karten, zustaende, stapelVon, heftWeg]);
-  const stufen = useMemo(() => kalibrierung(reviews).stufen, [reviews]);
+  const stufen = useMemo(() => einschaetzung(reviews).stufen, [reviews]);
   const woche = useMemo(() => {
     const tage = verlauf(bloecke || [], "tag", 7).map((s) => s.lernen);
     const s = summe(bloecke || [], wochenBeginn(Date.now()));
