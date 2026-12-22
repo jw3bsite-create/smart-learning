@@ -9,7 +9,7 @@
  * wie viele Karten, welche Fächer.
  */
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useDaten } from "../core/store.jsx";
 import { gehe, START } from "./wege.js";
 import { ankerWeg, rundeOffen, rundeRest } from "../core/runde.js";
@@ -17,8 +17,8 @@ import { rundenLaden, useRunde, rundeLoeschen } from "./runde.js";
 import { bestaetigen } from "./Rueckfragen.jsx";
 import { SymbolKnopf } from "./basis.jsx";
 import RundenBlatt from "./RundenBlatt.jsx";
+import { useHalten } from "./bedienung.js";
 
-const HALTEN_MS = 450;
 
 const REITER = [
   { name: "Start", ziel: START, wege: ["start"] },
@@ -55,26 +55,6 @@ function Zeichen({ i, blitz }) {
     </span>);
   if (i === 3) return <svg {...s} {...strich}><rect x="4" y="9" width="16" height="11" rx="2.5" /><path d="M6.5 5.8h11M8.5 3h7" /></svg>;
   return <svg {...s} {...strich} strokeWidth="1.6"><path d="M4.5 7h15M4.5 12h15M4.5 17h15" /></svg>;
-}
-
-/** Tippen und Halten auseinanderhalten — mit Finger, Maus und Tastatur. */
-function useHalten(tipp, halten) {
-  const uhr = useRef(null);
-  const gehalten = useRef(false);
-  const los = () => { clearTimeout(uhr.current); };
-  useEffect(() => los, []);
-  return {
-    onPointerDown: (e) => {
-      if (e.button) return;
-      gehalten.current = false;
-      clearTimeout(uhr.current);
-      uhr.current = setTimeout(() => { gehalten.current = true; halten(); }, HALTEN_MS);
-    },
-    onPointerUp: los, onPointerLeave: los, onPointerCancel: los,
-    onContextMenu: (e) => { e.preventDefault(); if (!gehalten.current) { los(); gehalten.current = true; halten(); } },
-    onKeyDown: (e) => { if (e.key === "Enter" && e.shiftKey) { e.preventDefault(); halten(); } },
-    onClick: () => { los(); if (gehalten.current) { gehalten.current = false; return; } tipp(); },
-  };
 }
 
 export default function Leiste({ weg }) {

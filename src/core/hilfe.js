@@ -78,24 +78,24 @@ export const FRAGEN = [
     antwort: [
       "Du wählst das Fach, darin Ordner oder einzelne Stapel. Welche Karten drankommen, entscheidet der Plan.",
       "Der Grund: Beim Anblick der Vorderseite fühlt man sich fast immer sicherer, als man ist. Wer selbst auswählt, übt am liebsten, was schon sitzt.",
-      "Stoff, der gar nicht geprüft wird, nimmst du mit dem Haken heraus (siehe „Kommt nicht dran“).",
+      "Stoff, der gar nicht geprüft wird, nimmst du heraus (siehe „Kommt nicht dran“).",
     ],
   },
   {
     id: "kommt-nicht-dran", gruppe: "lernen",
     frage: "Was heißt „Kommt nicht dran“?",
     antwort: [
-      "Der Haken an einer Karte, in der Stapelansicht oder direkt beim Abrufen, nimmt sie aus dem Abrufen und aus den Übungen. Sie zählt nirgends mehr mit, ihr Lernstand bleibt erhalten.",
-      "Gedacht ist er für Stoff, der nicht geprüft wird, nicht für „kann ich schon“. Ob eine Karte sitzt, entscheidet das Abrufen.",
-      "Zurückholen: in der Stapelansicht noch einmal auf den Haken an der Karte.",
+      "„Kommt nicht dran“ an einer Karte, im Stapel oder direkt beim Abrufen, nimmt sie aus dem Abrufen und aus den Übungen. Sie zählt nirgends mehr mit, ihr Lernstand bleibt erhalten.",
+      "Gedacht ist es für Stoff, der nicht geprüft wird, nicht für „kann ich schon“. Ob eine Karte sitzt, entscheidet das Abrufen.",
+      "Zurückholen: im Stapel ganz unten auf „Karten kommen nicht dran“ und dann auf „Wieder lernen“.",
     ],
   },
   {
     id: "ruhen", gruppe: "lernen",
     frage: "Was heißt „Stapel ruhen lassen“?",
     antwort: [
-      "Ein ruhender Stapel kommt eine Zeit lang nicht dran, etwa 50 Tage nach einer Klausur. Danach erinnert die Glocke oben rechts, und er kommt wieder in den Plan.",
-      "Einstellen in der Stapelansicht über das Menü des Stapels: „Im Abrufen ruhen lassen …“.",
+      "Ein ruhender Stapel kommt eine Zeit lang nicht dran, etwa 50 Tage nach einer Klausur. Danach erinnert dich eine Zeile ganz oben unter „Mehr“. Zurückholen kannst du ihn jederzeit.",
+      "Einstellen im Stapel über die drei Punkte oben rechts: „Im Abrufen ruhen lassen“.",
     ],
   },
   {
@@ -135,8 +135,8 @@ export const FRAGEN = [
     id: "umordnen", gruppe: "karten",
     frage: "Wie ordne ich Karten um?",
     antwort: [
-      "In der Stapelansicht: am Handy eine Karte kurz gedrückt halten und ziehen, am PC anfassen und ziehen. Das geht auch unter eine andere Überschrift.",
-      "Umordnen geht nur, wenn die Liste nach „Eigene Reihenfolge“ sortiert ist und kein Filter an ist.",
+      "Im Stapel: am Handy eine Karte kurz gedrückt halten und ziehen, am PC anfassen und ziehen. Das geht auch unter eine andere Überschrift.",
+      "Umordnen geht nur, wenn „Der Reihe nach“ gewählt ist und nicht nur die markierten Karten zu sehen sind.",
       "Beim Bearbeiten genauso: die Karte an ihrem Griff anfassen und an die neue Stelle ziehen.",
     ],
   },
@@ -162,8 +162,8 @@ export const FRAGEN = [
     id: "erstellen", gruppe: "karten",
     frage: "Wie lege ich etwas Neues an?",
     antwort: [
-      "Über den runden +-Knopf unten rechts (auf Start, Fächer und Stapel).",
-      "Dort: ein neuer Stapel (selbst geschrieben, aus einer Datei, aus Bild, Text oder Quizlet), ein Ordner mit seinem Fach, eine Klausur oder ein Fach. Stehst du gerade in einem Fach, gehört das Neue gleich dazu. Fächer ordnest du auf der Fächerseite um: am PC mit der Maus ziehen, am Telefon kurz halten und ziehen.",
+      "Über das Plus oben rechts bei Fächern und Stapeln, am PC auch mit Alt und E.",
+      "Dort: ein neuer Stapel (selbst geschrieben, aus einer Datei, aus Bild, Text oder Quizlet), ein Ordner mit seinem Fach, eine Klausur oder ein Fach. Stehst du gerade in einem Fach oder Ordner, gehört das Neue gleich dazu. Das Plus über der Kartenliste eines Stapels holt neue Karten in diesen Stapel. Fächer ordnest du auf der Fächerseite um: am PC mit der Maus ziehen, am Telefon kurz halten und ziehen.",
     ],
   },
   {

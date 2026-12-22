@@ -125,3 +125,26 @@ export function useZweiSpalten() {
   }, []);
   return an;
 }
+
+/** So lange gedrückt, bis es als Halten gilt. */
+const HALTEN_MS = 450;
+
+/** Tippen und Halten auseinanderhalten: mit Finger, Maus und Tastatur. */
+export function useHalten(tipp, halten) {
+  const uhr = useRef(null);
+  const gehalten = useRef(false);
+  const los = () => { clearTimeout(uhr.current); };
+  useEffect(() => los, []);
+  return {
+    onPointerDown: (e) => {
+      if (e.button) return;
+      gehalten.current = false;
+      clearTimeout(uhr.current);
+      uhr.current = setTimeout(() => { gehalten.current = true; halten(); }, HALTEN_MS);
+    },
+    onPointerUp: los, onPointerLeave: los, onPointerCancel: los,
+    onContextMenu: (e) => { e.preventDefault(); if (!gehalten.current) { los(); gehalten.current = true; halten(); } },
+    onKeyDown: (e) => { if (e.key === "Enter" && e.shiftKey) { e.preventDefault(); halten(); } },
+    onClick: (e) => { los(); if (gehalten.current) { gehalten.current = false; return; } tipp(e); },
+  };
+}

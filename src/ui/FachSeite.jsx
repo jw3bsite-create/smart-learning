@@ -25,7 +25,6 @@
 
 import { ZurueckKnopf, titelKlasse } from "./basis.jsx";
 import { zurueck } from "./wege.js";
-import { klausurJeStapel } from "../core/klausuren.js";
 import KlausurenTeil from "./Klausuren.jsx";
 import React, { useMemo, useState } from "react";
 import { useDaten } from "../core/store.jsx";
@@ -40,7 +39,8 @@ import { anzahl } from "../core/util.js";
 import { ruht } from "../core/model.js";
 import { punkteText } from "../core/noten.js";
 import { gehe, erstellenOeffnen } from "./wege.js";
-import { StapelKachel } from "./Bibliothek.jsx";
+import StapelZeile from "./stapel/StapelZeile.jsx";
+import { useStapelAktionen } from "./stapel/Aktionen.jsx";
 import { FachEinstellungen } from "./Faecher.jsx";
 import { punkteZuLernfach } from "./Noten.jsx";
 import StapeldateiEinfuhr from "./Stapeldatei.jsx";
@@ -64,6 +64,7 @@ export default function FachSeite({ fachId, ordnerId = null }) {
   const [einstellungen, setEinstellungen] = useState(false);
   const kalAlle = useMemo(() => kalibrierungJeFach(reviews), [reviews]);
   const [liestEin, setLiestEin] = useState(false);
+  const [aufHalten, stapelBlatt] = useStapelAktionen();
   const [verschiebt, setVerschiebt] = useState(null);
   const [waehltAbruf, setWaehltAbruf] = useState(false);
   const [abrufWahl, setAbrufWahl] = useMerker("abrufStapel:" + fachId, []);
@@ -119,8 +120,6 @@ export default function FachSeite({ fachId, ordnerId = null }) {
   const profilZustaende = zustaendeImPlan(karten, zustaende,
     derOrdner ? (id) => (imOrdner.has(id) ? stapelVon(id) : null) : stapelVon, fach.id);
   const profilZaehlung = tiefenprofil(profilZustaende).zaehlung;
-  /* Die Marke „Klausur in 6 Tagen“ an den Stapeln (core/klausuren.js). */
-  const klausurJe = klausurJeStapel([fach], stapel, ordner);
   const punkte = punkteZuLernfach(notenfaecher, fach.id);
   const fachName = (id) => faecher.find((f) => f.id === id)?.name;
   const ordnerName = (id) => ordner.find((o) => o.id === id)?.name;
@@ -183,18 +182,6 @@ export default function FachSeite({ fachId, ordnerId = null }) {
     await stapelAendern(s.id, { folderId: o.id });
     setVerschiebt(null);
   };
-
-  const menue = (s) => (
-    <>
-      <MenuePunkt symbol="blitz" onClick={() => gehe("/stapel/" + s.id + "/lernen")}>Lernen</MenuePunkt>
-      <MenuePunkt symbol="stift" onClick={() => gehe("/stapel/" + s.id + "/bearbeiten")}>Bearbeiten</MenuePunkt>
-      <MenuePunkt symbol="ordner" onClick={() => setVerschiebt(s)}>In Ordner verschieben …</MenuePunkt>
-      <hr />
-      <MenuePunkt symbol="kreuz" onClick={() => stapelAendern(s.id, { subjectId: null })}>
-        Aus diesem Fach nehmen
-      </MenuePunkt>
-    </>
-  );
 
   const restTage = tageBisPruefung(fach);
   const pensum = restTage !== null && restTage > 0 ? pensumPruefen(karten, zustaende, stapelVon, fach) : null;
@@ -363,14 +350,15 @@ export default function FachSeite({ fachId, ordnerId = null }) {
           {eigene.length > 0 && (
             <div className="liste">
               {eigene.map((s) => (
-                <StapelKachel key={s.id} stapel={s} karten={kartenNachStapel.get(s.id) || []}
-                  zustaende={zustaende} aufMenue={menue} klausur={klausurJe.get(s.id) || null} />
+                <StapelZeile key={s.id} stapel={s} karten={kartenNachStapel.get(s.id) || []}
+                  zustaende={zustaende} fach={fach} aufHalten={aufHalten} />
               ))}
             </div>
           )}
         </>
       )}
 
+      {stapelBlatt}
       {liestEin && (
         <StapeldateiEinfuhr fachId={fach.id} ordnerId={hier} aufSchliessen={() => setLiestEin(false)} />
       )}

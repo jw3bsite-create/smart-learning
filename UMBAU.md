@@ -35,10 +35,10 @@ umgebauten Seite und fällt am Ende weg.
 
 | Nr. | Schritt | Stand |
 |---|---|---|
-| 1 | Grundlage: Farben, Schriften, Leiste, Bausteine | |
-| 2 | Startseite | |
-| 3 | Abrufen mit Ende | |
-| 4 | Stapel und Stapelseite | |
+| 1 | Grundlage: Farben, Schriften, Leiste, Bausteine |  fertig |
+| 2 | Startseite |  fertig |
+| 3 | Abrufen mit Ende |  fertig |
+| 4 | Stapel und Stapelseite |  fertig |
 | 5 | Fächer | |
 | 6 | Punkte | |
 | 7 | Mehr, Einstellungen, Fehlerheft, Papierkorb | |
@@ -52,52 +52,52 @@ umgebauten Seite und fällt am Ende weg.
 Aus dem heutigen Code zusammengestellt. ✓ heißt: im neuen Aussehen gebaut und geprüft.
 
 **Startseite**
-- [ ] Abi-Ziel und Halbjahr mit Erreicht, Verschenkt, Hochrechnung, Ziel → Zielbalken oben, Tipp öffnet Punkte
-- [ ] Lernsnack: Einschätzung im Kopf, tippen, aufdecken, Kernpunkte, bewerten, Rückgängig → Frage der Startseite
+- [x] Abi-Ziel und Halbjahr mit Erreicht, Verschenkt, Hochrechnung, Ziel → Zielbalken oben, Tipp öffnet Punkte
+- [x] Lernsnack: Einschätzung im Kopf, tippen, aufdecken, Kernpunkte, bewerten, Rückgängig → Frage der Startseite
 - [ ] Größe des Snacks (5/10/20/ohne Ende) → Einstellungen, Lernen, „Karten je Runde“
 - [ ] Nachprüfung „sicher, aber falsch“ (gestern, vor einer Woche) → geht auf in „Fehler von gestern“; die Wochenprüfung unter Vorschläge
-- [ ] Zuletzt gelernt, Weitermachen mit Stelle (Karteikarten, Abrufen, Stapel) → Weitermachen, höchstens fünf Karten
-- [ ] Offene Runde → Leiste „Fortsetzen“
-- [ ] Zuletzt gelernte Fächer → Fächer mit Punkt
-- [ ] Nächste Prüfungen → Klausurkarte in Weitermachen, Fächer, Kalender
-- [ ] Reaktionsgleichung: Stufen, Hinweise, Lösungsweg, Erklärung, gelöst je Tag → Gleichung des Tages
-- [ ] Vorschläge → Vorschläge
-- [ ] Lernzeit, Abrufe, Strähne mit Mindesttag und Ruhetagen → Lernwoche
-- [ ] Begrüßung für neue Nutzer, Beispieldaten laden → leerer Zustand
-- [ ] Umzugshinweis (PC) → Vorschläge
-- [ ] Glocke mit Mitteilungen → Mehr, oberste Zeile
+- [x] Zuletzt gelernt, Weitermachen mit Stelle (Karteikarten, Abrufen, Stapel) → Weitermachen, höchstens fünf Karten
+- [x] Offene Runde → Leiste „Fortsetzen“
+- [x] Zuletzt gelernte Fächer → Fächer mit Punkt
+- [x] Nächste Prüfungen → Klausurkarte in Weitermachen, Fächer, Kalender
+- [x] Reaktionsgleichung: Stufen, Hinweise, Lösungsweg, Erklärung, gelöst je Tag → Gleichung des Tages
+- [x] Vorschläge → Vorschläge
+- [x] Lernzeit, Abrufe, Strähne mit Mindesttag und Ruhetagen → Lernwoche
+- [x] Begrüßung für neue Nutzer, Beispieldaten laden → leerer Zustand
+- [x] Umzugshinweis (PC) → Vorschläge
+- [x] Glocke mit Mitteilungen → Mehr, oberste Zeile
 
 **Abrufen**
 - [ ] Alles, Fach, Ordner, Stapel, ganzer Stapel, Brücke, Endspurt, Startkarte → Anker, Anker halten, Fach, Stapel
-- [ ] Rundengröße 5/10/20/ohne Ende → Anker halten, Ende der Runde, Einstellungen
-- [ ] Fächerwahl vor der Runde → Anker halten
-- [ ] Tippen, im Kopf, Ein-Tipp-Einschätzung, Weiterschreiben → Abrufen
-- [ ] Rechenweg in Schritten, Notiz zum falschen Schritt → erscheinen mit dem Antwortfeld
-- [ ] Lückentext, Bilder, Bildmasken mit Feldern, Vergrößern, Formeln, Zeichenleiste → Abrufen
-- [ ] Kernpunkte abhaken mit Vorbelegung → Lösung
-- [ ] Bewerten mit Abstand, „Leicht“ nach den Regeln, Tippschutz → Bewertungspille
-- [ ] Innehalten nach „sicher, aber falsch“, „Warum lag ich falsch?“ → Lösung, Meldung unten
-- [ ] Problemkarte: zerlegen, Merkhilfe → Meldung unten
-- [ ] Rückgängig, Bewertungen dieser Runde ändern → Meldung unten, drei Punkte
-- [ ] Vorlesen, Stern, Aufnahme, Bearbeiten, Kommt nicht dran, Tastenkürzel, Einstellungen → drei Punkte
-- [ ] Hinweis nach zehn Sekunden → unter der Frage
-- [ ] Runde fortsetzen, mehrere offene Runden, Vorsprung aus dem Snack → Leiste „Fortsetzen“
-- [ ] Ende: Fazit in Tagen, noch eine Runde, weitermachen mit neuen oder vorgezogenen, morgen wartet → Ende
+- [x] Rundengröße 5/10/20/ohne Ende → Anker halten, Ende der Runde, Einstellungen
+- [x] Fächerwahl vor der Runde → Anker halten
+- [x] Tippen, im Kopf, Ein-Tipp-Einschätzung, Weiterschreiben → Abrufen
+- [x] Rechenweg in Schritten, Notiz zum falschen Schritt → erscheinen mit dem Antwortfeld
+- [x] Lückentext, Bilder, Bildmasken mit Feldern, Vergrößern, Formeln, Zeichenleiste → Abrufen
+- [x] Kernpunkte abhaken mit Vorbelegung → Lösung
+- [x] Bewerten mit Abstand, „Leicht“ nach den Regeln, Tippschutz → Bewertungspille
+- [x] Innehalten nach „sicher, aber falsch“, „Warum lag ich falsch?“ → Lösung, Meldung unten
+- [x] Problemkarte: zerlegen, Merkhilfe → Meldung unten
+- [x] Rückgängig, Bewertungen dieser Runde ändern → Meldung unten, drei Punkte
+- [x] Vorlesen, Stern, Aufnahme, Bearbeiten, Kommt nicht dran, Tastenkürzel, Einstellungen → drei Punkte
+- [x] Hinweis nach zehn Sekunden → unter der Frage
+- [x] Runde fortsetzen, mehrere offene Runden, Vorsprung aus dem Snack → Leiste „Fortsetzen“
+- [x] Ende: Fazit in Tagen, noch eine Runde, weitermachen mit neuen oder vorgezogenen, morgen wartet → Ende
 
 **Stapel und Karten**
-- [ ] Alle Stapel, Heute dran, Filter nach Fach, ohne Fach, Sortierung → Stapel
+- [x] Alle Stapel, Heute dran, Filter nach Fach, ohne Fach, Sortierung → Stapel
 - [ ] Ordnerbaum mit Unterordnern, umbenennen, verschieben, auflösen → Mehr, Ordner; Stapel, Filter
-- [ ] Suche über Stapel und Karten → Lupe bei Stapeln und Mehr
-- [ ] Mehrfachauswahl von Stapeln und Karten (verschieben, kopieren, löschen) → drei Punkte
-- [ ] Tiefenprofil → Linien
-- [ ] Übungsmodi Karteikarten, Lernen, Schreiben, Buchstabieren, Test, Zuordnen, Meteor, Thema, Aufgaben → Karteikarten groß, alle übrigen hinter „Anders üben“
-- [ ] Ganzen Stapel abrufen, vorab abfragen, Entwürfe → „Anders üben“
-- [ ] Stapelmenü: bearbeiten, umbenennen, Fach, Ordner, ruhen lassen, zusammenführen, Datei, drucken, löschen → drei Punkte
-- [ ] Abschnitte, nur einen Abschnitt üben → Kartenliste
-- [ ] Karte ansehen, bearbeiten, Stern, vorlesen, abhaken, löschen mit Rückgängig → Zeile aufklappen
+- [x] Suche über Stapel und Karten → Lupe bei Stapeln und Mehr
+- [x] Mehrfachauswahl von Karten (verschieben, kopieren, löschen) → drei Punkte; Stapel einzeln über Gedrückthalten
+- [x] Tiefenprofil → Linien
+- [x] Übungsmodi Karteikarten, Lernen, Schreiben, Buchstabieren, Test, Zuordnen, Meteor, Thema, Aufgaben → Karteikarten groß, alle übrigen hinter „Anders üben“
+- [x] Ganzen Stapel abrufen, vorab abfragen, Entwürfe → „Anders üben“
+- [x] Stapelmenü: bearbeiten, umbenennen, Fach, Ordner, ruhen lassen, zusammenführen, Datei, drucken, löschen → drei Punkte
+- [x] Abschnitte, nur einen Abschnitt üben → Kartenliste
+- [x] Karte ansehen, bearbeiten, Stern, vorlesen, abhaken, löschen mit Rückgängig → Zeile aufklappen
 - [ ] Bearbeiten: Zeilen, Kernpunkt, Lückenhilfe, Formeln, Bilder, Masken, Diagramm, Ton, Hinweis, Pflichtbegriffe, Arten, Richtung, Ziehen, Überschriften → Bearbeiten
 - [ ] Einlesen: Text, Quizlet, Datei, Bild, Stapeldatei, Sprachmodell, Durchsicht → Erstellen
-- [ ] Herkunft Fach, Ordner → Stapelkopf
+- [x] Herkunft Fach, Ordner → Stapelkopf
 
 **Fächer und Prüfungen**
 - [ ] Fachliste mit heute, Klausurtermin, umordnen → Brieftasche; umordnen im Fachmenü
@@ -203,6 +203,7 @@ Zufallsläufe mit drei Geräten, `SAATEN=1,2,3` wählt andere). Einzelheiten: CL
 - Nirgends benutzt: `StartKarten`, `ZielStreifen`, `ZielZeile`, `useAnordnung`, `ModusLeiste`,
   `naechsterWeg`, `neuesFormat`, `FORMAT_VORLAGEN`, `kontoGebunden`, `bildAblegen`, `bildBlob`,
   `alleBilder`, `behaltenJeFach`; dazu etwa 40 CSS-Klassen (jede vor dem Entfernen einzeln prüfen).
+- Mit dem neuen Design entfallen (22.12.2026): `Bibliothek.jsx`, `Stapelansicht.jsx`, `AbrufEinstieg.jsx`, `core/snack.js`.
 - Nur noch in Prüfungen: `baueRunde`, `frageArt`, `faelligZaehlen` (alter Fächerplan), `verpixeltSetzen`, `kloetzchen`.
 
 ## Entscheidungen (Nutzer, 22.12.2026: „Plan wie empfohlen“)

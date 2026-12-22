@@ -31,7 +31,7 @@ const RUNDEN_HOECHSTENS = 5;
 const ART_NAME = { luecke: "Lücke", ungenau: "ungenau", falsch: "falsch" };
 const ART_FARBE = { luecke: "var(--gelb)", ungenau: "var(--akzent-text)", falsch: "var(--rot)" };
 
-export default function Feynman({ erklaerungId, aufSchliessen }) {
+export default function Feynman({ erklaerungId = null, vorgabe = null, aufSchliessen }) {
   const {
     erklaerungen, faecher,
     erklaerungAnlegen, erklaerungFortschreiben, erklaerungLoeschen,
@@ -95,7 +95,7 @@ export default function Feynman({ erklaerungId, aufSchliessen }) {
   /* ------------------------------ Übersicht ------------------------------ */
 
   if (!erklaerung) {
-    return <Uebersicht faecher={faecher} erklaerungen={erklaerungen}
+    return <Uebersicht vorgabe={vorgabe} faecher={faecher} erklaerungen={erklaerungen}
       aufAnlegen={erklaerungAnlegen}
       aufLoeschen={erklaerungLoeschen} aufSchliessen={aufSchliessen} />;
   }
@@ -259,9 +259,9 @@ export default function Feynman({ erklaerungId, aufSchliessen }) {
 
 /* --------------------------- Liste aller Themen ------------------------- */
 
-function Uebersicht({ faecher, erklaerungen, aufAnlegen, aufLoeschen, aufSchliessen }) {
-  const [thema, setThema] = useState("");
-  const [fach, setFach] = useState("");
+function Uebersicht({ vorgabe, faecher, erklaerungen, aufAnlegen, aufLoeschen, aufSchliessen }) {
+  const [thema, setThema] = useState(vorgabe?.title || "");
+  const [fach, setFach] = useState(vorgabe?.subjectId || "");
 
   const anlegen = async () => {
     if (!thema.trim()) return;

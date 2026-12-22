@@ -39,19 +39,21 @@ function Erstellen({ teile, weg }) {
     window.addEventListener("anchor:erstellen", auf);
     return () => window.removeEventListener("anchor:erstellen", auf);
   }, []);
+  const setHier = teile[0] === "stapel" ? teile[1] : null;
+  const ordnerHier = teile[0] === "ordner" ? teile[1] || null : teile[0] === "fach" && teile[2] === "ordner" ? teile[3] : null;
   const fachHier = teile[0] === "fach" ? teile[1] : null;
   /* Auch aus einem Feld heraus, nie in Dialogen (useTastatur). Geprüft wird
      `code`, weil Alt am Mac ein anderes Zeichen liefert. */
   const alt = (e) => e.altKey && !e.ctrlKey && !e.metaKey;
   useTastatur({
     KeyN: { auchBeimTippen: true, wenn: alt, fn: async () => {
-      const s = await stapelAnlegen("Neuer Stapel", null);
+      const s = await stapelAnlegen("Neuer Stapel", ordnerHier);
       if (fachHier) await stapelAendern(s.id, { subjectId: fachHier });
       gehe("/stapel/" + s.id + "/bearbeiten");
     } },
     KeyE: { auchBeimTippen: true, wenn: alt, fn: () => setOffen(true) },
   });
-  return offen ? <ErstellenBlatt fachId={fachHier} aufSchliessen={() => setOffen(false)} /> : null;
+  return offen ? <ErstellenBlatt fachId={fachHier} ordnerId={ordnerHier} setId={setHier} aufSchliessen={() => setOffen(false)} /> : null;
 }
 
 export default function App() {

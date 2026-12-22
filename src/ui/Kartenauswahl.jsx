@@ -10,7 +10,8 @@ import React, { useMemo, useState } from "react";
 import { useDaten } from "../core/store.jsx";
 import { anzahl } from "../core/util.js";
 import { gehe } from "./wege.js";
-import { Knopf, SymbolKnopf, Dialog, Rueckfrage, Symbol, FachPunkt } from "./basis.jsx";
+import { fachStil } from "../core/aussehen.js";
+import { Knopf, SymbolKnopf, Dialog, Pillen, Rueckfrage, Symbol } from "./basis.jsx";
 
 /* ------------------------------ Zielwahl ------------------------------- */
 
@@ -23,7 +24,7 @@ import { Knopf, SymbolKnopf, Dialog, Rueckfrage, Symbol, FachPunkt } from "./bas
  * Stapel gehört dann zu genau diesem Fach, ohne dass man die Auswahl
  * verlassen und alle Häkchen neu setzen muss.
  */
-function Zielwahl({ art, setArt, anzahlKarten, vonSetId, aufWaehlen, aufAbbrechen }) {
+function Zielwahl({ art, setArt, vonSetId, aufWaehlen, aufAbbrechen }) {
   const { stapel, faecher, stapelAnlegen, stapelAendern } = useDaten();
   const [neuIn, setNeuIn] = useState(null);        // Fachkennung, "" für ohne Fach, null zu
   const [neuerName, setNeuerName] = useState("");
@@ -37,10 +38,7 @@ function Zielwahl({ art, setArt, anzahlKarten, vonSetId, aufWaehlen, aufAbbreche
     const mitFach = faecher
       .filter((f) => !f.deleted)
       .sort((a, b) => (a.name || "").localeCompare(b.name || "", "de"))
-      .map((f) => ({
-        id: f.id, name: f.name, farbe: f.farbe,
-        liste: sortiert(brauchbar.filter((s) => s.subjectId === f.id)),
-      }));
+      .map((f) => ({ id: f.id, name: f.name, farbe: f.farbe, liste: sortiert(brauchbar.filter((s) => s.subjectId === f.id)) }));
     const bekannt = new Set(faecher.map((f) => f.id));
     const ohne = sortiert(brauchbar.filter((s) => !s.subjectId || !bekannt.has(s.subjectId)));
     return [...mitFach, { id: "", name: "Ohne Fach", liste: ohne }];
@@ -61,67 +59,24 @@ function Zielwahl({ art, setArt, anzahlKarten, vonSetId, aufWaehlen, aufAbbreche
   };
 
   return (
-    <Dialog titel={(art === "kopieren" ? "Kopieren nach" : "Verschieben nach") + " …"}
-      aufSchliessen={aufAbbrechen}
-      fuss={<Knopf onClick={aufAbbrechen}>Abbrechen</Knopf>}>
-      {/* Kopieren oder verschieben laesst sich hier noch umentscheiden, ohne
-          den Dialog zu schliessen und die Auswahl neu zu treffen. */}
-      <div className="reihe" style={{ gap: "var(--a-2)", marginBottom: "var(--a-3)" }} role="group">
-        {[["kopieren", "Kopieren"], ["verschieben", "Verschieben"]].map(([k, name]) => (
-          <Knopf key={k} art={"klein" + (art === k ? " voll" : "")} aria-pressed={art === k}
-            onClick={() => setArt(k)}>
-            {name}
-          </Knopf>
-        ))}
-      </div>
-      <p className="klein matt oben-0">
-        {anzahl(anzahlKarten, "Karte", "Karten")}
-        {art === "kopieren"
-          ? " werden kopiert. Die Kopien lernst du neu, das Original bleibt."
-          : " wechseln den Stapel und behalten ihren Lernstand."}
-        {" "}Wähle einen Stapel oder lege in einem Fach einen neuen an.
-      </p>
-
-      <div style={{ display: "grid", gap: "var(--a-4)" }}>
-        {gruppen.map((g) => (
-          <div key={g.id || "ohne"}>
-            <div className="reihe" style={{ gap: "var(--a-2)", marginBottom: "var(--a-2)" }}>
-              <FachPunkt farbe={g.farbe || "var(--rand)"} />
-              <strong className="dehnen klein">{g.name}</strong>
-              {neuIn !== g.id && (
-                <Knopf art="klein" symbol="plus" onClick={() => oeffnen(g.id)}>
-                  Neuer Stapel
-                </Knopf>
-              )}
-            </div>
-
-            {neuIn === g.id && (
-              <form className="reihe" style={{ gap: "var(--a-2)", marginBottom: "var(--a-2)" }} onSubmit={neuAnlegen}>
-                <input className="feld" autoFocus value={neuerName}
-                  placeholder={"Neuer Stapel in " + g.name}
-                  onChange={(e) => setNeuerName(e.target.value)} />
-                <Knopf art="voll" type="submit" disabled={!neuerName.trim()}>Anlegen</Knopf>
-                <SymbolKnopf symbol="kreuz" titel="Abbrechen" art="leer klein"
-                  onClick={() => setNeuIn(null)} />
-              </form>
-            )}
-
-            <div style={{ display: "grid", gap: "var(--a-2)" }}>
-              {g.liste.map((s) => (
-                <button key={s.id} type="button" className="kachel auswahl-ziel"
-                  onClick={() => aufWaehlen(s)}>
-                  <Symbol name="stapel" groesse={16} />
-                  <span className="dehnen">{s.title || "Ohne Titel"}</span>
-                  {s.id === vonSetId && <span className="marke klein">dieser Stapel</span>}
-                </button>
-              ))}
-              {g.liste.length === 0 && neuIn !== g.id && (
-                <div className="klein blass">Noch kein Stapel in diesem Fach.</div>
-              )}
-            </div>
-          </div>
-        ))}
-      </div>
+    <Dialog titel="Wohin damit?" aufSchliessen={aufAbbrechen}>
+      {/* Kopieren oder verschieben lässt sich hier noch umentscheiden. */}
+      <Pillen label="Kopieren oder verschieben" wahl={[{ wert: "verschieben", name: "Verschieben" }, { wert: "kopieren", name: "Kopieren" }]} wert={art} setzen={setArt} />
+      <p className="neben oben-12">{art === "kopieren" ? "Die Kopien lernst du neu, das Original bleibt." : "Der Lernstand zieht mit um."}</p>
+      {gruppen.map((g) => (
+        <section key={g.id || "ohne"} className="fach blatt-zeilen" style={fachStil(g.farbe)}>
+          <h3 className="stapel-gruppe-kopf fach" style={fachStil(g.farbe)}>{g.name}</h3>
+          {g.liste.map((s) => (
+            <button key={s.id} type="button" onClick={() => aufWaehlen(s)}>
+              <span className="dehnen">{s.title || "Ohne Titel"}</span>{s.id === vonSetId && <span className="neben">dieser Stapel</span>}
+            </button>))}
+          {neuIn === g.id ? (
+            <form className="knopf-paar unten-12" onSubmit={neuAnlegen}>
+              <input className="feld" autoFocus value={neuerName} placeholder="Name" aria-label={"Neuer Stapel, " + g.name} onChange={(e) => setNeuerName(e.target.value)} />
+              <Knopf art="voll" type="submit" disabled={!neuerName.trim()}>Anlegen</Knopf>
+            </form>
+          ) : <button type="button" onClick={() => oeffnen(g.id)}><Symbol name="plus" groesse={22} />Neuer Stapel</button>}
+        </section>))}
     </Dialog>
   );
 }
@@ -168,40 +123,25 @@ export default function Auswahlleiste({ setId, ausgewaehlt, alleKennungen, setAu
 
   return (
     <>
-      <div className="auswahl-leiste">
-        <div className="reihe umbruch" style={{ gap: "var(--a-2)" }}>
-          <strong className="dehnen">
-            {zahl ? anzahl(zahl, "Karte ausgewählt", "Karten ausgewählt") : "Karten antippen, um sie auszuwählen"}
-          </strong>
-          <Knopf art="klein" onClick={() => setAusgewaehlt(alle ? new Set() : new Set(alleKennungen))}>
-            {alle ? "Keine" : "Alle"}
-          </Knopf>
-          <SymbolKnopf symbol="kreuz" titel="Auswahl beenden" art="leer klein" onClick={aufBeenden} />
+      <div className="auswahl-leiste" role="toolbar" aria-label="Ausgewählte Karten">
+        <div className="auswahl-kopf">
+          <strong role="status">{meldung ? meldung.text : zahl ? anzahl(zahl, "Karte ausgewählt", "Karten ausgewählt") : "Tippe Karten an"}</strong>
+          {meldung?.zielStapel
+            ? <button type="button" className="textknopf" onClick={() => gehe("/stapel/" + meldung.zielStapel.id)}>Ansehen</button>
+            : <button type="button" className="textknopf" onClick={() => { setMeldung(null); setAusgewaehlt(alle ? new Set() : new Set(alleKennungen)); }}>{alle ? "Keine" : "Alle"}</button>}
+          <SymbolKnopf symbol="kreuz" titel="Auswahl beenden" onClick={aufBeenden} />
         </div>
-        <div className="reihe umbruch" style={{ gap: "var(--a-2)", marginTop: "var(--a-2)" }}>
-          <Knopf art="klein" symbol="stapel" disabled={!zahl} onClick={duplizieren}>Duplizieren</Knopf>
-          <Knopf art="klein" symbol="hinauf" disabled={!zahl} onClick={() => setZiel("kopieren")}>
-            Kopieren nach …
-          </Knopf>
-          <Knopf art="klein" symbol="ordner" disabled={!zahl} onClick={() => setZiel("verschieben")}>
-            Verschieben nach …
-          </Knopf>
-          <Knopf art="klein gefahr" symbol="muell" disabled={!zahl} onClick={() => setLoescht(true)}>
-            Löschen
-          </Knopf>
-        </div>
-        {meldung && (
-          <div className="rueckmeldung gut klein reihe umbruch" style={{ gap: "var(--a-2)", marginTop: "var(--a-3)" }}>
-            <span className="dehnen">{meldung.text}</span>
-            {meldung.zielStapel && (
-              <Knopf art="klein" onClick={() => gehe("/stapel/" + meldung.zielStapel.id)}>Ansehen</Knopf>
-            )}
-          </div>
-        )}
+        {zahl > 0 && (
+          <div className="auswahl-tun">
+            <Knopf art="klein" onClick={() => setZiel("verschieben")}>Verschieben</Knopf>
+            <Knopf art="klein" onClick={() => setZiel("kopieren")}>Kopieren</Knopf>
+            <Knopf art="klein" onClick={duplizieren}>Duplizieren</Knopf>
+            <Knopf art="klein gefahr" onClick={() => setLoescht(true)}>Löschen</Knopf>
+          </div>)}
       </div>
 
       {ziel && (
-        <Zielwahl art={ziel} setArt={setZiel} anzahlKarten={zahl} vonSetId={setId}
+        <Zielwahl art={ziel} setArt={setZiel} vonSetId={setId}
           aufWaehlen={zielGewaehlt} aufAbbrechen={() => setZiel(null)} />
       )}
       {loescht && (

@@ -295,7 +295,7 @@ export function Dialog({ titel, kinder, children, fuss, aufSchliessen, weit = fa
       <div ref={kasten} className={"dialog" + (weit ? " weit" : "")} role="dialog" aria-modal="true"
         aria-labelledby={titelKennung} tabIndex={-1} onMouseDown={(e) => e.stopPropagation()}>
         <div className="dialog-kopf">
-          <h2 id={titelKennung}>{titel}</h2>
+          <h2 id={titelKennung} className={titelKlasse(titel) ? "lang" : undefined}>{titel}</h2>
           <SymbolKnopf symbol="kreuz" titel="Schließen" onClick={aufSchliessen} />
         </div>
         <div className="dialog-inhalt">{children || kinder}</div>

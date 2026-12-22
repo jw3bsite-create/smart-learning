@@ -1,0 +1,148 @@
+/* Stapel (ui/stapel/): Übersicht, Ordner, Suche und die Stapelseite. */
+
+/* ------------------------------ Übersicht ------------------------------ */
+.heute-kopf { margin: 0 0 14px; }
+.heute-reihe { display: flex; gap: 10px; padding: 0 var(--seite); overflow-x: auto; scrollbar-width: none; }
+.heute-reihe::-webkit-scrollbar { display: none; }
+.heute-karte { flex: none; position: relative; width: 156px; height: 206px; border-radius: 26px; overflow: hidden; text-align: left;
+  background: var(--f); color: var(--f-text); box-shadow: var(--f-ring, none); -webkit-touch-callout: none; }
+.heute-lote { position: absolute; left: 0; right: 0; top: 0; height: 92px; color: var(--f-ton); }
+.heute-text { position: absolute; left: 15px; right: 8px; bottom: 15px; display: grid; gap: 4px; font-size: var(--s15); color: var(--f-ton); }
+.heute-text strong { font-size: var(--s18); font-weight: 600; line-height: 1.2; color: var(--f-text); overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto;
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+
+.stapel-alle { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 40px; min-height: 48px; }
+.stapel-uebersicht > .seite-titel + .stapel-alle { margin-top: 0; }
+.sortier-knopf { min-height: 48px; margin-right: -12px; padding: 0 12px; gap: 6px; }
+.stapel-uebersicht .marken { margin-top: 12px; }
+.stapel-hinweis { margin: 14px 0 0; }
+.stapel-gruppe { margin-top: 14px; }
+.stapel-gruppe-kopf { margin: 16px 0 10px; font-size: var(--s17); font-weight: 600; line-height: 1.3; }
+.stapel-gruppe-kopf.fach { color: var(--f-seite); }
+.stapel-gruppe > .stapel-gruppe-kopf ~ * { display: flex; }
+
+.stapel-zeile { position: relative; display: flex; align-items: center; width: 100%; min-height: 74px; padding: 12px 128px 12px 0; border-top: 1px solid var(--linie);
+  text-align: left; color: var(--text); font-size: var(--s19); font-weight: 500; line-height: 1.25; background: var(--grund);
+  -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; content-visibility: auto; contain-intrinsic-size: auto 74px; }
+.stapel-zeile-name { min-width: 0; overflow-wrap: anywhere; }
+.stapel-zeile-zusatz { display: block; margin-top: 3px; font-size: var(--s16); font-weight: 400; color: var(--neben); }
+.stapel-zeile > .lote-klein { position: absolute; right: 0; top: 0; }
+.stapel-uebersicht .listenzeile { min-height: 64px; }
+.listenzeile > .matt { color: var(--neben); flex: none; }
+
+.ordner-pfad { margin: -20px 0 20px; }
+.ordner-pfad button { min-height: 44px; color: inherit; font: inherit; text-decoration: underline; text-decoration-color: var(--linie); text-underline-offset: 4px; }
+
+.such-feld { border-radius: 28px; padding: 0 24px; appearance: none; }
+.such-feld::-webkit-search-cancel-button { display: none; }
+.such-karte { display: grid; gap: 3px; width: 100%; padding: 16px 0; border-top: 1px solid var(--linie); text-align: left; color: var(--text); font-size: var(--s18); line-height: 1.38; }
+.such-karte-frage, .such-karte-antwort { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
+.such-karte-antwort { color: var(--f-seite); }
+.such-karte-ort { font-size: var(--s16); color: var(--neben); }
+.mehr-zeigen { min-height: 56px; width: 100%; }
+
+/* ------------------------------ Stapelseite ----------------------------- */
+.stapel-seite .kopf { color: var(--f-text); background: var(--f); }
+.stapel-kopf { position: relative; padding: 4px var(--seite) 16px; border-radius: 0 0 36px 36px; background: var(--f); color: var(--f-text); box-shadow: var(--f-ring, none); }
+.stapel-kopf h1 { font-size: calc(38px * var(--gr)); line-height: 1.05; overflow-wrap: anywhere; }
+.stapel-kopf h1.lang { font-size: calc(28px * var(--gr)); line-height: 1.1; }
+.stapel-ort { margin-top: 4px; font-size: var(--s16); line-height: 1.3; color: var(--f-ton); }
+.stapel-ort button { position: relative; font: inherit; color: inherit; text-align: left; }
+.stapel-ort button::after { content: ""; position: absolute; inset: -12px -4px; }
+@media (hover: hover) { .stapel-ort button:hover { text-decoration: underline; text-underline-offset: 4px; } }
+.stapel-karte-stand { margin: 10px 0 6px; font-size: var(--s16); line-height: 1.3; color: var(--f-ton); }
+.stapel-karte-frage { display: block; width: 100%; color: inherit; text-align: left; }
+.stapel-karte-frage .passend { height: calc(95px * var(--fr)); }
+.stapel-karte-frage .passend-text { margin: 0; text-align: left; }
+.stapel-karte-frage .frage { line-height: 1.16; letter-spacing: -0.014em; }
+.stapel-karte-frage .luecke { border-color: currentColor; }
+
+.linienfeld { --tief: 162px; position: relative; height: calc(var(--tief) + 12px); margin: 8px calc(-1 * var(--seite)) 0; touch-action: pan-y; cursor: ew-resize; color: var(--f-ton);
+  -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.linienfeld:focus-visible { outline: 2px solid var(--f-text); outline-offset: -4px; border-radius: 22px; }
+.linienfeld > i { position: absolute; top: 0; left: calc(30px + (100% - 60px) * var(--p)); width: 0; height: var(--tief);
+  transition: left calc(0.6s * var(--wechsel)) cubic-bezier(0.3, 0, 0.1, 1); }
+/* Der Faden wächst über transform, der Punkt wandert mit seinem Ende. */
+.linienfeld > i::before { content: ""; position: absolute; top: 0; left: -0.75px; width: 1.5px; height: 100%; transform-origin: 0 0;
+  background: linear-gradient(transparent, currentColor); transform: scaleY(var(--l)); transition: transform calc(0.7s * var(--wechsel)) cubic-bezier(0.2, 0, 0.1, 1); }
+.linienfeld > i::after { content: ""; position: absolute; top: -3px; left: -3px; width: 6px; height: 6px; border-radius: 50%; background: currentColor;
+  transform: translateY(calc(var(--l) * var(--tief))); transition: transform calc(0.7s * var(--wechsel)) cubic-bezier(0.2, 0, 0.1, 1), opacity calc(0.3s * var(--wechsel)); }
+.linienfeld.mehrere > i::before { width: 1.2px; } .linienfeld.mehrere > i::after { width: 5px; height: 5px; top: -2.5px; left: -2.5px; }
+.linienfeld.viele > i::before { width: 1px; } .linienfeld.viele > i::after { width: 3.4px; height: 3.4px; top: -1.7px; left: -1.7px; }
+.linienfeld > i.an { z-index: 1; color: var(--f-text); }
+.linienfeld > i.an::before { width: 2.5px; left: -1.25px; background: linear-gradient(transparent, currentColor 70%); }
+.linienfeld > i.an::after, .linienfeld > i.geht::after { opacity: 0; }
+.linienfeld > i > svg { position: absolute; left: -12px; top: -2px; overflow: visible; transform: translateY(calc(var(--l) * var(--tief))) scale(0.86); transform-origin: 12px 2px;
+  transition: transform calc(0.7s * var(--wechsel)) cubic-bezier(0.2, 0, 0.1, 1); animation: einblenden calc(0.2s * var(--wechsel)); }
+
+@media (max-height: 740px) { .linienfeld { --tief: 104px; } .stapel-karte-frage .passend { height: calc(64px * var(--fr)); } }
+
+.stapel-knoepfe { margin: 16px -6px 0; display: grid; gap: 10px; }
+.stapel-satz { margin: 2px 6px 4px; }
+.stapel-knoepfe .stapel-satz + .knopf { margin-top: 4px; }
+.karten-kopf { display: flex; align-items: center; justify-content: space-between; margin-top: 38px; }
+.karten-kopf .symbolknopf { margin-right: -10px; }
+.karten-folge { margin: 14px -6px 10px; }
+.karten-markierte { margin: 4px -6px 8px; }
+
+.karte-zeile { display: grid; grid-template-rows: 1fr; background: var(--grund); transition: grid-template-rows calc(0.4s * var(--wechsel)) cubic-bezier(0.3, 0, 0.1, 1), opacity calc(0.3s * var(--wechsel)); }
+.karte-zeile.geht { grid-template-rows: 0fr; opacity: 0; }
+.kz-huelle { min-width: 0; min-height: 0; overflow: hidden; }
+.kz-frage { position: relative; display: flex; align-items: flex-start; gap: 12px; width: 100%; min-height: 62px; padding: 19px 0 17px 36px;
+  font-size: var(--s18); font-weight: 400; line-height: 1.38; text-align: left; color: var(--text); }
+.kz-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.kz-lot { position: absolute; left: 6px; top: 0; width: 1.5px; color: var(--f-seite); background: currentColor; opacity: 0.8;
+  transition: height calc(0.6s * var(--wechsel)) cubic-bezier(0.2, 0, 0.1, 1); }
+.kz-lot::after { content: ""; position: absolute; left: -2.75px; top: 100%; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.kz-lot.heute { color: var(--text); }
+.kz-stern { flex: none; margin-top: 5px; color: var(--neben); }
+.kz-kleinbild { flex: none; max-width: 72px; max-height: 54px; margin: -4px 0; border-radius: 10px; object-fit: cover; }
+.kz-auf { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows calc(0.34s * var(--wechsel)) cubic-bezier(0.3, 0, 0.1, 1), visibility 0s calc(0.34s * var(--wechsel)); }
+.kz-auf.offen { grid-template-rows: 1fr; visibility: visible; transition-delay: 0s; }
+.kz-auf > div { min-width: 0; min-height: 0; overflow: hidden; margin-right: -12px; padding: 0 12px 0 36px; }
+.kz-antwort .frage { font-size: calc(21px * var(--fr)); line-height: 1.32; color: var(--f-seite); overflow-wrap: anywhere; }
+.kz-antwort img { max-width: 100%; max-height: 260px; margin: 2px 0 10px; border-radius: 16px; }
+.kz-antwort ol { margin: 0 0 8px; padding-left: 1.3em; color: var(--neben); }
+.kz-antwort li > span { display: block; }
+.kz-antwort > .neben { margin-top: 8px; }
+.kz-tun { display: flex; align-items: center; gap: clamp(14px, 5.6vw, 22px); padding: 6px 0 12px; }
+.kz-tun > button:not(.symbolknopf) { min-height: 44px; white-space: nowrap; font-size: var(--s16); color: var(--neben); }
+.kz-tun .symbolknopf { width: 44px; height: 44px; margin: 0 -10px 0 auto; color: var(--neben); }
+.kz-wahl { position: absolute; left: 0; top: 18px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
+  box-shadow: inset 0 0 0 1.6px var(--neben); color: var(--auf-akzent); }
+.kz-wahl.an { background: var(--akzent); box-shadow: none; }
+
+.karten-abschnitt { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; margin-top: 18px; background: var(--grund); }
+.karten-abschnitt h3 { min-width: 0; overflow-wrap: anywhere; }
+.kartenliste .mehr-zeigen { margin-top: 8px; padding-left: 36px; }
+.karten-heraus { margin-top: 24px; }
+.karten-heraus .listenzeile { font-size: var(--s18); font-weight: 400; }
+
+.ueben-satz { margin: 0 0 12px; }
+.ueben-wege { display: grid; grid-template-columns: 1fr 1fr; gap: 0 var(--seite); }
+.ueben-wege button { min-height: 56px; padding: 8px 0; font-size: var(--s19); font-weight: 500; line-height: 1.2; text-align: left; overflow-wrap: anywhere; }
+.ueben-ganz { display: grid; gap: 3px; width: 100%; margin-top: 8px; padding: 16px 0 12px; border-top: 1px solid var(--linie); text-align: left; font-size: var(--s19); font-weight: 500; }
+.ueben-ganz .neben { font-size: var(--s16); font-weight: 400; }
+.beschriftet { display: grid; gap: 8px; margin-bottom: 18px; font-size: var(--s16); color: var(--neben); }
+.beschriftet .feld { font-size: var(--s18); }
+.blatt-zeilen .eingerueckt { padding-left: 24px; font-weight: 400; }
+
+/* Mehrere Karten auf einmal (ui/Kartenauswahl.jsx): klebt unter dem Kopf. */
+.auswahl-leiste { position: sticky; top: calc(var(--kopf-oben) + 48px); z-index: 25; margin: 10px -12px; padding: 14px 6px 14px 18px; border-radius: 26px; background: var(--leiste); }
+.auswahl-kopf { display: flex; align-items: center; gap: 4px; }
+.auswahl-kopf strong { flex: 1; font-weight: 600; font-size: var(--s17); }
+.auswahl-tun { display: flex; gap: 8px; margin: 6px -6px 0 -18px; padding: 0 18px; overflow-x: auto; scrollbar-width: none; }
+.auswahl-tun::-webkit-scrollbar { display: none; }
+.auswahl-tun .knopf { flex: none; background: var(--gewaehlt); }
+
+::view-transition-group(seite) { animation-duration: calc(0.46s * var(--wechsel)); animation-timing-function: cubic-bezier(0.3, 0, 0.1, 1); }
+::view-transition-old(seite), ::view-transition-new(seite) { height: 100%; width: 100%; object-fit: cover; object-position: 0 0; }
+
+.nur-druck { display: none; }
+@media print {
+  .mitte > :not(.nur-druck) { display: none !important; }
+  .nur-druck { display: block; font: 12pt/1.45 var(--schriftart); }
+  .nur-druck h1 { margin-bottom: 12pt; font-size: 20pt; }
+  .nur-druck table { width: 100%; border-collapse: collapse; }
+  .nur-druck td { width: 50%; padding: 6pt 8pt 6pt 0; border-top: 0.5pt solid #999; vertical-align: top; break-inside: avoid; }
+}

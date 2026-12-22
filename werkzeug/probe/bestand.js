@@ -85,6 +85,8 @@ const STOFF = [
   ["GMT", "Farbmodelle", 0.5, [
     ["Wofür steht CMYK?", "Cyan, Magenta, Gelb und Schwarz, die Farben im Druck."], ["Wie mischt ein Bildschirm Farben?", "Additiv, aus rotem, grünem und blauem Licht."], ["Was ist ein Farbraum?", "Alle Farben, die ein Gerät zeigen kann."]]],
 ];
+/* Sehr viele Karten, eine einzige: `gross`. */
+const GROSS = [["Spanisch", "Zweihundert Vokabeln", 0.6, Array.from({ length: 200 }, (_, i) => ["palabra " + (i + 1), "Wort " + (i + 1)])], ["Deutsch", "Nur eine", 0.5, [["Eine Frage?", "Eine Antwort."]]]];
 const PUNKTE = { "12.1": { Chemie: 11, Deutsch: 13, Ethik: 13, GMT: 12, Informatik: 6, Mathe: 11, Spanisch: 15, Sport: 14, Seminarkurs: 10 } };
 
 function zufall(saat) {
@@ -110,7 +112,7 @@ function schwieriges(fach, jetzt) {
 }
 
 /** `heute`: so viele fällige Karten sind heute schon abgerufen (Ende der Tagesrunde). */
-export function probebestand({ jetzt = Date.now(), vielfach = 1, heute = 0, schwierig = false, einstellungen = {} } = {}) {
+export function probebestand({ jetzt = Date.now(), vielfach = 1, heute = 0, schwierig = false, gross = false, einstellungen = {} } = {}) {
   const w = zufall(7);
   const subjects = FAECHER.map(([n, f], i) => ({ ...model.neuesFach(n, f), id: "f" + i, reihenfolge: i, neuProTag: 4 }));
   const fachVon = (n) => subjects.find((f) => f.name === n);
@@ -118,7 +120,7 @@ export function probebestand({ jetzt = Date.now(), vielfach = 1, heute = 0, schw
   const folders = [{ ...model.neuerOrdner("Wahlen und Parteien"), id: "o1", subjectId: fachVon("GGK").id }];
   const sets = []; const cards = []; const cardstates = []; const reviews = [];
   for (let v = 0; v < vielfach; v += 1) {
-    STOFF.forEach(([fach, titel, sitzt, karten], s) => {
+    [...STOFF, ...(gross ? GROSS : [])].forEach(([fach, titel, sitzt, karten], s) => {
       const f = fachVon(fach);
       const set = { ...model.neuerStapel(titel + (v ? " " + (v + 1) : ""), fach === "GGK" && s > 3 ? "o1" : null), id: "s" + s + "_" + v, subjectId: f.id,
         updatedAt: jetzt - s * 1.7 * TAG };

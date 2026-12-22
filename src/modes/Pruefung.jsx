@@ -52,7 +52,7 @@ function Uhr({ bis, aufAblauf }) {
 
 /* ============================== Der Modus =============================== */
 
-export default function Pruefung({ pruefungId, aufSchliessen }) {
+export default function Pruefung({ pruefungId = null, vorgabe = null, aufSchliessen }) {
   const {
     pruefungen, faecher, pruefungAnlegen, pruefungAendern, pruefungLoeschen,
   } = useDaten();
@@ -142,7 +142,7 @@ export default function Pruefung({ pruefungId, aufSchliessen }) {
   /* ------------------------------ Übersicht ------------------------------ */
 
   if (!pruefung) {
-    return <Uebersicht pruefungen={pruefungen} faecher={faecher}
+    return <Uebersicht vorgabe={vorgabe} pruefungen={pruefungen} faecher={faecher}
       aufAnlegen={pruefungAnlegen} aufLoeschen={pruefungLoeschen}
       aufSchliessen={aufSchliessen} />;
   }
@@ -329,10 +329,10 @@ export default function Pruefung({ pruefungId, aufSchliessen }) {
 
 /* ---------------------------- Liste und Anlegen ------------------------- */
 
-function Uebersicht({ pruefungen, faecher, aufAnlegen, aufLoeschen, aufSchliessen }) {
-  const [neu, setNeu] = useState(false);
-  const [titel, setTitel] = useState("");
-  const [fach, setFach] = useState("");
+function Uebersicht({ vorgabe, pruefungen, faecher, aufAnlegen, aufLoeschen, aufSchliessen }) {
+  const [neu, setNeu] = useState(Boolean(vorgabe));
+  const [titel, setTitel] = useState(vorgabe?.title || "");
+  const [fach, setFach] = useState(vorgabe?.subjectId || "");
   const [aufgabe, setAufgabe] = useState("");
   const [minuten, setMinuten] = useState(0);
   const [kriterienText, setKriterienText] = useState("");

@@ -6,8 +6,10 @@
 
 import React, { Suspense, lazy, useEffect } from "react";
 import { useDaten } from "../core/store.jsx";
-import Bibliothek from "./Bibliothek.jsx";
-import Stapelansicht from "./Stapelansicht.jsx";
+import Uebersicht from "./stapel/Uebersicht.jsx";
+import Stapelseite from "./stapel/Stapelseite.jsx";
+import Ordner from "./stapel/Ordner.jsx";
+import Suche from "./stapel/Suche.jsx";
 import Faecher from "./Faecher.jsx";
 import FachSeite from "./FachSeite.jsx";
 import Startseite from "./Startseite.jsx";
@@ -91,11 +93,15 @@ function vollbild(teile, stapel) {
   }
 
   if (teile[0] === "erklaeren") {
+    const aus = teile[1] === "neu" ? stapel.find((s) => s.id === teile[2]) : null;
+    if (teile[1] === "neu") return <Feynman vorgabe={aus} aufSchliessen={() => zurueck(aus ? "/stapel/" + aus.id : "/faecher")} />;
     return (<Feynman erklaerungId={teile[1] || null}
       aufSchliessen={() => (teile[1] ? zurueckZu("/erklaeren") : zurueck("/faecher"))} />);
   }
 
   if (teile[0] === "pruefung") {
+    const aus = teile[1] === "neu" ? stapel.find((s) => s.id === teile[2]) : null;
+    if (teile[1] === "neu") return <Pruefung vorgabe={aus} aufSchliessen={() => zurueck(aus ? "/stapel/" + aus.id : "/faecher")} />;
     return (<Pruefung pruefungId={teile[1] || null}
       aufSchliessen={() => (teile[1] ? zurueckZu("/pruefung") : zurueck("/faecher"))} />);
   }
@@ -122,7 +128,6 @@ function vollbild(teile, stapel) {
           {(s) => (Modus ? <Modus setId={setId} aufSchliessen={zumStapel} /> : (
             <Abrufen fachId={s.subjectId} stapelAuswahl={[setId]}
               startSchluessel={teile[5] ? decodeURIComponent(teile[5]) : null}
-              startKonfidenz={teile[6] ? Number(teile[6]) : null}
               aufSchliessen={zumStapel} />))}
         </KorbLauf>);
     }
@@ -149,13 +154,13 @@ function vollbild(teile, stapel) {
 }
 
 function seite(teile, abgleichen) {
-  let inhalt = <Bibliothek ordnerId={null} />;
+  let inhalt = <Uebersicht />;
   if (teile[0] === "start") inhalt = <Startseite />;
-  else if (teile[0] === "ordner") inhalt = <Bibliothek ordnerId={teile[1]} />;
-  else if (teile[0] === "suche") inhalt = <Bibliothek suchbegriff={decodeURIComponent(teile[1] || "")} />;
+  else if (teile[0] === "ordner") inhalt = <Ordner ordnerId={teile[1] || null} />;
+  else if (teile[0] === "suche") inhalt = <Suche begriff={decodeURIComponent(teile[1] || "")} />;
   else if (teile[0] === "stapel" && teile[2] === "bearbeiten") inhalt = <Bearbeiten setId={teile[1]} zielKarte={teile[3] || null} />;
   else if (teile[0] === "stapel" && teile[2] === "entwuerfe") inhalt = <EntwuerfeAnsicht setId={teile[1]} />;
-  else if (teile[0] === "stapel") inhalt = <Stapelansicht setId={teile[1]} />;
+  else if (teile[0] === "stapel") inhalt = <Stapelseite key={teile[1]} setId={teile[1]} zielKarte={teile[2] === "karte" ? teile[3] : null} />;
   else if (teile[0] === "einstellungen")
     inhalt = <Einstellungen teil={teile[1] || null} aufAbgleich={() => abgleichen(false)} />;
   else if (teile[0] === "mehr") inhalt = <Mehr />;
