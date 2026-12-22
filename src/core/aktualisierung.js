@@ -55,6 +55,12 @@ export function dienstArbeiterEinrichten() {
 
   window.addEventListener("load", async () => {
     const wurzel = new URL(".", window.location.href);
+    /* Die alte Fassung unter alt/ gibt es seit dem 22.12.2026 nicht mehr: Sie
+       kann die Datenbank der neuen nicht öffnen. Ihr Dienst-Arbeiter hielte
+       sie auf Geräten, die sie einmal geöffnet hatten, sonst am Leben. */
+    navigator.serviceWorker.getRegistrations?.().then((alle) => alle
+      .filter((r) => r.scope === new URL("alt/", wurzel).href).forEach((r) => r.unregister()))
+      .catch(() => {});
     try {
       const reg = await navigator.serviceWorker.register(new URL("sw.js", wurzel),
         { scope: wurzel.pathname });

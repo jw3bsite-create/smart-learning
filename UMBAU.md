@@ -80,12 +80,11 @@ Zufallsläufe mit drei Geräten, `SAATEN=1,2,3` wählt andere). Einzelheiten: CL
 - **Texterkennung** in der gebauten App: Bild mit Vokabelliste ergibt drei Karten.
 - **Bildvergleich:** 124 Bilder (Handy und Rechner, hell und dunkel). Einzige Abweichung ist die
   Zahl der automatischen Kopien unter „Daten“, 2 statt 1.
-- **Offen:** `/alt/` kann eine Datenbank der Fassung 8 nicht öffnen und muss mit diesem Bereich
-  entfallen. Ein Zurück auf den Stand davor ginge nur mit der Kopie oder einer Sicherungsdatei.
+- **Veröffentlicht** am 22.12.2026 nach dem Go des Nutzers; `/alt/` ist damit entfallen.
+  Ein Zurück auf den Stand davor ginge nur mit der Kopie oder einer Sicherungsdatei.
 
 ## Nicht mehr gebraucht (Kandidaten, nichts entfernt)
 
-- Alte Fassung `/alt/`: `Fassung.jsx`, `alte-fassung.sh`, `alte-fassung.patch`, Ablaufschritt.
 - Einstellungen ohne Wirkung: `stapelOben`, `startseiteModus`, `erstellen`, `navGroesse`, `verlaufPfeile`.
 - Nirgends benutzt: `StartKarten`, `ZielStreifen`, `ZielZeile`, `useAnordnung`, `ModusLeiste`,
   `naechsterWeg`, `neuesFormat`, `FORMAT_VORLAGEN`, `kontoGebunden`, `bildAblegen`, `bildBlob`,

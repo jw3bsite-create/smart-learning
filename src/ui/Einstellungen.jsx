@@ -40,7 +40,6 @@ import { gehe, zurueck } from "../App.jsx";
 import { bestaetigen, erfragen, hinweisen } from "./Rueckfragen.jsx";
 import { useInstallLage, installieren } from "./installieren.js";
 import Gestaltung from "./Gestaltung.jsx";
-import FassungWahl from "./Fassung.jsx";
 import Kalenderausfuhr from "./Kalenderausfuhr.jsx";
 import { STUFEN } from "../core/reaktionen.js";
 import { reaktionenPrompt } from "../core/reaktionenPrompt.js";
@@ -2079,8 +2078,6 @@ export default function Einstellungen({ aufAbgleich, teil = null }) {
                 </span>
               </label>
             </section>
-          {/* Alt und neu im Vergleich (17.12.2026, ui/Fassung.jsx). */}
-          <FassungWahl />
           <Abschnitt titel="Aussehen"
             hinweis="Jede Änderung greift sofort.">
             <Gestaltung />

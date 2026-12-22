@@ -32,7 +32,7 @@ Sprache, soweit sie die Sache benennen (`karten`, `zustaende`, `abrufVerbuchen`)
 ```
 npm install
 npm run dev      # http://localhost:5180
-npm test         # 885 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
+npm test         # 893 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
 npm run test:oberflaeche   # die gebaute App in Edge, am Handymaß (playwright-core)
                  # in der Cloud: BROWSER_PFAD=/opt/pw-browsers/chromium davor
 node werkzeug/stapeldatei-pruefen.mjs <stapel.json|.csv>
@@ -108,7 +108,7 @@ prompts/      Die Systemanweisungen als eigene Dateien, versioniert
 src/modes/    Abrufen, Fragen, Feynman, Pretest, Tutor, Pruefung + die sieben
               Übungsmodi
 src/ui/       Bildschirme und Bausteine
-test/         885 Prüfungen (npm test), darunter der ganze Weg der Daten
+test/         893 Prüfungen (npm test), darunter der ganze Weg der Daten
               gegen einen Testspeicher (fake-indexeddb)
 werkzeug/     Erzeugt die Symbole aus dem Logo (Python: pymupdf, pillow)
 ```
@@ -1681,20 +1681,10 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
     statt `||`). Geprüft: 360 px in Tiefe, Groß und Papier, je mit und ohne
     „Minimal“, langer Fachname; Schriften laden ohne Netz.
 
-205. **Alte Fassung zum Vergleich** (`/alt/`, `ui/Fassung.jsx`,
-    `werkzeug/alte-fassung.sh`, 17.12.2026, Wunsch des Nutzers: alt und neu
-    direkt vergleichen und sich nach und nach festlegen). Beim Veröffentlichen
-    wird zusätzlich der Stand vor „Tiefe“ (`2365778`) nach `dist/alt` gebaut,
-    mit dem kleinen Flicken `werkzeug/alte-fassung.patch`: eigener Cache
-    `anchor-alt-*`, Push abgeschaltet, „Anchor alt“ im Kopf, Rückweg in den
-    Einstellungen, kein falsches Update-Banner beim ersten Besuch. Dieselbe
-    Adresse heißt dieselbe Datenbank — beide sehen dieselben Daten und
-    Einstellungen. Der Dienst-Arbeiter der neuen Fassung lässt `alt/` und
-    `anchor-alt-*` in Ruhe. Gewechselt wird unter Einstellungen → Aussehen →
-    Fassung, der `#`-Weg bleibt. **Der Flicken wird nie erweitert**; was der
-    Nutzer aus der alten Fassung behalten will, kommt in die neue. Ist die
-    Wahl getroffen, fallen Patch, Skript, Schritt im Ablauf und `Fassung.jsx`
-    weg. Liste: `notizen/Ideen/2026-12-17 Alt und neu vergleichen.md`.
+205. **Die alte Fassung unter `/alt/` ist entfallen** (22.12.2026, vom Nutzer
+    freigegeben): Sie konnte die Datenbank der Fassung 8 nicht öffnen.
+    `aktualisierung.js` meldet ihren Dienst-Arbeiter auf den Geräten ab, `sw.js`
+    räumt ihren Vorrat weg. Die Nummer bleibt frei, damit Verweise stimmen.
 
 206. **Schriftlich zu mündlich für alle Fächer** (`notenVerhaeltnis` in den
     Einstellungen, `mitVerhaeltnis`/`hatEigeneGewichte` in `core/noten.js`,
@@ -1846,6 +1836,13 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
     Texterkennung selbst aus (`texterkennung` in `vite.config.js`, Ordner
     `ocr/`, nicht im Vorrat). Neues immer an der **gebauten** App prüfen, der
     Entwicklungsserver kennt die Regel nicht.
+
+219. **Alles von außen geht durch den Türsteher** (`core/form.js`, 22.12.2026):
+    Sicherungsdatei, Abgleich und Erscheinungsbilder. `inForm(ablage, satz)`
+    richtet falsche Felder einzeln und gibt Richtiges unverändert (dieselbe
+    Referenz) zurück. Bekommt eine Ablage ein neues Feld mit fester Form,
+    gehört seine Regel in `FORMEN`; Unbekanntes bleibt erhalten, solange es
+    schlicht ist. `test/form.test.js`.
 
 Aus der Verbesserungsliste vom 16.12.2026 **nicht** gebaut: der Meteor-Modus
 (vom Nutzer gestrichen), Bibliothek, Entwicklermodus, Rechtschreib-Modus
