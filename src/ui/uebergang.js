@@ -31,7 +31,7 @@ export function wegGesetzt() {
 }
 
 /** Sollen Bewegungen laufen? „Ruhige Oberfläche“ setzt `--wechsel` auf 0. */
-function bewegt() {
+export function bewegt() {
   if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return false;
   const w = getComputedStyle(document.documentElement).getPropertyValue("--wechsel");
   return parseFloat(w) > 0;

@@ -3,7 +3,8 @@
  * wie sicher man ist; das deckt auf und führt mit derselben Karte ins
  * Abrufen. Die Lösung steht nie hier. „Lieber tippen“ gilt für diese eine Karte.
  *
- * Dieselbe Fläche geht die Fehler von gestern durch, einen nach dem anderen.
+ * Dieselbe Fläche zeigt auch die Fehler von gestern: am Telefon über den
+ * Knopf darunter, am PC über die Karten in `FehlerKarten`.
  */
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
@@ -18,7 +19,7 @@ import { tagesSchluessel } from "../../core/util.js";
 import { gehe } from "../wege.js";
 import { useBreit, ANTWORTFELD } from "../bedienung.js";
 import { useTastatur, Knopf } from "../basis.jsx";
-import { uebergeben } from "../uebergang.js";
+import { bewegt, uebergeben } from "../uebergang.js";
 import { Passend, FrageInhalt, textStelle } from "../Frage.jsx";
 import Einschaetzung from "../Einschaetzung.jsx";
 
@@ -30,9 +31,46 @@ const gemerkteLesen = () => {
 /* Getipptes übersteht den Wechsel der Seite, nicht das Neuladen. */
 const entwurf = { schluessel: null, text: "" };
 
-export default function Tagesfrage({ schon, zuletztIds }) {
-  const { karten, zustaende, stapelVon, faecher, stapel, ordner, reviews, einstellungen } = useDaten();
-  const hoechst = klausurHoechst(einstellungen), { heftWeg } = einstellungen;
+/** Was gestern falsch war und noch nicht geübt ist. */
+export function useFehlerVonGestern() {
+  const { karten, zustaende, stapelVon, reviews, einstellungen: { heftWeg } } = useDaten();
+  return useMemo(() => gesternZumUeben({ reviews, karten, zustaende, stapelVon, weg: heftWeg })
+    .map((s) => aufgabeAusSchluessel(s, { karten, zustaende, stapelVon })).filter(Boolean), [reviews, karten, zustaende, stapelVon, heftWeg]);
+}
+
+/** Die Runde durch die Fehler, beginnend bei `stelle`. */
+const fehlerWeg = (fehler, stelle = 0) =>
+  "/abrufen/alle/bruecke/" + [...fehler.slice(stelle), ...fehler.slice(0, stelle)].map((a) => encodeURIComponent(a.schluessel)).join(",");
+
+/** Am PC: die Fehler nebeneinander. Ein Klick macht einen zur Frage oben. */
+export function FehlerKarten({ fehler, stelle, setStelle }) {
+  const { fachVon } = useDaten();
+  if (!fehler.length) return null;
+  const zeigen = (i) => {
+    setStelle(i === stelle ? -1 : i);
+    window.scrollTo({ top: 0, behavior: bewegt() ? "smooth" : "auto" });
+  };
+  return (
+    <section className="start-fehler">
+      <div className="start-zeile"><h2>Fehler von gestern</h2>
+        <button type="button" className="textknopf" onClick={() => gehe(fehlerWeg(fehler))}>{fehler.length === 1 ? "Durchgehen" : "Alle " + fehler.length + " durchgehen"}</button></div>
+      <div className="fehler-reihe">
+        {fehler.map((a, i) => {
+          const teile = aufgabeTeile(a.karte, a.richtung);
+          return (
+            <button key={a.schluessel} type="button" className="fehler-karte" aria-pressed={i === stelle} onClick={() => zeigen(i)}>
+              <span className="fehler-karte-frage"><FrageInhalt teile={{ ...teile, frageBild: null, frage: teile.frage || (teile.stuecke ? "" : "Ein Bild") }} /></span>
+              <span className="neben">{fachVon(a.stapel?.subjectId)?.name}</span>
+            </button>);
+        })}
+      </div>
+    </section>
+  );
+}
+
+export default function Tagesfrage({ schon, zuletztIds, fehler, stelle, setStelle }) {
+  const { karten, zustaende, stapelVon, faecher, stapel, ordner, einstellungen } = useDaten();
+  const hoechst = klausurHoechst(einstellungen);
   const plan = useMemo(() => baueSitzung({ karten, zustaende, stapelVon, faecherVon: () => faecher, umfang: 100000,
     gewicht: gewichtNachKlausur(faecher, stapel, ordner, Date.now(), hoechst) }).aufgaben,
   [karten, zustaende, stapelVon, faecher, stapel, ordner, hoechst]);
@@ -43,9 +81,6 @@ export default function Tagesfrage({ schon, zuletztIds }) {
     try { localStorage.setItem(MERKER, JSON.stringify({ tag: tagesSchluessel(), schluessel: heutige.schluessel })); } catch { /* gesperrt */ }
   }, [heutige?.schluessel]);
 
-  const fehler = useMemo(() => gesternZumUeben({ reviews, karten, zustaende, stapelVon, weg: heftWeg })
-    .map((s) => aufgabeAusSchluessel(s, { karten, zustaende, stapelVon })).filter(Boolean), [reviews, karten, zustaende, stapelVon, heftWeg]);
-  const [stelle, setStelle] = useState(-1);           // −1: Tagesfrage, sonst der wievielte Fehler
   const beimFehler = stelle >= 0 && stelle < fehler.length;
   const aufgabe = beimFehler ? fehler[stelle] : heutige;
 
@@ -70,8 +105,7 @@ export default function Tagesfrage({ schon, zuletztIds }) {
 
   const los = (konfidenz) => {
     const lage = textStelle(platz.current);
-    const weg = beimFehler
-      ? "/abrufen/alle/bruecke/" + [...fehler.slice(stelle), ...fehler.slice(0, stelle)].map((a) => encodeURIComponent(a.schluessel)).join(",")
+    const weg = beimFehler ? fehlerWeg(fehler, stelle)
       : "/abrufen/alle/start/" + encodeURIComponent(aufgabe.schluessel);
     entwurf.schluessel = null;
     uebergeben({ schluessel: aufgabe.schluessel, konfidenz, eingabe: offen ? text : "", beginn: beginn.current,
@@ -101,15 +135,17 @@ export default function Tagesfrage({ schon, zuletztIds }) {
   return (
     <section ref={platz} className={"tagesfrage" + (offen ? " tippt" : "")} aria-label={beimFehler ? "Fehler von gestern" : "Deine Frage"}>
       <Passend key={aufgabe.schluessel} className="tagesfrage-platz" gross={breit ? 50 : 40}>
-        {beimFehler && <span className="neben tagesfrage-stelle">Fehler {stelle + 1} von {fehler.length}</span>}
+        {beimFehler && <span className="neben tagesfrage-stelle">{breit ? "Gestern falsch" : "Fehler " + (stelle + 1) + " von " + fehler.length}</span>}
         <FrageInhalt teile={teile} eingabe={offen ? text : ""} />
       </Passend>
       {rechenweg ? (
         <Knopf art="voll breit" onClick={() => los(null)}>Rechenweg beginnen</Knopf>
       ) : (
         <>
-          {offen && <input ref={feld} className="feld tagesfrage-feld" aria-label="Deine Antwort" placeholder="Deine Antwort" value={text}
-            onChange={(e) => schreiben(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); feld.current?.blur(); } }} {...ANTWORTFELD} />}
+          <div className="tagesfrage-feld-huelle" inert={offen ? undefined : ""}>
+            <input ref={feld} className="feld tagesfrage-feld" aria-label="Deine Antwort" placeholder={breit ? "Deine Antwort, dann Enter" : "Deine Antwort"} value={text}
+              onChange={(e) => schreiben(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); feld.current?.blur(); } }} {...ANTWORTFELD} />
+          </div>
           <div className="tagesfrage-zeile">
             <span>Wie sicher bist du?</span>
             <button type="button" className="textknopf" onClick={() => (offen ? imKopf() : tippen())}>{offen ? "Lieber im Kopf" : "Lieber tippen"}</button>
@@ -117,7 +153,7 @@ export default function Tagesfrage({ schon, zuletztIds }) {
           <Einschaetzung waehlen={los} schluessel={aufgabe.schluessel} />
         </>
       )}
-      {fehler.length > 0 && (
+      {!breit && fehler.length > 0 && (
         <button type="button" className={"textknopf tagesfrage-fehler" + (beimFehler ? " zurueck" : "")}
           onClick={() => setStelle(beimFehler ? -1 : 0)}>
           <span>{beimFehler ? "Zurück zur Tagesfrage" : fehler.length + " Fehler von gestern"}</span>

@@ -17,7 +17,7 @@ import {
 import { useDaten } from "../core/store.jsx";
 import { tagesSchluessel } from "../core/util.js";
 import { Knopf, Pillen, Dialog } from "./basis.jsx";
-import { ANTWORTFELD } from "./bedienung.js";
+import { ANTWORTFELD, useBreit } from "./bedienung.js";
 
 const SPEICHER = "kk:reaktion";
 /* So weit reicht die Reihe zum Antippen; größer als 25 ist keine Lösung. */
@@ -52,8 +52,11 @@ export default function ReaktionDesTages() {
   const stufe = STUFEN.some((s) => s.id === einstellungen.reaktionStufe) ? einstellungen.reaktionStufe : "alle";
   return (
     <div className="gleichung">
-      <Pillen label="Schwierigkeit" wert={stufe} setzen={(id) => setzeEinstellung("reaktionStufe", id)}
-        wahl={STUFEN.map((s) => ({ wert: s.id, name: s.name }))} />
+      <div className="gleichung-kopf">
+        <h2>Gleichung des Tages</h2>
+        <Pillen label="Schwierigkeit" wert={stufe} setzen={(id) => setzeEinstellung("reaktionStufe", id)}
+          wahl={STUFEN.map((s) => ({ wert: s.id, name: s.name }))} />
+      </div>
       <Gleichung key={stufe} stufe={stufe} />
     </div>
   );
@@ -116,6 +119,7 @@ function Gleichung({ stufe }) {
   const namenNoetig = namen?.some((n) => !n || !satz.includes(n.toLowerCase()));
   /* Zwei Ziffern kurz hintereinander sind eine Zahl (12, nicht 1 und 2). */
   const getippt = useRef({ stelle: -1, zeit: 0 });
+  const breit = useBreit();            // am PC tippt man die Zahlen
   const felder = useRef([]);
 
   const naechste = () => {
@@ -176,11 +180,11 @@ function Gleichung({ stufe }) {
     : ergebnis ? urteil(ergebnis)
       : tipp ? tipps[tipp - 1]
         : schon ? "Heute schon gelöst. Du kannst sie noch einmal rechnen."
-          : "Tipp eine Zahl für das markierte Feld an. Leer heißt 1.";
+          : breit ? "Leer heißt 1." : "Tipp eine Zahl für das markierte Feld an. Leer heißt 1.";
   return (
     <>
       <p className="gleichung-was">{aufgabe.titel}{fehlt >= 0 && " Ein Teilchen fehlt."}</p>
-      <div className="gleichung-seiten">
+      <div className={"gleichung-seiten" + (anzahl <= 3 ? " kurz" : "")}>
         <div className={"gleichung-seite" + (aufgabe.links.length > 2 ? " links" : "")}>{seite(aufgabe.links, 0)}</div>
         <div className="gleichung-seite">
           <svg width="34" height="18" viewBox="0 0 34 18" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" role="img" aria-label="ergibt"><path d="M2 9h29M24 2l7 7-7 7" /></svg>
@@ -189,10 +193,11 @@ function Gleichung({ stufe }) {
       </div>
       {namenNoetig && (
         <p className="neben klein oben-16">{namen.slice(0, aufgabe.links.length).map((n) => n ?? "?").join(" + ")} → {namen.slice(aufgabe.links.length).map((n) => n ?? "?").join(" + ")}</p>)}
-      {!fertig && (
+      {!fertig && !breit && (
         <div className="gleichung-zahlen randlos" role="group" aria-label="Zahlen">
           {ZAHLEN.map((n) => <button key={n} type="button" tabIndex={-1} aria-pressed={zahlen[gewaehlt] === String(n)} onClick={() => antippen(n)}>{n}</button>)}
         </div>)}
+      <div className="gleichung-fuss">
       <p className={"gleichung-antwort" + (ergebnis?.status === "ausgeglichen" ? " gut" : "")} role="status">{text}
         {tipp > 0 && !ergebnis && !aufgegeben && tipps.length > 1 && <span className="neben"> Hinweis {tipp} von {tipps.length}.</span>}</p>
       <div className="gleichung-knoepfe">
@@ -209,6 +214,7 @@ function Gleichung({ stufe }) {
               : <Knopf art="leer ruhig" onClick={() => setWeg(true)}>Erklärung</Knopf>}
             <Knopf art="leer ruhig neben" onClick={() => { setAufgegeben(true); setErgebnis(null); }}>Komme nicht drauf</Knopf>
           </>)}
+      </div>
       </div>
       {weg && <Weg aufgabe={aufgabe} offen={fertig} aufSchliessen={() => setWeg(false)} />}
     </>

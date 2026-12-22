@@ -6,7 +6,7 @@
  * Gerechnet wird in core/startseite.js; die Teile stehen in ui/start/.
  */
 
-import React, { useMemo } from "react";
+import React, { useMemo, useState } from "react";
 import { useDaten } from "../core/store.jsx";
 import { chemieFach } from "../core/reaktionen.js";
 import { zuletztGelernteFaecher } from "../core/vorschlaege.js";
@@ -24,7 +24,8 @@ import { zuletztLesen, NICHT_GEOEFFNET } from "./zuletzt.js";
 import { useStellenStand } from "./stellen.js";
 import { useLernvorschlaege } from "./Nebenbei.jsx";
 import Ziele from "./start/Ziele.jsx";
-import Tagesfrage from "./start/Tagesfrage.jsx";
+import { useBreit } from "./bedienung.js";
+import Tagesfrage, { FehlerKarten, useFehlerVonGestern } from "./start/Tagesfrage.jsx";
 import Weitermachen from "./start/Weitermachen.jsx";
 import Reaktion from "./Reaktion.jsx";
 
@@ -70,6 +71,9 @@ export default function Startseite() {
   const lernfaecher = useMemo(() => zuletztGelernteFaecher(reviews, faecher), [reviews, faecher]);
   const vorschlaege = useLernvorschlaege();
   const heute = woche[3].zahl;
+  const breit = useBreit();
+  const fehler = useFehlerVonGestern();
+  const [stelle, setStelle] = useState(-1);            // −1: Tagesfrage, sonst der wievielte Fehler
 
   if (!stapel.some((s) => !s.deleted)) {
     return (
@@ -88,7 +92,7 @@ export default function Startseite() {
   return (
     <div className="mitte startseite">
       <Ziele />
-      {lage === "frage" ? <Tagesfrage schon={schon} zuletztIds={zuletztIds} /> : (
+      {lage === "frage" || fehler[stelle] ? <Tagesfrage schon={schon} zuletztIds={zuletztIds} fehler={fehler} stelle={stelle} setStelle={setStelle} /> : (
         <section className={"start-genug" + (lage === "nichts" ? " nichts" : "")}>
           {lage === "genug" && <Heutige gelernt={gelernt} />}
           <h1>{lage === "genug" ? "Genug für heute." : "Heute ist nichts fällig."}</h1>
@@ -102,6 +106,7 @@ export default function Startseite() {
         </section>
       )}
 
+      {breit && <FehlerKarten fehler={fehler} stelle={stelle} setStelle={setStelle} />}
       <Weitermachen zuletzt={zuletzt} />
       {lernfaecher.length > 0 && (
         <div className="start-faecher">
@@ -112,10 +117,7 @@ export default function Startseite() {
       )}
 
       {chemieFach(faecher) && einstellungen.reaktionAufStart !== false && (
-        <section className="start-abschnitt">
-          <h2>Gleichung des Tages</h2>
-          <Reaktion />
-        </section>
+        <section className="start-abschnitt"><Reaktion /></section>
       )}
 
       {vorschlaege.length > 0 && (

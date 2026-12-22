@@ -20,7 +20,10 @@
 .tagesfrage-platz { height: clamp(190px, 100dvh - 538px, 306px); padding: 14px 8px; transition: height calc(0.3s * var(--wechsel)) cubic-bezier(0.3, 0, 0.1, 1); }
 .tagesfrage.tippt .tagesfrage-platz { height: clamp(120px, 100dvh - 608px, 236px); }
 .tagesfrage-stelle { display: block; margin-bottom: 14px; font-family: var(--schriftart); font-size: var(--s16); }
-.tagesfrage-feld { height: 56px; margin-bottom: 14px; padding: 0 24px; border-radius: 28px; }
+/* Das Feld schiebt sich auf, während die Frage zusammenrückt. */
+.tagesfrage-feld-huelle { height: 0; overflow: hidden; opacity: 0; padding: 0 4px; margin: 0 -4px; transition: height calc(0.3s * var(--wechsel)) cubic-bezier(0.3, 0, 0.1, 1), opacity calc(0.25s * var(--wechsel)); }
+.tagesfrage.tippt .tagesfrage-feld-huelle { height: 74px; opacity: 1; }
+.tagesfrage-feld { height: 56px; margin: 4px 0 14px; padding: 0 24px; border-radius: 28px; }
 .tagesfrage-zeile { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin: 0 6px 4px; }
 .tagesfrage-fehler { display: flex; justify-content: center; width: 100%; min-height: 56px; margin-top: 6px; gap: 10px; }
 .tagesfrage-fehler.zurueck svg { order: -1; transform: rotate(180deg); }
@@ -63,7 +66,7 @@
 .weiter-text { position: absolute; left: 22px; right: 20px; top: 202px; display: flex; flex-direction: column; }
 .weiter-ton { color: var(--f-ton, var(--neben)); font-size: var(--s16); line-height: 1.35; }
 .weiter-text strong { margin-top: 2px; font-size: var(--s19); font-weight: 600; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.weiter-frage-text { margin-top: 14px; font-size: calc(25px * var(--fr)); display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.weiter-frage-text { margin-top: 14px; font-size: calc(25px * var(--fr)); line-height: 1.18; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 .weiter-frage-text .frage { display: inline; line-height: 1.18; letter-spacing: -0.012em; }
 .weiter-stelle { position: absolute; left: 22px; right: 20px; bottom: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -80,6 +83,7 @@
 .start-woche .neben { font-size: var(--s16); line-height: 1.4; text-align: right; }
 
 /* Gleichung des Tages (ui/Reaktion.jsx). */
+.gleichung-kopf > h2 { margin-bottom: 16px; }
 .gleichung .pillen { margin: 0 -4px 20px; border-radius: 24px; grid-template-columns: minmax(0, 1.25fr) repeat(3, minmax(0, 1fr)); grid-auto-flow: row; }
 .gleichung .pille { min-height: 44px; padding: 0 4px; }
 .gleichung-was { margin-bottom: 22px; color: var(--neben); }
@@ -109,3 +113,85 @@
 .gleichung-weg :is(td, th) { padding: 10px 12px 10px 0; border-top: 1px solid var(--linie); text-align: left; font-weight: 400; }
 .gleichung-weg th { font-weight: 600; }
 .gleichung-regeln { margin: 0; padding-left: 22px; } .gleichung-regeln li { margin-bottom: 8px; }
+
+/* ----------------------------------- PC ---------------------------------- */
+@media (min-width: 861px) and (pointer: fine) {
+  .startseite { max-width: calc(900px + 2 * var(--seite)); padding-top: 40px; padding-bottom: 90px; }
+  .start-ziele { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
+  .start-ziel { font-size: var(--s17); }
+  .start-ziele .zielbalken { height: 8px; margin-top: 9px; border-radius: 4px; }
+  .start-ziele .zielbalken > span:not(.ziel) { border-radius: 4px; }
+
+  .tagesfrage { margin: 0; }
+  .tagesfrage-platz { height: 296px; padding: 20px 8px; transition-duration: calc(0.25s * var(--wechsel)); }
+  .tagesfrage.tippt .tagesfrage-platz { height: 222px; }
+  .tagesfrage-platz .passend-text .frage { line-height: 1.12; letter-spacing: -0.02em; }
+  .tagesfrage-stelle { margin-bottom: 12px; font-size: var(--s17); }
+  .tagesfrage-feld-huelle { width: 648px; max-width: 100%; margin: 0 auto; transition-duration: calc(0.25s * var(--wechsel)); }
+  .tagesfrage.tippt .tagesfrage-feld-huelle { height: 78px; }
+  .tagesfrage-feld { height: 60px; padding: 0 28px; border-radius: 30px; font-size: calc(20px * var(--gr)); }
+  .tagesfrage-zeile { width: 592px; max-width: calc(100% - 48px); min-height: 48px; margin: 4px auto; font-size: var(--s18); }
+  .tagesfrage-zeile .textknopf { min-height: 48px; font-size: var(--s18); }
+  .tagesfrage .antwortpille { max-width: 640px; margin: 0 auto; padding: 6px; border-radius: 40px; }
+  .tagesfrage .antwortpille > button { min-height: 68px; border-radius: 34px; font-size: var(--s19); }
+  .antwortpille.einschaetzung { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.25fr); }
+  .antwortpille kbd { background: var(--gewaehlt); color: var(--text); font-weight: 600; font-size: 15px; }
+  .tagesfrage > .knopf.breit { display: flex; width: 420px; margin: 26px auto 0; }
+
+  .start-genug, .start-genug.nichts { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 380px; padding: 0; text-align: center; }
+  .start-genug .heutige, .start-genug .woche { display: none; }
+  .start-genug h1 { font-size: calc(50px * var(--gr)); line-height: 1.12; letter-spacing: -0.02em; }
+  .start-genug > p { margin: 12px 0 28px; font-size: var(--s19); }
+
+  .start-zeile { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+  .start-zeile .textknopf { min-height: 48px; font-size: var(--s18); }
+  .start-fehler { margin-top: 54px; }
+  /* Bis an den rechten Rand des Fensters. */
+  .fehler-reihe { --raus: calc((100vw - 124px - 100%) / 2); display: flex; gap: 12px; margin: 0 calc(-1 * var(--raus)) -4px -4px; padding: 4px var(--raus) 4px 4px; overflow-x: auto; scrollbar-width: none; }
+  .fehler-reihe::-webkit-scrollbar { display: none; }
+  .fehler-karte { flex: none; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; width: 292px; height: 148px; padding: 20px 22px; border-radius: 28px;
+    background: var(--flaeche); color: var(--text); text-align: left; transition: background var(--kurz); }
+  .fehler-karte[aria-pressed="true"] { background: var(--gewaehlt); }
+  .fehler-karte .neben { font-size: var(--s16); line-height: 1.3; }
+  .fehler-karte-frage { font-size: calc(23px * var(--fr)); line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .fehler-karte-frage .frage { display: inline; line-height: 1.2; }
+
+  .start-h2 { margin: 64px 0 18px; }
+  .startseite .weiter-reihe { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; padding: 0; overflow: visible; }
+  .weiter-karte { width: auto; height: 330px; border-radius: 28px; }
+  .weiter-lote { height: 116px; }
+  .weiter-text { left: 20px; right: 16px; top: auto; bottom: 18px; gap: 3px; }
+  .weiter-termin { left: 20px; right: 20px; }
+  .weiter-text strong { margin: 0; font-size: var(--s18); line-height: 1.2; }
+  .weiter-frage-text { margin-top: 8px; -webkit-line-clamp: 3; }
+  .start-faecher { justify-content: flex-start; gap: 6px 36px; }
+
+  .start-abschnitt, .start-abschnitt.vorschlaege { margin-top: 64px; }
+  .start-abschnitt.vorschlaege { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .start-abschnitt.vorschlaege > h2 { grid-column: 1 / -1; margin-bottom: 6px; }
+  .vorschlag-zeile { padding: 22px 24px; border: 0; border-radius: 28px; background: var(--flaeche); }
+  .vorschlag-zeile strong { font-size: calc(20px * var(--gr)); font-weight: 600; }
+  .vorschlag-zeile .neben { margin-top: 5px; font-size: var(--s17); }
+  .start-woche { justify-content: flex-start; gap: 44px; margin-top: 64px; }
+  .start-woche .neben { text-align: left; }
+
+  .gleichung-kopf { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+  .gleichung-kopf > h2 { margin: 0; }
+  .gleichung .pillen { grid-template-columns: repeat(4, 104px); margin: 0; }
+  .gleichung .pille { min-height: 40px; font-size: var(--s16); }
+  .gleichung-was { font-size: var(--s18); }
+  .gleichung-seiten { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin: 0; }
+  .gleichung-seiten.kurz { justify-content: flex-start; gap: 14px 38px; }
+  .gleichung-seite { display: contents; }
+  .gleichung-seite > svg { margin: 0; }
+  .gleichung-teil { gap: 8px; }
+  .gleichung-zahl { width: 50px; height: 58px; border-radius: 16px; font-size: 28px; }
+  .gleichung-formel { min-height: 58px; border-radius: 16px; }
+  .gleichung-plus { font-size: 24px; }
+  .gleichung .chemie-formel { font-size: 32px; } .gleichung .chemie-formel :is(sub, sup) { font-size: 0.58em; }
+  .gleichung-fuss { display: flex; flex-direction: row-reverse; align-items: center; gap: 28px; margin-top: 24px; }
+  .gleichung-antwort { flex: 1; min-height: 0; margin: 0; font-size: var(--s17); text-align: right; }
+  .gleichung-knoepfe { gap: 28px; margin: 0; }
+  .gleichung-knoepfe .knopf { min-height: 56px; padding: 6px 0; font-size: var(--s17); }
+  .gleichung-knoepfe .knopf.weiss { padding: 6px 32px; font-size: var(--s18); }
+}

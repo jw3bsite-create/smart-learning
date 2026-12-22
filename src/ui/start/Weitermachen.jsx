@@ -14,6 +14,7 @@ import { richtungenFuer } from "../../core/model.js";
 import { fachStil } from "../../core/aussehen.js";
 import { tagesSchluessel } from "../../core/util.js";
 import { gehe } from "../wege.js";
+import { useBreit } from "../bedienung.js";
 import { zuletztLesen } from "../zuletzt.js";
 import { useStellenStand } from "../stellen.js";
 import { Lote } from "../Lote.jsx";
@@ -54,11 +55,15 @@ function Frage({ feld, stapel }) {
   return <span className="weiter-frage-text"><FrageInhalt teile={{ ...teile, frageBild: null, frage: teile.frage || "Ein Bild" }} /></span>;
 }
 
+/** So viele Karten stehen am PC nebeneinander. */
+const AM_PC = 3;
+
 export default function Weitermachen({ zuletzt }) {
+  const breit = useBreit();
   const { karten, zustaende, kartenVon, fachVon, faecher, stapel, ordner, stapelVon } = useDaten();
   const stellen = useStellenStand();
   const [ort, gesehen] = useGesehen();
-  const liste = useMemo(() => {
+  const alle = useMemo(() => {
     const eintraege = new Map(zuletztLesen().map((e) => [e.setId, e]));
     return weitermachenKarten({
       zuletzt: zuletzt.map(({ s, zeit }) => ({ stapel: s, zeit })), ordner, fachVon,
@@ -66,9 +71,10 @@ export default function Weitermachen({ zuletzt }) {
       klausur: klausurKarte({ faecher, stapel, ordner, karten, zustaende }),
     });
   }, [zuletzt, ordner, fachVon, kartenVon, faecher, stapel, karten, zustaende, stellen]);
+  const liste = breit ? alle.slice(0, AM_PC) : alle;
   /* Nur die Karten, die zu sehen sind, brauchen ihre Linien. */
   const lote = useMemo(() => new Map(liste.filter((x) => x.stapel)
-    .map((x) => [x.id, loteVon(kartenVon(x.stapel.id), zustaende, stapelVon)])), [liste, kartenVon, zustaende, stapelVon]);
+    .map((x) => [x.id, loteVon(kartenVon(x.stapel.id), zustaende, stapelVon)])), [alle, breit, kartenVon, zustaende, stapelVon]);
   /* Rückt eine andere Karte nach vorn, beginnt die Reihe wieder bei ihr;
      sonst hält der Browser die Karte fest, die vorher vorn stand. */
   const erste = liste[0]?.id;
@@ -86,14 +92,14 @@ export default function Weitermachen({ zuletzt }) {
             </span>
             {x.art === "klausur" && <span className="weiter-termin" style={{ top: TERMIN_LINIE }} />}
             <span className="weiter-text">
-              <span className="weiter-ton">{x.kopf}</span>
+              <span className="weiter-ton">{breit && x.art !== "klausur" ? x.stelle : x.kopf}</span>
               <strong>{x.titel}</strong>
               {x.art === "klausur"
                 ? <span className="weiter-frage-text"><span className="frage">{x.haelt === x.gesamt ? "Alle " + x.gesamt : x.haelt + " von " + x.gesamt} {x.gesamt === 1 ? "Karte hält" : "Karten halten"} schon bis zum Termin.</span></span>
                 : <Frage feld={x.feld} stapel={x.stapel} />}
             </span>
-            <span className="weiter-stelle weiter-ton">{x.art !== "klausur" ? x.stelle
-              : x.heute ? "Heute " + (x.heute === 1 ? "reicht eine Karte" : "reichen " + x.heute + " Karten") : "Für heute reicht es"}</span>
+            {!breit && <span className="weiter-stelle weiter-ton">{x.art !== "klausur" ? x.stelle
+              : x.heute ? "Heute " + (x.heute === 1 ? "reicht eine Karte" : "reichen " + x.heute + " Karten") : "Für heute reicht es"}</span>}
           </button>
         ))}
       </div>
