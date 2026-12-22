@@ -1,4 +1,5 @@
 /* Mehr, Einstellungen, Aussehen, Fehlerheft, Papierkorb. */
+.mehr-erste { margin-top: 32px; }
 .mitteilungen { display: grid; gap: 10px; margin-bottom: 32px; }
 .mitteilung { padding: 20px; border-radius: 28px; background: var(--flaeche); }
 .mitteilung > div { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 14px; }

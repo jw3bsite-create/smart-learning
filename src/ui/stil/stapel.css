@@ -147,16 +147,9 @@
   .nur-druck td { width: 50%; padding: 6pt 8pt 6pt 0; border-top: 0.5pt solid #999; vertical-align: top; break-inside: avoid; }
 }
 
-/* --------------------- Am PC: Liste und offener Stapel -------------------- */
-.zwei { display: grid; grid-template-columns: 372px minmax(0, 1fr); gap: 32px; max-width: 1540px; margin: 0 auto; padding: 0 20px 0 20px; }
-.zwei-links { position: sticky; top: 0; display: flex; flex-direction: column; height: 100dvh; padding-top: 40px; }
-.zwei-kopf { display: flex; align-items: center; height: 48px; margin-top: -1px; }
-.zwei-kopf h1 { flex: 1; font-size: var(--s46); line-height: 1; letter-spacing: -0.025em; }
-.zwei-kopf > .symbolknopf { margin-right: -11px; }
+/* ---------------------- Am PC: der offene Stapel rechts -------------------- */
 .zwei-suche { flex: none; width: calc(100% - 4px); margin: 18px 2px 0; padding: 0 20px; border-radius: 24px; font-size: var(--s17); appearance: none; }
 .zwei-suche::-webkit-search-cancel-button { display: none; }
-.zwei-liste { flex: 1; min-height: 0; margin: 0 -4px; padding: 4px 4px 40px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
-.zwei-liste::-webkit-scrollbar { display: none; }
 .zwei-liste .stapel-gruppe { margin-top: 14px; }
 .zwei-liste .stapel-gruppe-kopf { margin: 18px 16px 6px; font-size: var(--s16); }
 .zwei-liste .stapel-zeile { min-height: 62px; padding: 8px 124px 8px 16px; border: 0; border-radius: 20px; font-size: var(--s18); contain-intrinsic-size: auto 62px; transition: background var(--kurz); }
@@ -167,8 +160,6 @@
 .zwei-liste .such-karte { padding: 14px 16px; border: 0; border-radius: 20px; font-size: var(--s17); }
 .zwei-liste .such-karte:hover { background: var(--flaeche); }
 
-.zwei-rechts { min-width: 0; min-height: 100dvh; padding-bottom: 60px; }
-.mit-runde .zwei-rechts { padding-bottom: 130px; }
 .stapel-fest { padding: 20px 0 14px; background: var(--grund); }
 .zwei-rechts .stapel-kopf { min-height: 424px; display: flex; flex-direction: column; padding: 28px 28px 24px 36px; border-radius: 36px; }
 .stapel-kopf-zeile { display: flex; align-items: flex-start; gap: 10px; }

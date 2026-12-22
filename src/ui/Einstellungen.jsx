@@ -12,7 +12,8 @@ import { zeitplanKurz, zeitplanOrdnen } from "../core/pushplan.js";
 import * as erinnerung from "../core/erinnerung.js";
 import * as kurzbefehl from "../core/kurzbefehl.js";
 import * as wolke from "../core/cloud.js";
-import { Zeile, useMerker } from "./basis.jsx";
+import { Zeile, ZurueckKnopf, useMerker } from "./basis.jsx";
+import { useZweiSpalten } from "./bedienung.js";
 import { useInstallLage, installieren } from "./installieren.js";
 import { hinweisen } from "./Rueckfragen.jsx";
 import { gehe, zurueck } from "./wege.js";
@@ -76,8 +77,30 @@ function AlsApp() {
 }
 
 export default function Einstellungen({ aufAbgleich, teil = null }) {
-  const stand = useStand();
-  const [name, Inhalt, davor = "/einstellungen"] = SEITEN[teil] || [];
+  const stand = useStand(), amPC = useZweiSpalten();
+  /* Am PC steht rechts neben der Liste immer eine Seite offen. */
+  const hier = SEITEN[teil] ? teil : amPC ? "aussehen" : null;
+  const [name, Inhalt, davor = "/einstellungen"] = SEITEN[hier] || [];
+  const zeilen = (
+    <>
+      {Object.entries(SEITEN).filter(([k]) => k !== "regeln").map(([k, [titel]]) => (
+        <Zeile key={k} name={titel} wert={stand[k]} className={amPC && (k === hier || (hier === "regeln" && k === "lernen")) ? "hier" : ""} onClick={() => gehe("/einstellungen/" + k)} />))}
+      <Zeile name="Fragen zur App" onClick={() => gehe("/hilfe")} />
+      <AlsApp />
+    </>);
+  if (amPC) {
+    return (
+      <div className="zwei">
+        <aside className="zwei-links" aria-label="Einstellungen">
+          <div className="zwei-kopf"><h1>Einstellungen</h1></div>
+          <div className="zwei-liste einst-liste"><UmzugNeu />{zeilen}</div>
+        </aside>
+        <div className="zwei-rechts einst-rechts" key={hier}>
+          <div className="einst-kopf">{hier === "regeln" && <ZurueckKnopf onClick={() => zurueck(davor)} />}<h2>{name}</h2></div>
+          <Inhalt aufAbgleich={aufAbgleich} />
+        </div>
+      </div>);
+  }
   if (Inhalt) {
     return (
       <Seite key={teil} titel={name} gross={false} zurueck={() => zurueck(davor)}>
@@ -88,10 +111,7 @@ export default function Einstellungen({ aufAbgleich, teil = null }) {
   return (
     <Seite titel="Einstellungen" gross={false} zurueck={() => zurueck("/mehr")}>
       <UmzugNeu />
-      {Object.entries(SEITEN).filter(([k]) => k !== "regeln").map(([k, [titel]]) => (
-        <Zeile key={k} name={titel} wert={stand[k]} onClick={() => gehe("/einstellungen/" + k)} />))}
-      <Zeile name="Fragen zur App" onClick={() => gehe("/hilfe")} />
-      <AlsApp />
+      {zeilen}
     </Seite>
   );
 }

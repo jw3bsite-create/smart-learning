@@ -21,6 +21,7 @@ import "./ui/stil/faecher.css";
 import "./ui/stil/punkte.css";
 import "./ui/stil/heft.css";
 import "./ui/stil/einstellungen.css";
+import "./ui/stil/pc.css";
 // Früh zuhören: Der Browser meldet „installierbar“ oft vor dem ersten Zeichnen.
 import "./ui/installieren.js";
 import "./ui/tastatur.js";

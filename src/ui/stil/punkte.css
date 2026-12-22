@@ -70,7 +70,7 @@
 /* --------------------------------- Fach -------------------------------- */
 .punkte-fach { animation: fach-auf calc(0.4s * var(--wechsel)) cubic-bezier(0.2, 0, 0.1, 1); }
 @keyframes fach-auf { from { opacity: 0; translate: 0 46px; } }
-.punkte-fach > .kopf { background: var(--f); color: var(--f-text); }
+.punkte-fach .kopf { background: var(--f); color: var(--f-text); }
 .pf-block { position: relative; height: 392px; margin: 0 calc(-1 * var(--seite)); padding: 0 var(--seite); border-radius: 0 0 36px 36px; background: var(--f); color: var(--f-text); box-shadow: var(--f-ring); }
 :root[data-flaechen="schrift"] .pf-block { box-shadow: none; border-bottom: 1.5px solid var(--linie); }
 .pf-marke { position: absolute; top: 60px; left: 0; width: 1px; height: 1px; }

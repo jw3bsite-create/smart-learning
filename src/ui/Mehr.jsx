@@ -69,11 +69,12 @@ export default function Mehr() {
   const abi = useMemo(() => abiStand(notenfaecher, einstellungen.ziele?.abi ?? null), [notenfaecher, einstellungen.ziele]);
   const sicher = stufen[1];
   return (
-    <Seite titel="Mehr" rechts={<>
+    <Seite titel="Mehr" className="spalten" rechts={<>
       <SymbolKnopf symbol="lupe" titel="Suchen" groesse={26} onClick={() => gehe("/suche")} />
       <SymbolKnopf symbol="regler" titel="Einstellungen" groesse={26} onClick={() => gehe("/einstellungen")} />
     </>}>
       <Mitteilungen />
+      <div className="spalte-links">
       <h2 className="unten-16">Wo du stehst</h2>
       <div className="stand-karten">
         <button type="button" className="stand-karte breit" onClick={() => gehe("/fehler")}>
@@ -100,7 +101,9 @@ export default function Mehr() {
       </div>
       <Zeile name="Punkte" onClick={() => gehe("/punkte")}
         wert={abi.hochgerechnet === null ? "" : Math.round(abi.hochgerechnet) + " von " + (abi.ziel ?? ABI_MAX)} />
-      <h2 className="oben-32 unten-12">Anders lernen</h2>
+      </div>
+      <div className="spalte-rechts">
+      <h2 className="mehr-erste unten-12">Anders lernen</h2>
       <Zeile name="Erklären" wert="du erklärst, KI findet Lücken" onClick={() => gehe("/erklaeren")} />
       <Zeile name="Fragen" wert="schnelle Runde" onClick={() => gehe("/fragen")} />
       <Zeile name="Prüfungen" wert="auf Zeit, ohne Hilfe" onClick={() => gehe("/pruefung")} />
@@ -108,6 +111,7 @@ export default function Mehr() {
       <Zeile name="Ordner" onClick={() => gehe("/ordner")} />
       <Zeile name="Papierkorb" onClick={() => gehe("/papierkorb")} />
       <Zeile name="Einstellungen" onClick={() => gehe("/einstellungen")} />
+      </div>
     </Seite>
   );
 }

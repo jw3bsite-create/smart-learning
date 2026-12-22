@@ -83,7 +83,8 @@ export default function Fach({ notenfach, farben }) {
   };
 
   return (
-    <div className={"mitte punkte punkte-fach fach" + (da ? "" : " waechst")} style={fachStil(farben.get(notenfach.id))}>
+    <div className={"mitte punkte punkte-fach spalten fach" + (da ? "" : " waechst")} style={fachStil(farben.get(notenfach.id))}>
+      <div className="spalte-links">
       <Kopf titel={name + ", " + punkte + (punkte === "1" ? " Punkt" : " Punkte")} sichtbar={vorbei} zurueck={() => zurueck("/punkte")} rechts={
         <Menue titel={name} knopf={<SymbolKnopf symbol="mehr" titel="Mehr zum Fach" groesse={26} />}>
           <MenuePunkt symbol="waage" onClick={() => setBlatt({ art: "sorten" })}>Sorten und genaue Gewichte</MenuePunkt>
@@ -121,7 +122,9 @@ export default function Fach({ notenfach, farben }) {
         </div>
       </div>
       {!lage.probiert && <p className="neben pf-bedarf">{bedarfSatz(notenfach, hier, ziel)}</p>}
+      </div>
 
+      <div className="spalte-rechts">
       <section>
         <h2>Leistungen</h2>
         {(notenfach.leistungen || []).map((l) => {
@@ -146,6 +149,7 @@ export default function Fach({ notenfach, farben }) {
           })}
         </section>
       )}
+      </div>
 
       {blatt?.art === "eintragen" && <Eintragen faecher={[notenfach]} fachId={notenfach.id} leistung={blatt.leistung} beginn={blatt.beginn} aufSchliessen={zu} melden={melden} />}
       {blatt?.art === "gewichtung" && <Gewichtung notenfach={notenfach} gezeigt={gezeigt} entwurf={setGewichte} aufSchliessen={zu} melden={melden} />}

@@ -131,7 +131,8 @@ export default function Uebersicht({ halbjahr, waehlen, laufend, farben }) {
   }
 
   return (
-    <div className={"mitte punkte" + (da ? "" : " waechst")}>
+    <div className={"mitte punkte spalten" + (da ? "" : " waechst")}>
+      <div className="spalte-links">
       {kopf}
       <h1 className="nur-vorlesen">Punkte, {NAME(halbjahr)}</h1>
       <div className="punkte-stand">
@@ -167,7 +168,9 @@ export default function Uebersicht({ halbjahr, waehlen, laufend, farben }) {
           : hier.length ? <Knopf art="voll breit punkte-haupt" onClick={eintragen}>Punkte eintragen</Knopf>
             : <Knopf art="voll breit punkte-haupt" onClick={() => setBlatt(vorschlaege.length ? "uebernehmen" : "anlegen")}>{vorschlaege.length ? "Fächer übernehmen" : "Fach anlegen"}</Knopf>}
       </div>
+      </div>
 
+      <div className="spalte-rechts">
       {abi && (
         <section>
           <h2>So steht es</h2>
@@ -200,6 +203,7 @@ export default function Uebersicht({ halbjahr, waehlen, laufend, farben }) {
           {(bedarf || !leer) && <p className="neben">{[bedarf, leer ? "" : schnittSatz(alle, halbjahrLage({ alle, halbjahr, ziele }))].filter(Boolean).join(" ")}</p>}
         </section>
       )}
+      </div>
       {blaetter}
     </div>
   );

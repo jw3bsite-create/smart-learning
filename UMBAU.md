@@ -42,7 +42,7 @@ umgebauten Seite und fällt am Ende weg.
 | 5 | Fächer |  fertig |
 | 6 | Punkte |  fertig |
 | 7 | Mehr, Einstellungen, Fehlerheft, Papierkorb |  fertig |
-| 8 | PC | |
+| 8 | PC | fertig |
 | 9 | Seiten ohne Vorlage | |
 | 10 | Neue Karten prüfen | |
 | 11 | Alten Stil entfernen, CLAUDE.md und DESIGN.md nachführen | |
