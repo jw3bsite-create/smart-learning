@@ -21,7 +21,7 @@ import * as ki from "../core/ki.js";
 import { tutorAnweisung } from "../../prompts/index.js";
 import { pruefeAntwort, driftText, ZURUECK_TEXT } from "../core/drift.js";
 import { istNeu } from "../core/fsrs.js";
-import { gehe } from "../App.jsx";
+import { gehe } from "../ui/wege.js";
 import { Knopf, SymbolKnopf, Symbol, Leer } from "../ui/basis.jsx";
 import { ModusRahmen } from "./gemeinsam.jsx";
 

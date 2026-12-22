@@ -11,7 +11,8 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { ZurueckKnopf, Symbol, Sinnbild, Knopf, Leer, Dialog, KLICKBAR } from "./basis.jsx";
-import { zurueck as zurueckNach, gehe, ersetze, MODI } from "../App.jsx";
+import { zurueck as zurueckNach, gehe, ersetze } from "./wege.js";
+import { MODI } from "../modes/modi.js";
 import { useDaten } from "../core/store.jsx";
 import { datumKurz, anzahl } from "../core/util.js";
 import { stapelImKorb, ordnerImKorb } from "../core/papierkorb.js";

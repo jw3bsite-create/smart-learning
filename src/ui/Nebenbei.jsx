@@ -12,7 +12,7 @@ import { datumKurz } from "../core/util.js";
 import { lernvorschlaege, zuletztGelernteFaecher, zuletztErstellteStapel } from "../core/vorschlaege.js";
 import { gewichtNachKlausur, klausurHoechst } from "../core/klausuren.js";
 import { chemieFach } from "../core/reaktionen.js";
-import { gehe } from "../App.jsx";
+import { gehe } from "./wege.js";
 import { Sinnbild, FachPunkt } from "./basis.jsx";
 import KartenVorschau from "./KartenVorschau.jsx";
 import ReaktionDesTages from "./Reaktion.jsx";

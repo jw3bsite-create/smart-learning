@@ -17,7 +17,7 @@ import { rundeBauen, nachAntwort, fortschritt, GEMEISTERT } from "../core/lernsi
 import { urteilen } from "../core/text.js";
 import { mische, ziehe, anzahl } from "../core/util.js";
 import { sprich } from "../core/speech.js";
-import { gehe } from "../App.jsx";
+import { gehe } from "../ui/wege.js";
 import { Knopf, SymbolKnopf, Symbol, Bild, Leer, Stern, useTastatur, useMerker } from "../ui/basis.jsx";
 import {
   useModus, useBrauchbar, ModusRahmen, Seite, Wahl, RICHTUNGEN, seitenFuer, sprachenFuer, Hinweis, LeerKnoepfe,

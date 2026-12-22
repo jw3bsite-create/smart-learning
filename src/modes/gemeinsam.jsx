@@ -8,7 +8,7 @@ import { useDaten } from "../core/store.jsx";
 import { sprich, schweig } from "../core/speech.js";
 import { istUebbar } from "../core/kartenseiten.js";
 import { istRelevant } from "../core/model.js";
-import { gehe } from "../App.jsx";
+import { gehe } from "../ui/wege.js";
 import { modusNachName } from "./modi.js";
 import { NurAnsehen } from "../ui/korbprobe.js";
 import { stapelGeoeffnet } from "../ui/zuletzt.js";

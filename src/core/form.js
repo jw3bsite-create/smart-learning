@@ -14,7 +14,7 @@
  *     solange sie schlichte Daten sind.
  */
 
-import { GESTALTUNG_FORM, gestaltungInForm } from "./gestaltung.js";
+import { AUSSEHEN_FORM } from "./aussehen.js";
 import { KARTENARTEN } from "./model.js";
 
 /** Ein Text darf lang sein, aber nicht den Speicher füllen. */
@@ -216,14 +216,8 @@ export function inForm(ablage, satz) {
 }
 
 /* ===================================================================== */
-/*  Einstellungen und Gestaltung                                         */
+/*  Einstellungen und Aussehen                                           */
 /* ===================================================================== */
-
-const eigenesBild = (w) => {
-  if (!istObjekt(w) || !istObjekt(w.werte)) return FEHLT;
-  return { id: text("eb_0")(w.id), name: text("Eigenes")(w.name).slice(0, 200), beschreibung: text()(w.beschreibung).slice(0, 2000),
-    werte: gestaltungInForm(w.werte) };
-};
 
 /** FSRS-Parameter: 17 bis 21 endliche Zahlen, sonst gelten die Vorgaben. */
 const planer = (w) => (istObjekt(w) && Array.isArray(w.w) && w.w.length >= 17 && w.w.length <= 21
@@ -238,9 +232,7 @@ export function einstellungenInForm(aus, vorgaben = {}) {
   const raus = {};
   for (const [k, w] of Object.entries(aus)) {
     if (VERBOTEN.has(k) || w === undefined) continue;
-    if (Object.hasOwn(GESTALTUNG_FORM, k)) raus[k] = GESTALTUNG_FORM[k](w);
-    else if (k === "eigeneErscheinungsbilder") raus[k] = liste(eigenesBild)(w);
-    else if (k === "ausgeblendeteErscheinungsbilder") raus[k] = liste(textTeil)(w);
+    if (Object.hasOwn(AUSSEHEN_FORM, k)) raus[k] = AUSSEHEN_FORM[k](w);
     else if (k === "planerParameter") raus[k] = planer(w);
     else if (k === "massnahmenSeit") raus[k] = verzeichnisVon((x) => (typeof x === "number" && Number.isFinite(x) ? x : FEHLT))(w);
     else {

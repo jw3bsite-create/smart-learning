@@ -14,7 +14,7 @@
  */
 
 import * as db from "./db.js";
-import { STANDARD_GESTALTUNG } from "./gestaltung.js";
+import { STANDARD_AUSSEHEN, aussehenInForm } from "./aussehen.js";
 import { abgleichLaufen } from "./abgleichlauf.js";
 import { KONTO_SCHLUESSEL, kontoLage, kontoName } from "./konto.js";
 
@@ -793,14 +793,9 @@ export async function abgleichZuruecksetzen() {
 /*
  * Die Gestaltung liegt als eine Zeile eigener Art in derselben Tabelle. Der
  * Abgleich kennt diese Art nicht und übergeht sie — sie wird nur auf
- * ausdrücklichen Wunsch geschrieben und gelesen (ui/Gestaltung.jsx).
+ * ausdrücklichen Wunsch geschrieben und gelesen (ui/Aussehen.jsx).
  */
-const GESTALTUNG_ZEILE = { art: "gestaltung", id: "gestaltung" };
-
-/* Was zur Gestaltung gehört: alles aus STANDARD_GESTALTUNG und die eigenen
-   Erscheinungsbilder. */
-const GESTALTUNG_SCHLUESSEL = [...Object.keys(STANDARD_GESTALTUNG),
-  "eigeneErscheinungsbilder", "ausgeblendeteErscheinungsbilder"];
+const AUSSEHEN_ZEILE = { art: "gestaltung", id: "aussehen" };
 
 function geraetName() {
   const ua = typeof navigator !== "undefined" ? navigator.userAgent : "";
@@ -817,24 +812,23 @@ async function angemeldet() {
   return k;
 }
 
-export async function gestaltungAblegen(einstellungen) {
+export async function aussehenAblegen(einstellungen) {
   const k = await angemeldet();
-  const werte = Object.fromEntries(GESTALTUNG_SCHLUESSEL
+  const werte = Object.fromEntries(Object.keys(STANDARD_AUSSEHEN)
     .filter((s) => einstellungen[s] !== undefined).map((s) => [s, einstellungen[s]]));
   const { error } = await k.rpc("karteikasten_schreiben", { zeilen: [{
-    ...GESTALTUNG_ZEILE, daten: { werte, geraet: geraetName() }, updated_at: Date.now(), deleted: false,
+    ...AUSSEHEN_ZEILE, daten: { werte, geraet: geraetName() }, updated_at: Date.now(), deleted: false,
   }] });
   if (error) throw abgleichFehler(error);
 }
 
-/** Die abgelegte Gestaltung: { werte, geraet, zeit }, oder null. */
-export async function gestaltungHolen() {
+/** Das abgelegte Aussehen: { werte, geraet, zeit }, oder null. */
+export async function aussehenHolen() {
   const k = await angemeldet();
   const { data, error } = await k.from(TABELLE).select("daten, updated_at")
-    .eq("art", GESTALTUNG_ZEILE.art).eq("id", GESTALTUNG_ZEILE.id).maybeSingle();
+    .eq("art", AUSSEHEN_ZEILE.art).eq("id", AUSSEHEN_ZEILE.id).maybeSingle();
   if (error) throw abgleichFehler(error);
   if (!data || !data.daten?.werte) return null;
-  const werte = Object.fromEntries(Object.entries(data.daten.werte)
-    .filter(([s]) => GESTALTUNG_SCHLUESSEL.includes(s)));
+  const werte = aussehenInForm(data.daten.werte);
   return { werte, geraet: data.daten.geraet || "anderes Gerät", zeit: Number(data.updated_at) || 0 };
 }

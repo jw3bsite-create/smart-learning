@@ -6,11 +6,20 @@ import Auffanglinie from "./ui/Auffanglinie.jsx";
 import * as wolke from "./core/cloud.js";
 import { dienstArbeiterEinrichten } from "./core/aktualisierung.js";
 import { umzugAusLink, umzugMerken } from "./core/umzug.js";
+import { anwenden, ausVorrat } from "./core/aussehen.js";
 import "./ui/schriften.css";
 import "./ui/stil.css";
+import "./ui/stil/grund.css";
+import "./ui/stil/bausteine.css";
+import "./ui/stil/bruecke.css";
+import "./ui/stil/mehr.css";
 // Früh zuhören: Der Browser meldet „installierbar“ oft vor dem ersten Zeichnen.
 import "./ui/installieren.js";
 import "./ui/tastatur.js";
+
+/* Die Farben vom letzten Mal, ehe etwas gezeichnet wird — sonst blitzte bei
+   hellem Aussehen erst der dunkle Grund auf. */
+anwenden(document.documentElement, ausVorrat());
 
 /* Die Auffanglinie liegt außen: Stürzt der Datenspeicher selbst ab, greift sie
    immer noch — und kann die Daten unmittelbar aus der Datenbank sichern. */

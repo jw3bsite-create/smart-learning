@@ -13,7 +13,7 @@ import { ruht, richtungenFuer } from "../core/model.js";
 import { anzahl, datumKurz, mische } from "../core/util.js";
 import { alsCsv, alsText, alsAnkiText, alsCsvMitPlan } from "../core/importer.js";
 import { sprich, SPRACHEN } from "../core/speech.js";
-import { gehe, zurueck, ersetze, vorigerWeg } from "../App.jsx";
+import { gehe, zurueck, ersetze, vorigerWeg } from "./wege.js";
 import { modiFuer, modiNachWirkung } from "../modes/modi.js";
 import { tiefenprofil } from "../core/tiefenprofil.js";
 import { Tiefenprofil, ProfilZeile } from "./Tiefenprofil.jsx";

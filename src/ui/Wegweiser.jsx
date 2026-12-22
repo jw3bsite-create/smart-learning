@@ -1,0 +1,202 @@
+/*
+ * Der Wegweiser: welcher Weg welche Seite zeigt. `vollbild` sind Runden und
+ * Übungen — sie füllen den Bildschirm, ohne Leiste. Alles andere ist eine
+ * Seite mit Leiste.
+ */
+
+import React, { Suspense, lazy, useEffect } from "react";
+import { useDaten } from "../core/store.jsx";
+import Bibliothek from "./Bibliothek.jsx";
+import Stapelansicht from "./Stapelansicht.jsx";
+import Faecher from "./Faecher.jsx";
+import FachSeite from "./FachSeite.jsx";
+import Startseite from "./Startseite.jsx";
+import Auffanglinie from "./Auffanglinie.jsx";
+import Abrufen from "../modes/Abrufen.jsx";
+import { UebungsBereich } from "../modes/gemeinsam.jsx";
+import { korb } from "./korbprobe.js";
+import { START, zurueck, zurueckZu } from "./wege.js";
+
+/*
+ * Seiten, die man beim Start nicht braucht, kommen erst, wenn man sie
+ * öffnet. Vorher lag die ganze App in einem Block von fast einem Megabyte,
+ * den das Telefon bei jedem Öffnen lesen musste. Was beim Start zu sehen ist
+ * — Startseite, Fächer, Stapel, Abrufen —, bleibt sofort da; der Rest liegt
+ * nach dem ersten Besuch im Vorrat des Dienst-Arbeiters und ist offline
+ * genauso schnell.
+ */
+const Bearbeiten = lazy(() => import("./Bearbeiten.jsx"));
+const QuizletUebernahme = lazy(() => import("./Einfuhr.jsx").then((m) => ({ default: m.QuizletUebernahme })));
+const Einstellungen = lazy(() => import("./Einstellungen.jsx"));
+const Statistik = lazy(() => import("./Statistik.jsx"));
+const Papierkorb = lazy(() => import("./Papierkorb.jsx"));
+const KorbLauf = lazy(() => import("./KorbLauf.jsx"));
+const Mehr = lazy(() => import("./Mehr.jsx"));
+const Fehlerheft = lazy(() => import("./Fehlerheft.jsx"));
+const Kalibrierung = lazy(() => import("./Kalibrierung.jsx"));
+const Auswertung = lazy(() => import("./Auswertung.jsx"));
+const Noten = lazy(() => import("./Noten.jsx"));
+const Hilfe = lazy(() => import("./Hilfe.jsx"));
+const Fragen = lazy(() => import("../modes/Fragen.jsx"));
+const EntwuerfeAnsicht = lazy(() => import("./Entwuerfe.jsx"));
+const Feynman = lazy(() => import("../modes/Feynman.jsx"));
+const Pretest = lazy(() => import("../modes/Pretest.jsx"));
+const Tutor = lazy(() => import("../modes/Tutor.jsx"));
+const Pruefung = lazy(() => import("../modes/Pruefung.jsx"));
+const Karteikarten = lazy(() => import("../modes/Karteikarten.jsx"));
+const Lernen = lazy(() => import("../modes/Lernen.jsx"));
+const Schreiben = lazy(() => import("../modes/Schreiben.jsx"));
+const Buchstabieren = lazy(() => import("../modes/Buchstabieren.jsx"));
+const Test = lazy(() => import("../modes/Test.jsx"));
+const Zuordnen = lazy(() => import("../modes/Zuordnen.jsx"));
+const Meteor = lazy(() => import("../modes/Meteor.jsx"));
+const Thema = lazy(() => import("../modes/Thema.jsx"));
+const Aufgaben = lazy(() => import("../modes/Aufgaben.jsx"));
+
+
+const MODI_SEITEN = {
+  karten: Karteikarten, lernen: Lernen, schreiben: Schreiben, buchstabieren: Buchstabieren, test: Test,
+  zuordnen: Zuordnen, meteor: Meteor, thema: Thema, aufgaben: Aufgaben,
+};
+
+function vollbild(teile, stapel) {
+  /* Das Abrufen ist der verbindliche Lernweg und bekommt die ganze Fläche. */
+  if (teile[0] === "abrufen") {
+    // /abrufen/<fach>/ordner/<id,id>: nur diese Ordner (core/fachordner.js)
+    /* /abrufen/alle/…: alle Fächer ohne Fächerwahl (von der Startseite). */
+    const alle = teile[1] === "alle";
+    const start = teile.indexOf("start");
+    return (<Abrufen fachId={alle ? null : teile[1] || null} alleFaecher={alle}
+      // …/alle/faecher/<id,id>: vom Blatt am gedrückten Anker
+      faecherIds={teile[2] === "faecher" && teile[3] ? teile[3].split(",") : null}
+      ordnerAuswahl={teile[2] === "ordner" && teile[3] ? teile[3].split(",") : null}
+      stapelAuswahl={teile[2] === "stapel" && teile[3] ? teile[3].split(",") : null}
+      // …/bruecke/<schlüssel,…>: genau diese Karten (M4, core/bruecke.js)
+      brueckeSchluessel={teile[2] === "bruecke" && teile[3] ? teile[3].split(",").map(decodeURIComponent) : null}
+      // …/stapel/<id>/ganz: alle Karten des Stapels (nicht Fälliges als Übung)
+      ganzerStapel={teile[2] === "stapel" && teile[4] === "ganz"}
+      // …/start/<karte:richtung>/<konfidenz>: aus dem Stapel, Einschätzung schon gesetzt
+      startSchluessel={start > 0 && teile[start + 1] ? decodeURIComponent(teile[start + 1]) : null}
+      startKonfidenz={start > 0 && teile[start + 2] ? Number(teile[start + 2]) : null}
+      aufSchliessen={() => zurueck("/faecher")} />);
+  }
+
+  /* Fragen ist ein Modus wie die anderen: ganze Fläche, eigener Kopf. Im
+     Seitenrahmen stand die Logo-Leiste doppelt da und die Navigierleiste
+     blieb stehen (8.12.2026). */
+  if (teile[0] === "fragen") {
+    return (<Fragen
+      bereichArt={teile[1] === "fehler" ? "fehler" : teile[1] === "nachpruefung" ? "nachpruefung"
+        : teile[1] === "haerte" ? "haerte" : teile[1] ? "fach" : "alles"}
+      bereichId={teile[1] === "fehler" ? (teile[2] || null)
+        : teile[1] === "nachpruefung" || teile[1] === "haerte" ? null : (teile[1] || null)}
+      aufSchliessen={() => zurueck(teile[1] === "fehler" ? "/fehler" : teile[1] === "nachpruefung" ? START : "/")} />);
+  }
+
+  if (teile[0] === "erklaeren") {
+    return (<Feynman erklaerungId={teile[1] || null}
+      aufSchliessen={() => (teile[1] ? zurueckZu("/erklaeren") : zurueck("/faecher"))} />);
+  }
+
+  if (teile[0] === "pruefung") {
+    return (<Pruefung pruefungId={teile[1] || null}
+      aufSchliessen={() => (teile[1] ? zurueckZu("/pruefung") : zurueck("/faecher"))} />);
+  }
+
+  if (teile[0] === "tutor") {
+    return (<Tutor tutorSchluessel={teile[1] || null}
+      aufSchliessen={() => (teile[1] ? zurueckZu("/tutor") : zurueck("/faecher"))} />);
+  }
+
+  if (teile[0] === "vorab" && teile[1]) {
+    return (<Pretest setId={teile[1]} aufSchliessen={() => zurueckZu("/stapel/" + teile[1])} />);
+  }
+
+  /* Probelauf mit einem gelöschten Stapel (ui/KorbLauf.jsx):
+     /papierkorb/stapel/<id>/<modus>, beim Abrufen mit …/start/<karte>/<k>. */
+  if (teile[0] === "papierkorb" && teile[1] === "stapel" && teile[3]) {
+    const setId = teile[2];
+    const modus = teile[3];
+    const zumStapel = () => zurueckZu("/papierkorb/stapel/" + setId);
+    const Modus = ["thema", "aufgaben"].includes(modus) ? null : MODI_SEITEN[modus];
+    if (Modus || modus === "abrufen") {
+      return (
+        <KorbLauf stapelId={setId}>
+          {(s) => (Modus ? <Modus setId={setId} aufSchliessen={zumStapel} /> : (
+            <Abrufen fachId={s.subjectId} stapelAuswahl={[setId]}
+              startSchluessel={teile[5] ? decodeURIComponent(teile[5]) : null}
+              startKonfidenz={teile[6] ? Number(teile[6]) : null}
+              aufSchliessen={zumStapel} />))}
+        </KorbLauf>);
+    }
+  }
+
+  /* Lernmodi bekommen die ganze Fläche. */
+  if (teile[0] === "stapel" && teile[2] && teile[2] !== "bearbeiten"
+    && teile[2] !== "entwuerfe") {
+    const setId = teile[1];
+    const modus = teile[2];
+    // Nur ein Abschnitt? (siehe UebungsBereich in modes/gemeinsam.jsx)
+    const bereich = teile[3]
+      ? (stapel.find((s) => s.id === setId)?.abschnitte || []).find((a) => a.id === teile[3]) || null
+      : null;
+    const Modus = MODI_SEITEN[modus];
+    if (Modus) {
+      return (
+        <UebungsBereich.Provider value={bereich}>
+          <Modus setId={setId} aufSchliessen={() => zurueckZu("/stapel/" + setId)} />
+        </UebungsBereich.Provider>);
+    }
+  }
+  return null;
+}
+
+function seite(teile, abgleichen) {
+  let inhalt = <Bibliothek ordnerId={null} />;
+  if (teile[0] === "start") inhalt = <Startseite />;
+  else if (teile[0] === "ordner") inhalt = <Bibliothek ordnerId={teile[1]} />;
+  else if (teile[0] === "suche") inhalt = <Bibliothek suchbegriff={decodeURIComponent(teile[1] || "")} />;
+  else if (teile[0] === "stapel" && teile[2] === "bearbeiten") inhalt = <Bearbeiten setId={teile[1]} zielKarte={teile[3] || null} />;
+  else if (teile[0] === "stapel" && teile[2] === "entwuerfe") inhalt = <EntwuerfeAnsicht setId={teile[1]} />;
+  else if (teile[0] === "stapel") inhalt = <Stapelansicht setId={teile[1]} />;
+  else if (teile[0] === "einstellungen")
+    inhalt = <Einstellungen teil={teile[1] || null} aufAbgleich={() => abgleichen(false)} />;
+  else if (teile[0] === "mehr") inhalt = <Mehr />;
+  else if (teile[0] === "statistik") inhalt = <Statistik />;
+  else if (teile[0] === "papierkorb") inhalt = <Papierkorb art={teile[1] || null} kennung={teile[2] || null} />;
+  else if (teile[0] === "faecher") inhalt = <Faecher />;
+  else if (teile[0] === "fach")
+    inhalt = <FachSeite fachId={teile[1]} ordnerId={teile[2] === "ordner" ? teile[3] : null} />;
+  else if (teile[0] === "kalibrierung") inhalt = <Kalibrierung />;
+  else if (teile[0] === "auswertung") inhalt = <Auswertung />;
+  else if (teile[0] === "fehler") inhalt = <Fehlerheft fachId={teile[1] || null} />;
+  else if (teile[0] === "punkte") inhalt = <Noten />;
+  else if (teile[0] === "hilfe") inhalt = <Hilfe frage={teile[1] || null} />;
+  // Vom Quizlet-Knopf: die Karten stehen im Weg (core/quizletknopf.js).
+  else if (teile[0] === "quizlet") inhalt = <QuizletUebernahme daten={teile[1] || ""} />;
+
+  return inhalt;
+}
+
+/** Ist dieser Weg eine Runde oder Übung, also ohne Leiste? */
+export const istVollbild = (teile, stapel) => vollbild(teile, stapel) !== null;
+
+export default function Wegweiser({ weg, teile, abgleichen }) {
+  const { stapel } = useDaten();
+  /* „Nein, trotzdem weiter“ gilt, solange man bei diesem Stapel bleibt. */
+  useEffect(() => {
+    const bei = teile[0] === "papierkorb" && teile[1] === "stapel" ? teile[2] : null;
+    for (const id of korb.erlaubt) if (id !== bei) korb.erlaubt.delete(id);
+  }, [weg]);
+  const lernen = vollbild(teile, stapel);
+  /* Jede Seite in ihrer eigenen Auffanglinie. Der Schlüssel ist der Weg:
+     Wer nach einem Absturz woandershin geht, bekommt eine frische Hülle. */
+  const gefangen = (
+    <Auffanglinie bereich key={weg}>
+      <Suspense fallback={<div className="mitte" aria-busy="true"><p className="neben" style={{ paddingTop: "40vh", textAlign: "center" }}>Einen Augenblick …</p></div>}>
+        {lernen || seite(teile, abgleichen)}
+      </Suspense>
+    </Auffanglinie>
+  );
+  return lernen ? gefangen : <main className="buehne">{gefangen}</main>;
+}

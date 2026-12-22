@@ -1,0 +1,283 @@
+/*
+ * Bausteine: alles, was auf mehr als einer Seite steht.
+ *
+ *   Kopf         .kopf          Zurück, Titel, höchstens zwei Symbole
+ *   Leiste       .hauptleiste   die fünf Wege, am PC links
+ *   Fortsetzen   .fortsetzen    eine offene Runde, schwebt über der Leiste
+ *   Knopf        .knopf         gefüllt (.voll) höchstens einmal je Seite
+ *   Pille        .pillen        eins von wenigen
+ *   Marken       .marken        eins von vielen, seitlich zu schieben
+ *   Zeile        .listenzeile   in einer .liste, mit feiner Linie
+ *   Blatt        .dialog        von unten, am PC in der Mitte
+ *   Linien       .lote          eine je Karte (Lote.jsx)
+ *   Meldung      .meldung       kurz, unten, mit Rückgängig
+ */
+
+/* -------------------------------- Seite -------------------------------- */
+.buehne { min-height: 100dvh; }
+.mitte { position: relative; max-width: 720px; margin: 0 auto;
+  padding: 0 var(--seite) calc(var(--leiste-unten) + var(--leiste-hoehe) + 56px); }
+.mit-runde .mitte { padding-bottom: calc(var(--leiste-unten) + var(--leiste-hoehe) + 130px); }
+.seite-titel { padding-top: 4px; margin-bottom: 28px; }
+.seite-titel.lang { font-size: var(--s38); line-height: 1.08; }
+.randlos { margin-left: calc(-1 * var(--seite)); margin-right: calc(-1 * var(--seite)); }
+.knopfbreit { margin-left: -6px; margin-right: -6px; }
+
+/* Der Kopf klebt oben. Auf Hauptseiten erscheint sein Titel erst, wenn die
+   große Überschrift unter ihm verschwindet. */
+.kopf { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; gap: 2px;
+  height: calc(var(--kopf-oben) + 48px); padding: var(--kopf-oben) 12px 0;
+  margin: 0 calc(-1 * var(--seite)); background: var(--grund); }
+.kopf-platz { flex: 0 0 auto; display: flex; gap: 2px; min-width: 48px; }
+.kopf-platz.rechts { justify-content: flex-end; }
+.kopf-titel { flex: 1; min-width: 0; text-align: center; font-size: var(--s18); font-weight: 600; line-height: 1.2;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: opacity var(--kurz); }
+.kopf-titel.links { text-align: left; padding-left: 14px; margin-left: -48px; }
+.kopf-titel.verborgen { opacity: 0; }
+/* Runde Symboltaste, 48 Punkte. */
+.symbolknopf { flex: none; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center;
+  color: inherit; transition: background var(--kurz); }
+.symbolknopf:disabled { opacity: 0.4; }
+.symbolknopf.an { color: var(--akzent-text); }
+@media (hover: hover) { .symbolknopf:not(:disabled):hover { background: color-mix(in srgb, currentColor 10%, transparent); } }
+
+/* ----------------------------- Hauptleiste ----------------------------- */
+.leiste-verlauf { position: fixed; left: 0; right: 0; bottom: 0; z-index: 38; pointer-events: none;
+  height: calc(var(--leiste-unten) + var(--leiste-hoehe) + 46px);
+  background: linear-gradient(transparent, var(--grund) 66%); }
+.mit-runde .leiste-verlauf { height: calc(var(--leiste-unten) + var(--leiste-hoehe) + 132px); }
+.hauptleiste { position: fixed; z-index: 40; bottom: var(--leiste-unten); left: 50%; transform: translateX(-50%);
+  width: min(calc(100vw - 28px), 420px); height: var(--leiste-hoehe); border-radius: 34px; background: var(--leiste);
+  --reiter: calc((100% - 10px) / 5); }
+.reiter { position: absolute; top: 5px; left: calc(5px + var(--i) * var(--reiter)); width: var(--reiter); height: 58px;
+  padding-top: 8px; display: flex; flex-direction: column; align-items: center; gap: 5px;
+  font-size: 13px; font-weight: 500; line-height: 1; color: var(--neben); transition: color 0.25s; border-radius: 29px; }
+.reiter svg { overflow: visible; flex: none; }
+.reiter.an, .reiter.abruf .reiter-wort { color: var(--text); }
+.reiter-marke { position: absolute; top: 5px; left: calc(5px + var(--i) * var(--reiter)); width: var(--reiter); height: 58px;
+  border-radius: 29px; background: var(--gewaehlt); transition: left var(--gleiten), top var(--gleiten), opacity var(--kurz); }
+/* Beim Abrufen ist nur das Zeichen eingekreist. */
+.reiter-zeichen { flex: none; display: grid; place-items: center; width: 36px; height: 36px; margin: -7px 0 -5px;
+  border-radius: 50%; overflow: hidden; color: var(--akzent-text);
+  background: color-mix(in srgb, var(--akzent) 16%, transparent); transition: background 0.25s, color 0.25s; }
+.reiter.abruf.sinkt .reiter-zeichen { background: var(--akzent); color: var(--auf-akzent); }
+.anker-schwung { transform-origin: 12px -9px; }
+.anker-senken { transition: transform calc(0.5s * var(--wechsel)) cubic-bezier(0.3, 1.5, 0.5, 1); }
+.sinkt .anker-senken { transform: translateY(3px); }
+.sinkt .anker-schwung { animation: schwingen calc(1.1s * var(--wechsel)) ease-out; }
+@keyframes schwingen { 0% { transform: none; } 25% { transform: rotate(9deg); } 50% { transform: rotate(-6deg); }
+  75% { transform: rotate(3deg); } 100% { transform: none; } }
+
+.fortsetzen { position: fixed; z-index: 39; bottom: calc(var(--leiste-unten) + var(--leiste-hoehe) + 8px); left: 50%;
+  transform: translateX(-50%); width: min(calc(100vw - 28px), 420px); height: 60px; border-radius: 30px;
+  display: flex; align-items: center; background: var(--gewaehlt); color: var(--text); overflow: hidden; }
+.fortsetzen-los { flex: 1; min-width: 0; height: 60px; padding: 0 4px 0 8px; display: flex; align-items: center; gap: 14px; }
+.fortsetzen-zeichen { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--akzent); color: var(--auf-akzent); }
+.fortsetzen-name { flex: 1; min-width: 0; font-size: var(--s18); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fortsetzen-rest { flex: none; font-size: var(--s16); }
+.fortsetzen .symbolknopf { width: 44px; margin-right: 6px; color: var(--neben); }
+
+/* Bei offener Tastatur treten die festen Leisten beiseite (tastatur.js). */
+.tastatur-offen :is(.hauptleiste, .fortsetzen, .leiste-verlauf) { display: none; }
+
+/* -------------------------------- Knopf -------------------------------- */
+.knopf { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 6px 20px;
+  border-radius: 28px; background: var(--flaeche); color: var(--text); font-size: var(--s17); font-weight: 500; line-height: 1.2;
+  text-align: center; transition: background var(--kurz), color var(--kurz), opacity var(--kurz); }
+.knopf:disabled { opacity: 0.45; }
+.knopf:active:not(:disabled) { opacity: 0.8; }
+.knopf.voll { background: var(--akzent); color: var(--auf-akzent); font-weight: 600; }
+.knopf.weiss { background: var(--text); color: var(--grund); font-weight: 600; }
+.knopf.leer { background: none; color: var(--akzent-text); }
+.knopf.leer.ruhig { color: var(--text); font-weight: 400; }
+.knopf.klein { min-height: 44px; padding: 4px 16px; font-size: var(--s16); }
+.knopf.leer.klein { padding: 4px 10px; }
+.knopf.gross { min-height: 56px; }
+.knopf.breit { width: 100%; min-height: 58px; }
+.knopf.voll.breit { min-height: 66px; border-radius: 33px; font-size: var(--s19); }
+.knopf.gefahr { color: var(--rot); }
+.knopf.gefahr-voll { background: var(--rot); color: var(--auf-rot); font-weight: 600; }
+@media (hover: hover) {
+  .knopf:not(:disabled):not(.voll):not(.weiss):not(.leer):hover { background: var(--linie); }
+  .knopf.voll:not(:disabled):hover, .knopf.weiss:not(:disabled):hover { opacity: 0.92; }
+}
+.knopf-paar { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.textknopf { min-height: 44px; color: var(--akzent-text); font-size: var(--s17); font-weight: 500; display: inline-flex; align-items: center; gap: 8px; }
+.textknopf.ruhig { color: var(--neben); font-weight: 400; }
+/* Ein zu früher Tipp gilt nicht und wackelt kurz (useTippSchutz). */
+.wackelt { animation: wackeln 0.3s; }
+@keyframes wackeln { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+
+/* -------------------------------- Pille -------------------------------- */
+.pillen { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(max-content, 1fr); padding: 4px; border-radius: 26px;
+  background: var(--flaeche); }
+.pille { min-height: 44px; padding: 0 12px; border-radius: 22px; font-size: var(--s16); font-weight: 500; color: var(--neben);
+  text-align: center; white-space: nowrap; transition: background 0.2s, color 0.2s; }
+.pille[aria-pressed="true"] { background: var(--text); color: var(--grund); }
+/* Passt eine Pille nicht nebeneinander, wird sie schiebbar statt klein. */
+.pillen { overflow-x: auto; scrollbar-width: none; }
+.pillen::-webkit-scrollbar, .marken::-webkit-scrollbar { display: none; }
+
+.marken { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 0 var(--seite); margin-left: calc(-1 * var(--seite)); margin-right: calc(-1 * var(--seite)); }
+.marken.umbruch { flex-wrap: wrap; overflow: visible; }
+.marke-wahl { flex: none; min-height: 44px; padding: 0 18px; border-radius: 22px; background: var(--flaeche); color: var(--text);
+  font-size: var(--s16); font-weight: 500; transition: background 0.2s, color 0.2s; }
+.marke-wahl[aria-pressed="true"] { background: var(--text); color: var(--grund); }
+
+/* -------------------------------- Zeile -------------------------------- */
+.liste { display: block; }
+.liste-kopf { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 44px 0 12px; }
+.listenzeile { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 64px; padding: 10px 0;
+  border-top: 1px solid var(--linie); text-align: left; color: var(--text); font-size: var(--s19); font-weight: 500; line-height: 1.25; }
+button.listenzeile, .listenzeile[role="button"] { cursor: pointer; }
+.zeile-name { display: block; overflow-wrap: anywhere; }
+.zeile-unter { display: block; margin-top: 3px; font-size: var(--s16); font-weight: 400; line-height: 1.4; color: var(--neben); }
+.zeile-wert { flex: none; max-width: 55%; font-size: var(--s17); font-weight: 400; color: var(--neben); text-align: right; }
+.zeile-vorn { flex: none; display: inline-flex; }
+.listenzeile > .symbol-weiter { color: var(--neben); }
+.fach-punkt { flex: none; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--f-seite); }
+
+/* --------------------------------- Feld -------------------------------- */
+.feld { display: block; width: 100%; min-height: 56px; padding: 14px 20px; border: 0; border-radius: 22px; background: var(--flaeche);
+  color: var(--text); font-size: var(--s18); line-height: 1.4; outline-color: var(--akzent-text); }
+.feld::placeholder { color: var(--neben); opacity: 1; }
+.feld.klein { min-height: 48px; padding: 10px 16px; font-size: var(--s16); }
+textarea.feld { min-height: 104px; resize: vertical; }
+textarea.feld.wachsfeld { min-height: 56px; field-sizing: content; resize: none; overflow: hidden; }
+select.feld { appearance: none; padding-right: 44px;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: right 24px center, right 18px center; background-size: 6px 6px; background-repeat: no-repeat; }
+select.feld option { background: var(--flaeche); color: var(--text); }
+.beschriftung { display: block; margin-bottom: 8px; font-size: var(--s16); color: var(--neben); }
+
+.schalter { display: flex; align-items: center; gap: 16px; min-height: 56px; padding: 8px 0; cursor: pointer; font-size: var(--s17); }
+.schalter input { appearance: none; flex: none; order: 2; margin: 0 0 0 auto; position: relative; width: 52px; height: 32px; border-radius: 16px;
+  background: var(--linie); cursor: pointer; transition: background var(--kurz); }
+.schalter input::after { content: ""; position: absolute; top: 4px; left: 4px; width: 24px; height: 24px; border-radius: 50%;
+  background: var(--neben); transition: transform var(--gleiten), background var(--kurz); }
+.schalter input:checked { background: var(--akzent); }
+.schalter input:checked::after { transform: translateX(20px); background: var(--auf-akzent); }
+
+/* Regler: dünne Linie, runder Griff. */
+.regler { appearance: none; width: 100%; height: 44px; margin: 0; background: none; cursor: pointer; }
+.regler::-webkit-slider-runnable-track { height: 5px; border-radius: 3px;
+  background: linear-gradient(var(--akzent-text), var(--akzent-text)) 0 / var(--anteil, 50%) 100% no-repeat, var(--linie); }
+.regler::-moz-range-track { height: 5px; border-radius: 3px;
+  background: linear-gradient(var(--akzent-text), var(--akzent-text)) 0 / var(--anteil, 50%) 100% no-repeat, var(--linie); }
+.regler::-webkit-slider-thumb { appearance: none; width: 28px; height: 28px; margin-top: -11.5px; border-radius: 50%; border: 0; background: var(--text); }
+.regler::-moz-range-thumb { width: 28px; height: 28px; border-radius: 50%; border: 0; background: var(--text); }
+
+/* --------------------------------- Blatt ------------------------------- */
+/* Fragt oder bietet etwas an: von unten herein, am PC mittig. */
+.schleier { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center;
+  background: var(--schleier); animation: einblenden calc(0.3s * var(--wechsel)); }
+.schleier.oben { z-index: 80; }
+.dialog { display: flex; flex-direction: column; width: 100%; max-width: 640px; max-height: calc(100dvh - var(--oben) - 24px);
+  border-radius: 36px 36px 0 0; background: var(--leiste); color: var(--text); overflow: hidden; outline: none;
+  animation: blatt-auf var(--schieben); }
+@keyframes einblenden { from { opacity: 0; } }
+@keyframes blatt-auf { from { transform: translateY(100%); } }
+@keyframes blatt-mitte { from { transform: translateY(24px); opacity: 0; } }
+.dialog-kopf { flex: none; display: flex; align-items: flex-start; gap: 12px; padding: 30px 12px 8px var(--seite); }
+.dialog-kopf h2 { flex: 1; min-width: 0; }
+.dialog-kopf .symbolknopf { margin-top: -8px; }
+.dialog-inhalt { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 4px var(--seite) 8px; }
+.dialog-fuss { flex: none; display: flex; gap: 10px; padding: 12px 20px 0; }
+.dialog-fuss .knopf { flex: 1; min-height: 58px; }
+.dialog::after { content: ""; flex: none; height: max(26px, calc(var(--unten) + 8px)); }
+/* Auf dem Blatt eine Stufe heller, sonst verschwänden Knöpfe und Felder. */
+.dialog { --flaeche: color-mix(in srgb, var(--grund) 45%, var(--leiste)); --linie: var(--gewaehlt); }
+.dialog .knopf:not(.voll):not(.leer):not(.weiss):not(.gefahr-voll) { background: var(--gewaehlt); }
+.dialog-offen { overflow: hidden; }
+@media (min-width: 861px) {
+  .schleier { align-items: center; padding: 32px; }
+  .dialog { max-width: 560px; max-height: calc(100dvh - 64px); border-radius: 36px; animation-name: blatt-mitte; }
+  .dialog.weit { max-width: 960px; }
+}
+
+/* Zeilen im Blatt: 56 Punkte, ein Haken am Gewählten. */
+.blatt-zeilen { display: block; padding-bottom: 6px; }
+.blatt-zeilen button { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 56px; padding: 8px 0;
+  font-size: var(--s19); font-weight: 500; line-height: 1.25; text-align: left; }
+.blatt-zeilen button svg { flex: none; color: var(--neben); }
+.blatt-zeilen button svg.farbe { color: var(--akzent-text); }
+.blatt-zeilen button.warnt svg { color: inherit; }
+.blatt-zeilen hr { border: 0; border-top: 1px solid var(--linie); margin: 8px 0; }
+
+/* Kleines Menü an einer Taste; am Telefon ein Blatt (Menue in basis.jsx). */
+.menue { position: absolute; z-index: 70; min-width: 260px; max-width: min(340px, calc(100vw - 16px)); max-height: 70dvh; overflow-y: auto;
+  padding: 10px; border-radius: 28px; background: var(--leiste); color: var(--text); animation: einblenden calc(0.16s * var(--wechsel)); }
+.menue button { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 50px; padding: 8px 14px; border-radius: 18px;
+  font-size: var(--s17); font-weight: 500; line-height: 1.25; text-align: left; }
+.menue button svg { color: var(--neben); }
+@media (hover: hover) { .menue button:hover { background: var(--gewaehlt); } }
+.menue hr { border: 0; border-top: 1px solid var(--gewaehlt); margin: 8px 14px; }
+
+/* ------------------------------- Meldung ------------------------------- */
+.meldung { position: fixed; z-index: 45; left: 50%; transform: translateX(-50%); bottom: calc(var(--leiste-unten) + var(--leiste-hoehe) + 14px);
+  width: max-content; max-width: calc(100vw - 28px); min-height: 52px; padding: 4px 8px 4px 22px; border-radius: 26px;
+  display: flex; align-items: center; gap: 12px; background: var(--gewaehlt); color: var(--text); font-size: var(--s16);
+  animation: meldung-auf calc(0.24s * var(--wechsel)) ease-out; }
+@keyframes meldung-auf { from { opacity: 0; transform: translate(-50%, 16px); } }
+
+/* -------------------------------- Balken ------------------------------- */
+.zielbalken { position: relative; height: 5px; border-radius: 3px; background: var(--linie); }
+.zielbalken > span { position: absolute; left: 0; top: 0; height: 100%; min-width: 5px; border-radius: 3px; background: var(--akzent-text);
+  transition: width calc(0.5s * var(--wechsel)) cubic-bezier(0.3, 0, 0.1, 1); }
+.zielbalken > .blass-voll { opacity: 0.42; }
+.zielbalken > .verschenkt { background: var(--rot); }
+.zielbalken > .ziel { min-width: 0; width: 2px; height: calc(100% + 8px); top: -4px; border-radius: 1px; background: var(--text); }
+
+/* -------------------------------- Linien ------------------------------- */
+/* Eine Linie je Karte (core/lote.js, Lote.jsx). Farbe: --lot, sonst der Fachton. */
+.lote { position: relative; display: block; width: 100%; height: 100%; color: var(--lot, var(--f-ton, var(--akzent-text))); }
+.lote > i { position: absolute; top: 0; width: 1.4px; margin-left: -0.7px; transform-origin: 0 0;
+  background: linear-gradient(transparent, currentColor); transition: height calc(0.9s * var(--wechsel)) cubic-bezier(0.2, 0, 0.1, 1); }
+.lote > i::after { content: ""; position: absolute; left: 50%; bottom: -2.5px; width: 5px; height: 5px; margin-left: -2.5px;
+  border-radius: 50%; background: currentColor; }
+.lote.mehrere > i { width: 1.2px; } .lote.mehrere > i::after { width: 4px; height: 4px; margin-left: -2px; bottom: -2px; }
+.lote.viele > i { width: 1px; opacity: 0.85; } .lote.viele > i::after { width: 3px; height: 3px; margin-left: -1.5px; bottom: -1.5px; }
+.lote.waechst > i { animation: faden-waechst calc(0.8s * var(--wechsel)) cubic-bezier(0.2, 0, 0.1, 1) calc(var(--nach) * 8ms * var(--wechsel)) backwards; }
+.lote.waechst > i::after { animation: einblenden calc(0.3s * var(--wechsel)) calc(0.6s * var(--wechsel)) backwards; }
+@keyframes faden-waechst { from { transform: scaleY(0); } }
+.lote-klein { flex: none; align-self: flex-start; color: var(--lot, var(--f-seite, var(--akzent-text))); }
+.woche { display: flex; gap: 6px; margin-left: -8px; }
+.woche-tag { width: 24px; display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 14px; color: var(--neben); }
+.woche-tag::before { content: ""; width: 2px; height: 6px; margin-top: 28px; background: var(--linie); }
+.woche-tag.gelernt { color: var(--text); }
+.woche-tag.gelernt::before { height: 34px; margin-top: 0; background: var(--akzent-text); }
+.woche-tag.halb::before { height: 18px; margin-top: 16px; }
+
+/* ------------------------------ Leerer Ort ----------------------------- */
+.leerer-zustand { padding: 32px 0; }
+.leerer-zustand > svg { display: none; }
+.leerer-zustand p { margin: 12px 0 24px; color: var(--neben); }
+
+/* --------------------------------- PC ---------------------------------- */
+@media (min-width: 861px) {
+  :root { --kopf-oben: 32px; --seite: 26px; }
+  .buehne { padding-left: 124px; }
+  .mitte { padding-bottom: 80px; }
+  .mit-runde .mitte { padding-bottom: 130px; }
+  .hauptleiste { left: 20px; top: 50%; bottom: auto; transform: translateY(-50%); width: 84px; height: 394px; border-radius: 42px; }
+  .reiter { left: 5px; top: calc(5px + var(--i) * 78px); width: 74px; height: 72px; padding-top: 15px; gap: 11px; font-size: 14px; border-radius: 37px; }
+  .reiter-marke { left: 5px; top: calc(5px + var(--i) * 78px); width: 74px; height: 72px; border-radius: 37px; }
+  .leiste-verlauf { display: none; }
+  .fortsetzen { left: calc(50% + 62px); bottom: 24px; }
+  .meldung { left: calc(50% + 62px); bottom: 28px; }
+  .mit-runde .meldung { bottom: 96px; }
+}
+@media (min-width: 861px) and (max-height: 430px) { .hauptleiste { transform: translateY(-50%) scale(0.85); transform-origin: 0 50%; } }
+.mit-runde .meldung { bottom: calc(var(--leiste-unten) + var(--leiste-hoehe) + 82px); }
+
+/* Ziehen (ziehen.js): Nichts markieren, die Zeile hebt sich ab. */
+html.zieht, html.zieht * { user-select: none; -webkit-user-select: none; cursor: grabbing !important; }
+.wird-gezogen { position: relative; z-index: 5; opacity: 0.92; background: var(--gewaehlt); }
+.zieh-ziel { outline: 2px solid var(--akzent-text); outline-offset: 2px; }
+/* Finger weggezogen: Der Tipp gilt nicht (main.jsx). */
+.druck-weg { opacity: 1 !important; }
+@media (pointer: coarse) { .knopf, .listenzeile, .reiter, .symbolknopf, .pille, .marke-wahl { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; } }
+@media print { .hauptleiste, .leiste-verlauf, .fortsetzen, .kopf, .knopf { display: none; } body { background: #fff; color: #000; } }
+.mengen { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; padding-bottom: 6px; }
+.mengen .knopf { min-height: 60px; padding: 0 8px; border-radius: 30px; font-size: var(--s19); white-space: nowrap; }

@@ -9,7 +9,7 @@
  */
 
 import { ZurueckKnopf } from "./basis.jsx";
-import { zurueck as zurueckNach } from "../App.jsx";
+import { zurueck as zurueckNach } from "./wege.js";
 import React, { useMemo, useState } from "react";
 import { useDaten } from "../core/store.jsx";
 import {
@@ -18,7 +18,7 @@ import {
 import { richtungName, istRelevant } from "../core/model.js";
 import { rueckfaelleSeitFreigabe } from "../core/fsrs.js";
 import { anzahl, datumKurz } from "../core/util.js";
-import { gehe } from "../App.jsx";
+import { gehe } from "./wege.js";
 import { Symbol, Knopf, Leer, useMerker, FachPunkt } from "./basis.jsx";
 import Formel, { Vorderseite } from "./Formel.jsx";
 

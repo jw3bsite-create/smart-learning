@@ -53,7 +53,7 @@ import { startPhase, nachTippen, nachKonfidenz, erinnerungVorbei, hinweisFrei, H
 import { notizSetzen, notizFuer } from "../core/schrittnotiz.js";
 import { kernpunkte as kernpunkteVon, ohneKernpunkte, vorbelegung, leichtErlaubt, kernpunktDaten } from "../core/kernpunkte.js";
 import { abrufStapel, OBEN } from "../core/fachordner.js";
-import { gehe } from "../App.jsx";
+import { gehe } from "../ui/wege.js";
 import { stapelGeoeffnet, stapelStelle } from "../ui/zuletzt.js";
 import {
   Knopf, SymbolKnopf, Symbol, Bild, Stern, Leer, useTastatur, useMerker, HilfeLink, Dialog, MenuePunkt,

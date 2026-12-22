@@ -5,7 +5,7 @@
  * damit nicht zugleich der Stapel öffnet.
  */
 import React from "react";
-import { gehe } from "../App.jsx";
+import { gehe } from "./wege.js";
 import { FachPunkt } from "./basis.jsx";
 
 export default function Herkunft({ stufen, farbe = null, className = "", danach = null }) {

@@ -15,7 +15,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useModus, ModusRahmen, UebungsBereich } from "./gemeinsam.jsx";
 import { kernpunkte } from "../core/kernpunkte.js";
 import { datumKurz } from "../core/util.js";
-import { gehe } from "../App.jsx";
+import { gehe } from "../ui/wege.js";
 import { Knopf, Leer, Symbol } from "../ui/basis.jsx";
 import Formel from "../ui/Formel.jsx";
 import WachsFeld from "../ui/WachsFeld.jsx";

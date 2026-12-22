@@ -13,7 +13,7 @@ import { useDaten } from "../core/store.jsx";
 import { bildAufnehmen, bildLoeschen, dateiAusEreignis } from "../core/media.js";
 import { anzahl } from "../core/util.js";
 import { kartenArt, KARTENARTEN, clozeTeile, lueckeSetzen, istLeererStapel } from "../core/model.js";
-import { gehe, zurueckZu } from "../App.jsx";
+import { gehe, zurueckZu } from "./wege.js";
 import {
   Symbol, SymbolKnopf, Knopf, Menue, MenuePunkt, Bild, Stern, Leer, Dialog, useMerker, HilfeLink,
 } from "./basis.jsx";

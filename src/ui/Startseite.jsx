@@ -22,7 +22,7 @@ import { anzahl, datumKurz, tagesSchluessel } from "../core/util.js";
 import { karteikartenStand, weitermachenFeld } from "../core/weitermachen.js";
 import { useRunde } from "./runde.js";
 import { rundeOffen } from "../core/runde.js";
-import { gehe } from "../App.jsx";
+import { gehe } from "./wege.js";
 import { Symbol, Sinnbild, Knopf, Leer, FachPunkt, Liste, Zeile, KLICKBAR } from "./basis.jsx";
 import Formel from "./Formel.jsx";
 import { seitenFuer } from "../core/kartenseiten.js";
@@ -33,7 +33,6 @@ import { summe, tagesBeginn, dauerText } from "../core/lernzeit.js";
 import { aktiv } from "../core/massnahmen.js";
 import { UmzugNeu, UmzugHinweis } from "./Umzug.jsx";
 import AbrufEinstieg from "./AbrufEinstieg.jsx";
-import RundenLeiste from "./RundenLeiste.jsx";
 import { sicherAberFalschGestern } from "../core/fehler.js";
 import { ZielFlaeche } from "./Ziele.jsx";
 import { zuletztLesen, NICHT_GEOEFFNET } from "./zuletzt.js";
@@ -219,7 +218,6 @@ export default function Startseite() {
             {heute.portion && !heute.portionGeschafft && <span className="matt">Portion {heute.heute} von {offen}</span>}
           </p>
 
-          <RundenLeiste imFluss />
 
           {zuletzt.length > 0 && <Weitermachen zuletzt={zuletzt} />}
 

@@ -1,336 +1,17 @@
-/*
- * Gestaltung.
- *
- * Farben liegen als Veränderliche vor, damit helles und dunkles Erscheinungsbild
- * dieselbe Struktur teilen. Umgeschaltet wird über data-design am Wurzelelement.
- */
 
-/*
- * Lesbarkeit: Matte und blasse Schrift erreichen auf jedem Grund (Seite,
- * Kachel, abgesetzte Fläche) mindestens 4,5 : 1 — die Schwelle der
- * Richtlinien für kleine Schrift. Die blasse lag vorher bei 3,4 bis 4,0,
- * im hellen Erscheinungsbild bei 2,7.
- */
-
-/*
- * Die Werte hier sind Vorgaben. Fast alle lassen sich in den Einstellungen
- * ändern — die App schreibt sie dann als eigene Veränderliche an das
- * Wurzelelement und überschreibt damit, was hier steht.
- */
-:root {
-  --akzent: #5b8bff;
-  --akzent-tief: #3b6ef6;
-  /* Akzent als Schrift (4,5 : 1) und als Rand einer Auswahl (3 : 1); gesetzt
-     von `anwenden` in core/gestaltung.js, hier nur die Vorgabe. */
-  --akzent-text: var(--akzent);
-  --akzent-rand: var(--akzent);
-  --grund: #0f1115;
-  --grund-2: #171a21;
-  --grund-3: #1e222b;
-  --rand: #2b313d;
-  --schrift: #e8ebf2;
-  --schrift-matt: #9aa3b4;
-  --schrift-blass: #80899b;    /* 4,5 : 1 auch auf den Kacheln */
-  --gruen: #3fbf7f;
-  --rot: #ef5b6b;
-  --gelb: #e8b84b;
-  --lila: #a97bf0;
-  /* Lernzeit-Diagramm. Feste Werte, nicht der Akzent: Der ist frei
-     einstellbar, und zwei Reihen muessen auch fuer Farbfehlsichtige
-     unterscheidbar bleiben (geprueft auf dunklem und schwarzem Grund). */
-  --lz-lernen: #4f86f7;
-  --lz-erstellen: #c98326;
-  /* Zwei Schatten (DESIGN.md): Kachel liegt auf, Fenster schwebt. */
-  --schatten-kachel: 0 2px 8px rgba(0, 0, 0, 0.25);
-  --schatten-fenster: 0 8px 30px rgba(0, 0, 0, 0.35);
-
-  /* Vom Nutzer einstellbar */
-  --rund: 14px;              /* Eckenrundung */
-  --breite: 1120px;          /* Textbreite der Hauptfläche */
-  --schriftgroesse: 15px;    /* Grundgröße */
-  --zeilenhoehe: 1.5;
-  --dichte: 1;               /* Faktor für Abstände */
-  --kartenhoehe: 340px;      /* Höhe der großen Karteikarte */
-  --wechsel: 0.12s;          /* Dauer der Übergänge; 0 heißt ruhig */
-
-  /* Hoehe der festen Kopfzeile auf dem Telefon; am Rechner gibt es keine.
-     Alles, was sonst oben klebt, rueckt um diesen Wert nach. */
-  --kopfleiste: 0px;
-
-  --serifen: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
-  --grotesk: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  --schrift-oberflaeche: var(--grotesk);
-  --schrift-karten: var(--serifen);
-  --akzent-schrift: #ffffff;   /* Schrift auf gefüllten Knöpfen */
-  /* Farbtöne der Sinnbilder (ui/basis.jsx, `Sinnbild`): eine abgestimmte
-     Reihe, gleich hell und gleich satt, damit keiner vordrängt. Blau ist der
-     Akzent selbst. Im hellen Design dunkler, für genug Kontrast. */
-  /* Seit dem 19.12.2026 neu abgestimmt (Nutzer: „Farben wirken teilweise
-     unpassend“): alle Töne bei gleicher Helligkeit (OKLCH L ≈ 0,75) und
-     gedämpfter Sättigung (C ≈ 0,1), nur der Farbton wechselt. Vorher
-     drängten Gelb und Orange vor, Blau und Lila traten zurück. */
-  --ton-gruen: #6cc39a;
-  /* Schrift in Blau, auch wenn der Akzent eine andere Farbe hat (Bewertung „Gut“). */
-  --ton-blau: #85a3eb;
-  --ton-gelb: #d8b866;
-  --ton-orange: #e2996f;
-  --ton-rot: #e3787f;
-  --ton-lila: #ab8fdb;
-  --ton-tuerkis: #64bfce;
-  --ton-grau: #8b97a8;
-  color-scheme: dark;
-}
-
-/*
- * Die Stufen (DESIGN.md). Jede Größe, Rundung, jeder Abstand und jede Dauer
- * im Stilblatt nimmt eine davon. Sie rechnen aus den Einstellungen, darum
- * wirken Schriftgröße, Dichte, Rundung und „Ruhig“ überall. Auch an
- * `[data-design]`: Die Vorschau in Einstellungen → Aussehen trägt eigene
- * Werte, und die Stufen müssen dort mit ihnen rechnen, nicht mit denen der App.
- */
-:root, [data-design] {
-  /* Schrift: bei 15 px etwa 12, 13, 15, 17, 21, 26, 30. Nie unter 12. */
-  /* Sechs Stufen seit dem 17.12.2026 („Tiefe“): 13, 15, 17, 22, 28, 36 px
-     bei 15 px. `--s-1` und `--s-2` sind dieselbe Stufe; beide Namen bleiben,
-     weil sie an vielen Stellen stehen. */
-  --s-1: max(12px, calc(var(--schriftgroesse) * 0.867));
-  --s-2: max(12px, calc(var(--schriftgroesse) * 0.867));
-  --s-3: var(--schriftgroesse);
-  --s-4: calc(var(--schriftgroesse) * 1.133);
-  --s-5: calc(var(--schriftgroesse) * 1.467);
-  --s-6: calc(var(--schriftgroesse) * 1.867);
-  --s-7: calc(var(--schriftgroesse) * 2.4);
-  /* Ausnahme: die eine große Zahl am Ende einer Runde oder Prüfung. */
-  --s-zahl: calc(var(--schriftgroesse) * 3.5);
-
-  /* Rundung: Kleinteile, Knöpfe und Felder, Kacheln, große Flächen. */
-  --r-1: calc(var(--rund) * 0.3);
-  --r-2: calc(var(--rund) * 0.7);
-  --r-3: var(--rund);
-  --r-4: calc(var(--rund) * 1.3);
-
-  /* Abstände 4 bis 32, mit der Dichte verrechnet. */
-  --a-1: calc(4px * var(--dichte));
-  --a-2: calc(8px * var(--dichte));
-  --a-3: calc(12px * var(--dichte));
-  --a-4: calc(16px * var(--dichte));
-  --a-5: calc(24px * var(--dichte));
-  --a-6: calc(32px * var(--dichte));
-
-  /* Bewegung: drei Dauern; „Ruhig“ setzt --wechsel auf 0 und damit alle. */
-  --dauer-1: var(--wechsel);
-  --dauer-2: calc(var(--wechsel) * 2);
-  --dauer-3: calc(var(--wechsel) * 4);
-
-  /* Balken: eine Höhe, eine Rundung (Baustein 4, 17.12.2026). */
-  --balken: 6px;
-}
-
-/* Tiefes Schwarz — auf Bildschirmen, die einzelne Punkte abschalten. */
-:root[data-design="tief"] {
-  --grund: #000000;
-  --grund-2: #0b0d11;
-  --grund-3: #14171d;
-  --rand: #262b34;
-  --schatten-kachel: 0 2px 8px rgba(0, 0, 0, 0.5);
-  --schatten-fenster: 0 8px 30px rgba(0, 0, 0, 0.6);
-  color-scheme: dark;
-}
-
-:root[data-design="hell"] {
-  --grund: #f6f7fa;
-  --grund-2: #ffffff;
-  --grund-3: #eef1f6;
-  --rand: #dde2ec;
-  --schrift: #171a21;
-  --schrift-matt: #4b5466;
-  --schrift-blass: #656e80;    /* vorher 2,7 bis 3,0 : 1 — zu schwach */
-  --schatten-kachel: 0 2px 8px rgba(20, 30, 60, 0.08);
-  --schatten-fenster: 0 8px 30px rgba(20, 30, 60, 0.10);
-  --lz-lernen: #2f6ae0;       /* geprueft auf Weiss */
-  --lz-erstellen: #c46f12;
-  --ton-gruen: #1f9d5f;
-  --ton-blau: #2f6ae0;
-  --ton-gelb: #b98410;
-  /* Fällig als Text muss auch auf Weiß lesbar sein (17.12.2026; vorher
-     #e8b84b, 1,9 : 1). In „Tiefe“ setzt anwenden() den eigenen Wert. */
-  --gelb: #8a5d00;
-  --ton-orange: #d6682c;
-  --ton-rot: #d64357;
-  --ton-lila: #8656d6;
-  --ton-tuerkis: #1d93a5;
-  --ton-grau: #687387;
-  color-scheme: light;
-}
-
-* { box-sizing: border-box; }
-
-html, body, #wurzel { height: 100%; }
-/* Kein Nachwippen am Rand: Auf dem iPhone zog es bei kurzen Seiten (etwa der
-   Übersicht der Einstellungen) die feste Fußleiste mit nach oben. */
-html, body { overscroll-behavior-y: none; }
-
-/*
- * Kein seitliches Wegwischen.
- *
- * Ein einziger zu breiter Knopf genuegte, und die ganze Seite liess sich auf
- * dem Telefon zur Seite schieben — der Inhalt stand dann halb ausserhalb des
- * Bildes. `clip` schneidet ab, ohne eine eigene Bildlaufflaeche anzulegen;
- * `hidden` taete das und naehme der Kopfzeile ihren Halt.
- */
-/* Nur am Wurzelelement: Dort wandert die Regel an das Fenster. Stuende sie
-   zusaetzlich am Rumpf, bekaeme der einen eigenen Beschnitt — und die feste
-   Kopfzeile haftete dann an dessen Kante statt am oberen Bildrand. */
-html { overflow-x: clip; }
-body { max-width: 100%; }
-
-/* Lange Woerter und Adressen brechen um, statt die Zeile zu dehnen. */
-body { overflow-wrap: break-word; }
-
-body {
-  margin: 0;
-  background: var(--grund);
-  color: var(--schrift);
-  font-family: var(--schrift-oberflaeche);
-  font-size: var(--schriftgroesse);
-  line-height: var(--zeilenhoehe);
-  -webkit-font-smoothing: antialiased;
-  overscroll-behavior-y: none;
-}
-
-
-
-button, input, select, textarea { font: inherit; color: inherit; }
-
-a { color: var(--akzent-text); }
-
-::-webkit-scrollbar { width: 10px; height: 10px; }
-::-webkit-scrollbar-thumb { background: var(--rand); border-radius: var(--r-2); }
-::-webkit-scrollbar-track { background: transparent; }
 
 /* ------------------------------- Gerüst ------------------------------- */
 
 .huelle { display: flex; min-height: 100%; }
 
-.leiste {
-  width: 260px; flex: none; border-right: 1px solid var(--rand);
-  background: var(--grund-2); display: flex; flex-direction: column;
-  position: sticky; top: 0; height: 100vh;
-}
-
-.leiste-kopf {
-  display: flex; align-items: center; gap: var(--a-3); padding: var(--a-4) var(--a-4) var(--a-3);
-  font-family: var(--schrift-karten); font-size: var(--s-4); letter-spacing: 0.2px;
-}
-
-.leiste-inhalt { overflow: auto; padding: var(--a-2) var(--a-3) var(--a-4); flex: 1; }
-
-.leiste-fuss { border-top: 1px solid var(--rand); padding: var(--a-2) var(--a-3); }
-
-.buehne { flex: 1; min-width: 0; }
-
-.mitte { max-width: var(--breite); margin: 0 auto;
-  padding: var(--a-5) var(--a-5) 90px; }
-
-.kopfzeile {
-  display: flex; align-items: center; gap: var(--a-3); flex-wrap: wrap;
-  margin-bottom: var(--a-4);
-}
-
-/*
- * Titel und Werkzeuge einer Kopfzeile.
- *
- * Standen die Knöpfe einzeln neben dem Titel, brach auf dem Telefon jeder für
- * sich um: Der Titel wurde zur schmalen Säule, und das „···" stand allein in
- * einer eigenen Zeile. Jetzt bilden die Werkzeuge eine Gruppe. Passt sie
- * neben den Titel, steht sie rechts davon, sonst geschlossen darunter.
- */
-.kopfzeile > h1 { flex: 1 1 6rem; min-width: 0; overflow-wrap: break-word; hyphens: auto; }
-.kopf-mehr { gap: var(--a-1); }
-.kopf-werkzeuge { display: flex; align-items: center; flex-wrap: wrap; gap: var(--a-2); order: 2; }
-/* Das „···" steht am Rechner am Ende der Werkzeuge, auf dem Telefon oben
-   rechts neben dem Titel — dort, wo man es von anderen Apps her sucht. */
-.kopf-mehr { display: flex; order: 3; }
-
-h1, h2, h3 { font-family: var(--schrift-karten); font-weight: 600; margin: 0; }
-h1 { font-size: var(--s-7); letter-spacing: -0.2px; }
-h2 { font-size: var(--s-5); }
-h3 { font-size: var(--s-4); }
-
-.matt { color: var(--schrift-matt); }
-.blass { color: var(--schrift-blass); }
-.klein { font-size: var(--s-2); }
-.mono { font-variant-numeric: tabular-nums; }
-
 /* ------------------------------- Knöpfe ------------------------------- */
 
-.knopf {
-  display: inline-flex; align-items: center; justify-content: center; gap: var(--a-2);
-  padding: var(--a-2) var(--a-4); border-radius: var(--r-2); border: 1px solid var(--rand);
-  background: var(--grund-2); color: var(--schrift); cursor: pointer;
-  transition: background var(--dauer-1), border-color var(--dauer-1), transform var(--dauer-1);
-  white-space: nowrap;
-}
-.knopf:hover { background: var(--grund-3); }
-.knopf:active { transform: translateY(1px); }
-.knopf:disabled { opacity: 0.45; cursor: default; }
-.knopf.voll { background: var(--akzent); border-color: var(--akzent);
-  color: var(--akzent-schrift, #fff); }
-.knopf.voll:hover { background: var(--akzent-tief); }
-.knopf.leer { background: transparent; border-color: transparent; }
-.knopf.leer:hover { background: var(--grund-3); }
-.knopf.gefahr { color: var(--rot); }
-.knopf.gefahr:hover { background: rgba(239, 91, 107, 0.12); }
-.knopf.klein { padding: var(--a-1) var(--a-2); font-size: var(--s-2); border-radius: var(--r-2); }
-.knopf.gross { padding: var(--a-3) var(--a-5); font-size: var(--s-4); border-radius: var(--r-3); }
-
-.reihe { display: flex; align-items: center; gap: var(--a-2); }
-.reihe.umbruch { flex-wrap: wrap; }
-.dehnen { flex: 1; }
-
 /* ------------------------------- Felder ------------------------------- */
-
-.feld {
-  width: 100%; padding: var(--a-3) var(--a-3); border-radius: var(--r-2);
-  border: 1px solid var(--rand); background: var(--grund-2); color: var(--schrift);
-  outline: none;
-}
-.feld:focus { border-color: var(--akzent-rand); box-shadow: 0 0 0 3px color-mix(in srgb, var(--akzent-rand) 30%, transparent); }
-textarea.feld { resize: vertical; min-height: 90px; line-height: 1.55; }
-/* Mitwachsende Felder (ui/WachsFeld.jsx): so hoch wie ihr Text. */
-textarea.feld.wachsfeld { field-sizing: content; resize: none; overflow: hidden; }
-select.feld { appearance: none; padding-right: var(--a-6);
-  background-image: linear-gradient(45deg, transparent 50%, var(--schrift-matt) 50%),
-    linear-gradient(135deg, var(--schrift-matt) 50%, transparent 50%);
-  background-position: right 14px center, right 9px center;
-  background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; }
-
-.beschriftung { display: block; font-size: var(--s-2); color: var(--schrift-matt); margin-bottom: var(--a-1); }
-
-.schalter { display: flex; align-items: center; gap: var(--a-3); cursor: pointer; padding: var(--a-2) 0; }
-.schalter input { appearance: none; width: 40px; height: 23px; border-radius: 999px;
-  background: var(--grund-3); border: 1px solid var(--rand); position: relative;
-  cursor: pointer; flex: none; transition: background var(--dauer-2), border-color var(--dauer-2); }
-.schalter input::after { content: ""; position: absolute; top: 2px; left: 2px;
-  width: 17px; height: 17px; border-radius: 50%; background: var(--schrift-matt);
-  transition: transform var(--dauer-2) cubic-bezier(.3, 1.4, .5, 1), background var(--dauer-2); }
-.schalter input:checked { background: var(--akzent); border-color: var(--akzent); }
-.schalter input:checked::after { transform: translateX(17px); background: #fff; }
 
 /* ------------------------------- Kacheln ------------------------------ */
 
 .gitter { display: grid; gap: var(--a-4);
   grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
-
-.kachel {
-  background: var(--grund-2); border: 1px solid var(--rand); border-radius: var(--r-3);
-  padding: var(--a-4); cursor: pointer; text-align: left; width: 100%;
-  transition: border-color var(--dauer-1), transform var(--dauer-1), background var(--dauer-1);
-  display: flex; flex-direction: column; gap: var(--a-2);
-  min-height: calc(118px * var(--dichte));
-}
-.kachel:hover { border-color: var(--akzent-rand); transform: translateY(-1px); }
-.kachel .titel { font-family: var(--schrift-karten); font-size: var(--s-4); }
 
 .marke {
   display: inline-flex; align-items: center; gap: var(--a-1); padding: 2px var(--a-2);
@@ -410,34 +91,6 @@ select.feld { appearance: none; padding-right: var(--a-6);
 
 /* ------------------------------- Dialoge ------------------------------ */
 
-.schleier {
-  position: fixed; inset: 0; background: rgba(6, 8, 12, 0.6);
-  backdrop-filter: blur(3px); display: flex; align-items: center; justify-content: center;
-  padding: var(--a-5); z-index: 60;
-}
-.dialog {
-  background: var(--grund-2); border: 1px solid var(--rand); border-radius: var(--r-4);
-  box-shadow: var(--schatten-fenster); width: min(680px, 100%); max-height: 88vh;
-  display: flex; flex-direction: column; overflow: hidden;
-}
-.dialog.weit { width: min(980px, 100%); }
-.dialog-kopf { padding: var(--a-4) var(--a-5); border-bottom: 1px solid var(--rand);
-  display: flex; align-items: center; gap: var(--a-3); }
-.dialog-inhalt { padding: var(--a-4) var(--a-5); overflow: auto; }
-.dialog-fuss { padding: var(--a-4) var(--a-5); border-top: 1px solid var(--rand);
-  display: flex; gap: var(--a-3); justify-content: flex-end; }
-
-.menue {
-  position: absolute; z-index: 70; background: var(--grund-2); border: 1px solid var(--rand);
-  border-radius: var(--r-3); box-shadow: var(--schatten-fenster); padding: var(--a-2); min-width: 190px;
-}
-.menue button {
-  display: flex; align-items: center; gap: var(--a-2); width: 100%; text-align: left;
-  padding: var(--a-2) var(--a-3); border-radius: var(--r-2); border: none; background: none; cursor: pointer;
-}
-.menue button:hover { background: var(--grund-3); }
-.menue hr { border: none; border-top: 1px solid var(--rand); margin: var(--a-1) 0; }
-
 /* -------------------------------- Modi -------------------------------- */
 
 .modus-kopf {
@@ -501,12 +154,6 @@ select.feld { appearance: none; padding-right: var(--a-6);
 .plaettchen.weg { opacity: 0; pointer-events: none; transform: scale(0.9); }
 .plaettchen img { max-height: 72px; max-width: 100%; object-fit: contain; }
 
-@keyframes wackeln {
-  0%, 100% { transform: translateX(0); }
-  25% { transform: translateX(-5px); }
-  75% { transform: translateX(5px); }
-}
-
 /* ------------------------------- Meteor ------------------------------- */
 
 .himmel {
@@ -542,8 +189,6 @@ select.feld { appearance: none; padding-right: var(--a-6);
 
 /* ------------------------------ Kleinkram ----------------------------- */
 
-.leerer-zustand { text-align: center; padding: 60px var(--a-5); color: var(--schrift-matt); }
-
 .stern { color: var(--schrift-blass); cursor: pointer; background: none; border: none; padding: var(--a-1); }
 .stern.an { color: var(--gelb); }
 
@@ -561,16 +206,8 @@ select.feld { appearance: none; padding-right: var(--a-6);
 
 /* ------------------------------ Schmalbild ---------------------------- */
 
-.nur-schmal { display: none; }
-
 @media (max-width: 860px) {
-  .leiste { position: fixed; left: 0; top: 0; bottom: 0; z-index: 50; transform: translateX(-100%);
-    transition: transform var(--dauer-2); height: 100dvh; }
-  .leiste.offen { transform: none; box-shadow: var(--schatten-fenster); }
-  .nur-schmal { display: inline-flex; }
-  .nur-breit { display: none !important; }
-  .mitte { padding: var(--a-4) var(--a-4) 90px; }
-  h1 { font-size: var(--s-6); }
+
   /* minmax(0, …): Sonst bestimmt die Knopfleiste oben in der Karte die
      Breite, und die Zeile ragt auf dem Telefon über den Rand. */
   .karten-zeile { grid-template-columns: minmax(0, 1fr); }
@@ -582,50 +219,6 @@ select.feld { appearance: none; padding-right: var(--a-6);
   .karte-text.lang { font-size: var(--s-4); }
   .karte-seite { padding: var(--a-6) var(--a-5) var(--a-5); }
 
-  /*
-   * Sechzehn Punkte, keinen weniger.
-   *
-   * Safari auf dem iPhone zoomt die ganze Seite heran, sobald ein Eingabefeld
-   * den Fokus bekommt und kleiner als sechzehn Punkte gesetzt ist. Beim Abrufen
-   * hiesse das: Bei jeder Karte springt die Ansicht. Die Schriftgroesse der
-   * Oberflaeche darf der Nutzer einstellen — die der Eingabefelder auf dem
-   * Telefon nicht unter diese Schwelle.
-   */
-  .feld, input, textarea, select { font-size: max(16px, var(--schriftgroesse)); }
-
-  /*
-   * Gerade Kanten statt Treppe.
-   *
-   * Am Rechner stehen Knoepfe nebeneinander und duerfen ihre natuerliche
-   * Breite behalten. Auf dem Telefon bricht jede Reihe um, und dann stand
-   * da eine Treppe aus verschieden breiten Kaesten mit ausgefranstem rechten
-   * Rand. Hier teilen sich die Knoepfe einer Zeile den Platz: Jede Zeile ist
-   * voll, die Kanten liegen uebereinander.
-   */
-  .knopf { white-space: normal; max-width: 100%; }
-  .reihe > * { min-width: 0; }
-  .reihe.umbruch > .knopf { flex: 1 1 auto; }
-
-  /* Die Ueberschrift einer solchen Reihe bekommt ihre eigene Zeile. Sonst
-     teilt sie sich die Breite mit den Knoepfen und bricht in eine schmale
-     Saeule um — „1 Stapel in diesem Fach" stand auf vier Zeilen. */
-  .reihe.umbruch > .dehnen { flex: 1 1 100%; }
-
-  /* Reihen ohne ausdruecklichen Umbruch brechen hier trotzdem um, statt
-     den Inhalt aus dem Bild zu schieben. */
-  .reihe { flex-wrap: wrap; }
-  .reihe.starr { flex-wrap: nowrap; }
-
-  /* Auf dem Telefon stehen die Werkzeuge einer Kopfzeile immer unter dem
-     Titel, und ihre Knöpfe teilen sich die Zeile wie überall sonst. Das
-     „···" behält seine Breite. */
-  .kopf-werkzeuge { flex: 1 1 100%; }
-  .kopf-werkzeuge > .knopf { flex: 1 1 auto; }
-  .kopf-mehr { order: 1; }
-
-  /* Im leeren Zustand stehen die Knoepfe untereinander und gleich breit.
-     Mittig gesetzte Kaesten verschiedener Breite ergaben dort eine Raute. */
-  .leerer-zustand .reihe > .knopf { flex: 1 1 100%; }
 }
 
 /* ---------------------------- Sichere Raender --------------------------- */
@@ -635,75 +228,11 @@ select.feld { appearance: none; padding-right: var(--a-6);
  * im Kopf der Seite, und die will man, weil der Hintergrund sonst an den Kanten
  * abbricht. Der Ausgleich muss dann aber von Hand kommen.
  */
-.leiste { padding-top: env(safe-area-inset-top); }
+
 .modus-kopf { padding-top: calc(var(--a-3) + env(safe-area-inset-top)); }
-/* iPad im App-Betrieb, breite Ansicht (ohne Logo-Leiste): Die Statusleiste ist
-   durchsichtig, darunter lief die Seite durch, und die Abi-Leiste oben
-   verblasste unter ihr (Nutzer, 01.12.2026). Ein fester Streifen in der
-   Grundfarbe deckt den Rand, und die Seite beginnt darunter. */
-@media (min-width: 861px) {
-  body::before { content: ""; position: fixed; z-index: 60; left: 0; right: 0; top: 0;
-    height: env(safe-area-inset-top, 0px); background: var(--grund); pointer-events: none; }
-  .mitte { padding-top: calc(var(--a-5) + env(safe-area-inset-top, 0px)); }
-}
-
-/*
- * Der Streifen mit dem Menüknopf auf schmalen Schirmen.
- *
- * Er stand mit fest eingetragenem Abstand in App.jsx — und lag damit auf dem
- * iPhone im App-Betrieb unter der Statusleiste: Der Knopf war sichtbar, aber
- * nicht zu treffen. Das ist die Kehrseite von `viewport-fit=cover`: Man
- * bekommt die ganze Fläche und muss jede Stelle selbst ausgleichen, an der
- * etwas ganz oben sitzt.
- */
-/* Dialoge sitzen mittig, koennen auf kleinen Schirmen aber bis an den Rand
-   reichen. Auch hier erst schlicht, dann mit Ausgleich. */
-.schleier {
-  padding-top: max(var(--a-5), env(safe-area-inset-top, 0px));
-  padding-bottom: max(var(--a-5), env(safe-area-inset-bottom, 0px));
-}
-
-.menue-streifen {
-  /* Erst schlicht, dann mit Ausgleich. Kennt ein Browser `env()` nicht, wirft
-     er die zweite Zeile weg — und ohne die erste stünde der Knopf dann ganz
-     ohne Abstand da. */
-  padding: var(--a-3) var(--a-3) var(--a-2);
-  padding-top: calc(var(--a-3) + env(safe-area-inset-top, 0px));
-}
-
-/*
- * Sie bleibt oben stehen.
- *
- * Wer weit unten in einem langen Fach steht, kam bisher nur ueber mehrmaliges
- * Wischen wieder an das Menue und an den Weg zur Startseite. Die Zeile klebt
- * darum am oberen Rand — mit festem Grund, sonst scheint der Inhalt durch,
- * und mit einer Haarlinie, damit die Kante zu sehen ist.
- */
-@media (max-width: 860px) {
-  .menue-streifen {
-    position: sticky; top: 0; z-index: 40;
-    background: var(--grund);
-    border-bottom: 1px solid var(--rand);
-    padding-left: max(var(--a-3), env(safe-area-inset-left));
-    padding-right: max(var(--a-3), env(safe-area-inset-right));
-  }
-}
-
-.mitte {
-  padding-left: max(var(--a-5), env(safe-area-inset-left));
-  padding-right: max(var(--a-5), env(safe-area-inset-right));
-  padding-bottom: calc(90px + env(safe-area-inset-bottom));
-}
 
 @media (max-width: 860px) {
-  /* Der sichere Rand oben wird schon von der Kopfzeile ausgeglichen; ein
-     zweites Mal hier liess eine leere Handbreit zwischen Zeile und Titel. */
-  .mitte {
-    padding-top: var(--a-4);
-    padding-left: max(var(--a-4), env(safe-area-inset-left));
-    padding-right: max(var(--a-4), env(safe-area-inset-right));
-  }
-  :root { --kopfleiste: calc(50px + env(safe-area-inset-top, 0px)); }
+
   .modus-flaeche {
     padding-left: max(var(--a-5), env(safe-area-inset-left));
     padding-right: max(var(--a-5), env(safe-area-inset-right));
@@ -714,41 +243,15 @@ select.feld { appearance: none; padding-right: var(--a-6);
 /* -------------------------------- Druck ------------------------------- */
 
 @media print {
-  .leiste, .modus-kopf, .knopf, .werkzeuge { display: none !important; }
-  body { background: #fff; color: #000; }
+  .modus-kopf, .werkzeuge { display: none !important; }
+
   .karten-zeile { break-inside: avoid; border-color: #bbb; }
-  .mitte { padding: 0; max-width: none; }
+
 }
 
 /* ------------------------------ Startseite ---------------------------- */
 
 /* Logo und Name als Knopf: sieht aus wie Schrift, fuehrt zur Startseite. */
-.logo-knopf {
-  display: inline-flex; align-items: center; gap: var(--a-3);
-  background: none; border: 0; padding: var(--a-1) var(--a-2); margin: calc(-1 * var(--a-1)) calc(-1 * var(--a-2));
-  color: inherit; font: inherit; cursor: pointer; text-align: left;
-  border-radius: 8px; transition: background var(--dauer-1);
-}
-.logo-knopf:hover { background: var(--grund-3); }
-/* Das Logo selbst: ein kleines Quadrat mit gerundeten Ecken, wie das
-   Symbol auf dem Startbildschirm. */
-/* Ausnahme Rundung: Das Logo ist ein Markenzeichen und folgt --rund nicht. */
-.logo-bild { width: 30px; height: 30px; border-radius: 8px; flex: none; display: block; }
-.logo-bild.klein { width: 26px; height: 26px; border-radius: 7px; }
-/* Nur der Buchstabe: in der Schriftfarbe, durch das Bild ausgeschnitten. */
-.logo-buchstabe { background: var(--schrift); border-radius: 0;
-  -webkit-mask-size: contain; mask-size: contain; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat;
-  -webkit-mask-position: center; mask-position: center; }
-.logo-knopf:focus-visible { outline: 2px solid var(--akzent-rand); outline-offset: 2px; }
-
-/* Nur im Schmalbild — breit blendet .nur-schmal den Streifen aus, und eine
-   Anzeige-Regel hier ausserhalb wuerde das ueberschreiben. */
-@media (max-width: 860px) {
-  .menue-streifen { display: flex; align-items: center; gap: var(--a-2); }
-}
-.menue-streifen .logo-knopf {
-  font-family: var(--schrift-karten); font-size: var(--s-4); margin: 0; gap: var(--a-2);
-}
 
 /* „Mehr“ auf der Startseite (Design Phase 2): eine gewöhnliche Klappe. Der
    erste Abschnitt darin braucht keinen eigenen Abstand nach oben. */
@@ -882,73 +385,25 @@ select.feld { appearance: none; padding-right: var(--a-6);
  * Zeigegeraet. Das ist hier das Richtige: Ein iPad im Querformat ist breit
  * wie ein Rechner und wird doch mit dem Finger bedient.
  */
-.feld.schrift-klein { font-size: var(--s-1); }
 
 @media (pointer: coarse) {
-  .knopf { min-height: 44px; }
-  .knopf.klein { min-height: 40px; padding: var(--a-2) var(--a-3); }
-  .knopf.leer { min-width: 44px; min-height: 44px; }
-  .knopf.gross { min-height: 52px; }
+
   .stern { padding: var(--a-3); min-width: 44px; min-height: 44px; }
   .baum-zeile { min-height: 44px; }
-  .menue button { min-height: 44px; }
-  .menue { min-width: 220px; }
+
   .schriftwahl-zeile { min-height: 46px; }
   .klappe-kopf { min-height: 48px; }
   .antwort { min-height: 66px; }
-  select.feld, .feld.klein, input.feld { min-height: 42px; }
-  /* Am Telefon nie unter 16 (Fallstrick 16), auch wo am PC klein reicht. */
-  .feld.schrift-klein { font-size: max(16px, var(--s-4)); }
+
   .pfeil { min-width: 28px; min-height: 36px; display: inline-flex;
     align-items: center; justify-content: center; }
-  .logo-knopf { min-height: 44px; }
 
-  /* Der Schalter darf ruhig etwas groesser sein als am Rechner. */
-  .schalter { padding: var(--a-3) 0; }
-  .schalter input { width: 46px; height: 27px; }
-  .schalter input::after { width: 21px; height: 21px; }
-  .schalter input:checked::after { transform: translateX(19px); }
-
-  /*
-   * Auf dem Telefon gibt es kein Ueberfahren. Ein Hover-Zustand bleibt dort
-   * nach dem Antippen haengen, und die Kachel steht hochgeschoben da, bis man
-   * woandershin tippt.
-   */
-  .kachel:hover { transform: none; border-color: var(--rand); }
-  .knopf:hover { background: var(--grund-2); }
-  .knopf.voll:hover { background: var(--akzent); }
-  .knopf.leer:hover { background: transparent; }
   .baum-zeile:hover { background: transparent; }
   .klappe-kopf:hover { background: transparent; }
 
   /* Doppeltippen soll nicht heranzoomen, und kein grauer Kasten beim Tippen. */
-  button, .baum-zeile, .kachel, .schalter, .pfeil, label.knopf { touch-action: manipulation; }
-  button, .baum-zeile, .kachel, a { -webkit-tap-highlight-color: transparent; }
-}
-
-/* Safari blaeht Schrift im Querformat auf, wenn man es nicht verbietet. */
-html { -webkit-text-size-adjust: 100%; }
-
-/*
- * Dialoge auf dem Telefon: als Blatt von unten.
- *
- * Mittig sitzende Dialoge sind auf einem hohen, schmalen Schirm unguenstig —
- * die Knoepfe landen in der Mitte, wo der Daumen nicht hinreicht, und der
- * Inhalt bekommt an allen vier Seiten Rand, den er nicht hat.
- */
-@media (max-width: 640px) {
-  .schleier { padding: 0; align-items: flex-end; }
-  .dialog, .dialog.weit {
-    width: 100%; max-height: 92dvh;
-    border-radius: var(--r-4) var(--r-4) 0 0;
-    border-bottom: 0;
-  }
-  .dialog-kopf { position: sticky; top: 0; background: var(--grund-2); z-index: 1; }
-  .dialog-fuss {
-    position: sticky; bottom: 0; background: var(--grund-2);
-    padding-bottom: calc(var(--a-4) + env(safe-area-inset-bottom, 0px));
-  }
-  .dialog-fuss .knopf { flex: 1; justify-content: center; }
+  .baum-zeile, .pfeil, label.knopf { touch-action: manipulation; }
+  .baum-zeile { -webkit-tap-highlight-color: transparent; }
 }
 
 /*
@@ -1075,11 +530,7 @@ html { -webkit-text-size-adjust: 100%; }
 .griff.blass:hover { opacity: 1; }
 .griff:hover { color: var(--schrift); background: var(--grund-3); }
 @media (pointer: coarse) { .griff { width: 44px; height: 44px; } }
-/* Fächer im Raster umordnen (ui/ziehen.js, gitter): Die gezogene Kachel
-   folgt dem Zeiger, das Ziel ist umrandet. */
-.kachel.wird-gezogen { box-shadow: var(--schatten-fenster); border-color: var(--akzent-rand);
-  transition: none; opacity: 0.97; cursor: grabbing; }
-.kachel.zieh-ziel { outline: 2px dashed var(--akzent-rand); outline-offset: 3px; }
+
 .karten-zeile.wird-gezogen {
   box-shadow: var(--schatten-fenster); border-color: var(--akzent-rand);
   transition: none; opacity: 0.97;
@@ -1120,12 +571,7 @@ math-field.formel-feld::part(menu-toggle) { display: none; }
 
 /* Auf dem Telefon oben, damit die Mathematik-Tastatur unten Platz hat. */
 @media (max-width: 640px) {
-  .schleier.oben { align-items: flex-start; }
-  .schleier.oben .dialog {
-    border-radius: 0 0 var(--r-4) var(--r-4);
-    max-height: 58dvh; border-top: 0; border-bottom: 1px solid var(--rand);
-  }
-  .schleier.oben .dialog-fuss { position: static; padding-bottom: var(--a-4); }
+
   .formel-bausteine { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
 
@@ -1134,7 +580,7 @@ math-field.formel-feld::part(menu-toggle) { display: none; }
 .hinweis-knopf { margin-top: var(--a-2); color: var(--schrift-matt); }
 .hinweis-text { margin-top: var(--a-2); }
 .tipp-text { flex-basis: 100%; margin: var(--a-1) 0 var(--a-2); line-height: 1.5; }
-.knopf.aktiv { color: var(--akzent-text); }
+
 .formel-vorschau { position: relative; padding-right: var(--a-5); }
 .formel-stift { position: absolute; top: 8px; right: 8px; color: var(--schrift-blass); }
 
@@ -1145,10 +591,6 @@ math-field.formel-feld::part(menu-toggle) { display: none; }
 }
 .farbfeld.gewaehlt { border: 2px solid var(--schrift); box-shadow: 0 0 0 2px var(--grund-2) inset; }
 @media (pointer: coarse) { .farbfeld { width: 40px; height: 40px; } }
-
-/* Erscheinungsbilder */
-.kachel.erscheinungsbild.aktiv { border-color: var(--akzent-rand); }
-.kachel.erscheinungsbild:focus-visible { outline: 2px solid var(--akzent-rand); outline-offset: 2px; }
 
 /* Meldungen über allem: Speichern misslungen, neue Fassung */
 .hinweisleiste {
@@ -1169,45 +611,6 @@ math-field.formel-feld::part(menu-toggle) { display: none; }
  * Nur bei Tastaturbedienung (:focus-visible) — wer tippt oder klickt,
  * sieht ihn nicht.
  */
-:where(button, a, [role="button"], [tabindex="0"], summary):focus-visible {
-  outline: 2px solid var(--akzent-rand); outline-offset: 2px;
-}
-.dialog:focus { outline: none; }
-
-/* Solange ein Dialog offen ist, steht die Seite dahinter still. */
-html.dialog-offen { overflow: hidden; }
-
-/* Ein rot gefüllter Knopf für Rückfragen, die etwas endgültig entfernen. */
-.knopf.voll.gefahr-voll { background: var(--rot); border-color: var(--rot); color: #fff; }
-.knopf.voll.gefahr-voll:hover { filter: brightness(1.08); }
-
-/* Das farbige Quadrat eines Fachs, in zwei Größen. */
-.fach-punkt { width: 10px; height: 10px; border-radius: var(--r-1); flex: none; display: inline-block; }
-.fach-punkt.gross { width: 14px; height: 14px; border-radius: var(--r-1); }
-
-/*
- * Listenzeilen: ein Eintrag, eine Zeile.
- *
- * Prüfungen und zuletzt gelernte Stapel standen in großen Kacheln, die für
- * Titel, Beschreibung und Balken gemacht sind — mit einer einzigen Zeile
- * Inhalt waren sie zu drei Vierteln leer.
- */
-/* minmax(0, …): Ohne Spaltenangabe darf eine Zeile nicht schmaler werden als
-   ihr längster Text. Ein langer Stapelname unter „Zuletzt gelernt“ schob sie
-   dann über den Rand, statt mit „…“ zu enden. */
-.liste { display: grid; gap: var(--a-2); grid-template-columns: minmax(0, 1fr); }
-.listenzeile {
-  display: flex; align-items: center; gap: var(--a-3); width: 100%;
-  padding: var(--a-3) var(--a-4); min-height: 48px; text-align: left;
-  background: var(--grund-2); border: 1px solid var(--rand);
-  border-radius: var(--r-3); color: var(--schrift);
-  font: inherit; cursor: pointer;
-  transition: border-color var(--dauer-1), background var(--dauer-1);
-}
-.listenzeile:hover { border-color: var(--akzent-rand); }
-.listenzeile .dehnen { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-@media (pointer: coarse) { .listenzeile:hover { border-color: var(--rand); } }
-.listenzeile:active { background: var(--grund-3); }
 
 /* Eine Kennzahl, die zu mehr führt. */
 .zahl-verweis { cursor: pointer; border-radius: var(--r-2); }
@@ -1246,18 +649,9 @@ html.dialog-offen { overflow: hidden; }
   .lernweg-raster > select { grid-column: 2; justify-self: start; }
 }
 
-/* Rückfragen liegen über jedem anderen Dialog — sie kommen fast immer aus
-   einem heraus, stehen im Seitenaufbau aber vor ihm. */
-.schleier.rueckfrage { z-index: 70; }
-
 /* Ein Ordner im Fach: kleiner als eine Stapelkachel, mit Ziehziel. */
 .ordner-kachel { min-height: calc(92px * var(--dichte)); }
 .ordner-kachel.ziel { border-color: var(--akzent-rand); outline: 2px dashed var(--akzent-rand); outline-offset: 2px; }
-
-/* Während eine Karte gezogen wird: kein Markieren von Text, kein Menü des
-   Systems beim langen Druck. */
-html.zieht, html.zieht * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-html.zieht { cursor: grabbing; }
 
 /* Auf dem Telefon in der Kartenliste (nicht im Editor): Ein langer Druck
    soll die Karte anheben, nicht ein Wort markieren. */
@@ -1302,30 +696,6 @@ html.zieht { cursor: grabbing; }
   background: var(--grund-3); border: 1px solid var(--rand); border-radius: var(--r-3);
   box-shadow: var(--schatten-fenster); font-size: var(--s-3); line-height: 1.35; white-space: nowrap; text-align: center;
 }
-
-/*
- * Abstände in festen Stufen: 0, 4, 8, 12, 16, 24 und 32 Punkte.
- *
- * Vorher stand an rund 270 Stellen ein eigener Wert im Bauteil — neunzehn
- * verschiedene, 6 neben 8 neben 10 neben 12 neben 14. Nebeneinander sah man
- * das als leises Durcheinander. Jetzt gibt es diese Stufen und sonst keine.
- * `!important`, weil die Werte vorher unmittelbar am Element standen und
- * damit über jeder anderen Regel — so bleibt es dabei.
- */
-.oben-0 { margin-top: 0 !important; }
-.oben-4 { margin-top: var(--a-1) !important; }
-.oben-8 { margin-top: var(--a-2) !important; }
-.oben-12 { margin-top: var(--a-3) !important; }
-.oben-16 { margin-top: var(--a-4) !important; }
-.oben-24 { margin-top: var(--a-5) !important; }
-.oben-32 { margin-top: var(--a-6) !important; }
-.unten-0 { margin-bottom: 0 !important; }
-.unten-4 { margin-bottom: var(--a-1) !important; }
-.unten-8 { margin-bottom: var(--a-2) !important; }
-.unten-12 { margin-bottom: var(--a-3) !important; }
-.unten-16 { margin-bottom: var(--a-4) !important; }
-.unten-24 { margin-bottom: var(--a-5) !important; }
-.unten-32 { margin-bottom: var(--a-6) !important; }
 
 /* Die Säulen der Lernzeit dürfen am Finger breiter sein — aber nur, wo
    Platz ist. Auf schmalen Telefonen passten vierzehn Säulen à 22 Punkte
@@ -1377,60 +747,11 @@ html.zieht { cursor: grabbing; }
  * die ganze Seite: nur blättern, nicht zoomen. Die Schriftgröße stellt man
  * unter Gestaltung ein.
  */
-@media (pointer: coarse) {
-  html { touch-action: pan-x pan-y; }
-}
-
-/* Die Leiste unten (Fussleiste in App.jsx). */
-.fussleiste { display: none; }
-@media (max-width: 860px) {
-  .fussleiste {
-    position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
-    display: block;
-    padding: var(--a-1) max(var(--a-1), env(safe-area-inset-right, 0px))
-      calc(var(--a-1) + env(safe-area-inset-bottom, 0px)) max(var(--a-1), env(safe-area-inset-left, 0px));
-    background: var(--grund); border-top: 1px solid var(--rand);
-  }
-  /* Platz für die Leiste, damit das Letzte auf der Seite nicht darunter liegt. */
-  .mitte { padding-bottom: calc(96px * var(--nav-skala, 1) + 20px + env(safe-area-inset-bottom, 0px)); }
-}
-/* Beim Tippen am Telefon tritt alles Feste unten beiseite (ui/tastatur.js). */
-html.tastatur-offen .fussleiste,
-html.tastatur-offen .plus-knopf,
-html.tastatur-offen .runden-leiste { display: none; }
-/* Die Reiter in einem Raster; der Zeiger gleitet darunter von Reiter zu Reiter. */
-.fuss-raster { position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); }
-.fuss-zeiger { position: absolute; left: 0; top: 4px; width: 20%; height: calc(28px * var(--nav-skala, 1));
-  display: flex; justify-content: center; pointer-events: none; z-index: 0;
-  transition: transform var(--dauer-2) cubic-bezier(0.3, 0.9, 0.3, 1.05), opacity var(--dauer-1); }
-.fuss-zeiger > span { width: calc(56px * var(--nav-skala, 1)); height: 100%; border-radius: 999px;
-  background: color-mix(in srgb, var(--zeiger-ton, var(--akzent)) 22%, transparent);
-  transition: background var(--dauer-2); }
-:root[data-sinnbilder="schlicht"] .fuss-zeiger > span { background: color-mix(in srgb, var(--akzent) 16%, transparent); }
-.fuss-knopf {
-  position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; gap: 2px;
-  padding: var(--a-1) 0; min-height: calc(48px * var(--nav-skala, 1)); background: none; border: 0; cursor: pointer;
-  color: var(--schrift-matt); font: inherit; font-size: var(--s-1); line-height: 1.2;
-  -webkit-user-select: none; user-select: none; touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
-}
-.fuss-knopf.aktiv { color: var(--akzent-text); }
-.fuss-symbol { display: grid; place-items: center; height: calc(28px * var(--nav-skala, 1));
-  padding: 0 calc(14px * var(--nav-skala, 1)); border-radius: 999px;
-  transition: background var(--dauer-1), transform var(--dauer-1); }
-/* Der Hintergrund des aktiven Reiters kommt vom gleitenden Zeiger. */
-.fuss-knopf.haupt .fuss-symbol { background: var(--akzent); color: var(--akzent-schrift); }
-.fuss-knopf:active .fuss-symbol { transform: scale(0.92); }
-.fuss-zahl {
-  position: absolute; top: 0; left: calc(50% + 10px); min-width: 20px; height: 20px; padding: 0 var(--a-1);
-  border-radius: 999px; background: var(--rot); color: #fff; font-size: var(--s-1); font-weight: 600;
-  line-height: 20px; text-align: center; box-sizing: border-box;
-}
 
 /* Antippen fühlt sich an wie Drücken: Kacheln und Zeilen geben kurz nach. */
 @media (pointer: coarse) {
-  .kachel:active, .listenzeile:active, .knopf:active { transform: scale(0.98); }
-  .knopf, .kachel, .listenzeile, .schalter, .baum-zeile {
+
+  .baum-zeile {
     -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
   }
 }
@@ -1458,42 +779,6 @@ html.tastatur-offen .runden-leiste { display: none; }
 @keyframes karte-rein { from { opacity: 0; transform: scale(0.97); } }
 
 /* ------------------------------ Die Glocke ------------------------------ */
-.glocke { position: relative; display: inline-flex; }
-.glocke-knopf {
-  position: relative; display: grid; place-items: center; width: 40px; height: 40px;
-  border: 0; border-radius: var(--r-2); background: none; color: var(--schrift-matt); cursor: pointer;
-  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
-  transition: background var(--dauer-1), color var(--dauer-1);
-}
-.glocke-knopf:hover { background: var(--grund-3); }
-.glocke-knopf.hat { color: var(--schrift); }
-/* Hat sie etwas, schwingt sie beim Erscheinen einmal kurz — nicht dauernd. */
-.glocke-knopf.hat svg { transform-origin: 50% 10%; animation: glocke-schwingen calc(var(--dauer-3) * 2) ease-in-out 1; }
-@keyframes glocke-schwingen {
-  0%, 100% { transform: rotate(0); } 20% { transform: rotate(14deg); } 40% { transform: rotate(-10deg); }
-  60% { transform: rotate(6deg); } 80% { transform: rotate(-3deg); }
-}
-.glocke-zahl {
-  position: absolute; top: 3px; right: 2px; min-width: 17px; height: 17px; padding: 0 var(--a-1);
-  border-radius: var(--r-1); background: var(--rot); color: #fff; font-size: var(--s-1); font-weight: 700;
-  line-height: 17px; text-align: center; box-shadow: 0 0 0 2px var(--grund);
-}
-.glocke-tafel {
-  position: absolute; top: calc(100% + 6px); z-index: 70; width: min(340px, calc(100vw - 24px));
-  padding: var(--a-3); border-radius: var(--r-3); background: var(--grund-2);
-  border: 1px solid var(--rand); box-shadow: var(--schatten-fenster);
-  animation: tafel-auf var(--dauer-2) ease-out;
-}
-.glocke-tafel.rechts { right: 0; }
-.glocke-tafel.links { left: 0; }
-@keyframes tafel-auf { from { opacity: 0; transform: translateY(-4px) scale(0.98); } }
-.glocke-titel { font-weight: 600; font-size: var(--s-3); margin-bottom: var(--a-1); }
-.glocke-eintrag { display: flex; gap: var(--a-3); padding: var(--a-3) 0; border-top: 1px solid var(--rand); }
-.glocke-eintrag:first-of-type { border-top: 0; }
-.glocke-sinnbild { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--r-1);
-  background: var(--grund-3); color: var(--akzent-text); }
-.glocke-eintrag.pruefung .glocke-sinnbild { color: var(--gelb); }
-.glocke-eintrag.ruht .glocke-sinnbild { color: var(--lila); }
 
 /* ------------------------ Lernen nach Quizlet-Art ----------------------- */
 /* Lernen: Balken in Stücken mit Kreisen an den Enden (modes/Lernen.jsx). */
@@ -1538,15 +823,9 @@ html.tastatur-offen .runden-leiste { display: none; }
 .ton-grau { --ton: var(--ton-grau); }
 .baum-zeile .sinnbild { width: 24px; height: 24px; border-radius: var(--r-1); }
 .baum-zeile.aktiv .sinnbild { background: color-mix(in srgb, var(--ton, var(--akzent)) 26%, transparent); }
-.knopf .sinnbild { margin-left: calc(-1 * var(--a-1)); }
+
 /* Ein Knopf mit Sinnbild steht links bündig: Zeichen, dann Name. */
 .modus-raster .knopf { justify-content: flex-start; }
-
-/* Die Leiste unten: der aktive Reiter in seinem Ton. */
-.fuss-knopf.aktiv { color: var(--ton, var(--akzent-text)); }
-.fuss-knopf.aktiv .fuss-symbol { background: color-mix(in srgb, var(--ton, var(--akzent)) 16%, transparent); }
-.fuss-knopf.aktiv .fuss-symbol svg { animation: fuss-hupf var(--dauer-3) ease-out; }
-@keyframes fuss-hupf { 40% { transform: translateY(-3px); } }
 
 /* Die Kachel „Heute“ auf der Startseite: ein Hauch Akzent, mehr nicht. */
 .zahl-kachel.held {
@@ -1576,39 +855,25 @@ html.tastatur-offen .runden-leiste { display: none; }
 
 /* --------------------------- Kleine Bewegungen -------------------------- */
 /* Knöpfe geben beim Drücken nach, überall. */
-.knopf:active:not(:disabled) { transform: scale(0.97); }
+
 @media (hover: hover) {
-  .kachel:hover { transform: translateY(-2px); box-shadow: var(--schatten-kachel); }
-  .knopf:hover .sinnbild, .baum-zeile:hover .sinnbild { transform: scale(1.08); }
+
+  .baum-zeile:hover .sinnbild { transform: scale(1.08); }
 }
-.knopf:active .sinnbild { transform: scale(0.92); }
-/* Seiten blenden weich ein. Nur die Deckkraft: Eine Verschiebung machte die
-   Seite für einen Augenblick zum Bezugsrahmen fester Elemente darin. */
-.mitte { animation: seite-rein var(--dauer-2) ease-out; }
-@keyframes seite-rein { from { opacity: 0; } }
+
 /* Der Stern springt beim Markieren kurz auf. */
 .stern svg { transition: transform var(--dauer-1); }
 .stern.hupf svg { animation: stern-hupf var(--dauer-3) cubic-bezier(.3, 1.6, .5, 1); }
 @keyframes stern-hupf { 0% { transform: scale(0.6) rotate(-15deg); } 60% { transform: scale(1.3) rotate(8deg); } 100% { transform: scale(1); } }
-/* Menüs und Dialoge erscheinen, statt aufzuspringen. */
-.menue, .dialog { animation: tafel-auf var(--dauer-2) ease-out; }
 
 /* Wer am Gerät „Bewegung reduzieren“ gewählt hat, bekommt keine. */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+  *::before, *::after {
     animation-duration: 0.001ms !important; animation-iteration-count: 1 !important;
     transition-duration: 0.001ms !important;
   }
 }
 .sinnbild.gross { width: 36px; height: 36px; border-radius: var(--r-1); }
-
-/* Schlicht (Gestaltung → Farben, „Farbige Sinnbilder“ aus): Zeichen in der
-   Farbe des Textes, ohne getöntes Feld; nur der Akzent bleibt, wo er ohnehin
-   stand (aktiver Reiter, Abrufen). Bewegungen und Flamme bleiben. */
-:root[data-sinnbilder="schlicht"] .sinnbild { color: inherit; background: none; }
-:root[data-sinnbilder="schlicht"] .baum-zeile.aktiv .sinnbild { background: none; }
-:root[data-sinnbilder="schlicht"] .fuss-knopf { --ton: var(--akzent-text); }
-:root[data-sinnbilder="schlicht"] .glocke-sinnbild { color: var(--schrift-matt); }
 
 /* Wiedervorlage in den Karteikarten: ein leises Zeichen oben links. */
 .wieder-marke {
@@ -1638,9 +903,6 @@ html.tastatur-offen .runden-leiste { display: none; }
 .einstellungs-zeile + .einstellungs-zeile { border-top: 1px solid var(--rand); }
 .einstellungs-zeile:hover { background: var(--grund-3); }
 .einstellungs-zeile:active { background: var(--grund-3); }
-
-/* Minimal: Erklärtexte ausgeblendet (Einstellungen → Aussehen). */
-:root[data-erklaerungen="aus"] .erklaerung { display: none !important; }
 
 /* Das kleine „?“ zur Hilfe: leise, rund, nicht im Weg. */
 .hilfe-link { display: inline-flex; align-items: center; justify-content: center; flex: none;
@@ -1763,23 +1025,7 @@ html.tastatur-offen .runden-leiste { display: none; }
 .halbjahr-ziel { font-family: var(--schrift-karten); font-size: var(--s-4); font-weight: 600; line-height: 1.2; }
 .halbjahr-ziel.gut { color: var(--gruen); }
 
-/* Zurück und vor am Handy (App.jsx, VerlaufKnoepfe). */
-.verlauf-knoepfe { display: flex; align-items: center; gap: 2px; }
-.verlauf-knoepfe .knopf:disabled { opacity: 0.3; }
-.logo-spalte { display: flex; flex-direction: column; align-items: flex-start; }
-/* Unter dem Logo: eine schmale Zeile, die kaum Höhe kostet. */
-.verlauf-knoepfe.unter-logo { margin: -2px 0 calc(-1 * var(--a-2)) calc(-1 * var(--a-2)); }
-.verlauf-knoepfe.unter-logo .knopf { min-height: calc(30px * var(--pfeil-skala, 1));
-  min-width: calc(36px * var(--pfeil-skala, 1)); padding: var(--a-1) var(--a-2); }
-/* Unten: eine sanfte Wölbung der Leiste über „Abrufen“. Sie sitzt auf der
-   Oberkante der Leiste und deckt deren Randlinie ab, damit beides verschmilzt. */
-.fuss-welle { position: absolute; left: 50%; bottom: calc(100% - 1px); width: calc(140px * var(--pfeil-skala, 1)); height: calc(30px * var(--pfeil-skala, 1));
-  transform: translateX(-50%); pointer-events: none; }
 .fuss-welle-form { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.verlauf-knoepfe.unten { position: absolute; left: 50%; bottom: 2px; transform: translateX(-50%);
-  gap: var(--a-4); pointer-events: auto; }
-.verlauf-knoepfe.unten .knopf { min-height: calc(28px * var(--pfeil-skala, 1));
-  min-width: calc(36px * var(--pfeil-skala, 1)); padding: 2px var(--a-2); }
 
 /* Verschenkte Punkte: rot, unter dem erreichten Balken (ui/Ziele.jsx). */
 .ziel-balken > .ziel-verloren { background: var(--rot); }
@@ -1798,37 +1044,14 @@ html.tastatur-offen .runden-leiste { display: none; }
 /* Finger weggezogen: Die Kachel richtet sich wieder auf, statt gedrückt zu bleiben. */
 .druck-weg, .druck-weg:active { transform: none !important; }
 
-/* Runder +-Knopf zum Erstellen, unten rechts knapp über der Navigierleiste. */
-.plus-knopf { position: fixed; right: max(16px, env(safe-area-inset-right, 0px)); z-index: 41;
-  bottom: calc(66px * var(--nav-skala, 1) + 12px + env(safe-area-inset-bottom, 0px));
-  width: 56px; height: 56px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.16);
-  background: var(--akzent); color: var(--akzent-schrift);
-  display: grid; place-items: center; cursor: pointer; box-shadow: var(--schatten-fenster);
-  transition: transform var(--dauer-1); -webkit-tap-highlight-color: transparent; }
-.plus-knopf:active { transform: scale(0.93); }
-.plus-knopf { transition: transform var(--dauer-1), opacity var(--dauer-1); }
-.plus-knopf.weg { transform: translateY(24px) scale(0.85); opacity: 0; pointer-events: none; }
-/* Unter Seiten mit +-Knopf: Platz für ihn, damit das Letzte nie darunter liegt. */
-@media (max-width: 860px) {
-  .mit-plus .mitte { padding-bottom: calc(96px * var(--nav-skala, 1) + 20px + 70px + env(safe-area-inset-bottom, 0px)); }
-}
 .erstellen-zeile .dehnen { white-space: normal; }
 /* „Selbst schreiben“ steht hervor (Erstellen, 3.12.2026): der übliche Weg. */
 .erstellen-zeile.hervor { border: 1px solid var(--akzent-rand);
   background: color-mix(in srgb, var(--akzent) 12%, transparent); border-radius: var(--r-2); }
-.listenzeile.gewaehlt, .listenzeile.gewaehlt:hover { border-color: var(--akzent-rand);
-  background: color-mix(in srgb, var(--akzent) 14%, var(--grund-2)); }
-
-/* Der Zurück-Knopf: rund, nur ein Pfeil, überall an derselben Stelle (links im Kopf). */
-.zurueck-rund { flex: none; display: inline-grid; place-items: center; width: 40px; height: 40px;
-  border-radius: 50%; border: 1px solid var(--rand); background: var(--grund-2); color: var(--schrift);
-  cursor: pointer; padding: 0; transition: border-color var(--dauer-1), transform var(--dauer-1); }
-.zurueck-rund:hover { border-color: var(--akzent-rand); }
-.zurueck-rund:active { transform: scale(0.94); }
 
 /* Vollbild-Modi: Logo-Leiste und Modus-Kopf kleben gemeinsam oben. */
 .modus-oben { position: sticky; top: 0; z-index: 20; }
-.modus-oben .menue-streifen { position: static; }
+
 .modus-oben .modus-kopf { position: static; }
 @media (max-width: 860px) { .modus-oben .modus-kopf { padding-top: var(--a-3); } }
 
@@ -1849,7 +1072,7 @@ html.tastatur-offen .runden-leiste { display: none; }
 .vorschlag { align-items: flex-start; text-align: left; }
 .vorschlag .sinnbild { margin-top: 2px; }
 .vorschlag-text { display: block; margin-top: 2px; }
-.listenzeile.vorschlag .dehnen { white-space: normal; overflow: visible; }
+
 /* Reaktionsgleichung des Tages (ui/Reaktion.jsx). */
 .reaktion-gleichung { display: flex; flex-wrap: wrap; align-items: center; gap: var(--a-2) var(--a-3);
   font-family: var(--schrift-karten); font-size: var(--s-5); }
@@ -1932,18 +1155,6 @@ html.tastatur-offen .runden-leiste { display: none; }
 .lage-hilfe { position: absolute; top: 10px; right: 10px; margin: 0; }
 .hilfe-link.aktiv { color: var(--akzent-text); border-color: var(--akzent-rand); }
 .lage-text { animation: vorschau-rein var(--dauer-2) ease-out; }
-/* Eine breite Leiste wie „Alles abrufen“. */
-.knopf.breite-leiste { width: 100%; justify-content: center; }
-
-/*
- * iPhone, App vom Startbildschirm: Auf Seiten, die kürzer als der Bildschirm
- * sind (etwa die Übersicht der Einstellungen), stand die Navigierleiste zu
- * hoch; auf langen Seiten nie. Darum ist jede Seite am Handy mindestens einen
- * Hauch höher als der Bildschirm — wie die langen, bei denen es stimmt.
- */
-@media (max-width: 860px) {
-  .buehne { min-height: calc(100dvh + 1px); }
-}
 
 /* Eine Zeile, die sich wie eine Kachel anfassen lässt (Stapel ohne Fach). */
 .zeile-tippbar { cursor: pointer; transition: border-color var(--dauer-1); }
@@ -1972,8 +1183,7 @@ html.tastatur-offen .runden-leiste { display: none; }
 .snack-seite.verdeckt { visibility: hidden; }
 .snack-seite .frage-text { font-size: var(--s-6); }
 .snack-seite .frage-text.lang { font-size: var(--s-4); }
-/* Einzeilig mit Auslassung — damit nichts umbricht und die Höhe hält. */
-.eine-zeile { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+
 .gruen-text { color: var(--gruen); }
 /* Eine feste Höhe für alle drei Zustände — nur so springt wirklich nichts. */
 .snack-zeile { height: 56px; }
@@ -2021,51 +1231,8 @@ html.tastatur-offen .runden-leiste { display: none; }
 /* Ausnahme Bewegung: Dauer = Tippschutz (Einstellung), auch bei „Ruhig“. */
 .schutz-ein { animation: schutz-ein var(--schutz-ms, 0ms) ease-out; }
 @keyframes schutz-ein { from { opacity: 0.45; } to { opacity: 1; } }
-.wackelt { animation: wackeln var(--dauer-2); }
-@media (prefers-reduced-motion: reduce) { .schutz-ein, .wackelt { animation: none; } }
 
-/*
- * „Abrufen · 7 von 20 · Fortsetzen“ (ui/RundenLeiste.jsx): am Handy über
- * der Navigierleiste und ihrer Ausbuchtung, am PC unten in der Mitte.
- * Seiten und +-Knopf rücken darüber (`.mit-runde`).
- */
-.runden-leiste { position: fixed; z-index: 42; display: flex; align-items: stretch; gap: 0;
-  left: max(12px, env(safe-area-inset-left, 0px)); right: max(12px, env(safe-area-inset-right, 0px));
-  bottom: calc(66px * var(--nav-skala, 1) + 40px + env(safe-area-inset-bottom, 0px));
-  border: 1px solid var(--akzent-rand); border-radius: var(--r-3); background: var(--grund-2);
-  box-shadow: var(--schatten-fenster); overflow: hidden; animation: tafel-auf var(--dauer-2) ease-out; }
-@media (min-width: 861px) {
-  .runden-leiste { left: 50%; right: auto; bottom: 18px; width: min(560px, calc(100% - 340px));
-    transform: translateX(-10%); }
-}
-.runden-leiste-haupt { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--a-3); min-height: 52px;
-  padding: var(--a-2) var(--a-3); border: 0; background: none; color: var(--schrift); font: inherit; text-align: left; cursor: pointer; }
-.runden-leiste-mitte { display: flex; flex-direction: column; gap: var(--a-1); min-width: 0; }
-.runden-leiste-titel { font-size: var(--s-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.runden-leiste-balken { display: block; height: var(--balken); border-radius: 999px; background: var(--grund-3); overflow: hidden; }
-.runden-leiste-balken > span { display: block; height: 100%; background: var(--akzent-rand);
-  transition: width var(--dauer-3) ease-out; }
-.runden-leiste-los { color: var(--akzent-text); font-size: var(--s-3); white-space: nowrap;
-  display: inline-flex; align-items: center; gap: 2px; }
-/* Neben dem +-Knopf ist die Leiste schmal: Dann bleibt nur der Pfeil, damit
-   „2 von 11“ nicht abgeschnitten wird (die ganze Leiste ist der Knopf). */
-@media (max-width: 860px) {
-  .mit-plus .runden-leiste:not(.im-fluss) .runden-leiste-los-text { display: none; }
-}
-.runden-leiste-zu { flex: none; width: 46px; border: 0; border-left: 1px solid var(--rand); background: none;
-  color: var(--schrift-matt); cursor: pointer; display: grid; place-items: center; }
-/* Leiste und +-Knopf teilen sich am Handy eine Zeile (8.12.2026): Vorher
-   standen Navigierleiste, Rundenleiste und +-Knopf als drei Schichten
-   übereinander und verdeckten zusammen 174 px. */
-@media (max-width: 860px) {
-  .mit-runde .mitte { padding-bottom: calc(96px * var(--nav-skala, 1) + 20px + 70px + env(safe-area-inset-bottom, 0px)); }
-  .mit-plus .runden-leiste:not(.im-fluss) { right: calc(max(16px, env(safe-area-inset-right, 0px)) + 54px + 10px); }
-  .mit-runde .plus-knopf { bottom: calc(66px * var(--nav-skala, 1) + 40px + env(safe-area-inset-bottom, 0px)); }
-}
-/* Auf der Startseite steht die Runde unter dem Lernsnack im Fluss, nicht
-   schwebend: Als feste Leiste lag sie über dessen Antwortfeld und „Fertig“. */
-.runden-leiste.im-fluss { position: static; left: auto; right: auto; bottom: auto; width: auto;
-  transform: none; box-shadow: none; animation: none; }
+@media (prefers-reduced-motion: reduce) { .schutz-ein { animation: none; } }
 
 /*
  * Die feste Knopfzone im Abrufen (modes/Abrufen.jsx, UX-Bericht): vier
@@ -2142,8 +1309,6 @@ html.tastatur-offen .runden-leiste { display: none; }
    und rechts aus dem Bild (8.12.2026). */
 .rueckgaengig-hinweis { flex-basis: 100%; color: var(--schrift-matt); padding: 0 var(--a-2) var(--a-1); line-height: 1.35;
   white-space: normal; min-width: 0; }
-/* Startseite: „Gestern sicher, aber falsch“. */
-.kachel.nachpruefung { border-color: color-mix(in srgb, var(--rot) 45%, var(--rand)); min-height: 0; }
 
 /* Fächerseite, Tageslage: vier Zahlen im festen Raster (Handy 2×2, PC 4),
    oben bündig; die Vorschau darunter über die ganze Breite. */
@@ -2191,9 +1356,7 @@ html.tastatur-offen .runden-leiste { display: none; }
  * statt dass etwas wächst und dazwischen Leere steht.
  */
 .abruf-einstieg.auf-start { view-transition-name: abruf-karte; }
-/* Die Logo-Leiste steht auf beiden Seiten: Mit eigenem Namen bleibt sie beim
-   Übergang einfach stehen, statt sich mit sich selbst zu überblenden. */
-.menue-streifen { view-transition-name: kopfleiste; }
+
 /* Während des Übergangs blendet die neue Seite nicht noch einmal ein. */
 .im-uebergang .mitte, .im-uebergang .lern-aufgabe { animation: none; }
 .frage-block.abruf-frage { view-transition-name: abruf-karte; }
@@ -2329,9 +1492,6 @@ h3 + .wirk-zeile, .wirk-titel + .wirk-zeile { border-top: 0; padding-top: 0; }
 .wirk-titel { display: flex; align-items: baseline; gap: var(--a-2); flex-wrap: wrap; }
 .wirk-titel h3 { margin: 0; flex: 1 1 auto; min-width: 0; }
 
-/* Kartentext mit Zeilenumbrüchen (ui/Formel.jsx): Absätze bleiben stehen. */
-.absaetze { white-space: pre-line; }
-
 /* Selbstlauf der Karteikarten (core/selbstlauf.js): Tempo-Wahl über der
    Karte und darunter ein Balken, der die verbleibende Zeit zeigt —
    bis zum Aufdecken in Akzentfarbe, danach blass. */
@@ -2373,13 +1533,6 @@ h3 + .wirk-zeile, .wirk-titel + .wirk-zeile { border-top: 0; padding-top: 0; }
 .kuerzel-zeile { display: grid; grid-template-columns: 7.5em minmax(0, 1fr); gap: var(--a-3); align-items: baseline; }
 .kuerzel-tasten { display: flex; gap: var(--a-1); flex-wrap: wrap; }
 
-/*
- * Abrufen am Telefon (10.12.2026, Nutzer mit Bildschirmfotos: weit
- * scrollen, Leere unter der Zone). Die Zone hält ihren gemessenen Platz
- * selbst frei (`.knopf-zone-platz`); der Rand für die Navigierleiste, die es
- * im Modus nicht gibt, fällt dort weg.
- */
-.mitte:has(.knopf-zone-platz) { padding-bottom: 0; }
 /* Schreibt man am Handy in ein Feld, steht die Zone im Fluss direkt
    darunter (15.12.2026). Gesetzt beim Fokus, nicht beim Öffnen der
    Tastatur — dann ändert sich währenddessen nichts, und Safari rollt ruhig.
@@ -2420,7 +1573,6 @@ h3 + .wirk-zeile, .wirk-titel + .wirk-zeile { border-top: 0; padding-top: 0; }
 .erklaerung + .fach-pruefung::before { content: " · "; }
 :root[data-erklaerungen="aus"] .erklaerung + .fach-pruefung::before { content: none; }
 
-
 /* =====================================================================
  * Rangordnung (17.12.2026, Auftrag „Tiefe“, gilt in jedem Erscheinungsbild)
  *
@@ -2432,54 +1584,21 @@ h3 + .wirk-zeile, .wirk-titel + .wirk-zeile { border-top: 0; padding-top: 0; }
 /* Schrift: Bedienung und Überschriften in der Bedienschrift, nur der
    Lernstoff in der Kartenschrift. Vorher nahmen Überschriften die
    Kartenschrift — in „Anchor grün“ Tahoma, am iPhone ersetzt durch Verdana. */
-h1, h2, h3, .kachel .titel, .klappe-titel, .zahl-kachel .zahl, .ziel-zahl, .halbjahr-ziel,
-.heute-zeile .heute-wert strong, .runden-zahl {
+.klappe-titel, .zahl-kachel .zahl, .ziel-zahl, .halbjahr-ziel, .heute-zeile .heute-wert strong, .runden-zahl {
   font-family: var(--schrift-oberflaeche);
 }
-h1 { letter-spacing: 0; }
-h1, h2, h3, .kopfzeile > h1 { overflow-wrap: break-word; hyphens: auto; -webkit-hyphens: auto; }
-.zahlen { font-variant-numeric: tabular-nums; }
 
-/* Flächen unterscheiden sich durch Helligkeit; Ränder nur an Feldern, beim
-   Fokus und bei einer Auswahl. */
-.kachel { border-color: transparent; }
-.kachel:hover { border-color: transparent; background: var(--grund-3); transform: none; }
-@media (pointer: coarse) { .kachel:hover { background: var(--grund-2); } }
-.antwort:hover, .plaettchen:hover, .zeichen-knopf:hover, .formel-baustein:hover, .zurueck-rund:hover,
-.hilfe-link:hover, .zuletzt-kachel:hover, .zeile-tippbar:hover, .weiter-reiter-knopf:hover,
-.ziel-streifen:hover, .ziel-streifen.offen, .klappe.offen, .hilfe-frage[open] {
+.antwort:hover, .plaettchen:hover, .zeichen-knopf:hover, .formel-baustein:hover, .hilfe-link:hover, .zuletzt-kachel:hover, .zeile-tippbar:hover, .weiter-reiter-knopf:hover, .ziel-streifen:hover, .ziel-streifen.offen, .klappe.offen, .hilfe-frage[open] {
   border-color: var(--rand);
 }
 .lernweg-kachel, .abruf-einstieg { border-color: transparent; }
 .vorschau-flaeche { border-color: var(--rand); }
-.auswahl-leiste, .meteor, .runden-leiste { border-color: var(--rand); }
+.auswahl-leiste, .meteor { border-color: var(--rand); }
 .erstellen-zeile.hervor { border-color: transparent; background: var(--grund-3); }
-
-/* Listen sind Zeilen mit feiner Trennlinie, keine Stapel aus Einzelkarten. */
-.liste { gap: 0; }
-.liste > .listenzeile {
-  background: none; border: 0; border-radius: 0; border-bottom: 1px solid var(--rand);
-  padding: var(--a-3) 0; min-height: 52px;
-}
-.liste > .listenzeile:last-child { border-bottom: 0; }
-.liste > .listenzeile:hover { background: none; }
-.liste > .listenzeile:active { background: var(--grund-3); }
-.liste > .listenzeile.gewaehlt, .liste > .listenzeile.gewaehlt:hover {
-  background: color-mix(in srgb, var(--akzent) 10%, transparent);
-  border-left: 3px solid var(--akzent-rand); padding-left: var(--a-3);
-}
-/* Namen werden nicht abgeschnitten — gerade das Ende unterscheidet Stapel. */
-.listenzeile .dehnen { white-space: normal; overflow: visible; }
-.zeile-name { display: block; }
-.zeile-unter { display: block; margin-top: 2px; }
 
 /* Abschnitte: zwischen ihnen deutlich mehr Luft als in ihnen. */
 .abschnitt { margin-top: var(--a-6); }
 .abschnitt-kopf-zeile { gap: var(--a-3); margin-bottom: var(--a-2); }
-.abschnitt-titel { font-size: var(--s-4); font-weight: 600; margin: 0; }
-
-/* Das Logo schlicht, in der Bedienschrift. */
-.logo-knopf, .menue-streifen .logo-knopf { font-family: var(--schrift-oberflaeche); font-weight: 600; }
 
 /* ------------------------------ Startseite ------------------------------ */
 /* Am PC keine gestreckte Handyansicht: höchstens 720 px Lesebreite. */
@@ -2503,16 +1622,6 @@ h1, h2, h3, .kopfzeile > h1 { overflow-wrap: break-word; hyphens: auto; -webkit-
 /* ---------------------------- Navigierleiste ---------------------------- */
 /* Der aktive Reiter sieht überall gleich aus, ohne Farbe je Funktion.
    „Abrufen“ hebt sich durch Form und Größe ab, nicht durch Akzentfläche. */
-.fuss-zeiger > span, :root[data-sinnbilder="schlicht"] .fuss-zeiger > span {
-  background: color-mix(in srgb, var(--schrift) 11%, transparent);
-}
-.fuss-knopf.aktiv, :root[data-sinnbilder="schlicht"] .fuss-knopf.aktiv { color: var(--schrift); font-weight: 600; }
-.fuss-knopf.aktiv .fuss-symbol { background: none; }
-.fuss-knopf.haupt { color: var(--schrift); }
-.fuss-knopf.haupt .fuss-symbol { background: var(--grund-3); color: var(--schrift);
-  height: calc(32px * var(--nav-skala, 1)); margin-top: -2px; padding: 0 calc(18px * var(--nav-skala, 1)); }
-.fuss-punkt { position: absolute; top: calc(var(--a-1) + 1px); left: calc(50% + 16px); width: 9px; height: 9px;
-  border-radius: 50%; background: var(--gelb); box-shadow: 0 0 0 2px var(--grund); }
 
 /* ------------------------- Modi: Vollbild-Kopf -------------------------- */
 .modus-kopf { flex-wrap: nowrap; gap: var(--a-2); background: var(--grund); border-bottom: 0;
@@ -2575,8 +1684,6 @@ h1, h2, h3, .kopfzeile > h1 { overflow-wrap: break-word; hyphens: auto; -webkit-
 .text-knopf { background: none; border: 0; padding: 0; font: inherit; cursor: pointer; text-decoration: underline;
   text-underline-offset: 2px; }
 
-/* Die eine gefüllte Taste einer Seite, über die ganze Breite. */
-.knopf.breit { width: 100%; justify-content: center; flex-wrap: wrap; row-gap: 0; }
 .knopf-zusatz { font-weight: 400; opacity: 0.85; font-size: var(--s-2); }
 .knopf-zusatz::before { content: ""; display: inline-block; width: var(--a-2); }
 
@@ -2610,16 +1717,7 @@ button.halbjahr-zelle { display: flex; flex-direction: column; align-items: cent
   font: inherit; color: inherit; background: none; cursor: pointer; }
 .halbjahr-zelle.gewaehlt { border-color: var(--akzent-rand); background: var(--grund-2); }
 .noten-zahl { flex: none; text-align: right; font-size: var(--s-4); font-weight: 600; min-width: 3ch; }
-.knopf.gewaehlt { border-color: var(--akzent-rand); color: var(--schrift); background: var(--grund-3); }
-.kopfzeile.probe-kopf { background: color-mix(in srgb, var(--gelb) 16%, transparent);
-  border-radius: var(--r-3); padding: var(--a-2); }
 
-/* Am Rechner (17.12.2026): Inhalt höchstens 720 Punkte breit, bei Fächern
-   und Stapeln Liste und Detail nebeneinander (App.jsx, ListeUndDetail). */
-:root { --lesebreite: 720px; }
-@media (min-width: 861px) and (pointer: fine) {
-  .mitte { max-width: calc(var(--lesebreite) + 2 * var(--a-5)); }
-}
 .liste-detail { display: grid; grid-template-columns: minmax(300px, 400px) minmax(0, 1fr); align-items: start;
   max-width: calc(400px + var(--lesebreite) + 4 * var(--a-5)); margin: 0 auto; }
 .ld-liste { position: sticky; top: 0; max-height: 100dvh; overflow-y: auto; border-right: 1px solid var(--rand); }
@@ -2629,12 +1727,6 @@ button.halbjahr-zelle { display: flex; flex-direction: column; align-items: cent
    neutral; der Ausblick zweispaltig; das Gewählte hell hinterlegt. */
 .ld-liste .knopf.voll { background: var(--grund-3); color: var(--schrift); border-color: var(--rand); }
 .ld-liste .lage-zahlen { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.listenzeile.gewaehlt { background: var(--grund-2); border-radius: var(--r-2); }
-/* Lange Titel (titelKlasse in basis.jsx): am Telefon eigene Zeile, eine Stufe kleiner. */
-@media (max-width: 860px) {
-  .kopfzeile > h1.langer-titel { order: 5; flex-basis: 100%; font-size: var(--s-6); }
-}
-
 
 /* ======================================================================
  * Die festen Bausteine (17.12.2026, Auftrag „ruhiger und einheitlicher“).
@@ -2646,25 +1738,9 @@ button.halbjahr-zelle { display: flex; flex-direction: column; align-items: cent
  *   5. Gefüllte Taste (Knopf art="voll") — höchstens eine je Seite.
  *   6. Graue Zeile (.zeile-unter) — höchstens eine je Eintrag.
  * ====================================================================== */
-.flaeche { background: var(--grund-2); border: 0; border-radius: var(--r-4); padding: var(--a-4); }
-.flaeche > :first-child { margin-top: 0; }
 
-/* Die graue Zeile ist genau eine Zeile; was länger ist, endet mit „…“. */
-.listenzeile .zeile-unter { white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  font-size: var(--s-2); color: var(--schrift-matt); }
-.listenzeile .zeile-wert { flex: none; font-size: var(--s-2); color: var(--schrift-matt); text-align: right; }
-.listenzeile .zeile-vorn { flex: none; display: inline-flex; align-items: center; }
-.liste > .listenzeile { padding-left: 0; padding-right: 0; }
 div.listenzeile { cursor: default; }
 .liste-titel { font-size: var(--s-4); font-weight: 600; margin: var(--a-6) 0 var(--a-1); }
-
-.pillen { display: flex; flex-wrap: wrap; gap: var(--a-2); }
-.pille { display: inline-flex; align-items: center; gap: var(--a-1); min-height: 36px;
-  padding: 0 var(--a-3); border-radius: 999px; border: 1px solid var(--rand); background: transparent;
-  color: var(--schrift); font: inherit; font-size: var(--s-2); cursor: pointer;
-  transition: background var(--dauer-1), border-color var(--dauer-1); }
-.pille[aria-pressed="true"] { background: var(--grund-3); border-color: var(--akzent-rand); font-weight: 600; }
-@media (pointer: coarse) { .pille { min-height: 44px; } }
 
 /* Aufklappbare Gruppen (Aussehen) sind Zeilen derselben Liste, kein Kasten. */
 .klappe, .klappe.offen { border: 0; border-bottom: 1px solid var(--rand); border-radius: 0; background: none; margin-bottom: 0; }

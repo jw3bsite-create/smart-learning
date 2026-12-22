@@ -12,7 +12,7 @@ import { useDaten } from "../core/store.jsx";
 import { straehne, laengsteStraehne, TAGESPENSUM, RUHETAGE_JE_MONAT, MINDESTTAG } from "../core/straehne.js";
 import { kalibrierung } from "../core/kalibrierung.js";
 import { anzahl } from "../core/util.js";
-import { gehe } from "../App.jsx";
+import { gehe } from "./wege.js";
 import { Symbol, Knopf, KLICKBAR } from "./basis.jsx";
 
 /*

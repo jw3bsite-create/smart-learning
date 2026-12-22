@@ -1,0 +1,146 @@
+/*
+ * Ein erfundener Bestand für Bilder, Messungen und die Probeadresse: sechs
+ * Fächer, vierzehn Stapel, zwei Monate Historie, Punkte, eine Klausur.
+ * Gerechnet wird mit denselben Regeln wie in der App; nichts davon steht im
+ * gewöhnlichen Bau.
+ */
+import * as model from "../../src/core/model.js";
+import { neuerZustand } from "../../src/core/fsrs.js";
+import { standNachAntwort } from "../../src/core/lernstand.js";
+import { alsDatensatz } from "../../src/core/lernzeit.js";
+import { neueLeistung, neuesNotenfach } from "../../src/core/noten.js";
+
+const TAG = 86400000;
+const FAECHER = [["Mathe", "#5b8bff"], ["GGK", "#8b97a8"], ["Chemie", "#3fbf7f"], ["Deutsch", "#ef5b6b"], ["Spanisch", "#f08a5b"], ["GMT", "#e8b84b"]];
+
+/* [Fach, Stapel, wie gut er sitzt (0–1), Karten] */
+const STOFF = [
+  ["Mathe", "Differentialrechnung", 0.75, [
+    ["Was gibt die Ableitung an einer Stelle an?", "Die Steigung der Tangente, also die momentane Änderungsrate."],
+    ["Wie hängen Sekante und Tangente zusammen?", "Rückt der zweite Punkt an den ersten heran, wird aus der Sekante die Tangente."],
+    ["Was ist die mittlere Änderungsrate?", "Die Steigung der Sekante durch zwei Punkte."],
+    ["Wie leitet man $x^n$ ab?", "$n \\cdot x^{n-1}$"], ["Was ist die Ableitung einer Konstanten?", "Null."],
+    ["Was besagt die Faktorregel?", "Ein konstanter Faktor bleibt beim Ableiten stehen."],
+    ["Wie lautet der Differenzenquotient im Intervall von a bis b?", "$\\frac{f(b)-f(a)}{b-a}$"],
+    ["Was ist die Ableitung von sin x?", "cos x"], ["Was ist die Ableitung von cos x?", "−sin x"],
+    ["Wie lautet die Kettenregel in Worten?", "Äußere Ableitung mal innere Ableitung."],
+    ["Wie lautet die Produktregel?", "u′ · v + u · v′"], ["Was ist die Ableitung von $e^x$?", "Wieder $e^x$."],
+    ["Woran erkennt man einen Hochpunkt?", "• f′ ist dort null\n• f′ wechselt von plus nach minus"],
+    ["Woran erkennt man einen Wendepunkt?", "• f″ ist dort null\n• f″ wechselt das Vorzeichen"],
+    ["Was ist ein Sattelpunkt?", "Ein Wendepunkt mit waagrechter Tangente."],
+    ["Was heißt es für den Graphen, wenn f′ größer als null ist?", "Er steigt."],
+    ["Wann ist ein Graph linksgekrümmt?", "Wenn f″ größer als null ist."],
+    ["Wie stellt man eine Tangente auf?", "Steigung f′(a) und den Punkt (a | f(a)) in y = mx + c einsetzen."],
+    ["Was ist die Normale?", "Die Gerade, die im selben Punkt senkrecht zur Tangente steht."],
+    ["Welche Steigung hat die Normale?", "−1 geteilt durch f′(a)."], ["Wie leitet man eine Summe ab?", "Jeden Summanden einzeln."],
+    ["Was ist die Ableitung von $\\sqrt{x}$?", "$\\frac{1}{2\\sqrt{x}}$"], ["Was ist die Ableitung von eins durch x?", "$-\\frac{1}{x^2}$"],
+    ["Was zeigt f″ an?", "Wie sich die Steigung ändert, also die Krümmung."]]],
+  ["Mathe", "Sinus und Cosinus", 0.35, [
+    ["Was unterscheidet Sinus und Cosinus?", "Der Cosinus ist der um π/2 nach links verschobene Sinus."], ["Welche Periode hat sin(2x)?", "π"],
+    ["Was bewirkt a in a · sin(x)?", "Die Amplitude, also Strecken oder Stauchen in y-Richtung."], ["Wie groß ist cos(0)?", "1"],
+    ["Wo hat der Sinus Nullstellen?", "Bei allen ganzzahligen Vielfachen von π."], ["Wie groß ist sin(π/2)?", "1"]]],
+  ["Mathe", "Vektoren", 0.95, [
+    ["Wie berechnet man die Länge eines Vektors?", "Wurzel aus der Summe der quadrierten Koordinaten."], ["Wann stehen zwei Vektoren senkrecht?", "Wenn ihr Skalarprodukt null ist."],
+    ["Was ist ein Ortsvektor?", "Der Vektor vom Ursprung zu einem Punkt."], ["Wie lautet die Parameterform einer Geraden?", "Stützvektor plus t mal Richtungsvektor."],
+    ["Wann sind zwei Vektoren linear abhängig?", "Wenn einer ein Vielfaches des anderen ist."], ["Was ist ein Normalenvektor?", "Er steht senkrecht auf einer Ebene."],
+    ["Wie berechnet man den Mittelpunkt einer Strecke?", "Die Ortsvektoren addieren und halbieren."], ["Was ist ein Einheitsvektor?", "Ein Vektor der Länge eins."],
+    ["Wann sind zwei Geraden windschief?", "Wenn sie sich nicht schneiden und nicht parallel sind."], ["Wie viele Punkte legen eine Ebene fest?", "Drei, die nicht auf einer Geraden liegen."]]],
+  ["GGK", "Medien und Öffentlichkeit", 0.5, [
+    ["Was ist eine Echokammer und wer erzeugt sie?", "• Gleichgesinnte bestätigen sich gegenseitig, andere Meinungen dringen kaum durch\n• Erzeugt von den Menschen selbst"],
+    ["Was ist eine Filterblase?", "Algorithmen zeigen nur noch, was zu den eigenen Vorlieben passt."], ["Was heißt Agenda-Setting?", "Medien bestimmen, worüber gesprochen wird."],
+    ["Warum gelten Medien als vierte Gewalt?", "Weil sie die Mächtigen kontrollieren, ohne selbst zum Staat zu gehören."], ["Was ist Framing?", "Ein Thema wird durch die Wortwahl in einen bestimmten Rahmen gestellt."]]],
+  ["GGK", "Bundestagswahl", 0.7, [
+    ["Welche Aufgabe hat der Bundesrat?", "Durch ihn wirken die Länder an den Gesetzen des Bundes mit."], ["Wofür steht die Zweitstimme?", "Für die Landesliste einer Partei. Sie bestimmt die Sitze im Bundestag."],
+    ["Wie hoch ist die Sperrklausel?", "Fünf Prozent der Zweitstimmen."], ["Was ist die Grundmandatsklausel?", "Drei gewonnene Wahlkreise reichen statt der fünf Prozent."],
+    ["Welche fünf Wahlgrundsätze gibt es?", "• allgemein\n• unmittelbar\n• frei\n• gleich\n• geheim"], ["Wie lange dauert eine Wahlperiode?", "Vier Jahre."],
+    ["Wer wählt die Bundeskanzlerin oder den Bundeskanzler?", "Der Bundestag, auf Vorschlag des Bundespräsidenten."], ["Was ist eine Koalition?", "Parteien schließen sich zu einer Regierung zusammen."],
+    ["Was ist ein Misstrauensvotum?", "Der Bundestag wählt einen neuen Kanzler und stürzt so den alten."]]],
+  ["GGK", "Lobbyismus", 0.4, [
+    ["Was ist ein Lobbyverband?", "Er vertritt die Interessen seiner Mitglieder gegenüber der Politik."], ["Was spricht für Lobbyarbeit?", "Politiker bekommen Fachwissen, Gruppen eine Stimme."],
+    ["Was spricht dagegen?", "Wer Geld hat, wird eher gehört."], ["Was regelt das Lobbyregister?", "Es legt offen, wer in wessen Auftrag auf den Bundestag einwirkt."]]],
+  ["Chemie", "Chemisches Labor", 0.55, [
+    ["Was ist ein Oxidationsmittel?", "Es nimmt Elektronen auf und wird selbst reduziert."], ["Welchen pH-Wert hat eine neutrale Lösung?", "7"],
+    ["Was ist ein Katalysator?", "Er senkt die Aktivierungsenergie und wird dabei nicht verbraucht."], ["Was ist die Stoffmenge?", "Die Teilchenzahl in Mol."],
+    ["Was misst man bei einer Titration?", "Die unbekannte Konzentration einer Lösung."], ["Wie weist man Sauerstoff nach?", "Mit der Glimmspanprobe."],
+    ["Wie weist man Wasserstoff nach?", "Mit der Knallgasprobe."], ["Was ist eine Redoxreaktion?", "Eine Reaktion, bei der Elektronen übertragen werden."],
+    ["Was besagt das Prinzip von Le Chatelier?", "Ein Gleichgewicht weicht einem äußeren Zwang aus."]]],
+  ["Chemie", "Organische Chemie", 0.3, [
+    ["Welche Formel haben Alkane?", "$C_nH_{2n+2}$"], ["Was ist eine funktionelle Gruppe?", "Der Teil eines Moleküls, der seine Reaktionen bestimmt."],
+    ["Welche Gruppe haben Alkohole?", "Die Hydroxygruppe, OH."], ["Was entsteht aus Alkohol und Säure?", "Ein Ester und Wasser."], ["Was sind Isomere?", "Gleiche Summenformel, anderer Aufbau."]]],
+  ["Deutsch", "Stilmittel", 0.6, [
+    ["Was ist eine Anapher?", "Sätze beginnen mit demselben Wort."], ["Was ist eine Metapher?", "Ein Wort wird in übertragener Bedeutung gebraucht."],
+    ["Was ist eine Ellipse?", "Ein Satz mit ausgelassenen Wörtern."], ["Was ist ein Chiasmus?", "Satzglieder stehen über Kreuz."],
+    ["Was ist eine Hyperbel?", "Eine starke Übertreibung."], ["Was ist eine rhetorische Frage?", "Eine Frage, auf die niemand eine Antwort erwartet."]]],
+  ["Deutsch", "Epochen", 0.45, [
+    ["Wann war der Sturm und Drang?", "Etwa 1765 bis 1785."], ["Was wollte die Aufklärung?", "Dass die Menschen ihren eigenen Verstand gebrauchen."],
+    ["Wofür steht die blaue Blume?", "Für die Sehnsucht der Romantik."], ["Was ist typisch für den Expressionismus?", "Großstadt, Krieg und Zerfall in starken Bildern."]]],
+  ["Spanisch", "Indefinido", 0.4, [
+    ["„Ir“ im Indefinido, dritte Person Mehrzahl?", "fueron"], ["„Hacer“ im Indefinido, erste Person?", "hice"], ["„Tener“ im Indefinido, zweite Person?", "tuviste"],
+    ["„Decir“ im Indefinido, dritte Person Mehrzahl?", "dijeron"], ["Wann steht das Indefinido?", "Bei abgeschlossenen Handlungen in der Vergangenheit."]]],
+  ["Spanisch", "Viajar", 0.8, [
+    ["la maleta", "der Koffer"], ["el billete de ida y vuelta", "die Hin- und Rückfahrkarte"], ["alojarse", "übernachten"], ["el retraso", "die Verspätung"], ["perder el tren", "den Zug verpassen"], ["la frontera", "die Grenze"]]],
+  ["GMT", "Typografie", 0.7, [
+    ["Was ist eine Serife?", "Der kleine Querstrich am Ende eines Buchstabens."], ["Was ist der Durchschuss?", "Der Abstand zwischen zwei Zeilen."],
+    ["Was heißt Kerning?", "Der Abstand zwischen zwei bestimmten Buchstaben wird ausgeglichen."], ["Wie viele Zeichen soll eine Zeile haben?", "Etwa 45 bis 75."]]],
+  ["GMT", "Farbmodelle", 0.5, [
+    ["Wofür steht CMYK?", "Cyan, Magenta, Gelb und Schwarz, die Farben im Druck."], ["Wie mischt ein Bildschirm Farben?", "Additiv, aus rotem, grünem und blauem Licht."], ["Was ist ein Farbraum?", "Alle Farben, die ein Gerät zeigen kann."]]],
+];
+const PUNKTE = { "12.1": { Chemie: 11, Deutsch: 13, Ethik: 13, GMT: 12, Informatik: 6, Mathe: 11, Spanisch: 15, Sport: 14, Seminarkurs: 10 } };
+
+function zufall(saat) {
+  let a = saat;
+  return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+
+export function probebestand({ jetzt = Date.now(), vielfach = 1, einstellungen = {} } = {}) {
+  const w = zufall(7);
+  const subjects = FAECHER.map(([n, f], i) => ({ ...model.neuesFach(n, f), id: "f" + i, reihenfolge: i, neuProTag: 4 }));
+  const fachVon = (n) => subjects.find((f) => f.name === n);
+  fachVon("Deutsch").klausuren = [{ id: "kd", name: "Klausur", datum: jetzt + 30 * TAG, ordnerIds: [], stapelIds: [] }];
+  const folders = [{ ...model.neuerOrdner("Wahlen und Parteien"), id: "o1", subjectId: fachVon("GGK").id }];
+  const sets = []; const cards = []; const cardstates = []; const reviews = [];
+  for (let v = 0; v < vielfach; v += 1) {
+    STOFF.forEach(([fach, titel, sitzt, karten], s) => {
+      const f = fachVon(fach);
+      const set = { ...model.neuerStapel(titel + (v ? " " + (v + 1) : ""), fach === "GGK" && s > 3 ? "o1" : null), id: "s" + s + "_" + v, subjectId: f.id,
+        updatedAt: jetzt - s * 1.7 * TAG };
+      sets.push(set);
+      karten.forEach(([term, definition], i) => {
+        const karte = { ...model.neueKarte(set.id, term, definition, i), id: set.id + "k" + i };
+        cards.push(karte);
+        if (w() > 0.75 + sitzt * 0.3) return;                       // noch nie gesehen
+        const richtung = "td";
+        let zeit = jetzt - (6 + w() * 55) * TAG;
+        let stand = neuerZustand(karte.id, richtung, set.id, f.id, zeit);
+        const historie = [];
+        for (let n = 0; n < 14 && zeit < jetzt - 0.55 * TAG; n += 1) {
+          const gewusst = w() < 0.45 + sitzt * 0.5;
+          const konfidenz = gewusst ? (w() < 0.7 ? 1 : 2) : (w() < 0.25 ? 1 : w() < 0.6 ? 2 : 3);
+          const r = { ...model.neuesReview({ cardId: karte.id, richtung, setId: set.id, subjectId: f.id, bewertung: gewusst ? (w() < 0.2 ? 2 : 3) : 1,
+            antwortzeit: 3000 + w() * 9000, konfidenz, zeit: Math.round(zeit), erinnerungszeit: 2500 + w() * 7000 }), id: karte.id + "r" + n };
+          historie.push(r);
+          stand = standNachAntwort({ basis: stand, review: r, historie, fach: f });
+          zeit = Math.max(stand.due + w() * 0.9 * TAG, zeit + 0.7 * TAG);
+        }
+        reviews.push(...historie);
+        cardstates.push(stand);
+      });
+    });
+  }
+  const noten = Object.entries(PUNKTE).flatMap(([halbjahr, werte]) => Object.entries(werte).map(([fach, p], i) => {
+    const n = { ...neuesNotenfach({ halbjahr, fach, subjectId: fachVon(fach)?.id || null }), id: "n" + halbjahr + i };
+    n.leistungen = [{ ...neueLeistung({ punkte: p, sorte: n.sorten[0]?.id }), id: "l" + i }, { ...neueLeistung({ punkte: Math.min(15, p + 1), sorte: n.sorten[0]?.id }), id: "m" + i },
+      { ...neueLeistung({ art: "muendlich", punkte: p, sorte: n.sorten.find((x) => x.art === "muendlich")?.id }), id: "u" + i }];
+    if (fach === "Seminarkurs") n.eingeklammert = true;
+    return n;
+  }));
+  const lernzeit = [];
+  for (let t = 0; t < 40; t += 1) {
+    if (t % 6 === 4) continue;
+    const ende = jetzt - t * TAG - 3600000;
+    const beginn = ende - Math.round((20 + w() * 60) * 60000);
+    lernzeit.push(alsDatensatz({ id: "z" + t, art: "lernen", bereich: "abrufen", beginn, ende }, ende));
+  }
+  return { subjects, folders, sets, cards, cardstates, reviews, noten, lernzeit,
+    settings: [{ key: "einstellungen", value: { ziele: { abi: 840, "12.1": 14 }, ...einstellungen } }] };
+}

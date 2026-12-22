@@ -8,7 +8,7 @@ import { FORMEN, TEXT_MAX, inForm, einstellungenInForm } from "../src/core/form.
 import * as model from "../src/core/model.js";
 import * as noten from "../src/core/noten.js";
 import { neuerZustand } from "../src/core/fsrs.js";
-import { PALETTEN, STANDARD_GESTALTUNG, bilderAusDatei, gestaltungInForm, BILDER_FORMAT } from "../src/core/gestaltung.js";
+import { STANDARD_AUSSEHEN, aussehenInForm } from "../src/core/aussehen.js";
 import { STANDARD_EINSTELLUNGEN } from "../src/core/bestand.js";
 import { SICHERUNG_FELDER } from "../src/core/db.js";
 
@@ -90,20 +90,18 @@ test("endlos Tiefes und Riesiges wird gekappt", () => {
   assert.equal(inForm("cards", { id: "k", term: "x".repeat(TEXT_MAX + 5) }).term.length, TEXT_MAX);
 });
 
-test("Gestaltung nimmt nur, was die Oberfläche selbst anbietet", () => {
-  for (const p of PALETTEN) assert.deepEqual(gestaltungInForm(p.werte), p.werte, p.name);
-  assert.deepEqual(gestaltungInForm({ akzent: "url(https://boese.example/x)", schriftgroesse: "9999", design: "constructor",
-    schriftKarten: "__proto__", farbsatz: "toString", grundton: "red;}", fremd: 1 }),
-  { akzent: STANDARD_GESTALTUNG.akzent, schriftgroesse: 28, design: "dunkel", schriftKarten: STANDARD_GESTALTUNG.schriftKarten,
-    farbsatz: null, grundton: null });
-  const datei = JSON.stringify({ format: BILDER_FORMAT, bilder: [null, { name: { a: 1 }, werte: { akzent: "x" } }, { werte: null }] });
-  assert.deepEqual(bilderAusDatei(datei, 1).bilder.map((b) => [b.name, b.werte]), [["Eingelesen", { akzent: STANDARD_GESTALTUNG.akzent }]]);
+test("Das Aussehen nimmt nur, was die Oberfläche selbst anbietet", () => {
+  assert.deepEqual(aussehenInForm(STANDARD_AUSSEHEN), STANDARD_AUSSEHEN);
+  assert.deepEqual(aussehenInForm({ akzentfarbe: "url(https://boese.example/x)", akzentRegler: "9999", helligkeit: "constructor",
+    fragenschrift: "__proto__", grundfarbe: "toString", grundRegler: "red;}", fremd: 1 }),
+  { akzentfarbe: "mint", akzentRegler: 10, helligkeit: "dunkel", fragenschrift: "newsreader", grundfarbe: "tiefsee", grundRegler: 0 });
+  assert.deepEqual(aussehenInForm(null), {});
 });
 
 test("Einstellungen behalten ihre Art", () => {
   assert.deepEqual(einstellungenInForm(STANDARD_EINSTELLUNGEN, STANDARD_EINSTELLUNGEN), STANDARD_EINSTELLUNGEN);
-  const raus = einstellungenInForm({ planerParameter: { w: ["x"] }, schriftgroesse: "url(x)", eigeneErscheinungsbilder: [null, { id: 1 }],
-    massnahmenSeit: null, design: {}, rundenGroesse: "viele", neuGesamtProTag: NaN, neues: { a: 1 } }, STANDARD_EINSTELLUNGEN);
-  assert.deepEqual(raus, { planerParameter: null, schriftgroesse: 14, eigeneErscheinungsbilder: [], massnahmenSeit: {},
-    design: "dunkel", rundenGroesse: 7, neuGesamtProTag: 0, neues: { a: 1 } });
+  const raus = einstellungenInForm({ planerParameter: { w: ["x"] }, schriftstufe: "url(x)",
+    massnahmenSeit: null, helligkeit: {}, rundenGroesse: "viele", neuGesamtProTag: NaN, neues: { a: 1 } }, STANDARD_EINSTELLUNGEN);
+  assert.deepEqual(raus, { planerParameter: null, schriftstufe: "normal", massnahmenSeit: {},
+    helligkeit: "dunkel", rundenGroesse: 7, neuGesamtProTag: 0, neues: { a: 1 } });
 });

@@ -1,49 +1,44 @@
 /*
- * Bildschirmfotos am Handymaß, zum Ansehen statt zum Prüfen.
+ * Bildschirmfotos der gebauten App mit dem erfundenen Bestand aus
+ * werkzeug/probe/bestand.js, zum Ansehen statt zum Prüfen.
  *
- *   node test-oberflaeche/fotos.mjs <Zielordner> [weg …]
+ *   npx vite build
+ *   node test-oberflaeche/fotos.mjs <Zielordner> [--pc] [--dsf=2] [--breite=360]
+ *        [--set='{"helligkeit":"hell"}'] [weg …]
  *
- * Läuft gegen den Entwicklungsserver (http://localhost:5180), lädt die
- * Beispieldaten in einen frischen Browser und fotografiert die genannten
- * Wege, etwa "/start" oder "/stapel/<id>/karten".
+ * Ein Weg darf Schritte tragen, mit | getrennt:
+ *   "/faecher|klick:Mathe|rolle:400|warte:500|taste:Enter|js:location.reload()"
+ * und einen Namen davor: "faecher-offen=/faecher|klick:Mathe".
  */
-
-import { chromium } from "playwright-core";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
+import { probebestand } from "../werkzeug/probe/bestand.js";
+import { oeffnen, warte } from "./hilfen.mjs";
 
-const [ziel = ".", ...wege] = process.argv.slice(2);
+const angaben = process.argv.slice(2);
+const wahl = Object.fromEntries(angaben.filter((a) => a.startsWith("--")).map((a) => { const [k, ...w] = a.slice(2).split("="); return [k, w.join("=") || true]; }));
+const [ziel = ".", ...wege] = angaben.filter((a) => !a.startsWith("--"));
 mkdirSync(ziel, { recursive: true });
-const ADRESSE = process.env.ANCHOR_ADRESSE || "http://localhost:5180/";
-const warte = (ms) => new Promise((r) => setTimeout(r, ms));
+const { seite, fehler, schliessen } = await oeffnen({ pc: Boolean(wahl.pc), dsf: Number(wahl.dsf) || 1, breite: Number(wahl.breite) || null, hoehe: Number(wahl.hoehe) || null,
+  bestand: wahl.leer ? null : probebestand({ einstellungen: wahl.set ? JSON.parse(wahl.set) : {}, vielfach: Number(wahl.vielfach) || 1 }) });
 
-const browser = await chromium.launch({ channel: "msedge", headless: true });
-const kontext = await browser.newContext({
-  viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2,
-  locale: "de-DE", timezoneId: "Europe/Berlin",
-});
-const seite = await kontext.newPage();
-const fehler = [];
-seite.on("pageerror", (e) => fehler.push(String(e?.message || e)));
-
-await seite.goto(ADRESSE + "#/");
-await warte(1500);
-await seite.getByText("Beispieldaten zum Ausprobieren").first().click().catch(() => {});
-await warte(2500);
-
-/* "/einstellungen@Kurzbefehle": nach dem Weg bis zu diesem Text blättern. */
 for (const angabe of wege.length ? wege : ["/start"]) {
-  const [weg, stelle] = angabe.split("@");
-  await seite.evaluate((w) => { window.location.hash = w; }, weg);
-  await warte(1200);
-  if (stelle) {
-    await seite.getByText(stelle).first().scrollIntoViewIfNeeded().catch(() => {});
-    await seite.evaluate(() => window.scrollBy(0, -80));
-    await warte(300);
+  const gleich = /^[\w-]+=/.exec(angabe);
+  const [weg, ...schritte] = (gleich ? angabe.slice(gleich[0].length) : angabe).split("|");
+  if (weg) { await seite.evaluate((w) => { window.location.hash = w; }, weg); await warte(1300); }
+  for (const s of schritte) {
+    const i = s.indexOf(":"); const art = i < 0 ? s : s.slice(0, i); const was = i < 0 ? "" : s.slice(i + 1);
+    if (art === "klick") await seite.getByRole("button", { name: was }).first().click({ timeout: 3000 }).catch((f) => console.log("Klick „" + was + "“: " + f.message.split("\n")[0]));
+    else if (art === "wahl") await seite.locator(was).first().click({ timeout: 3000 }).catch((f) => console.log("Wahl " + was + ": " + f.message.split("\n")[0]));
+    else if (art === "tippe") await seite.keyboard.type(was);
+    else if (art === "taste") await seite.keyboard.press(was);
+    else if (art === "rolle") await seite.evaluate((y) => window.scrollTo(0, y), Number(was));
+    else if (art === "warte") await warte(Number(was));
+    else if (art === "js") console.log(await seite.evaluate(was));
+    if (art !== "warte") await warte(600);
   }
-  const name = angabe.replace(/[^a-z0-9]+/gi, "_").replace(/^_|_$/g, "") || "stapel";
-  await seite.screenshot({ path: join(ziel, name + ".png") });
-  console.log("Foto: " + name + ".png");
+  const name = gleich ? gleich[0].slice(0, -1) : weg.replace(/[^a-z0-9]+/gi, "_").replace(/^_|_$/g, "") || "stapel";
+  await seite.screenshot({ path: join(ziel, name + ".png"), fullPage: Boolean(wahl.ganz) });
 }
-if (fehler.length) console.log("Fehler auf der Seite:\n" + fehler.join("\n"));
-await browser.close();
+if (fehler.length) console.log("Fehler auf der Seite:\n" + [...new Set(fehler)].join("\n"));
+await schliessen();

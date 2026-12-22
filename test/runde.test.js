@@ -114,3 +114,9 @@ test("Mehrere Runden: eine neue 5er-Runde verdrängt die große nicht", () => {
   assert.equal(liste[0].id, "r3");
   assert.equal(liste.filter((s) => s.id === "r3").length, 1);
 });
+
+test("Rest der Runde: eine wiederkommende Karte zählt nur einmal", async () => {
+  const { rundeRest } = await import("../src/core/runde.js");
+  assert.deepEqual(rundeRest(schnapp()), { offen: 2, gesamt: 3 });
+  assert.deepEqual(rundeRest(schnapp({ stelle: 0 })), { offen: 3, gesamt: 3 });
+});

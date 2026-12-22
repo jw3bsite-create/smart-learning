@@ -35,7 +35,7 @@ import { standNachAntwort, pruefeUndRechne } from "./lernstand.js";
 import { neuerZustand, freigeben, parameterSetzen, eigeneParameterAktiv } from "./fsrs.js";
 import { istPlausibel } from "./kalibrierung.js";
 import { tagesSchluessel } from "./util.js";
-import { STANDARD_GESTALTUNG } from "./gestaltung.js";
+import { STANDARD_AUSSEHEN } from "./aussehen.js";
 import { LERNZEIT_EREIGNIS } from "./lernzeit.js";
 import { kopienVon, naechsteStelle } from "./auswahl.js";
 import { tonSchluessel } from "./ton.js";
@@ -47,9 +47,9 @@ import {
 import { inForm, einstellungenInForm } from "./form.js";
 
 export const STANDARD_EINSTELLUNGEN = {
-  /* Gestaltung — die einzelnen Werte stehen in core/gestaltung.js. Sie liegen
-     hier mit den übrigen Einstellungen, damit sie mit gesichert werden. */
-  ...STANDARD_GESTALTUNG,
+  /* Das Aussehen (core/aussehen.js) liegt bei den übrigen Einstellungen,
+     damit es mit gesichert wird. */
+  ...STANDARD_AUSSEHEN,
   schriftGross: false,           // aus Fassung 1, siehe Umstellung 2
   tippfehlerErlauben: true,
   ohneArtikel: true,

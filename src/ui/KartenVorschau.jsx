@@ -17,7 +17,7 @@ import { loesungsBild } from "../core/masken.js";
 import { seitenFuer } from "../core/kartenseiten.js";
 import { istFaellig } from "../core/fsrs.js";
 import { richtungenFuer } from "../core/model.js";
-import { gehe } from "../App.jsx";
+import { gehe } from "./wege.js";
 import { SymbolKnopf, Symbol, Bild } from "./basis.jsx";
 import Formel from "./Formel.jsx";
 import { useQuerzug } from "./wischen.js";

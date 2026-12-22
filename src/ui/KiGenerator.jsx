@@ -17,7 +17,7 @@ import { pruefeVorschlaege, alsEntwuerfe, inHaeppchen } from "../core/generator.
 import { erkenne } from "../core/ocr.js";
 import { textAusDatei, DATEI_ANNAHME } from "../core/dateitext.js";
 import { anzahl } from "../core/util.js";
-import { gehe } from "../App.jsx";
+import { gehe } from "./wege.js";
 import { Dialog, Knopf, Symbol, SymbolKnopf } from "./basis.jsx";
 
 export default function KiGenerator({ setId, anfang = "", aufSchliessen }) {

@@ -17,7 +17,7 @@ import React, { useMemo, useState } from "react";
 import { useDaten } from "../core/store.jsx";
 import { normalisiere } from "../core/text.js";
 import { anzahl } from "../core/util.js";
-import { gehe, zurueckZu } from "../App.jsx";
+import { gehe, zurueckZu } from "./wege.js";
 import { Symbol, Knopf, Bild, Leer, Dialog, useMerker } from "./basis.jsx";
 import Zeichenleiste from "./Zeichenleiste.jsx";
 import WachsFeld from "./WachsFeld.jsx";

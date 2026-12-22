@@ -10,12 +10,12 @@
  */
 
 import { ZurueckKnopf } from "./basis.jsx";
-import { zurueck as zurueckNach } from "../App.jsx";
+import { zurueck as zurueckNach } from "./wege.js";
 import React, { useMemo, useState } from "react";
 import { useDaten } from "../core/store.jsx";
 import { kalibrierung, kalibrierungJeFach, nachReihenfolge } from "../core/kalibrierung.js";
 import { KONFIDENZ_NAMEN } from "../core/fsrs.js";
-import { gehe } from "../App.jsx";
+import { gehe } from "./wege.js";
 import { Knopf, Leer } from "./basis.jsx";
 
 const STUFEN_FARBE = { 1: "var(--gruen)", 2: "var(--gelb)", 3: "var(--rot)" };

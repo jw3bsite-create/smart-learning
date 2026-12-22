@@ -9,7 +9,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { pruefe } from "../core/text.js";
 import { ziehe } from "../core/util.js";
-import { gehe } from "../App.jsx";
+import { gehe } from "../ui/wege.js";
 import { Knopf, Symbol, Leer, useMerker } from "../ui/basis.jsx";
 import { useModus, useBrauchbar, ModusRahmen, Wahl, RICHTUNGEN, seitenFuer, LeerKnoepfe } from "./gemeinsam.jsx";
 import Formel from "../ui/Formel.jsx";

@@ -8,7 +8,7 @@
 import { ZurueckKnopf } from "./basis.jsx";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { FRAGEN, GRUPPEN } from "../core/hilfe.js";
-import { zurueck } from "../App.jsx";
+import { zurueck } from "./wege.js";
 
 const klein = (t) => String(t || "").toLowerCase();
 

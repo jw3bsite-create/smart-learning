@@ -10,7 +10,7 @@
 
 import React, { useMemo, useState } from "react";
 import { useDaten } from "../core/store.jsx";
-import { zurueck as zurueckNach } from "../App.jsx";
+import { zurueck as zurueckNach } from "./wege.js";
 import { Knopf, ZurueckKnopf } from "./basis.jsx";
 import { bestaetigen } from "./Rueckfragen.jsx";
 import { wirkungAuswerten, URTEIL_TEXT, MINDESTENS } from "../core/wirkung.js";

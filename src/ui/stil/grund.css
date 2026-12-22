@@ -1,0 +1,145 @@
+/*
+ * Grund: Farben, Schriftgrößen, Maße und Bewegung als Veränderliche.
+ *
+ * Die Farben setzt `anwenden` (core/aussehen.js) am Wurzelelement; hier
+ * stehen die Werte von Tiefsee, damit schon das erste Bild stimmt. Kein
+ * Stilblatt nennt sonst eine Farbe: Alles nimmt eine dieser Rollen.
+ */
+:root {
+  --grund: #08222a;            /* die Seite */
+  --flaeche: #103038;          /* worauf man arbeitet: Pillen, Kacheln, Felder */
+  --leiste: #17404a;           /* Leiste und Blätter, die darüber schweben */
+  --gewaehlt: #2b5a65;         /* das Gewählte darin */
+  --linie: #1e4149;            /* Trennlinien, leere Balken */
+  --text: #f7fbfa;
+  --neben: #a9c9c3;
+  --akzent: #a8f0d8;           /* gefüllt */
+  --auf-akzent: #08222a;       /* Schrift darauf */
+  --akzent-text: #a8f0d8;      /* Akzent als Schrift, immer lesbar */
+  --rot: #ff8794;              /* Verschenktes und Warnungen */
+  --auf-rot: #08222a;
+  --schleier: rgba(2, 14, 18, 0.66);
+
+  /* Schrift. --gr und --fr sind die Stufen Klein, Normal, Groß. */
+  --gr: 1;
+  --fr: 1;
+  --schriftart: "Hanken Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --titelschrift: "Newsreader", "Literata", Georgia, "Times New Roman", serif;
+  --fragenschrift: var(--titelschrift);
+  --fragen-gewicht: 400;
+  /* Kleiner als 16 nur in der Leiste und an Linien. */
+  --s13: calc(13px * var(--gr));
+  --s15: calc(15px * var(--gr));
+  --s16: max(16px, calc(16px * var(--gr)));
+  --s17: max(16px, calc(17px * var(--gr)));
+  --s18: calc(18px * var(--gr));
+  --s19: calc(19px * var(--gr));
+  --s21: calc(21px * var(--gr));
+  --s25: calc(25px * var(--gr));
+  --s32: calc(32px * var(--gr));
+  --s38: calc(38px * var(--gr));
+  --s46: calc(46px * var(--gr));
+
+  /* Maße. Die Seite hat 26 Punkte Rand, Knöpfe und Pillen 20, Kacheln 14. */
+  --seite: 26px;
+  --oben: env(safe-area-inset-top, 0px);
+  --unten: env(safe-area-inset-bottom, 0px);
+  --kopf-oben: max(12px, calc(var(--oben) + 5px));
+  --kopf: calc(var(--kopf-oben) + 48px);
+  --leiste-unten: max(18px, calc(var(--unten) - 10px));
+  --leiste-hoehe: 68px;
+
+  /* Bewegung: --wechsel ist 1 oder 0 („Ruhige Oberfläche“). Jede Dauer
+     rechnet damit, also schaltet eine Zahl alles ab. */
+  --wechsel: 1;
+  --kurz: calc(0.2s * var(--wechsel));
+  --gleiten: calc(0.36s * var(--wechsel)) cubic-bezier(0.3, 0, 0.1, 1);
+  --schieben: calc(0.38s * var(--wechsel)) cubic-bezier(0.2, 0, 0.1, 1);
+
+  color-scheme: dark;
+}
+:root[data-hell="ja"] { color-scheme: light; --schleier: rgba(20, 32, 31, 0.4); }
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --wechsel: 0 !important; }
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-delay: 0s !important;
+    animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
+}
+:root[data-ruhig="ja"] :is(*, *::before, *::after) { animation-duration: 0.001ms !important; animation-delay: 0s !important; }
+
+/*
+ * Fachfarben (fachStil in core/aussehen.js). `.fach` macht aus den drei
+ * Tönen vier Rollen: Fläche, Schrift darauf, Farbton darauf, Farbton auf der
+ * Seite. „Nur farbige Schrift“ nimmt die Fläche weg und lässt einen Ring.
+ */
+.fach {
+  --f: var(--f-flaeche); --f-text: #ffffff; --f-ton: var(--f-hell); --f-seite: var(--f-hell);
+  --f-ring: none;
+}
+:root[data-hell="ja"] .fach { --f-seite: var(--f-dunkel); }
+:root[data-flaechen="schrift"] .fach {
+  --f: var(--grund); --f-text: var(--text); --f-ton: var(--f-seite);
+  --f-ring: inset 0 0 0 1.5px var(--linie);
+}
+
+* { box-sizing: border-box; }
+html { overflow-x: clip; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html, body { overscroll-behavior-y: none; }
+html, body, #wurzel { min-height: 100%; }
+body {
+  margin: 0; max-width: 100%;
+  background: var(--grund); color: var(--text);
+  font-family: var(--schriftart); font-size: var(--s17); line-height: 1.45;
+  font-optical-sizing: auto; -webkit-font-smoothing: antialiased;
+  overflow-wrap: break-word; hyphens: manual;
+}
+/* Am Telefon zoomt kein Doppeltipp, und die Seite lässt sich nicht seitlich
+   schieben. */
+@media (pointer: coarse) { html { touch-action: pan-x pan-y; } }
+h1, h2, h3, p { margin: 0; }
+button, input, textarea, select { font: inherit; color: inherit; letter-spacing: inherit; }
+button { border: 0; background: none; padding: 0; cursor: pointer; text-align: inherit;
+  -webkit-tap-highlight-color: transparent; }
+button:disabled { cursor: default; }
+a { color: inherit; }
+img, svg { display: block; }
+::selection { background: var(--gewaehlt); color: var(--text); }
+:focus-visible { outline: 2px solid var(--akzent-text); outline-offset: 3px; }
+:focus:not(:focus-visible) { outline: none; }
+
+/* Nur für Vorleseprogramme. */
+.nur-vorlesen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ------------------------------- Schrift ------------------------------- */
+h1, h2, h3 { font-weight: 400; text-wrap: balance; overflow-wrap: break-word; }
+h1, h2, .grosse-zahl { font-family: var(--titelschrift); }
+h1 { font-size: var(--s46); line-height: 1; letter-spacing: -0.025em; }
+h2 { font-size: var(--s32); line-height: 1.1; letter-spacing: -0.02em; }
+h3 { font-size: var(--s18); font-weight: 600; line-height: 1.3; }
+.frage { font-family: var(--fragenschrift); font-weight: var(--fragen-gewicht);
+  line-height: 1.16; letter-spacing: -0.014em; }
+.neben { color: var(--neben); }
+.farbe { color: var(--akzent-text); }
+.warnt { color: var(--rot); }
+/* Erklärtexte lassen sich ausblenden (Aussehen). Warnungen tragen die Klasse nie. */
+:root[data-erklaerungen="aus"] .erklaerung { display: none; }
+
+/* ------------------------------ Kleinkram ------------------------------ */
+/* Abstände in Stufen: oben-N und unten-N, N in Punkten. */
+.oben-0 { margin-top: 0; } .oben-4 { margin-top: 4px; } .oben-8 { margin-top: 8px; }
+.oben-12 { margin-top: 12px; } .oben-16 { margin-top: 16px; } .oben-24 { margin-top: 24px; }
+.oben-32 { margin-top: 32px; } .oben-48 { margin-top: 48px; }
+.unten-0 { margin-bottom: 0; } .unten-4 { margin-bottom: 4px; } .unten-8 { margin-bottom: 8px; }
+.unten-12 { margin-bottom: 12px; } .unten-16 { margin-bottom: 16px; } .unten-24 { margin-bottom: 24px; }
+.unten-32 { margin-bottom: 32px; }
+.reihe { display: flex; align-items: center; gap: 8px; }
+.umbruch { flex-wrap: wrap; }
+.dehnen { flex: 1; min-width: 0; }
+.matt, .blass { color: var(--neben); }
+.klein { font-size: var(--s16); }
+.zahlen, .mono { font-variant-numeric: tabular-nums; }
+.eine-zeile { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Kartentext mit Zeilenumbrüchen (Formel.jsx). */
+.absaetze { white-space: pre-line; }
+.nur-schmal { display: none; }
+@media (max-width: 860px) { .nur-breit { display: none; } .nur-schmal { display: revert; } }

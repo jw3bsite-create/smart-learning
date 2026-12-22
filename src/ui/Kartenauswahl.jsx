@@ -9,7 +9,7 @@
 import React, { useMemo, useState } from "react";
 import { useDaten } from "../core/store.jsx";
 import { anzahl } from "../core/util.js";
-import { gehe } from "../App.jsx";
+import { gehe } from "./wege.js";
 import { Knopf, SymbolKnopf, Dialog, Rueckfrage, Symbol, FachPunkt } from "./basis.jsx";
 
 /* ------------------------------ Zielwahl ------------------------------- */

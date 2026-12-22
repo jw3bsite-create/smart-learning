@@ -11,9 +11,9 @@ import { stapeldateiLesen, passendesFach, artenZaehlen, istStapelDateiname } fro
 import { abschnitteAusNamen } from "../core/abschnitte.js";
 import { id as neueKennung } from "../core/model.js";
 import { anzahl } from "../core/util.js";
-import { gehe } from "../App.jsx";
+import { gehe } from "./wege.js";
 import { Dialog, Knopf, Symbol, SymbolKnopf } from "./basis.jsx";
-import { freieFarbe } from "./Faecher.jsx";
+import { freieFarbe } from "./Farbwahl.jsx";
 import Formel, { Vorderseite } from "./Formel.jsx";
 
 const NEU = "__neu__";

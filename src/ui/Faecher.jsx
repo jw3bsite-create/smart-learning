@@ -26,13 +26,13 @@ const PUNKTFARBE = {
   gut: "var(--gruen)", solide: "var(--akzent-text)",
   wacklig: "var(--gelb)", schlecht: "var(--rot)", leer: "var(--schrift-blass)",
 };
-import { gehe, erstellenOeffnen } from "../App.jsx";
+import { gehe, erstellenOeffnen } from "./wege.js";
+import Farbwahl, { freieFarbe } from "./Farbwahl.jsx";
 import { useZiehen } from "./ziehen.js";
 import Kalenderausfuhr from "./Kalenderausfuhr.jsx";
 import { bestaetigen } from "./Rueckfragen.jsx";
 import {
   Symbol, SymbolKnopf, Knopf, Menue, MenuePunkt, Leer, Dialog, KLICKBAR, FachPunkt, Liste, Zeile,
-  EigeneFarbe,
 } from "./basis.jsx";
 
 /** Vorschlag beim ersten Mal — Fächer des Technischen Gymnasiums. */
@@ -49,37 +49,6 @@ const VORSCHLAG = [
  * Farben für Fächer. Zehn, die sich auch klein als Punkt in der Seitenleiste
  * noch auseinanderhalten lassen, dazu eine eigene nach Wahl.
  */
-export const FACHFARBEN = [
-  ["#5b8bff", "Blau"], ["#3fbf7f", "Grün"], ["#e8b84b", "Gelb"], ["#ef5b6b", "Rot"],
-  ["#a97bf0", "Violett"], ["#4bc6d8", "Türkis"], ["#f08a5b", "Orange"],
-  ["#e36bb3", "Pink"], ["#9ccc65", "Hellgrün"], ["#8b97a8", "Grau"],
-];
-
-/** Die erste Farbe, die noch kein Fach trägt — damit ein neues Fach auffällt. */
-export function freieFarbe(faecher) {
-  const vergeben = new Set(faecher.filter((f) => !f.deleted).map((f) => (f.farbe || "").toLowerCase()));
-  return (FACHFARBEN.find(([f]) => !vergeben.has(f)) || FACHFARBEN[0])[0];
-}
-
-export function Farbwahl({ wert, setzen }) {
-  const eigene = wert && !FACHFARBEN.some(([f]) => f.toLowerCase() === wert.toLowerCase());
-  return (
-    <div className="reihe umbruch" style={{ gap: "var(--a-2)" }}>
-      {FACHFARBEN.map(([farbe, name]) => (
-        <button key={farbe} type="button" title={name} aria-label={name}
-          aria-pressed={(wert || "").toLowerCase() === farbe}
-          className={"farbfeld" + ((wert || "").toLowerCase() === farbe ? " gewaehlt" : "")}
-          style={{ background: farbe }}
-          onClick={() => setzen(farbe)} />
-      ))}
-      <EigeneFarbe wert={wert || "#5b8bff"} setzen={setzen}
-        className={"farbfeld" + (eigene ? " gewaehlt" : "")}
-        style={{ background: eigene ? wert
-          : "conic-gradient(#ef5b6b,#e8b84b,#3fbf7f,#4bc6d8,#5b8bff,#a97bf0,#ef5b6b)" }} />
-    </div>
-  );
-}
-
 /* Ein neues Fach: Name und Farbe auf einmal, statt eines kahlen Eingabefensters. */
 export function NeuesFach({ aufSchliessen }) {
   const { faecher, fachAnlegen } = useDaten();

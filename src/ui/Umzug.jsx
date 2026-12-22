@@ -15,7 +15,7 @@ import { dateiname } from "../core/sicherung.js";
 import {
   zaehlen, umzugLink, umzugLesen, umzugVergessen, umzugPruefen, laeuftLokal,
 } from "../core/umzug.js";
-import { gehe } from "../App.jsx";
+import { gehe } from "./wege.js";
 import { Knopf, Symbol } from "./basis.jsx";
 
 function Schritt({ nummer, erledigt, children }) {

@@ -30,7 +30,7 @@ import { sprich } from "../core/speech.js";
 import { seitenFuerRichtung } from "../core/ton.js";
 import Tonaufnahme from "../ui/Tonaufnahme.jsx";
 import { Knopf, SymbolKnopf, Symbol, Stern, Leer, useTastatur, useMerker, MenuePunkt } from "../ui/basis.jsx";
-import { gehe } from "../App.jsx";
+import { gehe } from "../ui/wege.js";
 import { zeitenFuer, TEMPI } from "../core/selbstlauf.js";
 import KarteBearbeiten from "../ui/KarteBearbeiten.jsx";
 import { useMaskenVerzeichnis } from "../core/store.jsx";

@@ -21,7 +21,7 @@ import { useDaten } from "../core/store.jsx";
 import * as ki from "../core/ki.js";
 import { umfangDerErklaerung } from "../core/model.js";
 import { datumKurz, anzahl } from "../core/util.js";
-import { gehe } from "../App.jsx";
+import { gehe } from "../ui/wege.js";
 import { Knopf, SymbolKnopf, Symbol, Leer, Dialog } from "../ui/basis.jsx";
 import { ModusRahmen } from "./gemeinsam.jsx";
 

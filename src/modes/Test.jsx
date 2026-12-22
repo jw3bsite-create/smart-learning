@@ -9,7 +9,7 @@
 import React, { useState } from "react";
 import { urteilen } from "../core/text.js";
 import { mische, ziehe } from "../core/util.js";
-import { gehe } from "../App.jsx";
+import { gehe } from "../ui/wege.js";
 import { Knopf, Symbol, Bild, Leer } from "../ui/basis.jsx";
 import {
   useModus, useBrauchbar, ModusRahmen, Seite, Wahl, RICHTUNGEN, seitenFuer, sprachenFuer, LeerKnoepfe,

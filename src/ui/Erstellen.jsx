@@ -18,7 +18,7 @@
 
 import React, { lazy, Suspense, useState } from "react";
 import { useDaten } from "../core/store.jsx";
-import { gehe } from "../App.jsx";
+import { gehe } from "./wege.js";
 import { Dialog, Sinnbild, Symbol, FachPunkt, Knopf } from "./basis.jsx";
 import { TextEinfuhr, BildEinfuhr, QuizletEinfuhr } from "./Einfuhr.jsx";
 import StapeldateiEinfuhr from "./Stapeldatei.jsx";

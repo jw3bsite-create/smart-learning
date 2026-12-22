@@ -4,7 +4,7 @@
  */
 
 import { ZurueckKnopf } from "./basis.jsx";
-import { zurueck as zurueckNach } from "../App.jsx";
+import { zurueck as zurueckNach } from "./wege.js";
 import React, { useMemo } from "react";
 import { useDaten } from "../core/store.jsx";
 import { anteileNachStufe } from "../core/fsrs.js";
@@ -16,7 +16,7 @@ import { abrufeJeTag, tagesArt, TAGESPENSUM, MINDESTTAG } from "../core/straehne
 import { eigenleistung } from "../core/generator.js";
 import { uebersicht, punkteText, noteText, punkteStufe } from "../core/noten.js";
 import { punkteZuLernfach } from "./Noten.jsx";
-import { gehe } from "../App.jsx";
+import { gehe } from "./wege.js";
 import { Symbol, Balken, Leer, Knopf } from "./basis.jsx";
 import Flamme from "./Flamme.jsx";
 import Lernzeit, { useLernzeiten } from "./Lernzeit.jsx";

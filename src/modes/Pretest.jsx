@@ -17,7 +17,7 @@ import { useDaten } from "../core/store.jsx";
 import { gleichwertig } from "../core/text.js";
 import { kartenArt, richtungenFuer } from "../core/model.js";
 import { ziehe } from "../core/util.js";
-import { gehe } from "../App.jsx";
+import { gehe } from "../ui/wege.js";
 import { Knopf, Symbol, Bild, Leer, useTastatur } from "../ui/basis.jsx";
 import { ModusRahmen } from "./gemeinsam.jsx";
 import Formel from "../ui/Formel.jsx";

@@ -9,7 +9,7 @@
 import React, { useEffect, useState } from "react";
 import { useDaten, ProbeSpeicher } from "../core/store.jsx";
 import { stapelImKorb, probeAnfang } from "../core/papierkorb.js";
-import { ersetze } from "../App.jsx";
+import { ersetze } from "./wege.js";
 import { NurAnsehen, korb } from "./korbprobe.js";
 import { Leer, Knopf } from "./basis.jsx";
 

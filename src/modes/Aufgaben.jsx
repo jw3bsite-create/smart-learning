@@ -13,7 +13,7 @@ import { useModus, ModusRahmen } from "./gemeinsam.jsx";
 import { istAufgabe, erwartungshorizont, punkteVon, minutenVon, uhrText } from "../core/aufgabe.js";
 import { ohneKernpunkte } from "../core/kernpunkte.js";
 import { datumKurz } from "../core/util.js";
-import { gehe } from "../App.jsx";
+import { gehe } from "../ui/wege.js";
 import { Knopf, Leer, Symbol } from "../ui/basis.jsx";
 import Formel from "../ui/Formel.jsx";
 

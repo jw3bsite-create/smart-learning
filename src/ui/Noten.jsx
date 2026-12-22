@@ -12,7 +12,7 @@
  */
 
 import { ZurueckKnopf } from "./basis.jsx";
-import { zurueck as zurueckNach } from "../App.jsx";
+import { zurueck as zurueckNach } from "./wege.js";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useDaten } from "../core/store.jsx";
 import {

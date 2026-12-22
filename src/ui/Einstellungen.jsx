@@ -36,10 +36,10 @@ import { datumKurz, tagesSchluessel } from "../core/util.js";
 import { MASSNAHMEN, aktiv as massnahmeAktiv, umschalten as massnahmeUmschalten } from "../core/massnahmen.js";
 import { TAGESPORTION } from "../core/flow.js";
 import { Symbol, Knopf, SymbolKnopf, Dialog, Sinnbild, HilfeLink, Liste, Zeile } from "./basis.jsx";
-import { gehe, zurueck } from "../App.jsx";
+import { gehe, zurueck } from "./wege.js";
 import { bestaetigen, erfragen, hinweisen } from "./Rueckfragen.jsx";
 import { useInstallLage, installieren } from "./installieren.js";
-import Gestaltung from "./Gestaltung.jsx";
+import Aussehen from "./einstellungen/Aussehen.jsx";
 import Kalenderausfuhr from "./Kalenderausfuhr.jsx";
 import { STUFEN } from "../core/reaktionen.js";
 import { reaktionenPrompt } from "../core/reaktionenPrompt.js";
@@ -2061,29 +2061,7 @@ export default function Einstellungen({ aufAbgleich, teil = null }) {
 
         {teil === "erinnerung" && <Erinnerungsteil />}
 
-        {teil === "aussehen" && (
-          <>
-            {/* Minimal: einheitliche Zeichen und keine Erklärtexte — ein Schalter
-                für beides; die Fragen zur App erklären weiter alles. */}
-            <section className="unten-24">
-              <label className="schalter">
-                <input type="checkbox"
-                  checked={einstellungen.sinnbilderFarbig === false && einstellungen.erklaerungen === false}
-                  onChange={(e) => {
-                    setzeEinstellung("sinnbilderFarbig", !e.target.checked);
-                    setzeEinstellung("erklaerungen", !e.target.checked);
-                  }} />
-                <span><strong>Minimal</strong>
-                  <span className="klein blass"> · einheitliche Zeichen, keine Erklärtexte, Hilfe über das „?“</span>
-                </span>
-              </label>
-            </section>
-          <Abschnitt titel="Aussehen"
-            hinweis="Jede Änderung greift sofort.">
-            <Gestaltung />
-          </Abschnitt>
-          </>
-        )}
+        {teil === "aussehen" && <Aussehen />}
 
         {teil === "cloud" && <Wolkenteil aufAbgleich={aufAbgleich} />}
 

@@ -33,7 +33,7 @@ import { seitenFuer } from "../core/kartenseiten.js";
 import { KONFIDENZ, NOTEN, NOTEN_NAMEN } from "../core/fsrs.js";
 import { gleichwertig } from "../core/text.js";
 import { anzahl, tagesSchluessel } from "../core/util.js";
-import { gehe } from "../App.jsx";
+import { gehe } from "./wege.js";
 import { wachsend, uebergeben } from "./uebergang.js";
 import { Symbol, SymbolKnopf, Knopf, Bild, Menue, MenuePunkt, useMerker } from "./basis.jsx";
 import Formel from "./Formel.jsx";

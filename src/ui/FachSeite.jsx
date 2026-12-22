@@ -24,7 +24,7 @@
  */
 
 import { ZurueckKnopf, titelKlasse } from "./basis.jsx";
-import { zurueck } from "../App.jsx";
+import { zurueck } from "./wege.js";
 import { klausurJeStapel } from "../core/klausuren.js";
 import KlausurenTeil from "./Klausuren.jsx";
 import React, { useMemo, useState } from "react";
@@ -39,7 +39,7 @@ import {
 import { anzahl } from "../core/util.js";
 import { ruht } from "../core/model.js";
 import { punkteText } from "../core/noten.js";
-import { gehe, erstellenOeffnen } from "../App.jsx";
+import { gehe, erstellenOeffnen } from "./wege.js";
 import { StapelKachel } from "./Bibliothek.jsx";
 import { FachEinstellungen } from "./Faecher.jsx";
 import { punkteZuLernfach } from "./Noten.jsx";

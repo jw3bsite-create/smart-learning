@@ -196,3 +196,18 @@ export function sicherAberFalschGestern(reviews, { zeit = Date.now(), karten = n
     .map((r) => r.cardId + ":" + (r.richtung || "td")));
   return liste.filter((e) => !heuteGeuebt.has(e.schluessel));
 }
+
+/**
+ * Alles, was am vorigen Lerntag falsch war (22.12.2026). Heute schon einmal
+ * Geübtes ist erledigt, gleich wie es ausging. Sicher Geglaubtes zuerst.
+ */
+export function fehlerVonGestern(reviews, { zeit = Date.now(), karten = null } = {}) {
+  const heute = lerntagBeginn(zeit);
+  const liste = fehlerListe(reviews, { seit: lerntagBeginn(heute - 1), bis: heute - 1 });
+  const geuebt = new Set();
+  for (const r of reviews || [])
+    if (r && !r.deleted && r.cardId && r.zeit >= heute) geuebt.add(schluesselVon(r));
+  return (karten ? nurVorhandene(liste, karten) : liste)
+    .filter((e) => !geuebt.has(e.schluessel))
+    .sort((a, b) => b.ueberschaetzt - a.ueberschaetzt || b.zuletzt - a.zuletzt);
+}

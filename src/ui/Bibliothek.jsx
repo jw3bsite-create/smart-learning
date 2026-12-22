@@ -3,7 +3,7 @@
  */
 
 import { ZurueckKnopf } from "./basis.jsx";
-import { zurueck } from "../App.jsx";
+import { zurueck } from "./wege.js";
 import React, { useMemo, useState } from "react";
 import { useDaten } from "../core/store.jsx";
 import { stapelStand, heuteAnstehend } from "../core/warteschlange.js";
@@ -11,7 +11,7 @@ import { ordnerZweig, ruht } from "../core/model.js";
 import { allgemeineOrdner, istFachordner, fachKennungen } from "../core/fachordner.js";
 import * as beispiel from "../core/beispiel.js";
 import { anzahl, datumKurz } from "../core/util.js";
-import { gehe, erstellenOeffnen } from "../App.jsx";
+import { gehe, erstellenOeffnen } from "./wege.js";
 import { NeueStapel } from "./Nebenbei.jsx";
 import BeispielRest from "./BeispielRest.jsx";
 import { erfragen } from "./Rueckfragen.jsx";

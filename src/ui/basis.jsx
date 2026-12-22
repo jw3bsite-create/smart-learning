@@ -11,6 +11,7 @@ import React, { useEffect, useRef, useState, useCallback, useId, useContext, use
 import { createPortal } from "react-dom";
 import { NurAnsehen, nurImKopf } from "./korbprobe.js";
 import { bildUrl } from "../core/media.js";
+import { fachStil } from "../core/aussehen.js";
 import { useMaskenVerzeichnis } from "../core/store.jsx";
 import { auflegen, obenauf, anzahlOffen, fokusZiele, naechstesZiel } from "./dialogstapel.js";
 
@@ -19,13 +20,18 @@ import { auflegen, obenauf, anzahlOffen, fokusZiele, naechstesZiel } from "./dia
 const PFADE = {
   ordner: "M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z",
   stapel: "M4 7h13v11H4zM7 4h13v11",
-  plus: "M12 5v14M5 12h14",
-  haus: "M4 10.5L12 4l8 6.5M6 9v11h4.5v-6h3v6H18V9",
+  plus: "M12 4.5v15M4.5 12h15",
+  haus: "M4 10.5L12 4l8 6.5V19a1 1 0 0 1-1 1h-4.5v-5.5h-5V20H5a1 1 0 0 1-1-1z",
+  lupe: "M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5l5 5",
+  kalender: "M6 5.5h12a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7.5a2 2 0 0 1 2-2zM4 10h16M8.5 3.5v4M15.5 3.5v4",
+  regler: "M4 7.5h9M17.5 7.5H20M4 16.5h2.5M11 16.5h9M15.2 9.8a2.3 2.3 0 1 0 0-4.6 2.3 2.3 0 0 0 0 4.6zM8.7 18.8a2.3 2.3 0 1 0 0-4.6 2.3 2.3 0 0 0 0 4.6z",
+  sortieren: "M8 5v14M4.5 15.5L8 19l3.5-3.5M16 19V5M12.5 8.5L16 5l3.5 3.5",
+  pfeil: "M5 12h14M13 6l6 6-6 6",
   glocke: "M6 9a6 6 0 1 1 12 0c0 6 2.5 8 2.5 8h-17S6 15 6 9M10.3 20.5a2 2 0 0 0 3.4 0",
   ziel: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16.5a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zM12 12.5v-1",
   medaille: "M12 15.5a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11zM8.6 14.4 7 21l5-2.6 5 2.6-1.6-6.6",
   suche: "M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3",
-  zurueck: "M15 18l-6-6 6-6",
+  zurueck: "M14.5 5L7.5 12l7 7",
   weiter: "M9 6l6 6-6 6",
   hoch: "M6 15l6-6 6 6",
   runter: "M6 9l6 6 6-6",
@@ -88,8 +94,8 @@ export function Symbol({ name, groesse = 18, fuell = false, ...rest }) {
   const d = name in PFADE ? PFADE[name] : PFADE.stapel;
   return (
     <svg width={groesse} height={groesse} viewBox="0 0 24 24" fill={fuell ? "currentColor" : "none"}
-      stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"
-      aria-hidden="true" style={{ flex: "none" }} {...rest}>
+      stroke="currentColor" strokeWidth={name === "mehr" ? 4 : 1.7} strokeLinecap="round" strokeLinejoin="round"
+      className={"symbol-" + name} aria-hidden="true" style={{ flex: "none" }} {...rest}>
       <path d={d} />
     </svg>
   );
@@ -127,13 +133,15 @@ export function Knopf({ art = "", symbol, kinder, children, type = "button", cla
   );
 }
 
-export function SymbolKnopf({ symbol, titel, art = "leer klein", groesse = 18, type = "button",
+export function SymbolKnopf({ symbol, titel, art = "leer", groesse = 24, type = "button",
   className = "", ...rest }) {
   /* Im Probelauf aus dem Papierkorb wird nichts bearbeitet. */
   const nurAnsehen = useContext(NurAnsehen);
   if (nurAnsehen && symbol === "stift") return null;
+  /* Ohne eigene Art ist es die runde Symboltaste (48 Punkte). */
+  const klasse = art.includes("leer") ? "symbolknopf " + art.replace(/leer|klein/g, "").trim() : "knopf " + art;
   return (
-    <button type={type} className={"knopf " + art + (className ? " " + className : "")}
+    <button type={type} className={klasse.trim() + (className ? " " + className : "")}
       title={titel} aria-label={titel} {...rest}>
       <Symbol name={symbol} groesse={groesse} />
     </button>
@@ -285,7 +293,7 @@ export function Dialog({ titel, kinder, children, fuss, aufSchliessen, weit = fa
       <div ref={kasten} className={"dialog" + (weit ? " weit" : "")} role="dialog" aria-modal="true"
         aria-labelledby={titelKennung} tabIndex={-1} onMouseDown={(e) => e.stopPropagation()}>
         <div className="dialog-kopf">
-          <h2 id={titelKennung} style={{ flex: 1 }}>{titel}</h2>
+          <h2 id={titelKennung}>{titel}</h2>
           <SymbolKnopf symbol="kreuz" titel="Schließen" onClick={aufSchliessen} />
         </div>
         <div className="dialog-inhalt">{children || kinder}</div>
@@ -337,8 +345,8 @@ export function HilfeLink({ frage, titel = "Fragen zur App", className = "" }) {
  */
 export function ZurueckKnopf({ onClick, titel = "Zurück" }) {
   return (
-    <button type="button" className="zurueck-rund" title={titel} aria-label={titel} onClick={onClick}>
-      <Symbol name="zurueck" groesse={20} />
+    <button type="button" className="symbolknopf" title={titel} aria-label={titel} onClick={onClick}>
+      <Symbol name="zurueck" groesse={26} />
     </button>
   );
 }
@@ -351,26 +359,27 @@ export function Rueckfrage({ titel, text, bestaetigung = "Löschen", aufJa, aufN
         <Knopf onClick={aufNein}>Abbrechen</Knopf>
         <Knopf art="voll" onClick={aufJa}>{bestaetigung}</Knopf>
       </>}>
-      <div style={{ color: "var(--schrift-matt)" }}>{text}</div>
+      <p className="neben">{text}</p>
     </Dialog>
   );
 }
 
 /* ------------------------------- Klappmenü ----------------------------- */
 
-export function Menue({ knopf, kinder, children, ausrichtung = "rechts" }) {
-  const [offen, setOffen] = useState(false);
-  /* Nach oben aufklappen, wenn unten kein Platz ist (01.12.2026) — sonst
-     schnitt der Rand eines Dialogs oder Scrollbereichs das Menü ab. */
+/** Am Telefon öffnet sich ein Menü als Blatt von unten, am PC an der Taste. */
+export const schmal = () => typeof window !== "undefined" && window.matchMedia("(max-width: 860px)").matches;
+
+export function Menue({ knopf, titel = "Mehr", kinder, children, ausrichtung = "rechts" }) {
+  const [offen, setOffen] = useState(null);      // null | "blatt" | "menue"
+  /* Nach oben aufklappen, wenn unten kein Platz ist — sonst schnitt der Rand
+     eines Dialogs oder Scrollbereichs das Menü ab. */
   const [nachOben, setNachOben] = useState(false);
   const huelle = useRef(null);
   const liste = useRef(null);
-  /* Nie über den Bildschirmrand (10.12.2026: das „···“ im Abrufen steht
-     links der Mitte, das rechtsbündige Menü ragte links hinaus). Nach dem
-     Öffnen messen und, wenn nötig, an den Rand rücken. */
+  /* Nie über den Bildschirmrand: nach dem Öffnen messen und an den Rand rücken. */
   const [versatz, setVersatz] = useState(0);
   useLayoutEffect(() => {
-    if (!offen) { setVersatz(0); return; }
+    if (offen !== "menue") { setVersatz(0); return; }
     const r = liste.current?.getBoundingClientRect();
     if (!r) return;
     const breite = document.documentElement.clientWidth;
@@ -378,35 +387,43 @@ export function Menue({ knopf, kinder, children, ausrichtung = "rechts" }) {
     else if (r.right > breite - 8) setVersatz(breite - 8 - r.right);
   }, [offen]);
   const umschalten = () => {
-    if (!offen) {
-      const r = huelle.current?.getBoundingClientRect();
-      const unten = (window.visualViewport?.height || window.innerHeight) - (r ? r.bottom : 0);
-      setNachOben(Boolean(r) && unten < 240 && r.top > unten);
-    }
-    setOffen((o) => !o);
+    if (offen) { setOffen(null); return; }
+    if (schmal()) { setOffen("blatt"); return; }
+    const r = huelle.current?.getBoundingClientRect();
+    const unten = window.innerHeight - (r ? r.bottom : 0);
+    setNachOben(Boolean(r) && unten < 240 && r.top > unten);
+    setOffen("menue");
   };
 
   useEffect(() => {
-    if (!offen) return;
-    const zu = (e) => { if (!huelle.current?.contains(e.target)) setOffen(false); };
-    const taste = (e) => { if (e.key === "Escape") setOffen(false); };
+    if (offen !== "menue") return undefined;
+    const zu = (e) => { if (!huelle.current?.contains(e.target)) setOffen(null); };
+    const taste = (e) => { if (e.key === "Escape") setOffen(null); };
     document.addEventListener("mousedown", zu);
     window.addEventListener("keydown", taste);
     return () => { document.removeEventListener("mousedown", zu); window.removeEventListener("keydown", taste); };
   }, [offen]);
 
+  /* Ein Tipp auf einen Punkt schließt; ohne das Anhalten liefe er weiter an
+     die Zeile darunter und öffnete sie. */
+  const nachTipp = (e) => { e.stopPropagation(); if (e.target.closest?.("button, a")) setOffen(null); };
   return (
     <span ref={huelle} style={{ position: "relative", display: "inline-flex" }}>
       <span onClick={(e) => { e.stopPropagation(); umschalten(); }}>{knopf}</span>
-      {offen && (
+      {offen === "menue" && (
         <div ref={liste} className="menue" style={{ [nachOben ? "bottom" : "top"]: "calc(100% + 6px)",
           [ausrichtung === "rechts" ? "right" : "left"]: 0,
           transform: versatz ? `translateX(${versatz}px)` : undefined }}
-          // Ohne das Anhalten liefe der Klick weiter an die Kachel darunter
-          // und öffnete den Stapel, statt den Menüpunkt auszuführen.
-          onClick={(e) => { e.stopPropagation(); setOffen(false); }}>
+          onClick={nachTipp}>
           {children || kinder}
         </div>
+      )}
+      {offen === "blatt" && (
+        <span onClick={(e) => e.stopPropagation()}>
+          <Dialog titel={titel} aufSchliessen={() => setOffen(null)}>
+            <div className="blatt-zeilen" onClick={nachTipp}>{children || kinder}</div>
+          </Dialog>
+        </span>
       )}
     </span>
   );
@@ -414,25 +431,33 @@ export function Menue({ knopf, kinder, children, ausrichtung = "rechts" }) {
 
 export function MenuePunkt({ symbol, children, gefahr = false, ...rest }) {
   return (
-    <button style={gefahr ? { color: "var(--rot)" } : undefined} {...rest}>
-      {symbol && <Symbol name={symbol} groesse={16} />}
+    <button type="button" className={gefahr ? "warnt" : undefined} {...rest}>
+      {symbol && symbol !== "leer" && <Symbol name={symbol} groesse={22} />}
       <span>{children}</span>
     </button>
   );
 }
 
-/*
- * Das farbige Quadrat eines Fachs.
- *
- * Es stand an acht Stellen, jedes Mal von Hand gesetzt — mal acht, mal neun,
- * zehn, zwölf oder vierzehn Punkte groß, mal mit zwei, mal mit drei Punkten
- * Rundung. Nebeneinander sah man das. Jetzt gibt es zwei Größen.
- */
-export function FachPunkt({ farbe, gross = false }) {
+/** Ein Blatt mit Zeilen zum Wählen; das Gewählte trägt einen Haken. */
+export function WahlBlatt({ titel, wahl, wert, setzen, aufSchliessen }) {
   return (
-    <span className={"fach-punkt" + (gross ? " gross" : "")} aria-hidden="true"
-      style={{ background: farbe || "var(--akzent-rand)" }} />
+    <Dialog titel={titel} aufSchliessen={aufSchliessen}>
+      <div className="blatt-zeilen">
+        {wahl.map((w) => (
+          <button key={String(w.wert)} type="button" aria-pressed={w.wert === wert}
+            onClick={() => { setzen(w.wert); aufSchliessen(); }}>
+            <span className="dehnen">{w.name}</span>
+            {w.wert === wert && <Symbol name="haken" groesse={24} className="farbe" strokeWidth={2} />}
+          </button>
+        ))}
+      </div>
+    </Dialog>
   );
+}
+
+/** Der Punkt in der Farbe eines Fachs. */
+export function FachPunkt({ farbe }) {
+  return <span className="fach fach-punkt" aria-hidden="true" style={fachStil(farbe)} />;
 }
 
 /* --------------------------------- Bild -------------------------------- */
@@ -545,8 +570,8 @@ export function Liste({ titel, rechts, className = "", children }) {
   return (
     <>
       {titel && (
-        <div className="zeile liste-kopf">
-          <h2 className="liste-titel dehnen">{titel}</h2>{rechts}
+        <div className="liste-kopf">
+          <h2 className="dehnen">{titel}</h2>{rechts}
         </div>
       )}
       <div className={"liste " + className}>{children}</div>
@@ -570,7 +595,7 @@ export function Zeile({ vorn, name, unter, wert, hinten, pfeil = false, onClick,
       </span>
       {wert != null && wert !== "" && <span className="zeile-wert">{wert}</span>}
       {hinten}
-      {pfeil && <Symbol name="weiter" groesse={16} className="blass" />}
+      {pfeil && <Symbol name="weiter" groesse={18} className="neben" />}
     </>
   );
   if (!onClick) return <div className={"listenzeile " + className} {...rest}>{inhalt}</div>;
@@ -630,8 +655,8 @@ export function Leer({ symbol = "stapel", titel, text, kinder, children }) {
   return (
     <div className="leerer-zustand">
       <Symbol name={symbol} groesse={40} />
-      <h2 className="oben-12">{titel}</h2>
-      {text && <p style={{ maxWidth: 460, margin: "var(--a-2) auto var(--a-4)" }}>{text}</p>}
+      <h2>{titel}</h2>
+      {text && <p>{text}</p>}
       {children || kinder}
     </div>
   );

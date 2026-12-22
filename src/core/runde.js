@@ -119,6 +119,15 @@ export function rundeStand(s) {
   };
 }
 
+/**
+ * Wie viele Karten noch offen sind, von wie vielen. Eine Karte, die nach
+ * einem Fehler wiederkommt, zählt nur einmal.
+ */
+export function rundeRest(s) {
+  const verschieden = (liste) => new Set(liste.map((a) => a.s)).size;
+  return { offen: verschieden(s.aufgaben.slice(s.stelle)), gesamt: verschieden(s.aufgaben) };
+}
+
 /*
  * Mehrere Runden nebeneinander (17.12.2026, Nutzer: eine Runde mit 95 Karten
  * war weg, nachdem eine 5er-Runde begonnen hatte). Vorher gab es nur einen
