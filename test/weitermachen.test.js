@@ -16,9 +16,9 @@ test("offener Stapel mit Stelle", () => {
 test("nichts bei verfallenem, fertigem oder fehlendem Stand", () => {
   const l = { [LETZTE_KARTEIKARTEN]: { setId: "s1", zeit: 5 } };
   assert.equal(offeneKarteikarten(speicher(l), "2026-12-10"), null);
-  /* Seit dem 16.12.2026 gilt die Stelle 30 Lerntage, nicht nur heute. */
+  /* Seit dem 16.12.2026 gilt die Stelle länger als heute, seit dem 22.12.2026 ein Jahr. */
   assert.notEqual(offeneKarteikarten(speicher({ ...l, "kk:karteikarten:s1": stand(3, 20, "2026-12-09") }), "2026-12-10"), null);
-  assert.equal(offeneKarteikarten(speicher({ ...l, "kk:karteikarten:s1": stand(3, 20, "2026-11-09") }), "2026-12-10"), null);
+  assert.equal(offeneKarteikarten(speicher({ ...l, "kk:karteikarten:s1": stand(3, 20, "2025-11-09") }), "2026-12-10"), null);
   assert.equal(offeneKarteikarten(speicher({ ...l, "kk:karteikarten:s1": stand(20, 20) }), "2026-12-10"), null);
   assert.equal(offeneKarteikarten(speicher({}), "2026-12-10"), null);
   assert.equal(offeneKarteikarten(() => "{kaputt", "2026-12-10"), null);
@@ -69,11 +69,13 @@ test("weitermachenFeld: gelöschte letzte Karte → Stapel von vorn; leerer Stap
   assert.equal(weitermachenFeld({ eintrag: { setId: "x" }, karten: [] }), null);
 });
 
-test("standGilt: 30 Lerntage, nicht aus der Zukunft", async () => {
+test("standGilt: ein Jahr, nicht aus der Zukunft", async () => {
   const { standGilt } = await import("../src/core/weitermachen.js");
   assert.equal(standGilt("2026-12-10", "2026-12-10"), true);
   assert.equal(standGilt("2026-12-01", "2026-12-16"), true);
-  assert.equal(standGilt("2026-11-15", "2026-12-16"), false);
+  assert.equal(standGilt("2026-11-15", "2026-12-16"), true);
+  assert.equal(standGilt("2026-11-15", "2026-12-16", 30), false);
+  assert.equal(standGilt("2025-11-15", "2026-12-16"), false);
   assert.equal(standGilt("2026-12-17", "2026-12-16"), false);
   assert.equal(standGilt(null, "2026-12-16"), false);
 });

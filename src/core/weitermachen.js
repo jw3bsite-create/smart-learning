@@ -10,18 +10,19 @@ export const LETZTE_KARTEIKARTEN = "kk:letzteKarteikarten";
  * Wie lange die Stelle in den Karteikarten gilt (16.12.2026, Wunsch des
  * Nutzers: „War man auf Karte 7, soll es dort weitergehen“). Vorher verfiel
  * sie um 4 Uhr, am nächsten Tag stand wieder „1 von x“. Jetzt gilt sie
- * STAND_GILT_TAGE Lerntage, je Stapel für sich.
+ * STAND_GILT_TAGE Lerntage, je Stapel für sich — seit dem 22.12.2026 ein Jahr
+ * lang statt 30 Tage: Sie soll je Stapel erhalten bleiben.
  */
-export const STAND_GILT_TAGE = 30;
+export const STAND_GILT_TAGE = 365;
 
 /** Gilt ein Stand vom Lerntag `von` heute (`heute`) noch? */
-export function standGilt(von, heute) {
+export function standGilt(von, heute, laengstens = STAND_GILT_TAGE) {
   if (!von || !heute) return false;
   if (von === heute) return true;
   const a = Date.parse(von + "T12:00:00"), b = Date.parse(heute + "T12:00:00");
   if (Number.isNaN(a) || Number.isNaN(b)) return false;
   const tage = Math.round((b - a) / 86400000);
-  return tage >= 0 && tage <= STAND_GILT_TAGE;
+  return tage >= 0 && tage <= laengstens;
 }
 
 /**

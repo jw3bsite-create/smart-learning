@@ -1578,7 +1578,7 @@ function Sicherungsteil() {
             {dauerhaft === true && (
               <div className="klein blass">Der Browser hält den Speicher dauerhaft.</div>
             )}
-            {dauerhaft === false && !alsAppGeoeffnet() && (
+            {dauerhaft === false && !erinnerung.alsAppGeoeffnet() && (
               <div className="klein" style={{ color: "var(--gelb)" }}>
                 Der Browser darf den Speicher räumen, wenn der Platz knapp wird. Installiere
                 Anchor als App (im Browsermenü „Installieren“ oder „Zum

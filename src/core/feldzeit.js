@@ -29,9 +29,9 @@ const VERWALTUNG = new Set(["id", "updatedAt", "feldzeit"]);
  * Felder, die nur zusammen einen Sinn ergeben, wechseln gemeinsam. Beim
  * Lernstand rechnet FSRS alle Größen in einem Zug; die Stabilität vom einen
  * Gerät und den Termin vom anderen zu nehmen ergäbe einen Stand, den es nie
- * gab.
+ * gab. Ebenso bei den Stellen (core/stellen.js).
  */
-const EINZELN = { cardstates: new Set(["setId", "subjectId", "deleted"]) };
+const EINZELN = { cardstates: new Set(["setId", "subjectId", "deleted"]), stellen: new Set(["deleted"]) };
 const GRUPPE = "*plan";
 const gruppeVon = (ablage, feld) => (EINZELN[ablage] && !EINZELN[ablage].has(feld) ? GRUPPE : feld);
 

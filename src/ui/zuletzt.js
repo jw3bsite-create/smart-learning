@@ -5,9 +5,11 @@
  * füllte sich die Liste mit Stapeln, deren Karten dort zufällig dran waren
  * (vom Nutzer gemeldet, 01.12.2026).
  *
- * Im Gerät gemerkt. Dazu zählen auf der Startseite die Übungsantworten aus
+ * Im Gerät gemerkt und über ui/stellen.js mit abgeglichen. Dazu zählen auf der Startseite die Übungsantworten aus
  * der Historie, die auch von anderen Geräten kommen.
  */
+
+import { stelleMerken } from "./stellen.js";
 
 const SCHLUESSEL = "kk:zuletztStapel";
 const EREIGNIS = "kk-zuletzt";
@@ -40,6 +42,7 @@ export function stapelStelle(setId, angaben = {}, zeit = Date.now()) {
   const eintrag = { ...alt, ...angaben, setId, zeit };
   const neu = [eintrag, ...liste.filter((x) => x.setId !== setId)].slice(0, HOECHSTENS);
   try { localStorage.setItem(SCHLUESSEL, JSON.stringify(neu)); } catch (e) { /* voll oder gesperrt */ }
+  stelleMerken("zuletzt:" + setId, eintrag, zeit);
   try { window.dispatchEvent(new Event(EREIGNIS)); } catch (e) { /* ohne Fenster */ }
 }
 

@@ -19,6 +19,7 @@ import React, {
   createContext, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore,
 } from "react";
 import { stummeDb } from "./papierkorb.js";
+import { stellenVerbinden } from "../ui/stellen.js";
 import { erzeugeBestand, STANDARD_EINSTELLUNGEN } from "./bestand.js";
 import { heuteAnstehend, planVorgabenSetzen } from "./warteschlange.js";
 import { aktiv as massnahmeAktiv } from "./massnahmen.js";
@@ -31,7 +32,10 @@ const Zusammenhang = createContext(null);
 export function DatenSpeicher({ children }) {
   const bestand = useRef(null);
   if (!bestand.current) bestand.current = erzeugeBestand();
-  useEffect(() => { bestand.current.aktionen.laden(); }, []);
+  useEffect(() => {
+    bestand.current.aktionen.laden();
+    return stellenVerbinden(bestand.current.aktionen);
+  }, []);
   return <Bruecke bestand={bestand.current}>{children}</Bruecke>;
 }
 

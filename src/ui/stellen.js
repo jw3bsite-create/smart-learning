@@ -1,0 +1,91 @@
+/*
+ * Die Stellen zwischen Gerätespeicher und Bestand hin und her tragen
+ * (Regeln in core/stellen.js).
+ *
+ * Geschrieben wird zuerst ins Gerät, sofort. In den Bestand geht es, wenn
+ * zwei Sekunden Ruhe ist oder die App in den Hintergrund tritt.
+ */
+
+import { useEffect, useState } from "react";
+import { KARTEIKARTEN, RUNDEN, ZULETZT, stellenImGeraet, stellenVergleich } from "../core/stellen.js";
+import { rundenEinfuegen } from "../core/runde.js";
+
+export const STELLEN_EREIGNIS = "anchor-stellen";
+const RUHE = 2000;
+
+let aktionen = null;
+const offen = new Map();
+let uhr = null;
+
+const lies = (s) => { try { return JSON.parse(localStorage.getItem(s)); } catch (e) { return null; } };
+const setze = (s, wert) => { try { localStorage.setItem(s, JSON.stringify(wert)); } catch (e) { /* voll oder gesperrt */ } };
+const liste = (s) => { const w = lies(s); return Array.isArray(w) ? w : []; };
+
+function wegschreiben() {
+  clearTimeout(uhr);
+  if (!aktionen || !offen.size) return;
+  const alle = [...offen].map(([id, w]) => ({ id, ...w }));
+  offen.clear();
+  aktionen.stellenSchreiben(alle);
+}
+
+/** Eine Stelle weitergeben; `inhalt: null`, wenn sie vorbei ist. */
+export function stelleMerken(id, inhalt, zeit = Date.now()) {
+  offen.set(id, { inhalt, zeit });
+  clearTimeout(uhr);
+  uhr = setTimeout(wegschreiben, RUHE);
+}
+
+/** Nach dem Laden und nach jedem Abgleich: Neueres ins Gerät holen. */
+async function uebernehmen() {
+  if (!aktionen) return;
+  const eintraege = (await aktionen.stellenLesen()).filter((e) => !offen.has(e.id));
+  let schluessel = [];
+  try { schluessel = Object.keys(localStorage); } catch (e) { return; }
+  const { setzen, entfernen, fehlen } = stellenVergleich(stellenImGeraet(schluessel, lies), eintraege);
+  let runden = null, zuletzt = null;
+  for (const { id, inhalt } of setzen) {
+    if (id.startsWith("karteikarten:")) setze(KARTEIKARTEN + id.slice(13), inhalt);
+    else if (id.startsWith("runde:")) runden = rundenEinfuegen(runden || liste(RUNDEN), inhalt);
+    else if (id.startsWith("zuletzt:")) {
+      zuletzt = [...(zuletzt || liste(ZULETZT)).filter((x) => x?.setId !== inhalt.setId), inhalt];
+    }
+  }
+  for (const id of entfernen) {
+    if (id.startsWith("karteikarten:")) { try { localStorage.removeItem(KARTEIKARTEN + id.slice(13)); } catch (e) { /* egal */ } }
+    else if (id.startsWith("runde:")) runden = (runden || liste(RUNDEN)).filter((r) => r?.id !== id.slice(6));
+    else if (id.startsWith("zuletzt:")) zuletzt = (zuletzt || liste(ZULETZT)).filter((x) => x?.setId !== id.slice(8));
+  }
+  if (runden) setze(RUNDEN, runden);
+  if (zuletzt) setze(ZULETZT, zuletzt.sort((a, b) => (b.zeit || 0) - (a.zeit || 0)).slice(0, 20));
+  for (const f of fehlen) if (!offen.has(f.id)) stelleMerken(f.id, f.inhalt, f.zeit);
+  const geaendert = [...setzen.map((s) => s.id), ...entfernen];
+  if (geaendert.length) window.dispatchEvent(new CustomEvent(STELLEN_EREIGNIS, { detail: geaendert }));
+}
+
+/** Einmal beim Start: an den Bestand hängen. → Funktion zum Lösen */
+export function stellenVerbinden(neueAktionen) {
+  aktionen = neueAktionen;
+  const weg = aktionen.beiNeuGeladen(uebernehmen);
+  const verborgen = () => { if (document.visibilityState === "hidden") wegschreiben(); };
+  document.addEventListener("visibilitychange", verborgen);
+  window.addEventListener("pagehide", wegschreiben);
+  return () => {
+    wegschreiben();
+    weg();
+    aktionen = null;
+    document.removeEventListener("visibilitychange", verborgen);
+    window.removeEventListener("pagehide", wegschreiben);
+  };
+}
+
+/** Zählt hoch, wenn vom anderen Gerät eine Stelle kam — als Abhängigkeit fürs Neulesen. */
+export function useStellenStand() {
+  const [stand, setStand] = useState(0);
+  useEffect(() => {
+    const neu = () => setStand((n) => n + 1);
+    window.addEventListener(STELLEN_EREIGNIS, neu);
+    return () => window.removeEventListener(STELLEN_EREIGNIS, neu);
+  }, []);
+  return stand;
+}

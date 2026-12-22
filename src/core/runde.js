@@ -11,8 +11,11 @@
  *
  * Gespeichert werden nur Schlüssel und Zustände, keine Karten: Die Karten
  * kommen beim Wiederherstellen frisch aus dem Bestand. Fehlt eine (gelöscht,
- * abgehakt), beginnt lieber eine neue Runde, als dass eine halbe weiterläuft.
- * Eine Runde gilt nur am selben Lerntag (ab 4 Uhr).
+ * abgehakt), läuft die Runde ohne sie weiter.
+ *
+ * Am selben Lerntag (ab 4 Uhr) geht es genau dort weiter. An einem späteren
+ * Tag kommt zuerst die offene Karte, danach der neue Tagesplan (Entscheidung
+ * vom 22.12.2026): Was fällig ist, hat sich über Nacht geändert.
  *
  * Reiner Kern ohne Browser; das Speichern selbst steht in ui/runde.js.
  */
@@ -20,6 +23,7 @@
 import { istRelevant } from "./model.js";
 import { tagesSchluessel } from "./util.js";
 import { fortschrittAnteil } from "./fortschritt.js";
+import { standGilt } from "./weitermachen.js";
 
 export const RUNDE_FASSUNG = 1;
 
@@ -49,38 +53,57 @@ export function rundeSchnappschuss({
   };
 }
 
-/** Taugt der Schnappschuss zum Weitermachen? (Fassung, Lerntag, Ort, nicht leer) */
-export function rundeGilt(s, { basis = null, zeit = Date.now() } = {}) {
+/** Ist die Runde noch offen? (Fassung, Ort, nicht leer, nicht älter als 30 Lerntage) */
+export function rundeOffen(s, { basis = null, zeit = Date.now() } = {}) {
   return Boolean(s && s.fassung === RUNDE_FASSUNG
-    && s.lerntag === tagesSchluessel(zeit)
+    && standGilt(s.lerntag, tagesSchluessel(zeit), 30)
     && (basis === null || s.basis === basis)
     && Array.isArray(s.aufgaben) && s.aufgaben.length > 0
     && Number.isInteger(s.stelle) && s.stelle >= 0 && s.stelle < s.aufgaben.length);
 }
 
+/** Geht es genau dort weiter? Nur am selben Lerntag. */
+export const rundeGilt = (s, wahl = {}) =>
+  rundeOffen(s, wahl) && s.lerntag === tagesSchluessel(wahl.zeit ?? Date.now());
+
+/**
+ * Die offene Karte einer Runde von einem früheren Tag, mit dem schon
+ * Getippten. null, wenn sie seither (etwa am anderen Gerät) beantwortet wurde.
+ */
+export function offeneKarte(s, zustaende) {
+  const schluessel = s?.aufgaben?.[s.stelle]?.s;
+  if (!schluessel || (zustaende[schluessel]?.last_review || 0) > s.zeit) return null;
+  return { schluessel, eingabe: s.phase === "aufgedeckt" ? "" : s.eingabe || "" };
+}
+
 /**
  * Die Sitzung aus dem Schnappschuss zurückbauen — mit den Karten, wie sie
- * jetzt im Bestand stehen. Fehlt eine Karte oder ihr Stapel, kommt null.
+ * jetzt im Bestand stehen. Fehlende Karten fallen heraus, `stelle` rückt nach;
+ * `aktuelleFehlt` sagt, ob es die gerade offene traf. null, wenn von der
+ * Stelle an nichts mehr übrig ist.
  * Stillgelegte Karten bleiben drin: Sie können in dieser Runde gerade erst
  * stillgelegt worden sein und stehen noch als Wiedervorlage an.
  */
 export function rundeWiederherstellen(s, { karten, zustaende, stapelVon }) {
   const nachId = new Map(karten.map((k) => [k.id, k]));
-  const aufgaben = [];
-  for (const t of s.aufgaben) {
+  const alle = s.aufgaben.map((t) => {
     const trenner = String(t.s).lastIndexOf(":");
     const karte = nachId.get(String(t.s).slice(0, trenner));
-    if (!karte || !istRelevant(karte)) return null;
-    const stapel = stapelVon(karte.setId);
-    if (!stapel) return null;
-    aufgaben.push({
+    const stapel = karte && istRelevant(karte) ? stapelVon(karte.setId) : null;
+    return stapel && {
       karte, stapel, richtung: String(t.s).slice(trenner + 1), zustand: zustaende[t.s],
       fachId: stapel.subjectId || null, schluessel: t.s,
       ...(t.g ? { grund: t.g } : {}), ...(t.w ? { wiederholung: t.w } : {}), ...(t.v ? { vorgezogen: true } : {}),
-    });
-  }
+    };
+  });
+  const aufgaben = alle.filter(Boolean);
+  const stelle = alle.slice(0, s.stelle).filter(Boolean).length;
+  if (stelle >= aufgaben.length) return null;
+  /* Die Folge der Wiedervorlage läuft Karte für Karte neben den Aufgaben her. */
+  const wv = s.wv && s.wv.folge?.length === alle.length
+    ? { ...s.wv, folge: s.wv.folge.filter((_, i) => alle[i]) } : s.wv || undefined;
   return {
-    aufgaben, wv: s.wv || undefined,
+    aufgaben, wv, stelle, aktuelleFehlt: !alle[s.stelle],
     ...(s.zusatz ? { zusatz: s.zusatz } : {}),
     faellig: s.faellig ?? 0, neu: s.neu ?? 0,
   };
@@ -100,15 +123,15 @@ export function rundeStand(s) {
  * Mehrere Runden nebeneinander (17.12.2026, Nutzer: eine Runde mit 95 Karten
  * war weg, nachdem eine 5er-Runde begonnen hatte). Vorher gab es nur einen
  * Platz; die neue Runde überschrieb die alte, und war sie fertig, löschte sie
- * den Platz. Jetzt liegen die jüngsten `RUNDEN_HOECHSTENS` je Kennung in
- * einer Liste, die neueste vorn.
+ * den Platz. Jetzt liegen alle offenen je Kennung in einer Liste, die neueste
+ * vorn; abgelaufene fallen heraus.
  */
-export const RUNDEN_HOECHSTENS = 3;
+export const RUNDEN_HOECHSTENS = 30;
 
 /** Speichert einen Schnappschuss: ersetzt den mit derselben Kennung, vorn. */
 export function rundenEinfuegen(liste, s) {
   const rest = (Array.isArray(liste) ? liste : []).filter((x) => x && x.id !== s.id);
-  return [s, ...rest].slice(0, RUNDEN_HOECHSTENS);
+  return [s, ...rest].sort((a, b) => (b.zeit || 0) - (a.zeit || 0)).slice(0, RUNDEN_HOECHSTENS);
 }
 
 /** Nimmt die Runde mit dieser Kennung heraus. */
@@ -116,7 +139,7 @@ export function rundenOhne(liste, id) {
   return (Array.isArray(liste) ? liste : []).filter((x) => x && x.id !== id);
 }
 
-/** Die jüngste gültige Runde (für einen Ort, wenn `basis` gesetzt). */
+/** Die jüngste offene Runde (für einen Ort, wenn `basis` gesetzt). */
 export function rundeAusListe(liste, { basis = null, zeit = Date.now() } = {}) {
-  return (Array.isArray(liste) ? liste : []).find((s) => rundeGilt(s, { basis, zeit })) || null;
+  return (Array.isArray(liste) ? liste : []).find((s) => rundeOffen(s, { basis, zeit })) || null;
 }

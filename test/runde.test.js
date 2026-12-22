@@ -6,7 +6,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { rundeSchnappschuss, rundeGilt, rundeWiederherstellen, rundeStand } from "../src/core/runde.js";
+import { rundeSchnappschuss, rundeGilt, rundeOffen, offeneKarte, rundeWiederherstellen, rundeStand } from "../src/core/runde.js";
 
 const JETZT = new Date(2026, 10, 27, 15).getTime();
 const stapel = { id: "s1", subjectId: "de", title: "Deutsch" };
@@ -50,12 +50,28 @@ test("nur am selben Lerntag und am selben Ort", () => {
   assert.equal(rundeGilt({ ...s, stelle: 9 }, { zeit: JETZT }), false, "Stelle hinter dem Ende");
 });
 
-test("fehlt eine Karte, wird nicht halb weitergemacht", () => {
-  const s = schnapp();
-  const ohneB = karten.filter((k) => k.id !== "b");
-  assert.equal(rundeWiederherstellen(s, { karten: ohneB, zustaende: {}, stapelVon }), null);
+test("fehlt eine Karte, läuft die Runde ohne sie weiter, an derselben Stelle", () => {
+  const s = schnapp({ sitzung: { ...sitzung, wv: { ...sitzung.wv, folge: ["a", "b", "c", "a"].map((id) => ({ id: id + ":td" })) } } });
+  const ohneB = rundeWiederherstellen(s, { karten: karten.filter((k) => k.id !== "b"), zustaende: {}, stapelVon });
+  assert.deepEqual(ohneB.aufgaben.map((a) => a.schluessel), ["a:td", "c:td", "a:td"]);
+  assert.deepEqual(ohneB.wv.folge.map((e) => e.id), ["a:td", "c:td", "a:td"], "die Wiedervorlage rückt mit");
+  assert.equal(ohneB.stelle, 1, "weiter bei c");
+  assert.equal(ohneB.aktuelleFehlt, false);
   const abgehakt = karten.map((k) => (k.id === "c" ? { ...k, nichtRelevant: true } : k));
-  assert.equal(rundeWiederherstellen(s, { karten: abgehakt, zustaende: {}, stapelVon }), null);
+  const ohneC = rundeWiederherstellen(s, { karten: abgehakt, zustaende: {}, stapelVon });
+  assert.equal(ohneC.aktuelleFehlt, true);
+  assert.equal(ohneC.aufgaben[ohneC.stelle].schluessel, "a:td");
+  assert.equal(rundeWiederherstellen(s, { karten: [], zustaende: {}, stapelVon }), null);
+});
+
+test("am nächsten Tag: offen, aber neuer Plan; zuerst die offene Karte", () => {
+  const s = schnapp(), morgen = JETZT + 14 * 3600000;
+  assert.equal(rundeGilt(s, { zeit: morgen }), false);
+  assert.ok(rundeOffen(s, { zeit: morgen }));
+  assert.equal(rundeOffen(s, { zeit: JETZT + 40 * 86400000 }), false, "nach 30 Lerntagen vorbei");
+  assert.deepEqual(offeneKarte(s, {}), { schluessel: "c:td", eingabe: "halb getippt" });
+  assert.equal(offeneKarte(s, { "c:td": { last_review: JETZT + 1 } }), null, "am anderen Gerät beantwortet");
+  assert.equal(offeneKarte(schnapp({ phase: "aufgedeckt" }), {}).eingabe, "", "die Lösung war zu sehen: von vorn");
 });
 
 test("die Leiste kennt Stelle und Balken", () => {
@@ -92,7 +108,7 @@ test("Mehrere Runden: eine neue 5er-Runde verdrängt die große nicht", () => {
   liste = rundenOhne(liste, "klein");              // fertig
   assert.equal(rundeAusListe(liste, { zeit }).id, "gross");
   assert.equal(rundeAusListe(liste, { basis: "x", zeit }), null);
-  for (let i = 0; i < 5; i++) liste = rundenEinfuegen(liste, runde("r" + i, 3));
+  for (let i = 0; i < RUNDEN_HOECHSTENS + 5; i++) liste = rundenEinfuegen(liste, runde("r" + i, 3));
   assert.equal(liste.length, RUNDEN_HOECHSTENS);
   liste = rundenEinfuegen(liste, { ...runde("r3", 3), stelle: 2 });
   assert.equal(liste[0].id, "r3");

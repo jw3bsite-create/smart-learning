@@ -90,6 +90,9 @@ try {
       if (!await seite.getByRole("button", { name: /Sicher|Nächster Schritt|Weg abschließen/ }).first()
         .waitFor({ timeout: 2500 }).then(() => true, () => false)) continue;
       if (await seite.getByRole("button", { name: /Nächster Schritt|Weg abschließen/ }).count()) continue;
+      // Bei nur einer Karte ist die Runde nach der Bewertung vorbei und der
+      // Zähler weg — hier geht es ums Weiterschalten.
+      if (/\/\s*1$/.test(await seite.locator(".modus-kopf .mono").textContent())) continue;
       gefunden = true;
       break;
     }

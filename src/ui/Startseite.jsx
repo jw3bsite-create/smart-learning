@@ -21,7 +21,7 @@ import { useDaten } from "../core/store.jsx";
 import { anzahl, datumKurz, tagesSchluessel } from "../core/util.js";
 import { karteikartenStand, weitermachenFeld } from "../core/weitermachen.js";
 import { useRunde } from "./runde.js";
-import { rundeGilt } from "../core/runde.js";
+import { rundeOffen } from "../core/runde.js";
 import { gehe } from "../App.jsx";
 import { Symbol, Sinnbild, Knopf, Leer, FachPunkt, Liste, Zeile, KLICKBAR } from "./basis.jsx";
 import Formel from "./Formel.jsx";
@@ -37,6 +37,7 @@ import RundenLeiste from "./RundenLeiste.jsx";
 import { sicherAberFalschGestern } from "../core/fehler.js";
 import { ZielFlaeche } from "./Ziele.jsx";
 import { zuletztLesen, NICHT_GEOEFFNET } from "./zuletzt.js";
+import { useStellenStand } from "./stellen.js";
 import { StartNebenbei } from "./Nebenbei.jsx";
 import Herkunft from "./Herkunft.jsx";
 import { stapelHerkunft } from "../core/fachordner.js";
@@ -49,19 +50,20 @@ import { stapelHerkunft } from "../core/fachordner.js";
 function Weitermachen({ zuletzt }) {
   const { kartenVon, fachVon, ordner, faecher } = useDaten();
   const runde = useRunde();
-  const eintraege = useMemo(() => new Map(zuletztLesen().map((e) => [e.setId, e])), []);
+  const stellen = useStellenStand();
+  const eintraege = useMemo(() => new Map(zuletztLesen().map((e) => [e.setId, e])), [stellen]);
   const zeilen = useMemo(() => zuletzt.map(({ s, zeit }) => {
     let kk = null;
     try { kk = karteikartenStand((k) => localStorage.getItem(k), s.id, tagesSchluessel()); } catch (e) { /* gesperrt */ }
     const feld = weitermachenFeld({ eintrag: eintraege.get(s.id) || { setId: s.id }, kk,
       karten: kartenVon(s.id).filter((k) => !k.deleted), abschnitte: s.abschnitte || [] });
     return { s, zeit, feld };
-  }), [zuletzt, eintraege, kartenVon]);
+  }), [zuletzt, eintraege, kartenVon, stellen]);
 
   const wo = (s, feld) => {
     if (feld?.art === "karteikarten") return "Karteikarten, Karte " + (feld.stelle + 1) + " von " + feld.gesamt;
     if (feld?.art === "abrufen") {
-      const offen = runde && rundeGilt(runde) && runde.weg === feld.weg ? runde : null;
+      const offen = runde && rundeOffen(runde) && runde.weg === feld.weg ? runde : null;
       return offen
         ? "Abrufen, " + Math.min(offen.stelle + 1, offen.aufgaben.length) + " von " + offen.aufgaben.length
         : "Abrufen";
@@ -147,6 +149,7 @@ export default function Startseite() {
 
   /* Zuletzt gelernt: nur bewusst geöffnete Stapel (ui/zuletzt.js) und
      Übungsantworten — nicht, was im Abrufen eines Fachs zufällig dran war. */
+  const stellen = useStellenStand();
   const zuletzt = useMemo(() => {
     const juengster = new Map();
     const merken = (id, zeit) => { if ((juengster.get(id) || 0) < zeit) juengster.set(id, zeit); };
@@ -160,7 +163,7 @@ export default function Startseite() {
       .filter((x) => x.s && !x.s.deleted)
       .sort((a, b) => b.zeit - a.zeit)
       .slice(0, 4);
-  }, [reviews, stapelVon]);
+  }, [reviews, stapelVon, stellen]);
 
   /* Abrufe heute und Tage in Folge (dieselbe Rechnung wie die Flamme). */
   const mindest = Number(einstellungen.mindesttagAbrufe) || MINDESTTAG;

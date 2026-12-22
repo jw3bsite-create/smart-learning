@@ -28,6 +28,7 @@ import * as gliedern from "./abschnitte.js";
 import * as noten from "./noten.js";
 import { bewerte } from "./scheduler.js";
 import { stempeln } from "./feldzeit.js";
+import { stellenSatz } from "./stellen.js";
 import { geloeschtUm } from "./papierkorb.js";
 import { blobAusDatenUrl } from "./datenurl.js";
 import { standNachAntwort, pruefeUndRechne } from "./lernstand.js";
@@ -294,6 +295,7 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
           bereit: true, ladefehler: null, umgestellt,
         });
         parameterSetzen(zustand.einstellungen.planerParameter?.w || null);
+        for (const fn of nachLaden) fn();
         /* Stichtage der Maßnahmen, die zum ersten Mal laufen (massnahmen.js). */
         const stichtage = fehlendeStichtage(zustand.einstellungen, jetzt());
         if (stichtage) setzeEinstellung("massnahmenSeit", stichtage).catch(() => {});
@@ -308,12 +310,27 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
     return ladeVersprechen;
   }
 
+  /* Die Stellen (core/stellen.js) stehen nicht im Zustand: Sie ändern sich mit
+     jeder Karte, und die App soll davon nicht neu gezeichnet werden. */
+  const stellenLesen = () => db.all("stellen", { mitGeloeschten: true });
+  async function stellenSchreiben(liste) {
+    await schreibe({ stellen: liste.map(stellenSatz) });
+    melde();
+  }
+  const nachLaden = new Set();
+  const beiNeuGeladen = (fn) => {
+    nachLaden.add(fn);
+    if (zustand.bereit) fn();
+    return () => nachLaden.delete(fn);
+  };
+
   /* Mit `betroffen` ({ ablage: [Kennungen] }, aus dem Abgleich) nur diese
      Einträge — sonst alles. */
   async function neuLaden(betroffen = null) {
     if (betroffen && db.holen) uebernehmen(await ruhigLesen(() => db.holen(betroffen)));
     else setze(await einlesen());
     ereignis(LERNZEIT_EREIGNIS);
+    if (!betroffen || betroffen.stellen) for (const fn of nachLaden) fn();
   }
 
   /* --------------------------- Einstellungen -------------------------- */
@@ -1312,7 +1329,7 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
   const speicherfehlerVergessen = () => setze({ speicherfehler: null });
 
   const aktionen = {
-    laden, neuLaden, setzeEinstellung, setzeEinstellungen,
+    laden, neuLaden, beiNeuGeladen, stellenLesen, stellenSchreiben, setzeEinstellung, setzeEinstellungen,
     ordnerAnlegen, ordnerAendern, ordnerLoeschen, ordnerAufloesen,
     kartenGliedern, abschnittAnlegen, abschnittUmbenennen, abschnittRuecken, abschnittEntfernen,
     stapelAnlegen, stapelAendern, stapelLoeschen, stapelVervielfaeltigen,

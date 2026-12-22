@@ -41,7 +41,7 @@ import {
 } from "../core/wiedervorlage.js";
 import { useStoppuhr } from "../ui/stoppuhr.js";
 import { uebernehmen, uebergabeErledigt } from "../ui/uebergang.js";
-import { rundeSchnappschuss, rundeGilt, rundeWiederherstellen } from "../core/runde.js";
+import { rundeSchnappschuss, rundeGilt, rundeWiederherstellen, offeneKarte } from "../core/runde.js";
 import { rundeLaden, rundeSpeichern, rundeLoeschen } from "../ui/runde.js";
 import { maskenAntwort } from "../core/masken.js";
 import { ANTWORTFELD, NOTEN_SINN, useUntereinander, useTippSchutz, erstesMal, useBreit } from "../ui/bedienung.js";
@@ -260,9 +260,12 @@ export default function Abrufen({
     // Die Brücke (M4) setzt dort fort, wo sie begann — mit denselben Karten.
     + (brueckeSchluessel ? "/bruecke/" + brueckeSchluessel.map(encodeURIComponent).join(",") : "")
     + (ganzerStapel ? "/ganz" : "");
-  const [vorher] = useState(() => {
-    const gespeichert = probe ? null : rundeLaden(rundenBasis);
-    return !startSchluessel && !brueckeSchluessel && rundeGilt(gespeichert, { basis: rundenBasis }) ? gespeichert : null;
+  const [{ vorher, alt }] = useState(() => {
+    const gespeichert = probe || startSchluessel || brueckeSchluessel ? null : rundeLaden(rundenBasis);
+    /* Von einem früheren Tag (`alt`): erst die offene Karte, dann der heutige
+       Plan (offeneKarte in core/runde.js). */
+    return rundeGilt(gespeichert, { basis: rundenBasis }) ? { vorher: gespeichert, alt: null }
+      : { vorher: null, alt: gespeichert };
   });
   const rundenId = useRef(vorher?.id || null);
   const erlaubt = useMemo(() => {
@@ -559,15 +562,22 @@ export default function Abrufen({
       if (zurueck) {
         wiederherstellen.current = vorher.erinnert ?? null;
         setSitzung(zurueck);
-        setStelle(vorher.stelle); setPhase(vorher.phase || anfang());
-        setKonfidenz(vorher.konfidenz ?? null); setEingabe(vorher.eingabe || "");
-        hakenWieder.current = vorher.haken?.length ? vorher.haken : null;
-        setSchrittNr(vorher.schrittNr || 0); setSchrittErgebnisse(vorher.schrittErgebnisse || []);
+        setStelle(zurueck.stelle);
+        if (zurueck.aktuelleFehlt) {
+          wiederherstellen.current = null;
+          setPhase(anfang(zurueck.aufgaben[zurueck.stelle])); setKonfidenz(null); setEingabe("");
+          schritteZuruecksetzen();
+        } else {
+          setPhase(vorher.phase || anfang());
+          setKonfidenz(vorher.konfidenz ?? null); setEingabe(vorher.eingabe || "");
+          hakenWieder.current = vorher.haken?.length ? vorher.haken : null;
+          setSchrittNr(vorher.schrittNr || 0); setSchrittErgebnisse(vorher.schrittErgebnisse || []);
+        }
         setErgebnisse(vorher.ergebnisse || []); setFertig(false);
         beginn.current = Date.now();
         return;
       }
-      /* Nicht mehr herstellbar (eine Karte fehlt): neu beginnen. */
+      /* Nicht mehr herstellbar (keine Karte übrig): neu beginnen. */
       rundenId.current = null;
       if (!groesse) { setCram(false); return; }
     }
@@ -579,23 +589,28 @@ export default function Abrufen({
     /* Wiederholbar gebaut (kein „schon erledigt“-Merker): React führt den
        Effekt beim Entwickeln zweimal aus, und der zweite Lauf verlor sonst
        die Startkarte. Später läuft er nur bei neuem Fach/neuer Auswahl. */
-    if (startSchluessel) {
-      const i = neu.aufgaben.findIndex((a) => a.schluessel === startSchluessel);
+    const offene = alt ? offeneKarte(alt, zustaende) : null;
+    const zuerst = startSchluessel || offene?.schluessel;
+    if (zuerst) {
+      const i = neu.aufgaben.findIndex((a) => a.schluessel === zuerst);
       if (i >= 0) {
         neu = { ...neu, aufgaben: [neu.aufgaben[i], ...neu.aufgaben.filter((_, j) => j !== i)] };
         vorgewaehlt = true;
       } else {
         /* Nicht gezogen (neue Karten entscheidet der Zufall, das Tageslimit
            begrenzt sie): die Aufgabe geradewegs aus dem Schlüssel bauen. */
-        const a = aufgabeAusSchluessel(startSchluessel, { karten, zustaende, stapelVon });
+        const gebaut = aufgabeAusSchluessel(zuerst, { karten, zustaende, stapelVon });
+        /* Gestern als Übung vorgezogen und heute noch nicht fällig: bleibt Übung. */
+        const a = gebaut && offene && vorgezogen(gebaut.zustand) ? { ...gebaut, vorgezogen: true } : gebaut;
         if (a) {
           neu = { ...neu, aufgaben: [a, ...neu.aufgaben.slice(0, Math.max(0, neu.aufgaben.length - 1))] };
           vorgewaehlt = true;
         }
       }
     }
+    if (alt) rundenId.current = alt.id;    // die heutige Runde tritt an ihre Stelle
     setSitzung(neu);
-    setStelle(0); setEingabe("");
+    setStelle(0); setEingabe((vorgewaehlt && offene?.eingabe) || "");
     // Eine mitgegebene Einschätzung gilt nur in der alten Reihenfolge.
     if (vorgewaehlt && startKonfidenz && !danach) { setKonfidenz(startKonfidenz); setPhase("tippen"); }
     else { setPhase(anfang(neu?.aufgaben?.[0])); setKonfidenz(null); }

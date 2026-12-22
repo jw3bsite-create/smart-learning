@@ -2,15 +2,14 @@
  * „Abrufen · 7 von 20 · Fortsetzen“ — über der Navigierleiste, solange eine
  * Runde offen ist (UX-Bericht, 27.11.2026; Vorbild: der Mini-Player von
  * Spotify und Apple Music). Zurück verlässt seitdem eine Ansicht, nicht
- * eine Sitzung: Die Runde wartet, bis man weitermacht, und gilt bis zum
- * Ende des Lerntags (4 Uhr).
+ * eine Sitzung: Die Runde wartet, bis man weitermacht (core/runde.js).
  *
  * Das Kreuz beendet die Runde mit Rückfrage. Bewertetes bleibt verbucht —
  * nur Reihenfolge und Wiedervorlagen verfallen.
  */
 
 import React, { useEffect } from "react";
-import { rundeGilt, rundeStand } from "../core/runde.js";
+import { rundeOffen, rundeStand } from "../core/runde.js";
 import { useRunde, rundeLoeschen } from "./runde.js";
 import { bestaetigen } from "./Rueckfragen.jsx";
 import { gehe } from "../App.jsx";
@@ -21,7 +20,7 @@ export default function RundenLeiste({ weg = [], imFluss = false }) {
   /* Die Startseite zeigt die Runde selbst, im Fluss unter dem Lernsnack
      (8.12.2026): Schwebend lag sie über dessen Antwortfeld und „Fertig“. */
   const schwebend = !imFluss && weg[0] !== "abrufen" && weg[0] !== "start";
-  const sichtbar = (imFluss || schwebend) && rundeGilt(runde);
+  const sichtbar = (imFluss || schwebend) && rundeOffen(runde);
 
   /* Platz schaffen: Seiten und +-Knopf rücken über die Leiste. */
   useEffect(() => {

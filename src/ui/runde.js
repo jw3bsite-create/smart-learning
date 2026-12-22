@@ -1,10 +1,9 @@
 /*
  * Wo die laufenden Abrufen-Runden liegen (Rechnung in core/runde.js).
  *
- * Im Gerät (localStorage), nicht im Abgleich: Eine Runde gehört zu dem
- * Gerät, auf dem man gerade lernt. Geschrieben wird nach jeder Handlung —
- * synchron, darum übersteht auch ein abrupt beendetes iPhone-Fenster den
- * letzten Stand. Wer zuhört (die Leiste „Fortsetzen“), erfährt jede
+ * Zuerst im Gerät (localStorage), nach jeder Handlung und synchron: So
+ * übersteht auch ein abrupt beendetes iPhone-Fenster den letzten Stand. Von
+ * dort geht sie über ui/stellen.js in den Bestand und zu den anderen Geräten. Wer zuhört (die Leiste „Fortsetzen“), erfährt jede
  * Änderung über ein Ereignis.
  *
  * Seit dem 17.12.2026 mehrere Runden (`kk:abrufRunden`, Liste, neueste
@@ -12,6 +11,8 @@
  */
 
 import { useEffect, useState } from "react";
+import { gleicheStelle } from "../core/stellen.js";
+import { stelleMerken, STELLEN_EREIGNIS } from "./stellen.js";
 import { rundenEinfuegen, rundenOhne, rundeAusListe } from "../core/runde.js";
 
 const SCHLUESSEL = "kk:abrufRunden";
@@ -39,13 +40,18 @@ function listeSchreiben(liste) {
   melden();
 }
 
-/** Die jüngste gültige Runde — für einen Ort, wenn `basis` gesetzt ist. */
+/** Die jüngste offene Runde — für einen Ort, wenn `basis` gesetzt ist. */
 export function rundeLaden(basis = null) {
   return rundeAusListe(listeLaden(), { basis });
 }
 
 export function rundeSpeichern(schnappschuss) {
-  listeSchreiben(rundenEinfuegen(listeLaden(), schnappschuss));
+  const liste = listeLaden();
+  /* Nur wieder geöffnet, nichts getan: Der Stand behält seine Zeit, sonst
+     gälte er als jünger als das, was am anderen Gerät inzwischen geschah. */
+  if (gleicheStelle(liste.find((x) => x?.id === schnappschuss.id), schnappschuss)) return;
+  listeSchreiben(rundenEinfuegen(liste, schnappschuss));
+  stelleMerken("runde:" + schnappschuss.id, schnappschuss, schnappschuss.zeit);
 }
 
 /** Löscht die Runde mit dieser Kennung (ohne Kennung: die jüngste). */
@@ -54,15 +60,20 @@ export function rundeLoeschen(id = null) {
   const ziel = id ?? liste[0]?.id;
   if (!ziel || !liste.some((s) => s?.id === ziel)) return;
   listeSchreiben(rundenOhne(liste, ziel));
+  stelleMerken("runde:" + ziel, null);
 }
 
-/** Die jüngste gültige Runde, stets aktuell. */
+/** Die jüngste offene Runde, stets aktuell. */
 export function useRunde() {
   const [runde, setRunde] = useState(() => rundeLaden());
   useEffect(() => {
     const neu = () => setRunde(rundeLaden());
     window.addEventListener(EREIGNIS, neu);
-    return () => window.removeEventListener(EREIGNIS, neu);
+    window.addEventListener(STELLEN_EREIGNIS, neu);
+    return () => {
+      window.removeEventListener(EREIGNIS, neu);
+      window.removeEventListener(STELLEN_EREIGNIS, neu);
+    };
   }, []);
   return runde;
 }

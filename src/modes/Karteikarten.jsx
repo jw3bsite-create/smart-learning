@@ -19,8 +19,11 @@
  */
 
 import { LETZTE_KARTEIKARTEN, standGilt } from "../core/weitermachen.js";
+import { gleicheStelle } from "../core/stellen.js";
+import { standAnpassen, auswahlIds } from "../core/karteikartenstand.js";
 import { stapelStelle } from "../ui/zuletzt.js";
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import { stelleMerken, STELLEN_EREIGNIS } from "../ui/stellen.js";
+import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { mische, anzahl, tagesSchluessel } from "../core/util.js";
 import { fortschrittAnteil } from "../core/fortschritt.js";
 import { sprich } from "../core/speech.js";
@@ -41,7 +44,7 @@ import { werteFuer, zeitlichVorziehen, standJeKarte, nichtGewusst, mitMuehe, meh
 // Nicht „aktiv“: So heißt hier schon die abgefragte Richtung (Absturz beim Wischen, 1.12.2026).
 import { aktiv as massnahmeAktiv } from "../core/massnahmen.js";
 import {
-  useModus, useBrauchbar, ModusRahmen, ModusMenue, Seite, Ergebnis, Hinweis, RICHTUNGEN, seitenFuer, sprachenFuer, LeerKnoepfe, Bruecke,
+  useModus, useBrauchbar, ModusRahmen, ModusMenue, Seite, Ergebnis, Hinweis, RICHTUNGEN, seitenFuer, sprachenFuer, LeerKnoepfe, Bruecke, UebungsBereich,
 } from "./gemeinsam.jsx";
 
 /* Die Übersicht hinter „···“ → Tastenkürzel und der Taste „?“ (8.12.2026). */
@@ -58,21 +61,38 @@ const KARTEN_KUERZEL = [
   [["?"], "Diese Übersicht"],
 ];
 
-export default function Karteikarten({ setId, aufSchliessen }) {
+/*
+ * Kommt der Stand vom anderen Gerät, während hier noch nichts getan wurde
+ * (App geöffnet, Stapel angetippt, dann erst ist der Abgleich fertig), beginnt
+ * der Modus noch einmal, an der neuen Stelle.
+ */
+export default function Karteikarten(props) {
+  const bereich = useContext(UebungsBereich);
+  const stelleId = "karteikarten:" + props.setId + (bereich ? "#" + bereich.id : "");
+  const [fassung, setFassung] = useState(0);
+  const angefasst = useRef(false);
+  useEffect(() => {
+    const gekommen = (e) => { if (e.detail.includes(stelleId) && !angefasst.current) setFassung((n) => n + 1); };
+    window.addEventListener(STELLEN_EREIGNIS, gekommen);
+    return () => window.removeEventListener(STELLEN_EREIGNIS, gekommen);
+  }, [stelleId]);
+  return <Durchgang key={stelleId + "|" + fassung} {...props} stelleId={stelleId} angefasst={angefasst} />;
+}
+
+function Durchgang({ setId, aufSchliessen, stelleId, angefasst }) {
   const { derStapel, karten, karteAendern, antwortVerbuchen, antwortZuruecknehmen, einstellungen, sitzungMerken, reviews, probe }
     = useModus(setId);
   /*
-   * Die Stelle im Stapel bleibt (UX-Bericht, 27.11.2026): wie bei „Lernen“
-   * je Stapel im Gerät gemerkt — Reihenfolge, Wiedervorlagen, Balken und
-   * die Abfrage-Einstellungen. Hat sich die Auswahl der Karten geändert,
-   * beginnt es neu (siehe `wvAuswahl` unten); ist der Stapel durch, wird
-   * vergessen.
+   * Die Stelle im Stapel bleibt (UX-Bericht, 27.11.2026), seit dem
+   * 22.12.2026 auch am anderen Gerät (core/stellen.js): Reihenfolge,
+   * Wiedervorlagen, Balken und die Abfrage-Einstellungen, je Stapel und je
+   * einzeln geübtem Abschnitt. Kommen Karten dazu oder fallen welche weg,
+   * passt sich die Folge an (core/karteikartenstand.js); ist der Stapel
+   * durch, wird vergessen.
    */
-  const speicher = "kk:karteikarten:" + setId;
+  const speicher = "kk:" + stelleId;
   const [gespeichert] = useState(() => {
     if (probe) return null;
-    /* Der Stand gilt einige Wochen (standGilt, 16.12.2026) — vorher verfiel
-       er um 4 Uhr, und am nächsten Tag stand wieder „1 von x“. */
     try {
       const s = JSON.parse(localStorage.getItem(speicher)) || null;
       return s && standGilt(s.lerntag, tagesSchluessel()) ? s : null;
@@ -100,40 +120,47 @@ export default function Karteikarten({ setId, aufSchliessen }) {
   const nachId = useMemo(() => new Map(brauchbare.map((k) => [k.id, k])), [brauchbare]);
 
   /* Die Sitzung: welche Karte wann kommt (core/wiedervorlage.js). Neu
-     begonnen nur, wenn sich die Auswahl ändert — nicht, wenn eine Karte
-     markiert oder bearbeitet wird, sonst finge man von vorn an. */
+     begonnen nur, wenn man selbst umschaltet (Mischen, nur Markierte) —
+     nicht, wenn Karten dazukommen, verschwinden oder sich ändern. */
   const auswahl = brauchbare.map((k) => k.id).join(",") + (gemischt ? ":gemischt" : "");
+  const art = (gemischt ? "gemischt" : "") + (nurMarkierte ? "markiert" : "");
   const neueSitzung = () => sitzungBeginnen((gemischt ? mische(brauchbare) : brauchbare).map((k) => k.id));
-  /* Gemerkt war die Auswahl von damals: Stimmt sie nicht mehr, greift
-     gleich unten der Neubeginn. */
   const [wv, setWv] = useState(() => (gespeichert?.wv?.folge?.length ? gespeichert.wv : neueSitzung()));
   const [wvAuswahl, setWvAuswahl] = useState(gespeichert?.wv ? gespeichert.auswahl : auswahl);
-  /* Eine Karte wurde gelöscht (Fenster „Karte bearbeiten“): dann nur sie
-     aus der Folge nehmen und an derselben Stelle weitermachen, statt den
-     Stapel von vorn zu beginnen. */
-  const geloescht = useRef(null);
-  const ohne = (a, id) => a.replace(/:gemischt$/, "").split(",").filter((x) => x && x !== id).join(",")
-    + (a.endsWith(":gemischt") ? ":gemischt" : "");
-  if (wvAuswahl !== auswahl && geloescht.current && ohne(wvAuswahl, geloescht.current) === auswahl) {
-    /* Die Notiz bleibt stehen: React zeichnet beim Entwickeln zweimal, und
-       der zweite Durchlauf muss zum selben Ergebnis kommen (Fallstrick 75). */
-    const id = geloescht.current;
-    const vorher = wv.folge.slice(0, stelle).filter((e) => e.id === id).length;
-    const folge = wv.folge.filter((e) => e.id !== id);
-    setWvAuswahl(auswahl); setWv({ ...wv, folge }); setGedreht(false);
-    if (stelle - vorher >= folge.length) setFertig(true);
-    else setStelle(stelle - vorher);
-  } else if (wvAuswahl !== auswahl) {
-    setWvAuswahl(auswahl); setWv(neueSitzung()); setStelle(0); setGedreht(false); setFertig(false);
+  const [wvArt, setWvArt] = useState(art);
+  if (wvArt !== art) {
+    setWvArt(art); setWvAuswahl(auswahl); setWv(neueSitzung()); setStelle(0); setGedreht(false); setFertig(false);
     setUrteile([]);
+  } else if (wvAuswahl !== auswahl) {
+    const neu = standAnpassen({ wv, stelle, vorher: auswahlIds(wvAuswahl), jetzt: auswahlIds(auswahl) });
+    const weg = !auswahlIds(auswahl).includes(wv.folge[stelle]?.id);
+    setWvAuswahl(auswahl); setWv(neu.wv);
+    if (weg) setGedreht(false);
+    if (neu.stelle >= neu.wv.folge.length) {
+      /* Die letzte offene Karte fiel weg: durch — oder, war noch nichts da, von vorn. */
+      if (neu.wv.folge.length) setFertig(true); else { setWv(neueSitzung()); setStelle(0); setUrteile([]); }
+    } else setStelle(neu.stelle);
   }
 
   useEffect(() => {
     if (probe) return;                      // Probelauf aus dem Papierkorb
     try {
-      if (fertig) localStorage.removeItem(speicher);
-      else localStorage.setItem(speicher, JSON.stringify({ auswahl, gemischt, richtung, nurMarkierte, wv, stelle, urteile,
-        lerntag: tagesSchluessel() }));
+      const roh = localStorage.getItem(speicher);
+      if (fertig) {
+        localStorage.removeItem(speicher);
+        if (roh) stelleMerken(stelleId, null);
+      } else {
+        const alt = roh ? JSON.parse(roh) : null;
+        const unberuehrt = !alt && stelle === 0 && !urteile.length;
+        const stand = { auswahl, gemischt, richtung, nurMarkierte, wv, stelle, urteile, lerntag: tagesSchluessel(),
+          zeit: unberuehrt ? 0 : Date.now() };
+        /* Nur geöffnet: Der Stand behält seine Zeit und bleibt hier, sonst
+           verdrängte er den vom anderen Gerät. */
+        if (!gleicheStelle(alt, stand)) {
+          localStorage.setItem(speicher, JSON.stringify(stand));
+          if (!unberuehrt) { angefasst.current = true; stelleMerken(stelleId, stand, stand.zeit); }
+        }
+      }
       /* Für „Weitermachen“ auf der Startseite (core/weitermachen.js). */
       if (!fertig) {
         localStorage.setItem(LETZTE_KARTEIKARTEN, JSON.stringify({ setId, zeit: Date.now() }));
@@ -468,8 +495,7 @@ export default function Karteikarten({ setId, aufSchliessen }) {
         </div>
       )}
       {bearbeitet && karte && (
-        <KarteBearbeiten karte={karte} aufSchliessen={() => setBearbeitet(false)}
-          aufGeloescht={(k) => { geloescht.current = k.id; }} />
+        <KarteBearbeiten karte={karte} aufSchliessen={() => setBearbeitet(false)} />
       )}
 
 
