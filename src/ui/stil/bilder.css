@@ -1,0 +1,47 @@
+/* Bilder: Bildmasken (core/masken.js, ui/Maskieren.jsx), Rechtecke über dem Bild,
+   zugedeckt beim Fragen, nur noch Rahmen nach dem Aufdecken. */
+.bild-mit-werkzeug { display: grid; gap: 4px; justify-items: start; }
+.maskiert { position: relative; display: inline-block; max-width: 100%; line-height: 0; vertical-align: top; }
+.maskiert > img { display: block; }
+/* Fast eckig, sonst lägen die Ecken frei. */
+.maske { position: absolute; box-sizing: border-box; border-radius: 3px;
+  background: var(--akzent); border: 2px solid var(--akzent);
+  display: grid; place-items: center; line-height: 1;
+  transition: background calc(0.12s * var(--wechsel)) ease; }
+.maskiert.offen .maske { background: transparent; border-style: dashed; }
+.maske-nummer { color: var(--auf-akzent); font-size: 14px; font-weight: 600; }
+/* Antworten über den Masken im Abrufen (16 Punkte, sonst zoomt Safari). */
+.maske-feld { position: absolute; box-sizing: border-box; min-width: 4.5em; z-index: 1;
+  font: inherit; font-size: var(--s17); line-height: 1.2; padding: 2px 8px; border-radius: 4px;
+  border: 2px solid var(--akzent-text); background: var(--grund); color: var(--text); }
+.maske-feld::placeholder { color: var(--neben); opacity: 1; }
+.maske-feld:focus { outline: 2px solid var(--text); outline-offset: 1px; }
+.maske-getippt { position: absolute; box-sizing: border-box; min-width: 4.5em; transform: translateY(-100%);
+  font-size: var(--s16); line-height: 1.2; padding: 2px 8px; border-radius: 4px; white-space: nowrap;
+  background: var(--akzent); color: var(--auf-akzent); pointer-events: none; }
+.masken-flaeche { display: grid; place-items: center; background: var(--flaeche);
+  border-radius: 22px; padding: 8px; }
+.masken-buehne { position: relative; display: inline-block; line-height: 0;
+  touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; }
+.masken-buehne img { max-width: 100%; max-height: 60vh; display: block; border-radius: 8px;
+  pointer-events: none; -webkit-user-drag: none; }
+.masken-buehne .maske { cursor: move; }
+/* Vergrößert: Die Fläche scrollt, das Bild füllt die Bühne in ganzer Breite. */
+.masken-flaeche.gezoomt { display: block; overflow: auto; max-height: 60vh; overscroll-behavior: contain; }
+.masken-flaeche.gezoomt .masken-buehne img { width: 100%; max-width: none; max-height: none; }
+.masken-buehne.schieben { touch-action: pan-x pan-y; cursor: grab; }
+/* Am Telefon den ganzen Bildschirm; das Bild bekommt, was übrig bleibt. */
+@media (max-width: 640px) {
+  .masken-schleier .dialog { height: 100dvh; max-height: 100dvh; border-radius: 0; }
+  .masken-schleier .dialog-inhalt { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 12px; }
+  .masken-schleier .masken-flaeche { flex: 1; min-height: 0; padding: 4px; }
+  .masken-schleier .masken-flaeche.gezoomt { max-height: none; }
+  .masken-schleier .masken-flaeche:not(.gezoomt) { container-type: size; }
+  /* So groß, wie die Fläche erlaubt: kleine Bilder (etwa eine Flagge mit
+     270 Punkten) wachsen mit, das Seitenverhältnis bleibt. */
+  .masken-schleier .masken-flaeche:not(.gezoomt) .masken-buehne img {
+    width: min(100cqw, 100cqh * var(--verh, 1.5)); max-width: none; max-height: none; height: auto;
+  }
+  .masken-schleier .masken-flaeche.gezoomt .masken-buehne img { max-height: none; }
+}
+.masken-buehne .maske.gewaehlt { outline: 3px solid var(--text); outline-offset: 1px; }

@@ -3,24 +3,25 @@
  * werkzeug/probe/bestand.js, zum Ansehen statt zum Prüfen.
  *
  *   npx vite build
- *   node test-oberflaeche/fotos.mjs <Zielordner> [--pc] [--dsf=2] [--breite=360] [--heute=5]
+ *   node test-oberflaeche/fotos.mjs <Zielordner> [--pc] [--dsf=2] [--breite=360] [--heute=5] [--schwierig]
  *        [--set='{"helligkeit":"hell"}'] [weg …]
  *
  * Ein Weg darf Schritte tragen, mit | getrennt:
  *   "/faecher|klick:Mathe|rolle:400|warte:500|taste:Enter|js:location.reload()"
+ *   "/abrufen/alle|runde:3"    spielt die Runde zu Ende, jede dritte Karte falsch
  * und einen Namen davor: "faecher-offen=/faecher|klick:Mathe".
  */
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { probebestand } from "../werkzeug/probe/bestand.js";
-import { oeffnen, warte } from "./hilfen.mjs";
+import { oeffnen, warte, rundeSpielen } from "./hilfen.mjs";
 
 const angaben = process.argv.slice(2);
 const wahl = Object.fromEntries(angaben.filter((a) => a.startsWith("--")).map((a) => { const [k, ...w] = a.slice(2).split("="); return [k, w.join("=") || true]; }));
 const [ziel = ".", ...wege] = angaben.filter((a) => !a.startsWith("--"));
 mkdirSync(ziel, { recursive: true });
 const { seite, fehler, schliessen } = await oeffnen({ pc: Boolean(wahl.pc), dsf: Number(wahl.dsf) || 1, breite: Number(wahl.breite) || null, hoehe: Number(wahl.hoehe) || null,
-  bestand: wahl.leer ? null : probebestand({ einstellungen: wahl.set ? JSON.parse(wahl.set) : {}, vielfach: Number(wahl.vielfach) || 1, heute: Number(wahl.heute) || 0 }) });
+  bestand: wahl.leer ? null : probebestand({ einstellungen: wahl.set ? JSON.parse(wahl.set) : {}, vielfach: Number(wahl.vielfach) || 1, heute: Number(wahl.heute) || 0, schwierig: Boolean(wahl.schwierig) }) });
 
 for (const angabe of wege.length ? wege : ["/start"]) {
   const gleich = /^[\w-]+=/.exec(angabe);
@@ -34,6 +35,7 @@ for (const angabe of wege.length ? wege : ["/start"]) {
     else if (art === "taste") await seite.keyboard.press(was);
     else if (art === "rolle") await seite.evaluate((y) => window.scrollTo(0, y), Number(was));
     else if (art === "warte") await warte(Number(was));
+    else if (art === "runde") await rundeSpielen(seite, was);
     else if (art === "js") console.log(await seite.evaluate(was));
     if (art !== "warte") await warte(600);
   }

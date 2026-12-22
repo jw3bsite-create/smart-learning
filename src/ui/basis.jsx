@@ -33,6 +33,8 @@ const PFADE = {
   suche: "M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3",
   zurueck: "M14.5 5L7.5 12l7 7",
   weiter: "M9 6l6 6-6 6",
+  teilen: "M5 4h14v6H5zM5 14h6v6H5zM13 14h6v6h-6z",
+  tastatur: "M3 6.5h18v11H3zM7 10h.01M10.5 10h.01M14 10h.01M17.5 10h.01M8 14h8",
   hoch: "M6 15l6-6 6 6",
   runter: "M6 9l6 6 6-6",
   stern: "M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z",

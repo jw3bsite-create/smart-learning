@@ -2,9 +2,13 @@
    Browser im Maß eines Handys oder PCs, auf Wunsch mit fertigem Bestand. */
 import { chromium } from "playwright-core";
 import { createServer } from "node:http";
+import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
 import { fileURLToPath } from "node:url";
+
+/** In der Cloud gibt es kein Edge, aber ein Chromium unter festem Pfad. */
+const CLOUD_BROWSER = "/opt/pw-browsers/chromium";
 
 export const warte = (ms) => new Promise((r) => { setTimeout(r, ms); });
 const ARTEN = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".webmanifest": "application/manifest+json",
@@ -34,6 +38,7 @@ export const einspielen = (seite, bestand) => seite.evaluate((b) => new Promise(
     for (const [ablage, saetze] of Object.entries(b)) {
       for (const satz of saetze) {
         const lager = zug.objectStore(ablage);
+        if (satz.svg) { lager.put({ ...satz, svg: undefined, blob: new Blob([satz.svg], { type: "image/svg+xml" }) }); continue; }
         if (ablage !== "settings") { lager.put(satz); continue; }
         const alt = lager.get(satz.key);                              // Einstellungen ergänzen statt ersetzen
         alt.onsuccess = () => lager.put({ key: satz.key, value: { ...(alt.result?.value || {}), ...satz.value } });
@@ -47,13 +52,15 @@ export const einspielen = (seite, bestand) => seite.evaluate((b) => new Promise(
 export async function oeffnen({ pc = false, dsf = 1, breite = null, hoehe = null, bestand = null, adresse = null } = {}) {
   const s = adresse ? null : await server();
   const wo = adresse || s.adresse;
-  const browser = await chromium.launch({ executablePath: process.env.BROWSER_PFAD || undefined, channel: process.env.BROWSER_PFAD ? undefined : "msedge",
+  const pfad = process.env.BROWSER_PFAD || (existsSync(CLOUD_BROWSER) ? CLOUD_BROWSER : undefined);
+  const browser = await chromium.launch({ executablePath: pfad, channel: pfad ? undefined : "msedge",
     headless: true, args: ["--no-sandbox"] });
   const kontext = await browser.newContext({
     ...(pc ? { viewport: { width: breite || 1440, height: hoehe || 900 } } : { viewport: { width: breite || 390, height: hoehe || 844 }, isMobile: true, hasTouch: true }),
     deviceScaleFactor: dsf, locale: "de-DE", timezoneId: "Europe/Berlin", serviceWorkers: "block",
   });
   const seite = await kontext.newPage();
+  seite.setDefaultTimeout(5000);
   const fehler = [];
   seite.on("pageerror", (e) => fehler.push(String(e?.message || e)));
   seite.on("console", (m) => { if (m.type() === "error") fehler.push(m.text()); });
@@ -72,3 +79,20 @@ export async function oeffnen({ pc = false, dsf = 1, breite = null, hoehe = null
   await warte(700);
   return { seite, kontext, browser, fehler, adresse: wo, schliessen: async () => { await browser.close(); s?.schliessen(); } };
 }
+
+/** Spielt eine Runde im Abrufen zu Ende; jede `falsch`-te Karte beim ersten Mal falsch. */
+export const rundeSpielen = (seite, falsch = 0) => seite.evaluate(async (jede) => {
+  const pause = (ms) => new Promise((r) => { setTimeout(r, ms); });
+  /* Wer in 0,3 Sekunden antwortet, klickt nur durch, und das zählt nicht: Die Uhr läuft vor. */
+  const uhr = Date.now; let vor = 0;
+  Date.now = () => uhr() + vor;
+  for (let i = 0, karte = 0; i < 2000 && !document.querySelector(".abruf-ende"); i += 1) {
+    const noten = document.querySelectorAll(".bewertung button");
+    const knopf = [...document.querySelectorAll(".abruf-unten .knopf")].find((k) => !k.disabled);
+    const wieder = document.querySelector(".abruf-lage");
+    if (noten.length) { karte += 1; noten[jede && karte % jede === 0 && !wieder ? 0 : 2].click(); }
+    else (document.querySelector(".einschaetzung button:nth-of-type(2)") || knopf)?.click();
+    vor += 4000;
+    await pause(280);
+  }
+}, Number(falsch) || 0);

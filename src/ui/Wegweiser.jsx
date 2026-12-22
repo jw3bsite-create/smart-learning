@@ -63,10 +63,8 @@ function vollbild(teile, stapel) {
   /* Das Abrufen ist der verbindliche Lernweg und bekommt die ganze Fläche. */
   if (teile[0] === "abrufen") {
     // /abrufen/<fach>/ordner/<id,id>: nur diese Ordner (core/fachordner.js)
-    /* /abrufen/alle/…: alle Fächer ohne Fächerwahl (von der Startseite). */
-    const alle = teile[1] === "alle";
     const start = teile.indexOf("start");
-    return (<Abrufen fachId={alle ? null : teile[1] || null} alleFaecher={alle}
+    return (<Abrufen fachId={teile[1] === "alle" ? null : teile[1] || null}
       // …/alle/faecher/<id,id>: vom Blatt am gedrückten Anker
       faecherIds={teile[2] === "faecher" && teile[3] ? teile[3].split(",") : null}
       ordnerAuswahl={teile[2] === "ordner" && teile[3] ? teile[3].split(",") : null}
@@ -75,10 +73,9 @@ function vollbild(teile, stapel) {
       brueckeSchluessel={teile[2] === "bruecke" && teile[3] ? teile[3].split(",").map(decodeURIComponent) : null}
       // …/stapel/<id>/ganz: alle Karten des Stapels (nicht Fälliges als Übung)
       ganzerStapel={teile[2] === "stapel" && teile[4] === "ganz"}
-      // …/start/<karte:richtung>/<konfidenz>: aus dem Stapel, Einschätzung schon gesetzt
+      // …/start/<karte:richtung>: mit dieser Karte beginnen
       startSchluessel={start > 0 && teile[start + 1] ? decodeURIComponent(teile[start + 1]) : null}
-      startKonfidenz={start > 0 && teile[start + 2] ? Number(teile[start + 2]) : null}
-      aufSchliessen={() => zurueck("/faecher")} />);
+      aufSchliessen={() => zurueck(START)} />);
   }
 
   /* Fragen ist ein Modus wie die anderen: ganze Fläche, eigener Kopf. Im
@@ -188,11 +185,14 @@ export default function Wegweiser({ weg, teile, abgleichen }) {
     const bei = teile[0] === "papierkorb" && teile[1] === "stapel" ? teile[2] : null;
     for (const id of korb.erlaubt) if (id !== bei) korb.erlaubt.delete(id);
   }, [weg]);
+  /* Die Startkarte gehört nicht zum Ort: Das Abrufen nimmt sie nach dem
+     Beginn aus der Adresse, und die Runde soll dabei weiterlaufen. */
+  const ort = weg.replace(/^(\/abrufen\/.+)\/start\/.*$/, "$1");
   const lernen = vollbild(teile, stapel);
   /* Jede Seite in ihrer eigenen Auffanglinie. Der Schlüssel ist der Weg:
      Wer nach einem Absturz woandershin geht, bekommt eine frische Hülle. */
   const gefangen = (
-    <Auffanglinie bereich key={weg}>
+    <Auffanglinie bereich key={ort}>
       <Suspense fallback={<div className="mitte" aria-busy="true"><p className="neben" style={{ paddingTop: "40vh", textAlign: "center" }}>Einen Augenblick …</p></div>}>
         {lernen || seite(teile, abgleichen)}
       </Suspense>

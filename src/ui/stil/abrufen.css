@@ -1,0 +1,164 @@
+/* Abrufen (modes/Abrufen.jsx, ui/abrufen/): Kopf, Frage und Lösung, Antworten. */
+.abrufen, .abruf-ende { position: relative; display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
+.abruf-kopf { flex: none; display: flex; align-items: center; gap: 4px; height: calc(var(--kopf) + 4px); padding: var(--kopf-oben) 8px 0 12px; }
+.abruf-balken { flex: 1; min-width: 0; display: flex; gap: 5px; margin: 0 6px 0 8px; }
+.abruf-balken > span { flex: 1; height: 5px; border-radius: 3px; overflow: hidden; background: color-mix(in srgb, var(--text) 24%, transparent); }
+.abruf-balken i { display: block; height: 100%; background: var(--akzent-text); transform-origin: 0 50%; transition: transform calc(0.35s * var(--wechsel)) ease-out; }
+.abruf-noch { min-width: 52px; text-align: right; font-size: var(--s16); font-weight: 500; font-variant-numeric: tabular-nums; }
+.abruf-richtung { margin: -4px 0 8px; font-size: var(--s16); }
+
+.abruf-mitte { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 0 28px; animation: rein calc(0.18s * var(--wechsel)) ease-out; }
+@keyframes rein { from { opacity: 0; } }
+.abruf-frage { flex: 1; padding: 12px 2px; }
+.abruf-lage { display: block; margin-bottom: 16px; font-family: var(--schriftart); font-size: var(--s16); line-height: 1.3; }
+.abruf-rand { flex: none; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; min-height: 52px; padding-bottom: 6px; }
+.abruf-hinweis { max-height: 22dvh; overflow-y: auto; margin: 0; color: var(--neben); font-size: var(--s17); line-height: 1.4; text-align: center; text-wrap: balance; }
+
+/* Aufgedeckt: die Frage klein oben, mit denselben Umbrüchen, darunter die Lösung. */
+.auf .abruf-frage { flex: 0 1 auto; min-height: clamp(84px, 19dvh, 162px); max-height: 42%; }
+.auf .abruf-frage.bild { max-height: 52%; }
+.auf .abruf-frage .passend-text { width: var(--breite, 100%); opacity: 0.8; }
+.auf .abruf-frage.bild .passend-text { width: 100%; opacity: 1; }
+.abruf-frage.wandert { overflow: visible; }
+.auf .abruf-rand { min-height: 0; padding-bottom: 0; }
+/* Was sich scrollen lässt, läuft unten weich aus. */
+.abruf-loesung, .abruf-weg { padding-bottom: 24px; mask-image: linear-gradient(#000 calc(100% - 24px), transparent); }
+.abruf-loesung { flex: 1 1 0; padding: 14px 2px 24px; overflow-y: auto; animation: rein calc(0.2s * var(--wechsel)) ease-out calc(0.16s * var(--wechsel)) backwards; }
+.abruf-loesung .passend-text .frage { line-height: 1.24; letter-spacing: -0.01em; }
+.abruf-getippt { margin: 0 0 16px; font-size: var(--s17); line-height: 1.35; overflow-wrap: anywhere; }
+.abruf-loesung .abruf-getippt:not(.neben) { color: var(--akzent-text); }
+.abruf-zusatz { margin: 16px 0 0; font-size: var(--s17); line-height: 1.4; }
+.abruf-loesung.punkte .passend-text { text-align: left; }
+.abruf-loesung .ton-zeile { justify-content: center; margin-top: 18px; }
+.kernpunkte button { display: flex; align-items: flex-start; gap: 16px; width: 100%; min-height: 48px; padding: 11px 0; color: var(--text); text-align: left;
+  font-family: var(--fragenschrift); font-weight: var(--fragen-gewicht); font-size: 1em; line-height: 1.24; letter-spacing: -0.01em; }
+.kernpunkte button > span { min-width: 0; overflow-wrap: break-word; }
+.kernpunkte svg { flex: none; margin-top: calc((1.24em - 26px) / 2); fill: none; stroke: var(--neben); }
+.kernpunkte svg path { stroke: none; }
+.kernpunkte [aria-pressed="true"] svg circle { fill: var(--akzent); stroke: var(--akzent); }
+.kernpunkte [aria-pressed="true"] svg path { stroke: var(--auf-akzent); }
+
+/* Rechenweg. */
+.weg .abruf-frage { flex: 0 1 auto; max-height: 34%; }
+.abruf-weg { flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 10px 2px 24px; }
+.weg-schritt { display: flex; align-items: flex-start; gap: 14px; padding: 12px 0; text-align: left; }
+.weg-schritt > svg { margin-top: 4px; }
+.weg-schritt .neben { display: block; font-size: var(--s16); line-height: 1.35; }
+.weg-text { flex: 1; min-width: 0; }
+.weg-antwort { display: block; font-family: var(--fragenschrift); font-weight: var(--fragen-gewicht); font-size: calc(21px * var(--fr)); line-height: 1.35; overflow-x: auto; }
+.weg-text .feld { width: 100%; margin-top: 10px; }
+.weg-jetzt { margin: 18px 0 0; font-size: var(--s19); line-height: 1.35; }
+.weg-urteil { margin: 0 0 8px; font-size: var(--s19); font-weight: 500; }
+
+/* Unten. */
+.abruf-unten { flex: none; width: 100%; max-width: 560px; margin: 0 auto; padding: 0 22px max(34px, calc(var(--unten) + 8px)); text-align: center; }
+.abruf-feld { position: relative; margin-bottom: 10px; }
+.abruf-feld .feld { height: 56px; padding: 0 60px 0 24px; border-radius: 28px; font-size: var(--s18); }
+.abruf-feld .symbolknopf { position: absolute; right: 5px; bottom: 4px; color: var(--neben); }
+.abruf-feld .symbolknopf[aria-pressed="true"] { color: var(--akzent-text); }
+.abruf-vorschau { margin: 0 0 8px; font-size: var(--s21); overflow-x: auto; }
+.abruf-zeile { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; margin: 0 6px 4px; }
+.abruf-zeile .textknopf { white-space: nowrap; }
+.abruf-leise { display: block; width: 100%; min-height: 48px; margin-top: 8px; font-size: var(--s16); text-align: center; color: var(--text); }
+.abruf-leise:disabled { opacity: 0.45; }
+.abruf-innehalten { margin: 0 0 14px; font-size: var(--s17); line-height: 1.4; }
+.bewertung { border-radius: 40px; }
+.antwortpille.bewertung > button { position: relative; min-height: 68px; border-radius: 35px; font-weight: 600; }
+.bewertung-name { display: block; }
+.bewertung-wann { display: block; margin-top: 3px; font-size: 14px; font-weight: 400; }
+.antwortpille.bewertung > button.an { color: var(--grund); background: none; }
+.bewertung-wahl { position: absolute; top: 5px; bottom: 5px; left: 5px; width: calc((100% - 10px) / var(--n)); border-radius: 35px; background: var(--text); opacity: 0;
+  transform: translateX(calc(100% * var(--an))); transition: transform calc(0.28s * var(--wechsel)) cubic-bezier(0.3, 0, 0.1, 1), opacity calc(0.18s * var(--wechsel)); }
+.bewertung-wahl.da { opacity: 1; }
+
+.abruf-meldung { margin-bottom: 8px; display: flex; align-items: center; gap: 6px 16px; max-width: 100%; min-height: 48px; padding: 2px 20px; border-radius: 24px;
+  background: var(--flaeche); font-size: var(--s16); line-height: 1.3; animation: rein calc(0.2s * var(--wechsel)); }
+.abruf-meldung .textknopf { flex: none; font-size: var(--s16); }
+
+.tasten-liste { margin: 0 0 16px; }
+.tasten-liste > div { display: flex; align-items: baseline; gap: 16px; padding: 10px 0; border-top: 1px solid var(--linie); }
+.tasten-liste dt { flex: 0 0 150px; display: flex; flex-wrap: wrap; gap: 6px; } .tasten-liste dd { margin: 0; }
+.tasten-liste kbd { padding: 3px 9px; border-radius: 8px; background: var(--linie); font: 500 15px/1.3 var(--schriftart); }
+.runden-zeile .listenzeile { width: 100%; }
+
+/* Bei offenem Feld am Telefon steht alles oben: Die Tastatur deckt nichts zu,
+   und Safari hat nichts zu schieben (nie auf visualViewport hin bewegen). */
+@media (pointer: coarse) and (orientation: portrait) {
+  .abrufen.schreibt { height: auto; min-height: 100dvh; overflow: visible; }
+  .schreibt .abruf-mitte { flex: none; height: clamp(150px, 100dvh - 640px, 300px); }
+  .schreibt.weg .abruf-mitte { height: clamp(200px, 100dvh - 590px, 340px); }
+  .schreibt .abruf-rand { min-height: 0; }
+}
+
+/* ---------------------------------- Ende --------------------------------- */
+.abruf-ende > .symbolknopf { position: absolute; z-index: 2; top: var(--kopf-oben); right: 8px; }
+.fall { flex: 1; min-height: 0; position: relative; }
+.fall-linie { position: absolute; top: 0; width: 0; height: 100%; --fallen: calc(1.3s * var(--wechsel)) cubic-bezier(0.35, 0, 0.1, 1) calc(var(--nach) * 0.07s * var(--wechsel)); }
+.viele .fall-linie { --fallen: calc(1.3s * var(--wechsel)) cubic-bezier(0.35, 0, 0.1, 1) calc(var(--nach) * 0.018s * var(--wechsel)); }
+.fall-linie i { position: absolute; left: -0.75px; top: 0; width: 1.5px; height: 100%; transform-origin: 0 0; transform: scaleY(var(--h));
+  background: linear-gradient(transparent, var(--akzent-text)); opacity: 0.85; transition: transform var(--fallen); }
+.fall-linie b { position: absolute; left: 0; top: 0; width: 0; height: 100%; transform: translateY(calc(100% * var(--h))); transition: transform var(--fallen); }
+.fall-linie b::before { content: ""; position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 50%; background: var(--text); }
+.viele .fall-linie b::before { left: -2.5px; top: -2.5px; width: 5px; height: 5px; }
+.fall-linie span { position: absolute; top: 14px; left: 0; transform: translateX(-50%); font-size: var(--s16); font-weight: 400; line-height: 1; white-space: nowrap;
+  opacity: 0; transition: opacity calc(0.5s * var(--wechsel)) calc(1.1s * var(--wechsel)); }
+.gesunken .fall-linie span { opacity: 1; }
+.fall-meldung { position: relative; z-index: 2; height: 0; display: flex; justify-content: center; align-items: center; padding: 0 14px; }
+.abruf-ende-text { flex: none; width: 100%; max-width: 560px; margin: 0 auto; padding: 44px 28px 26px; }
+.abruf-ende-text h1 { margin: 14px 0 12px; font-family: var(--titelschrift); font-weight: 400; font-size: calc(47px * var(--gr)); line-height: 1; letter-spacing: -0.028em; }
+.abruf-ende-text p { margin: 0; font-size: var(--s17); line-height: 1.4; }
+.abruf-ende.leer .abruf-ende-text { margin-top: auto; }
+.weiter-mit { display: flex; flex-direction: column; gap: 10px; }
+.abruf-ende .mengen .knopf { min-height: 66px; border-radius: 33px; background: var(--akzent); color: var(--auf-akzent); font-size: var(--s18); font-weight: 600; }
+.abruf-ende .woche { margin-left: -2px; gap: 7px; }
+.abruf-ende .woche-tag::before { margin-top: 18px; } .abruf-ende .woche-tag.gelernt::before { height: 24px; margin-top: 0; } .abruf-ende .woche-tag.halb::before { height: 14px; margin-top: 10px; }
+.abruf-ende .woche-tag::before { transition: height calc(0.7s * var(--wechsel)) calc(0.9s * var(--wechsel)), margin calc(0.7s * var(--wechsel)) calc(0.9s * var(--wechsel)); }
+@media (max-height: 560px) {
+  .abruf-ende { height: auto; min-height: 100dvh; } .fall { min-height: 160px; }
+  .abruf-unten { padding-bottom: max(16px, var(--unten)); } .abruf-leise { min-height: 44px; margin-top: 2px; }
+}
+
+/* Handy quer: links Frage und Lösung, rechts die Antworten. */
+@media (max-height: 520px) and (min-width: 560px) {
+  .abrufen { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(280px, 40%); }
+  .abruf-kopf { grid-column: 1 / -1; height: 64px; padding-top: max(8px, var(--oben)); }
+  .abruf-unten { align-self: end; }
+  .bewertung-name { font-size: var(--s16); }
+}
+
+/* ----------------------------------- PC ---------------------------------- */
+@media (min-width: 861px) and (min-height: 521px) {
+  .abruf-kopf { height: 96px; padding: 22px 28px 0; justify-content: space-between; }
+  .abruf-balken { flex: 0 1 600px; gap: 6px; margin: 0; }
+  .abruf-balken > span { height: 8px; border-radius: 4px; }
+  .abruf-noch { position: absolute; left: calc(50% + 320px); }
+  .abruf-mitte { width: min(1000px, 100%); margin: 0 auto; }
+  .abruf-frage, .auf .abruf-frage { flex: 0 1 auto; min-height: 224px; max-height: 60%; padding: 34px 0 15px; }
+  .auf .abruf-frage { max-height: 50%; }
+  .abruf-frage .passend-text { margin-bottom: 0; }
+  .auf .abruf-frage .passend-text { width: 100%; opacity: 1; }
+  .abruf-frage .passend-text .frage { line-height: 1.12; }
+  .abruf-loesung { padding: 15px 0; }
+  .abruf-loesung .passend-text { margin-top: 0; max-width: 820px; }
+  .abruf-loesung .passend-text .frage, .kernpunkte button { color: var(--akzent-text); }
+  .abruf-loesung .passend-text .frage { line-height: 1.32; }
+  .abruf-loesung .abruf-getippt { font-size: var(--s19); }
+  .kernpunkte { width: fit-content; margin: 0 auto; }
+  .abruf-rand { margin-top: auto; }
+  .abruf-unten { max-width: 744px; padding-bottom: clamp(24px, 100dvh - 800px, 92px); }
+  .abruf-feld { margin-bottom: 14px; }
+  .abruf-feld .feld { height: 60px; border-radius: 30px; font-size: 20px; padding-left: 28px; }
+  .abruf-feld .symbolknopf { bottom: 6px; }
+  .abruf-zeile { width: min(652px, 100%); margin: 0 auto 4px; min-height: 48px; font-size: var(--s18); }
+  .abruf-zeile .textknopf { font-size: var(--s18); }
+  .abruf-unten .antwortpille { padding: 6px; border-radius: 40px; }
+  .abruf-unten .antwortpille > button { min-height: 68px; border-radius: 34px; font-size: var(--s19); font-weight: 500; }
+  .bewertung-wahl { top: 6px; bottom: 6px; left: 6px; width: calc((100% - 12px) / var(--n)); }
+  .antwortpille .an kbd { background: color-mix(in srgb, var(--grund) 16%, transparent); color: var(--grund); }
+  .abruf-frage-dazu { margin: 0 0 18px; font-size: var(--s19); }
+  .fall { width: min(900px, 100%); margin: 0 auto; }
+  .abruf-ende .abruf-unten > .knopf, .abruf-ende .weiter-mit, .abruf-ende .mengen { max-width: 420px; margin-inline: auto; }
+  .abruf-ende-text { text-align: center; }
+  .abruf-ende .woche { margin-inline: auto; justify-content: center; }
+  .abruf-ende > .symbolknopf { top: 22px; right: 28px; }
+}

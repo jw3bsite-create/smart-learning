@@ -92,8 +92,25 @@ function zufall(saat) {
   return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 
+/** Was den Bildschirm fordert: lange Texte, Formeln, Lücken, Rechenwege, Masken. */
+function schwieriges(fach, jetzt) {
+  const set = { ...model.neuerStapel("Harte Fälle mit einem Titel, der länger ist als jede Zeile am Handy"), id: "hart", subjectId: fach.id, updatedAt: jetzt - 40 * TAG };
+  const lang = "Die Kurvendiskussion untersucht den Verlauf eines Graphen Schritt für Schritt: Definitionsbereich, Symmetrie, Verhalten im Unendlichen, Nullstellen, Extrempunkte, Wendepunkte und zuletzt die Wertemenge.";
+  const karten = {
+    formel: ["Bestimme $\\int_0^{\\pi} \\sin(x)\\,dx$", "$\\left[-\\cos(x)\\right]_0^{\\pi} = 2$"],
+    lang: ["Welche Schritte gehören zu einer vollständigen Kurvendiskussion, in welcher Reihenfolge führt man sie aus und warum ist gerade diese Reihenfolge sinnvoll, wenn die Funktion von einem Parameter abhängt?", lang + "\n\n" + lang + "\n\n" + lang],
+    punkte: ["Was gehört zu einer Quellenanalyse?", ["Autor und Adressat", "Entstehungszeit und Anlass", "Textsorte und Form", "Kernaussage in einem Satz", "Aufbau der Argumentation", "Sprachliche Mittel und ihre Wirkung", "Absicht des Verfassers", "Einordnung in den historischen Zusammenhang"].map((t) => "• " + t).join("\n")],
+    luecke: ["Die {{Mitochondrien}} sind die Kraftwerke der Zelle, dort läuft die {{Zellatmung}} ab.", "Beides fehlt in Bakterien.", { art: "cloze" }],
+    weg: ["Löse $x^2 - 5x + 6 = 0$", "", { art: "mehrschritt", schritte: [{ frage: "Setze in die Lösungsformel ein.", antwort: "$x = \\frac{5 \\pm \\sqrt{25 - 24}}{2}$" }, { frage: "Vereinfache die Wurzel.", antwort: "$x = \\frac{5 \\pm 1}{2}$" }, { frage: "Nenne beide Lösungen.", antwort: "x = 3 oder x = 2" }] }],
+    bild: ["Beschrifte die Zelle.", "Zellkern und Membran", { termImage: "zelle", masken: { zelle: [{ id: "m1", x: 0.38, y: 0.42, b: 0.24, h: 0.16 }, { id: "m2", x: 0.04, y: 0.04, b: 0.3, h: 0.14 }] } }],
+    hinweis: ["Wie heißt die Hauptstadt von Australien?", "Canberra", { hint: "Nicht die größte Stadt." }],
+  };
+  return { set, cards: Object.entries(karten).map(([id, [term, definition, mehr]], i) => ({ ...model.neueKarte(set.id, term, definition, i), id: "hart_" + id, ...mehr })),
+    media: [{ id: "zelle", svg: '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400"><rect width="600" height="400" fill="#eef4f1"/><ellipse cx="300" cy="200" rx="270" ry="170" fill="#cfe6da" stroke="#2f6f5b" stroke-width="6"/><circle cx="300" cy="200" r="70" fill="#7fb39d"/><text x="250" y="208" font-size="24">Zellkern</text><text x="40" y="50" font-size="24">Membran</text></svg>', updatedAt: jetzt }] };
+}
+
 /** `heute`: so viele fällige Karten sind heute schon abgerufen (Ende der Tagesrunde). */
-export function probebestand({ jetzt = Date.now(), vielfach = 1, heute = 0, einstellungen = {} } = {}) {
+export function probebestand({ jetzt = Date.now(), vielfach = 1, heute = 0, schwierig = false, einstellungen = {} } = {}) {
   const w = zufall(7);
   const subjects = FAECHER.map(([n, f], i) => ({ ...model.neuesFach(n, f), id: "f" + i, reihenfolge: i, neuProTag: 4 }));
   const fachVon = (n) => subjects.find((f) => f.name === n);
@@ -156,6 +173,11 @@ export function probebestand({ jetzt = Date.now(), vielfach = 1, heute = 0, eins
     const beginn = ende - Math.round((20 + w() * 60) * 60000);
     lernzeit.push(alsDatensatz({ id: "z" + t, art: "lernen", bereich: "abrufen", beginn, ende }, ende));
   }
-  return { subjects, folders, sets, cards, cardstates, reviews, noten, lernzeit, stellen,
+  let media = [];
+  if (schwierig) {
+    const hart = schwieriges(fachVon("Mathe"), jetzt);
+    sets.push(hart.set); cards.push(...hart.cards); media = hart.media;
+  }
+  return { ...(media.length ? { media } : {}), subjects, folders, sets, cards, cardstates, reviews, noten, lernzeit, stellen,
     settings: [{ key: "einstellungen", value: { ziele: { abi: 840, "12.1": 14 }, ...einstellungen } }] };
 }

@@ -7,6 +7,7 @@
  */
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useDaten } from "../../core/store.jsx";
 import { aufgabeAusSchluessel, baueSitzung } from "../../core/warteschlange.js";
 import { gewichtNachKlausur, klausurHoechst } from "../../core/klausuren.js";
@@ -18,7 +19,7 @@ import { gehe } from "../wege.js";
 import { useBreit, ANTWORTFELD } from "../bedienung.js";
 import { useTastatur, Knopf } from "../basis.jsx";
 import { uebergeben } from "../uebergang.js";
-import { Passend, FrageInhalt } from "../Frage.jsx";
+import { Passend, FrageInhalt, textStelle } from "../Frage.jsx";
 import Einschaetzung from "../Einschaetzung.jsx";
 
 const MERKER = "kk:tagesfrage";
@@ -53,25 +54,28 @@ export default function Tagesfrage({ schon, zuletztIds }) {
   const beginn = useRef(Date.now());
   useEffect(() => { beginn.current = Date.now(); }, [aufgabe?.schluessel]);
   const feld = useRef(null);
+  const platz = useRef(null);
   const teile = useMemo(() => (aufgabe ? aufgabeTeile(aufgabe.karte, aufgabe.richtung) : null), [aufgabe?.schluessel, aufgabe?.karte]);
   const offen = tippt === aufgabe?.schluessel;
   const breit = useBreit();
 
   const tippen = (zeichen = "") => {
-    setTippt(aufgabe.schluessel);
-    setText(zeichen);
-    setTimeout(() => feld.current?.focus(), 0);
+    /* Synchron: Sonst öffnet das iPhone keine Tastatur, und am PC ginge der
+       zweite Buchstabe verloren. */
+    flushSync(() => { setTippt(aufgabe.schluessel); setText(zeichen); });
+    feld.current?.focus();
   };
   const schreiben = (t) => { setText(t); Object.assign(entwurf, { schluessel: aufgabe.schluessel, text: t }); };
   const imKopf = () => { setTippt(null); setText(""); entwurf.schluessel = null; };
 
   const los = (konfidenz) => {
+    const lage = textStelle(platz.current);
     const weg = beimFehler
       ? "/abrufen/alle/bruecke/" + [...fehler.slice(stelle), ...fehler.slice(0, stelle)].map((a) => encodeURIComponent(a.schluessel)).join(",")
       : "/abrufen/alle/start/" + encodeURIComponent(aufgabe.schluessel);
     entwurf.schluessel = null;
     uebergeben({ schluessel: aufgabe.schluessel, konfidenz, eingabe: offen ? text : "", beginn: beginn.current,
-      erinnert: Date.now() - beginn.current, aufgedeckt: konfidenz !== null, name: beimFehler ? "Fehler von gestern" : null });
+      erinnert: Date.now() - beginn.current, aufgedeckt: konfidenz !== null, name: beimFehler ? "Fehler von gestern" : null, lage });
     gehe(weg);
   };
   const rechenweg = teile?.art === "mehrschritt";
@@ -95,7 +99,7 @@ export default function Tagesfrage({ schon, zuletztIds }) {
 
   if (!aufgabe) return null;
   return (
-    <section className={"tagesfrage" + (offen ? " tippt" : "")} aria-label={beimFehler ? "Fehler von gestern" : "Deine Frage"}>
+    <section ref={platz} className={"tagesfrage" + (offen ? " tippt" : "")} aria-label={beimFehler ? "Fehler von gestern" : "Deine Frage"}>
       <Passend key={aufgabe.schluessel} className="tagesfrage-platz" gross={breit ? 50 : 40}>
         {beimFehler && <span className="neben tagesfrage-stelle">Fehler {stelle + 1} von {fehler.length}</span>}
         <FrageInhalt teile={teile} eingabe={offen ? text : ""} />

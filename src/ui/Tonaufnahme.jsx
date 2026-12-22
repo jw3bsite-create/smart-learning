@@ -27,7 +27,7 @@ export default function Tonaufnahme(props) {
   return useContext(NurAnsehen) ? null : <Aufnahme {...props} />;
 }
 
-function Aufnahme({ cardId, seite, autoAbspielen = false, knapp = false, nurSymbol = false }) {
+function Aufnahme({ cardId, seite, autoAbspielen = false, knapp = false, nurSymbol = false, nurWennDa = false }) {
   const [zustand, setZustand] = useState("lade");   // lade | leer | laeuft | vorhanden
   const [dauer, setDauer] = useState(0);
   const [sekunden, setSekunden] = useState(0);
@@ -168,7 +168,7 @@ function Aufnahme({ cardId, seite, autoAbspielen = false, knapp = false, nurSymb
   };
 
   if (!tonMoeglich()) return null;
-  if (zustand === "lade") return null;
+  if (zustand === "lade" || (nurWennDa && zustand === "leer")) return null;
 
   const halt = (fn) => (e) => { e.stopPropagation(); fn(); };
 

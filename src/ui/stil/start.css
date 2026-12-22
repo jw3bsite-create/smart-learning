@@ -10,6 +10,7 @@
 .passend::-webkit-scrollbar { display: none; }
 .passend-text { margin: auto; width: 100%; text-align: center; font-size: calc(var(--g) * 1px * var(--fr)); }
 .passend-text .frage { font-size: 1em; line-height: 1.13; letter-spacing: -0.018em; text-wrap: balance; overflow-wrap: break-word; }
+.passend-text.misst .frage { overflow-wrap: normal; }
 .passend-text .bild-huelle, .passend-text img { margin: 0 auto 14px; max-height: 200px; max-width: 100%; border-radius: 18px; }
 .luecke { display: inline-block; min-width: 2.2em; padding: 0 0.15em; border-bottom: 2px solid var(--akzent-text); line-height: 1.05; }
 .luecke.offen { color: var(--akzent-text); }

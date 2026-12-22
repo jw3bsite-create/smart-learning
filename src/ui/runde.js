@@ -21,7 +21,8 @@ const EREIGNIS = "kk-runde";
 
 const melden = () => window.dispatchEvent(new Event(EREIGNIS));
 
-function listeLaden() {
+/** Alle gemerkten Runden, die neueste vorn. */
+export function rundenLaden() {
   try {
     const roh = localStorage.getItem(SCHLUESSEL);
     if (roh) return JSON.parse(roh) || [];
@@ -42,11 +43,11 @@ function listeSchreiben(liste) {
 
 /** Die jüngste offene Runde — für einen Ort, wenn `basis` gesetzt ist. */
 export function rundeLaden(basis = null) {
-  return rundeAusListe(listeLaden(), { basis });
+  return rundeAusListe(rundenLaden(), { basis });
 }
 
 export function rundeSpeichern(schnappschuss) {
-  const liste = listeLaden();
+  const liste = rundenLaden();
   /* Nur wieder geöffnet, nichts getan: Der Stand behält seine Zeit, sonst
      gälte er als jünger als das, was am anderen Gerät inzwischen geschah. */
   if (gleicheStelle(liste.find((x) => x?.id === schnappschuss.id), schnappschuss)) return;
@@ -56,7 +57,7 @@ export function rundeSpeichern(schnappschuss) {
 
 /** Löscht die Runde mit dieser Kennung (ohne Kennung: die jüngste). */
 export function rundeLoeschen(id = null) {
-  const liste = listeLaden();
+  const liste = rundenLaden();
   const ziel = id ?? liste[0]?.id;
   if (!ziel || !liste.some((s) => s?.id === ziel)) return;
   listeSchreiben(rundenOhne(liste, ziel));

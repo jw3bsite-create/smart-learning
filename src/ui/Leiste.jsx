@@ -3,7 +3,8 @@
  * unten, am PC steht sie links. Sie bleibt über alle Seiten eingehängt, damit
  * die Markierung zum neuen Platz gleitet.
  *
- * Ein Tipp auf den Anker beginnt sofort mit der ersten Frage. Gedrückt
+ * Ein Tipp auf den Anker beginnt sofort mit der ersten Frage, oder geht in
+ * seiner unterbrochenen Runde weiter. Gedrückt
  * gehalten (oder Rechtsklick, oder Umschalt+Enter) öffnet er die Auswahl:
  * wie viele Karten, welche Fächer.
  */
@@ -11,8 +12,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useDaten } from "../core/store.jsx";
 import { gehe, START } from "./wege.js";
-import { rundeOffen, rundeRest } from "../core/runde.js";
-import { useRunde, rundeLoeschen } from "./runde.js";
+import { ankerWeg, rundeOffen, rundeRest } from "../core/runde.js";
+import { rundenLaden, useRunde, rundeLoeschen } from "./runde.js";
 import { bestaetigen } from "./Rueckfragen.jsx";
 import { SymbolKnopf } from "./basis.jsx";
 import RundenBlatt from "./RundenBlatt.jsx";
@@ -84,7 +85,7 @@ export default function Leiste({ weg }) {
   /* Der Anker sinkt schon beim Drücken, nicht erst, wenn die Frage steht. */
   const [sinkt, setSinkt] = useState(false);
   useEffect(() => { setSinkt(false); }, [weg.join("/")]);
-  const abrufen = useHalten(() => { setSinkt(true); gehe("/abrufen/alle"); }, () => setWahl(true));
+  const abrufen = useHalten(() => { setSinkt(true); gehe(ankerWeg(rundenLaden())); }, () => setWahl(true));
   return (
     <>
       <div className="leiste-verlauf" aria-hidden="true" />
