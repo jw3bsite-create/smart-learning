@@ -6,7 +6,7 @@ einer neuen Sitzung zum Weiterarbeiten und wird nach jedem Schritt nachgeführt.
 
 **Stand:** Bereich 1 (Daten) gebaut und geprüft, liegt auf dem Zweig, **nicht veröffentlicht**.
 Als Nächstes: kritische Lücken.
-**Sicherung:** Commit `1cf869a` (main). **Zweig:** `claude/quirky-ride-hg8coz`.
+**Sicherung:** Commit `b881fa0` (main). **Zweig:** `claude/quirky-ride-hg8coz`.
 **Veröffentlichen:** nur nach ausdrücklichem Ja (geht hier der Regel in CLAUDE.md vor).
 **Sicherheit:** Offene Funde stehen nicht hier, weil das Repo öffentlich ist. Sie wurden im
 Chat berichtet und kommen erst nach der Behebung in eine Datei.

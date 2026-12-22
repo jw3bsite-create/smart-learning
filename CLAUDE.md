@@ -1684,7 +1684,7 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
 205. **Alte Fassung zum Vergleich** (`/alt/`, `ui/Fassung.jsx`,
     `werkzeug/alte-fassung.sh`, 17.12.2026, Wunsch des Nutzers: alt und neu
     direkt vergleichen und sich nach und nach festlegen). Beim Veröffentlichen
-    wird zusätzlich der Stand vor „Tiefe“ (`6fb0e68`) nach `dist/alt` gebaut,
+    wird zusätzlich der Stand vor „Tiefe“ (`2365778`) nach `dist/alt` gebaut,
     mit dem kleinen Flicken `werkzeug/alte-fassung.patch`: eigener Cache
     `anchor-alt-*`, Push abgeschaltet, „Anchor alt“ im Kopf, Rückweg in den
     Einstellungen, kein falsches Update-Banner beim ersten Besuch. Dieselbe
