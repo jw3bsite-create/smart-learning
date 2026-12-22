@@ -1,222 +1,145 @@
 /*
  * Buchstabieren: anhören und schreiben.
  *
- * Hier wird streng geprüft — es geht ja gerade um die Schreibung. Umlaute und
- * Betonungszeichen zählen also, Tippfehler werden nicht verziehen. Wer daneben
+ * Hier wird streng geprüft, es geht ja gerade um die Schreibung: Umlaute und
+ * Betonungszeichen zählen, Tippfehler werden nicht verziehen. Wer daneben
  * liegt, schreibt das Wort einmal richtig ab; das prägt sich ein.
  */
 
 import React, { useEffect, useRef, useState } from "react";
+import { sprachAusgabeDa, sprich } from "../core/speech.js";
 import { normalisiere, unterschied } from "../core/text.js";
 import { mische } from "../core/util.js";
-import { sprich, sprachAusgabeDa } from "../core/speech.js";
+import { useTippSchutz } from "../ui/bedienung.js";
+import { Knopf, useTastatur } from "../ui/basis.jsx";
+import Formel from "../ui/Formel.jsx";
+import { Passend } from "../ui/Frage.jsx";
+import { useReihe } from "../ui/ueben/reihe.js";
+import UebenEnde, { aufAnhieb, dieFalschen } from "../ui/ueben/Ende.jsx";
+import Uebung, { NichtsZuUeben, Noch, NurMarkierte, Start, UrteilZeichen, WahlZeile } from "../ui/ueben/Rahmen.jsx";
+import { AntwortFeld } from "../ui/ueben/Teile.jsx";
+import { kartenZahl, useBrauchbar, useModus } from "./gemeinsam.jsx";
 
-import { Knopf, Symbol, SymbolKnopf, Leer, useTastatur } from "../ui/basis.jsx";
-import { useModus, useBrauchbar, ModusRahmen, Ergebnis, Wahl, LeerKnoepfe } from "./gemeinsam.jsx";
-import { ANTWORTFELD } from "../ui/bedienung.js";
+const NAME = "Buchstabieren";
+const KUERZEL = [[["Enter"], "Prüfen, dann weiter"]];
+const STRENG = { tippfehlerErlauben: false, ohneArtikel: false, zeichenEgal: false, satzzeichenEgal: true, ohneKlammern: false };
+const gleich = (a, b) => normalisiere(a, STRENG) === normalisiere(b, STRENG);
+/** So lange steht „Richtig geschrieben“, dann kommt das nächste Wort. */
+const RICHTIG_MS = 800;
+const TEMPI = [{ wert: 0.7, name: "Langsam" }, { wert: 1, name: "Normal" }, { wert: 1.3, name: "Zügig" }];
 
 export default function Buchstabieren({ setId, aufSchliessen }) {
   const { derStapel, karten, antwortVerbuchen, sitzungMerken } = useModus(setId);
   const [seite, setSeite] = useState("term");
-  const [nurMarkierte, setNurMarkierte] = useState(false);
-  const [reihe, setReihe] = useState(null);
-  const [stelle, setStelle] = useState(0);
-  const [eingabe, setEingabe] = useState("");
-  const [zustand, setZustand] = useState("frage");   // frage | richtig | falsch | abschreiben
-  const [zaehler, setZaehler] = useState({ richtig: 0, falsch: 0 });
-  const [fertig, setFertig] = useState(false);
   const [tempo, setTempo] = useState(1);
+  const [nurMarkierte, setNurMarkierte] = useState(false);
+  const alle = useBrauchbar(karten, nurMarkierte);
+  /* Ein Bild lässt sich nicht vorlesen. */
+  const brauchbare = alle.filter((k) => (seite === "term" ? k.term : k.definition)?.trim());
+  const r = useReihe({
+    wieder: true,
+    verbuchen: (a, richtig) => antwortVerbuchen(a.karte, a.richtung, richtig ? 2 : 0),
+    amEnde: (b) => sitzungMerken({ setId, modus: "buchstabieren", gesamt: b.versuche, richtig: b.treffer }),
+  });
+  const rahmen = { titel: NAME, aufSchliessen, kuerzel: KUERZEL };
+  /* Geschrieben wird die gehörte Seite, gewusst also deren Richtung. */
+  const beginnen = (liste = brauchbare) => r.beginnen(mische(liste).map((karte) => ({ karte, richtung: seite === "term" ? "dt" : "td" })));
+
+  if (!r.laeuft) {
+    if (!alle.length && !nurMarkierte) return <NichtsZuUeben uebung={NAME} setId={setId} aufSchliessen={aufSchliessen} />;
+    const stumm = !sprachAusgabeDa();
+    return (
+      <Uebung {...rahmen} art="blatt">
+        <Start titel={NAME} worum={derStapel.title} gesperrt={stumm || !brauchbare.length} los={() => beginnen()}
+          text={stumm ? "Dieser Browser kann nicht vorlesen. Ohne Stimme geht diese Übung nicht." : "Du hörst ein Wort und schreibst es. Jeder Buchstabe zählt, auch Umlaute und Betonungszeichen."}
+          losText={brauchbare.length ? kartenZahl(brauchbare.length) + " anhören" : nurMarkierte ? "Nichts markiert" : "Kein Text zum Vorlesen"}>
+          <WahlZeile name="Vorgelesen wird" wert={seite} setzen={setSeite}
+            wahl={[{ wert: "term", name: derStapel.termLabel || "Vorderseite" }, { wert: "definition", name: derStapel.defLabel || "Rückseite" }]} />
+          <WahlZeile name="Tempo" wahl={TEMPI} wert={tempo} setzen={setTempo} />
+          <NurMarkierte an={nurMarkierte} setzen={setNurMarkierte} />
+        </Start>
+      </Uebung>
+    );
+  }
+  const b = r.bilanz;
+  if (r.fertig) {
+    const falsche = karten.filter((k) => b.falsch.includes(k.id));
+    return <UebenEnde uebung={NAME} satz={aufAnhieb(b)} karten={b.karten} aufSchliessen={aufSchliessen}
+      haupt={dieFalschen(falsche.length, () => beginnen(falsche))} zweit={{ name: "Alle noch einmal", tun: () => beginnen() }} />;
+  }
+  return <Wort key={r.aufgabe.schluessel} r={r} rahmen={{ ...rahmen, balken: b.balken, rechts: <Noch zahl={b.noch} /> }}
+    derStapel={derStapel} seite={seite} tempo={tempo} />;
+}
+
+function Wort({ r, rahmen, derStapel, seite, tempo }) {
+  const { karte } = r.aufgabe;
+  const [loesung, gegenseite] = seite === "term" ? [karte.term, karte.definition] : [karte.definition, karte.term];
+  const sprache = seite === "term" ? derStapel.termLang : derStapel.defLang;
+  const [eingabe, setEingabe] = useState("");
+  const [geschrieben, setGeschrieben] = useState("");
+  const [phase, setPhase] = useState("hoeren");     // hoeren | richtig | falsch | abschreiben
   const feld = useRef(null);
-
-  const brauchbare = useBrauchbar(karten, nurMarkierte);
-  const aufgabe = reihe ? reihe[stelle] : null;
-  const loesung = aufgabe ? (seite === "term" ? aufgabe.karte.term : aufgabe.karte.definition) : "";
-  const gegenseite = aufgabe ? (seite === "term" ? aufgabe.karte.definition : aufgabe.karte.term) : "";
-  const sprache = seite === "term" ? derStapel?.termLang : derStapel?.defLang;
-
-  const vorlesen = (langsam = false) => {
-    if (loesung) sprich(loesung, sprache, langsam ? 0.6 : tempo);
-  };
-
+  const schutz = useTippSchutz(phase);
+  const vorlesen = (langsam = false) => { sprich(loesung, sprache, langsam ? 0.6 : tempo); feld.current?.focus(); };
+  useEffect(() => { vorlesen(); }, []);
+  useEffect(() => { if (phase === "abschreiben") feld.current?.focus(); }, [phase]);
   useEffect(() => {
-    if (!aufgabe || zustand !== "frage") return;
-    vorlesen();
-    feld.current?.focus();
-  }, [stelle, reihe, zustand]);
+    if (phase !== "richtig") return undefined;
+    const t = setTimeout(r.weiter, RICHTIG_MS);
+    return () => clearTimeout(t);
+  }, [phase]);
 
-  useEffect(() => {
-    if (reihe && reihe.length && stelle >= reihe.length) setFertig(true);
-  }, [stelle, reihe]);
-
-  const beginnen = () => {
-    setReihe(mische(brauchbare).map((k, i) => ({ karte: k, schluessel: k.id + ":" + i })));
-    setStelle(0); setEingabe(""); setZustand("frage");
-    setZaehler({ richtig: 0, falsch: 0 }); setFertig(false);
-  };
-
-  const streng = { tippfehlerErlauben: false, ohneArtikel: false,
-    zeichenEgal: false, satzzeichenEgal: true, ohneKlammern: false };
-
+  const stimmt = gleich(eingabe, loesung);
   const pruefen = () => {
-    if (!aufgabe) return;
-    if (zustand === "abschreiben") {
-      if (normalisiere(eingabe, streng) === normalisiere(loesung, streng)) weiter();
-      return;
-    }
-    if (zustand !== "frage") return;
-    const gut = normalisiere(eingabe, streng) === normalisiere(loesung, streng);
-    antwortVerbuchen(aufgabe.karte, seite === "term" ? "dt" : "td", gut ? 2 : 0);
-    if (gut) {
-      setZaehler((z) => ({ ...z, richtig: z.richtig + 1 }));
-      setZustand("richtig");
-      setTimeout(() => weiter(), 800);
-    } else {
-      setZaehler((z) => ({ ...z, falsch: z.falsch + 1 }));
-      setZustand("falsch");
-      setReihe((alt) => [...alt, { ...aufgabe, schluessel: aufgabe.schluessel + ":w" }]);
-    }
+    if (phase === "abschreiben") { if (stimmt) r.weiter(); return; }
+    if (phase !== "hoeren") return;
+    r.werten(stimmt);
+    setGeschrieben(eingabe.trim());
+    setPhase(stimmt ? "richtig" : "falsch");
   };
-
-  const weiter = () => {
-    setEingabe(""); setZustand("frage");
-    if (stelle + 1 >= reihe.length) {
-      setFertig(true);
-      sitzungMerken({ setId, modus: "buchstabieren",
-        gesamt: zaehler.richtig + zaehler.falsch, richtig: zaehler.richtig });
-    } else setStelle((s) => s + 1);
-  };
-
-  useTastatur({
-    Enter: { auchBeimTippen: true, fn: () => {
-      if (!reihe) beginnen();
-      else if (zustand === "falsch") { setEingabe(""); setZustand("abschreiben"); }
-      else pruefen();
-    } },
-  }, !fertig);
-
-  if (!brauchbare.length) {
-    return (
-      <ModusRahmen titel="Buchstabieren" symbol="buchstaben" aufSchliessen={aufSchliessen}>
-        <Leer titel="Keine Karten" text="Für diesen Modus braucht es Karten mit Text.">
-          <LeerKnoepfe setId={setId} nurMarkierte={nurMarkierte} aufAlle={() => setNurMarkierte(false)} />
-        </Leer>
-      </ModusRahmen>
-    );
-  }
-
-  if (fertig) {
-    return (
-      <ModusRahmen titel="Buchstabieren" symbol="buchstaben" aufSchliessen={aufSchliessen}>
-        <Ergebnis titel="Alles buchstabiert" setId={setId}
-          richtig={zaehler.richtig} gesamt={zaehler.richtig + zaehler.falsch}
-          aufNochmal={beginnen} />
-      </ModusRahmen>
-    );
-  }
-
-  if (!reihe) {
-    return (
-      <ModusRahmen titel="Buchstabieren" symbol="buchstaben" aufSchliessen={aufSchliessen}>
-        <h1>{derStapel.title}</h1>
-        {!sprachAusgabeDa() ? (
-          <div className="rueckmeldung schlecht">
-            Dieser Browser bringt keine Sprachausgabe mit, ohne sie ist der Modus
-            nicht zu gebrauchen.
+  const abschreiben = () => { setEingabe(""); setPhase("abschreiben"); };
+  useTastatur({ Enter: { auchBeimTippen: true, fn: (e) => { if (e.repeat) return; if (phase === "falsch") abschreiben(); else pruefen(); } } });
+  const wenn = (fn) => (e) => { if (schutz.gilt(e)) fn(); };
+  /* Ist mehr als die Hälfte anders, hilft das Anstreichen nicht. */
+  const stellen = phase === "falsch" && geschrieben ? unterschied(geschrieben, loesung) : [];
+  const anders = stellen.length && stellen.length * 2 <= loesung.length ? new Set(stellen) : null;
+  const schreibt = phase === "hoeren" || phase === "abschreiben";
+  return (
+    <Uebung {...rahmen} art={schreibt ? "schreibt" : ""}>
+      <main className="abruf-mitte">
+        {phase === "hoeren" ? (
+          <div className="hoeren">
+            <button type="button" className="hoeren-knopf" onClick={() => vorlesen()}><span className="nur-vorlesen">Noch einmal anhören</span>
+              <svg viewBox="0 0 24 24" width="44" height="44" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9zM16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            </button>
+            <button type="button" className="textknopf" onClick={() => vorlesen(true)}>Langsamer</button>
           </div>
         ) : (
-          <p className="matt">
-            Das Wort wird vorgelesen, du schreibst es. Achte auf Umlaute und
-            Betonungszeichen: hier zählt jeder Buchstabe.
-          </p>
+          <Passend className="abruf-loesung" gross={44} klein={20}>
+            {phase !== "abschreiben" && (
+              <p className={"ueben-urteil" + (phase === "richtig" ? "" : " falsch")} role="status">
+                <UrteilZeichen gut={phase === "richtig"} />{phase === "richtig" ? "Richtig geschrieben" : geschrieben ? "Nicht ganz" : "So heißt es"}</p>)}
+            <div className="frage">{anders
+              ? [...loesung].map((z, i) => (anders.has(i) ? <span key={i} className="falsche-stelle">{z}</span> : z)) : <Formel text={loesung} />}</div>
+            {geschrieben && phase === "falsch" && <p className="abruf-zusatz neben">Du hast geschrieben: {geschrieben}</p>}
+            {gegenseite && <p className="abruf-zusatz neben"><Formel text={gegenseite} /></p>}
+          </Passend>
         )}
-        <div style={{ display: "grid", gap: "var(--a-3)", marginTop: "var(--a-5)" }}>
-          <Wahl beschriftung="Vorgelesen wird" wert={seite} setzen={setSeite}
-            moeglichkeiten={[["term", derStapel.termLabel || "Vorderseite"],
-              ["definition", derStapel.defLabel || "Rückseite"]]} />
-          <Wahl beschriftung="Tempo" wert={String(tempo)} setzen={(w) => setTempo(Number(w))}
-            moeglichkeiten={[["0.7", "Langsam"], ["1", "Normal"], ["1.3", "Zügig"]]} />
-          <label className="schalter">
-            <input type="checkbox" checked={nurMarkierte}
-              onChange={(e) => setNurMarkierte(e.target.checked)} />
-            <span>Nur markierte Karten</span>
-          </label>
-        </div>
-        <Knopf art="voll gross" symbol="laut" style={{ marginTop: "var(--a-5)" }} onClick={beginnen}>
-          Anhören und schreiben
-        </Knopf>
-      </ModusRahmen>
-    );
-  }
-
-  if (!aufgabe) {
-    return (
-      <ModusRahmen titel="Buchstabieren" symbol="buchstaben" aufSchliessen={aufSchliessen}>
-        <div className="leerer-zustand">Einen Augenblick …</div>
-      </ModusRahmen>
-    );
-  }
-
-  const stellen = zustand === "falsch" ? unterschied(eingabe, loesung) : [];
-
-  return (
-    <ModusRahmen titel="Buchstabieren" symbol="buchstaben" aufSchliessen={aufSchliessen}
-      anteil={stelle / reihe.length}
-      rechts={<>
-        <span className="marke gruen">{zaehler.richtig}</span>
-        <span className="marke rot">{zaehler.falsch}</span>
-        <span className="klein matt mono">{stelle + 1} / {reihe.length}</span>
-      </>}>
-
-      <div className="frage-block">
-        <SymbolKnopf symbol="laut" titel="Noch einmal anhören" art="" groesse={30}
-          onClick={() => vorlesen()} />
-        <div className="reihe">
-          <Knopf art="klein leer" onClick={() => vorlesen(true)}>Langsamer</Knopf>
-        </div>
-        {gegenseite && zustand !== "frage" && (
-          <div className="klein matt">{gegenseite}</div>
-        )}
-      </div>
-
-      {zustand === "falsch" ? (
-        <div className="rueckmeldung schlecht">
-          <div className="reihe"><Symbol name="kreuz" /><strong>Nicht ganz</strong></div>
-          <div style={{ marginTop: "var(--a-3)", fontSize: "var(--s-5)", fontFamily: "var(--schrift-karten)" }}>
-            {loesung.split("").map((z, i) => (
-              <span key={i} style={{
-                color: stellen.includes(i) ? "var(--rot)" : undefined,
-                textDecoration: stellen.includes(i) ? "underline" : undefined,
-              }}>{z}</span>
-            ))}
-          </div>
-          {eingabe && <div className="klein matt oben-8">Geschrieben: „{eingabe}“</div>}
-          <div className="reihe" style={{ marginTop: "var(--a-3)", justifyContent: "flex-end" }}>
-            <Knopf art="voll" onClick={() => { setEingabe(""); setZustand("abschreiben"); }}>
-              Einmal richtig schreiben
-            </Knopf>
-          </div>
-        </div>
-      ) : zustand === "richtig" ? (
-        <div className="rueckmeldung gut">
-          <div className="reihe"><Symbol name="haken" /><strong>Richtig geschrieben</strong></div>
-        </div>
-      ) : (
-        <>
-          <input ref={feld} className="feld" {...ANTWORTFELD} style={{ fontSize: "max(16px, var(--s-4))", padding: "var(--a-4) var(--a-4)" }}
-            placeholder={zustand === "abschreiben" ? "Schreibe das Wort ab" : "Was hast du gehört?"}
-            value={eingabe} onChange={(e) => setEingabe(e.target.value)} autoFocus />
-          {zustand === "abschreiben" && (
-            <div className="klein matt oben-8">
-              Vorlage: <strong>{loesung}</strong>
-            </div>
-          )}
-          <div className="reihe" style={{ marginTop: "var(--a-3)", justifyContent: "flex-end" }}>
-            <Knopf art="voll" onClick={pruefen} disabled={!eingabe.trim()}>
-              {zustand === "abschreiben" ? "Übernehmen" : "Prüfen"}
-            </Knopf>
-          </div>
-        </>
-      )}
-    </ModusRahmen>
+      </main>
+      <footer className="abruf-unten">
+        {schreibt ? (
+          <>
+            <AntwortFeld feld={feld} wert={eingabe} setzen={setEingabe} platzhalter={phase === "abschreiben" ? "Schreib es einmal ab" : "Was hast du gehört?"} />
+            <Knopf art={eingabe.trim() ? "voll breit" : "leer breit"} disabled={phase === "abschreiben" && !stimmt} onClick={wenn(pruefen)}>
+              {phase === "abschreiben" ? "Weiter" : eingabe.trim() ? "Prüfen" : "Weiß ich nicht"}</Knopf>
+          </>
+        ) : phase === "falsch" ? (
+          <>
+            <Knopf art="voll breit" onClick={wenn(abschreiben)}>Einmal richtig schreiben</Knopf>
+            <button type="button" className="abruf-leise" onClick={() => vorlesen()}>Noch einmal anhören</button>
+          </>
+        ) : <Knopf art="leer breit" onClick={wenn(r.weiter)}>Weiter</Knopf>}
+      </footer>
+    </Uebung>
   );
 }

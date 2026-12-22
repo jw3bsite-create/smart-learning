@@ -349,11 +349,16 @@ export function Wahl({ beschriftung, wert, setzen, moeglichkeiten }) {
   );
 }
 
-export const RICHTUNGEN = (derStapel) => [
-  ["td", (derStapel?.termLabel || "Vorderseite") + " → " + (derStapel?.defLabel || "Rückseite")],
-  ["dt", (derStapel?.defLabel || "Rückseite") + " → " + (derStapel?.termLabel || "Vorderseite")],
-  ["beide", "Beide Richtungen"],
-];
+/** Welche Seite gefragt wird, für WahlZeile und WahlBlatt. */
+export const RICHTUNGEN = (derStapel, beide = "Beide Seiten") => {
+  const vorn = derStapel?.termLabel || "Vorderseite", hinten = derStapel?.defLabel || "Rückseite";
+  return [{ wert: "td", name: vorn }, { wert: "dt", name: hinten }, { wert: "beide", name: beide }];
+};
+
+/** Was über der Frage steht: die gesuchte Seite. */
+export const gesucht = (derStapel, richtung) => (richtung === "dt" ? derStapel?.termLabel || "Vorderseite" : derStapel?.defLabel || "Rückseite") + " gesucht";
+
+export const kartenZahl = (n) => (n === 1 ? "Eine Karte" : n + " Karten");
 
 /* Die Übersetzung einer Karte in Frage und Antwort liegt im Kern, damit sie
    ohne Browser prüfbar ist. Hier nur weitergereicht, damit die Modi sich

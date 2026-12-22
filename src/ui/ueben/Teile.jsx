@@ -25,13 +25,14 @@ export function Frage({ seiten, lage, auf = false, children }) {
 
 /**
  * Die Lösung darunter: Urteil, die eigene Antwort, die richtige.
- * `urteil`: { gut, text } oder null, wenn der Mensch noch entscheidet.
+ * `urteil`: { gut, text } oder null, wenn der Mensch noch entscheidet; ohne
+ * `gut` steht nur der Text da, ohne Haken oder Kreuz.
  */
 export function Loesung({ urteil, eingabe, text, bild, pflicht, children }) {
   const breit = useBreit();
   return (
     <Passend className="abruf-loesung" gross={breit ? 32 : 30} klein={19}>
-      {urteil && <p className={"ueben-urteil" + (urteil.gut ? "" : " falsch")}><UrteilZeichen gut={urteil.gut} />{urteil.text}</p>}
+      {urteil && <p role="status" className={"ueben-urteil" + (urteil.gut === undefined ? " still" : urteil.gut ? "" : " falsch")}>{urteil.gut !== undefined && <UrteilZeichen gut={urteil.gut} />}{urteil.text}</p>}
       {eingabe && <p className="abruf-getippt neben">Deine Antwort: <Formel text={eingabe} /></p>}
       <AntwortText text={text} />
       {bild && <Bild kennung={bild} aufgedeckt vergroessern />}
@@ -76,7 +77,7 @@ export function AntwortFeld({ feld, wert, setzen, platzhalter = "Deine Antwort",
  * Antworten zum Wählen. `wahl`: [{ id, text, bild, richtig }]; `gezeigt` erst
  * nach der Antwort, dann stehen Haken und Kreuz an den Zeilen.
  */
-export function Auswahl({ wahl, gewaehlt, gezeigt, waehlen, name = "Antworten" }) {
+export function Auswahl({ wahl, gewaehlt, gezeigt, waehlen, name = "Antworten", mitZiffern = true }) {
   const breit = useBreit();
   return (
     <div className={"auswahl" + (wahl.length === 2 ? " zwei" : "")} role="group" aria-label={name}>
@@ -86,7 +87,7 @@ export function Auswahl({ wahl, gewaehlt, gezeigt, waehlen, name = "Antworten" }
         return (
           <button key={String(m.id)} type="button" className={"auswahl-zeile" + stand} aria-pressed={an} disabled={gezeigt} onClick={() => waehlen(m)}>
             <span className="dehnen"><Formel text={m.text} />{m.bild && <Bild kennung={m.bild} klasse="auswahl-bild" />}</span>
-            {stand === " richtig" || stand === " falsch" ? <UrteilZeichen gut={m.richtig} /> : breit && !gezeigt && <kbd aria-hidden="true">{i + 1}</kbd>}
+            {stand === " richtig" || stand === " falsch" ? <UrteilZeichen gut={m.richtig} /> : mitZiffern && breit && !gezeigt && <kbd aria-hidden="true">{i + 1}</kbd>}
           </button>
         );
       })}

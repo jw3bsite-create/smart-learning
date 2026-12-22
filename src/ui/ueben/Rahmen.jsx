@@ -14,6 +14,7 @@ import { modusNachName } from "../../modes/modi.js";
 import { gehe } from "../wege.js";
 import { NurAnsehen } from "../korbprobe.js";
 import { useBreit } from "../bedienung.js";
+import { SchalterZeile } from "../einstellungen/teile.jsx";
 import { Dialog, HakenZeile, Knopf, Menue, MenuePunkt, Symbol, SymbolKnopf, WahlBlatt, useTastatur } from "../basis.jsx";
 import { UebungsBereich } from "./bereich.js";
 
@@ -77,6 +78,8 @@ export const Noch = ({ zahl }) => <span className="abruf-noch">noch {zahl}</span
  */
 export function Start({ titel, worum, text, los, losText, gesperrt = false, daneben = null, children }) {
   const bereich = useContext(UebungsBereich);
+  /* Enter beginnt, außer man steht auf einem Knopf. */
+  useTastatur({ Enter: { fn: los, wenn: (e) => !e.repeat && !e.target?.closest?.("button, a, input") } }, !gesperrt);
   const ort = [worum, bereich?.titel].filter(Boolean).join(", ");
   return (
     <>
@@ -128,8 +131,12 @@ export function MehrereZeile({ name, wahl, werte, setzen }) {
   );
 }
 
+/** Nur, was einen Stern trägt. */
+export const NurMarkierte = ({ an, setzen }) => <SchalterZeile name="Nur markierte Karten" an={an} setzen={setzen} />;
+
 /** Es gibt hier nichts zu üben: warum, und was stattdessen geht. */
-export function NichtsZuUeben({ titel, text, aufSchliessen, knopf, tun, uebung }) {
+export function NichtsZuUeben({ uebung, setId, titel = "Noch keine Karten.", text = "Zum Üben braucht der Stapel Karten mit zwei Seiten.",
+  knopf = "Karten anlegen", tun = () => gehe("/stapel/" + setId + "/bearbeiten"), aufSchliessen }) {
   return (
     <Uebung titel={uebung} aufSchliessen={aufSchliessen} art="blatt">
       <main className="ueben-start ueben-leer">

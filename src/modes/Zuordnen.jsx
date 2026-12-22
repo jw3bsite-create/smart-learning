@@ -1,20 +1,33 @@
 /*
- * Zuordnen: Paare finden, auf Zeit.
- *
- * Sechs Paare liegen gemischt auf dem Tisch. Ein Fehlgriff kostet eine
- * Sekunde. Die beste Zeit je Stapel bleibt im Browser stehen; seit dem
- * 01.12.2026 läuft die Uhr oben rechts mit Millisekunden, die Bestzeit
- * daneben.
+ * Zuordnen: sechs Paare, gemischt, auf Zeit. Ein Fehlgriff kostet eine
+ * Sekunde. Die beste Zeit je Stapel bleibt im Gerät.
  */
 
 import React, { useEffect, useRef, useState } from "react";
+import { seitenFuer } from "../core/kartenseiten.js";
 import { mische, ziehe, zeitGenau } from "../core/util.js";
-import { gehe } from "../ui/wege.js";
-import { Knopf, Symbol, Bild, Leer, useMerker } from "../ui/basis.jsx";
-import { useModus, useBrauchbar, ModusRahmen, LeerKnoepfe } from "./gemeinsam.jsx";
+import { Bild, useMerker } from "../ui/basis.jsx";
 import Formel from "../ui/Formel.jsx";
+import { Passend } from "../ui/Frage.jsx";
+import UebenEnde from "../ui/ueben/Ende.jsx";
+import Uebung, { NichtsZuUeben, NurMarkierte, Start } from "../ui/ueben/Rahmen.jsx";
+import { useBrauchbar, useModus } from "./gemeinsam.jsx";
 
+const NAME = "Zuordnen";
 const PAARE = 6;
+const STRAFE_MS = 1000;
+
+/** Die Uhr schreibt sich selbst weiter, ohne die Plättchen neu zu zeichnen. */
+function Uhr({ seit, strafe }) {
+  const el = useRef(null);
+  useEffect(() => {
+    let bild = 0;
+    const schritt = () => { if (el.current) el.current.textContent = zeitGenau(Date.now() - seit + strafe); bild = requestAnimationFrame(schritt); };
+    schritt();
+    return () => cancelAnimationFrame(bild);
+  }, [seit, strafe]);
+  return <span ref={el} className="ueben-stand" />;
+}
 
 export default function Zuordnen({ setId, aufSchliessen }) {
   const { derStapel, karten, sitzungMerken, antwortVerbuchen } = useModus(setId);
@@ -23,137 +36,85 @@ export default function Zuordnen({ setId, aufSchliessen }) {
   const [gewaehlt, setGewaehlt] = useState(null);
   const [daneben, setDaneben] = useState(null);
   const [erledigt, setErledigt] = useState([]);
-  const [start, setStart] = useState(0);
+  const [seit, setSeit] = useState(0);
   const [strafe, setStrafe] = useState(0);
-  const [jetzt, setJetzt] = useState(0);
   const [zeit, setZeit] = useState(null);
   const [bestzeit, setBestzeit] = useMerker("bestzeit:" + setId, null);
-  const uhr = useRef(null);
+  const [bestVorher, setBestVorher] = useState(null);
+  const zucken = useRef(0);
+  useEffect(() => () => clearTimeout(zucken.current), []);
 
   const brauchbare = useBrauchbar(karten, nurMarkierte);
 
-  useEffect(() => {
-    if (!start || zeit !== null) return;
-    /* Jedes Bild neu: Die Millisekunden sollen laufen, nicht springen. */
-    const schritt = () => { setJetzt(Date.now()); uhr.current = requestAnimationFrame(schritt); };
-    uhr.current = requestAnimationFrame(schritt);
-    return () => cancelAnimationFrame(uhr.current);
-  }, [start, zeit]);
-
   const beginnen = () => {
-    const gewaehlteKarten = ziehe(brauchbare, PAARE);
-    const stuecke = [];
-    for (const k of gewaehlteKarten) {
-      stuecke.push({ id: k.id + ":a", paar: k.id, text: k.term, bild: k.termImage, karte: k });
-      stuecke.push({ id: k.id + ":b", paar: k.id, text: k.definition, bild: k.defImage, karte: k });
-    }
-    setPlaettchen(mische(stuecke));
-    setErledigt([]); setGewaehlt(null); setDaneben(null);
-    setStrafe(0); setZeit(null); setStart(Date.now()); setJetzt(Date.now());
+    setPlaettchen(mische(ziehe(brauchbare, PAARE).flatMap((karte) => [
+      { id: karte.id + ":a", karte, text: seitenFuer(karte, "td").frage, bild: karte.termImage },
+      { id: karte.id + ":b", karte, text: seitenFuer(karte, "td").antwort, bild: karte.defImage },
+    ])));
+    setErledigt([]); setGewaehlt(null); setDaneben(null); setStrafe(0); setZeit(null);
+    setBestVorher(bestzeit); setSeit(Date.now());
   };
 
-  const anklicken = (stueck) => {
-    if (zeit !== null || erledigt.includes(stueck.paar)) return;
-    if (!gewaehlt) { setGewaehlt(stueck); return; }
-    if (gewaehlt.id === stueck.id) { setGewaehlt(null); return; }
-
-    if (gewaehlt.paar === stueck.paar) {
-      const neueErledigt = [...erledigt, stueck.paar];
-      setErledigt(neueErledigt);
-      setGewaehlt(null);
-      antwortVerbuchen(stueck.karte, "td", 2);
-      if (neueErledigt.length * 2 >= plaettchen.length) {
-        const gebraucht = Date.now() - start + strafe;
-        setZeit(gebraucht);
-        cancelAnimationFrame(uhr.current);
-        if (bestzeit === null || gebraucht < bestzeit) setBestzeit(gebraucht);
-        sitzungMerken({ setId, modus: "zuordnen", gesamt: PAARE, richtig: PAARE, dauer: gebraucht });
-      }
-    } else {
-      setDaneben([gewaehlt.id, stueck.id]);
-      setStrafe((s) => s + 1000);
-      setTimeout(() => { setDaneben(null); setGewaehlt(null); }, 320);
+  const anklicken = (p) => {
+    if (daneben || erledigt.includes(p.karte.id)) return;
+    if (!gewaehlt || gewaehlt.id === p.id) { setGewaehlt(gewaehlt ? null : p); return; }
+    setGewaehlt(null);
+    if (gewaehlt.karte.id !== p.karte.id) {
+      setStrafe((s) => s + STRAFE_MS);
+      setDaneben([gewaehlt.id, p.id]);
+      zucken.current = setTimeout(() => setDaneben(null), 380);
+      return;
     }
+    const neu = [...erledigt, p.karte.id];
+    setErledigt(neu);
+    antwortVerbuchen(p.karte, "td", 2);
+    if (neu.length * 2 < plaettchen.length) return;
+    const gebraucht = Date.now() - seit + strafe;
+    setZeit(gebraucht);
+    if (bestzeit === null || gebraucht < bestzeit) setBestzeit(gebraucht);
+    sitzungMerken({ setId, modus: "zuordnen", gesamt: neu.length, richtig: neu.length, dauer: gebraucht });
   };
-
-  if (brauchbare.length < 4) {
-    return (
-      <ModusRahmen titel="Zuordnen" symbol="raster" aufSchliessen={aufSchliessen}>
-        <Leer titel="Zu wenige Karten" text="Für dieses Spiel braucht es mindestens vier Karten.">
-          <LeerKnoepfe setId={setId} nurMarkierte={nurMarkierte} aufAlle={() => setNurMarkierte(false)} />
-        </Leer>
-      </ModusRahmen>
-    );
-  }
 
   if (!plaettchen) {
+    if (brauchbare.length < 4 && !nurMarkierte) {
+      return <NichtsZuUeben uebung={NAME} setId={setId} titel="Zu wenige Karten." text="Hier braucht es mindestens vier Karten." aufSchliessen={aufSchliessen} />;
+    }
     return (
-      <ModusRahmen titel="Zuordnen" symbol="raster" aufSchliessen={aufSchliessen}>
-        <h1>{derStapel.title}</h1>
-        <p className="matt">
-          Sechs Paare, gemischt. Tippe zusammengehörende Plättchen an, jeder
-          Fehlgriff kostet eine Sekunde.
-        </p>
-        {bestzeit !== null && (
-          <p className="marke gruen oben-4">
-            <Symbol name="uhr" groesse={14} /> Bestzeit {zeitGenau(bestzeit)}
-          </p>
-        )}
-        <label className="schalter oben-16">
-          <input type="checkbox" checked={nurMarkierte}
-            onChange={(e) => setNurMarkierte(e.target.checked)} />
-          <span>Nur markierte Karten</span>
-        </label>
-        <Knopf art="voll gross" symbol="raster" style={{ marginTop: "var(--a-5)" }} onClick={beginnen}>
-          Los
-        </Knopf>
-      </ModusRahmen>
+      <Uebung titel={NAME} aufSchliessen={aufSchliessen} art="blatt">
+        <Start titel={NAME} worum={derStapel.title} los={beginnen} gesperrt={brauchbare.length < 4} losText={brauchbare.length < 4 ? "Zu wenig markiert" : "Los"}
+          text={"Tipp an, was zusammengehört. Jeder Fehlgriff kostet eine Sekunde." + (bestzeit !== null ? " Deine Bestzeit: " + zeitGenau(bestzeit) + "." : "")}>
+          <NurMarkierte an={nurMarkierte} setzen={setNurMarkierte} />
+        </Start>
+      </Uebung>
     );
   }
 
-  const laufend = zeit !== null ? zeit : (jetzt - start + strafe);
+  if (zeit !== null) {
+    const fehler = strafe / STRAFE_MS;
+    return (
+      <UebenEnde uebung={NAME} titel={zeitGenau(zeit)} karten={erledigt.map((id) => ({ id, stand: "gut" }))} aufSchliessen={aufSchliessen}
+        satz={(bestVorher === null || zeit < bestVorher ? "Deine neue Bestzeit." : "Deine Bestzeit bleibt " + zeitGenau(bestVorher) + ".")
+          + (fehler ? " " + (fehler === 1 ? "Eine Sekunde" : fehler + " Sekunden") + " für Fehlgriffe." : "")}
+        haupt={{ name: "Noch einmal", tun: beginnen }} />
+    );
+  }
 
   return (
-    <ModusRahmen titel="Zuordnen" symbol="raster" aufSchliessen={aufSchliessen}
-      rechts={<>
-        {strafe > 0 && <span className="marke rot">+{Math.round(strafe / 1000)} s</span>}
-        {bestzeit !== null && (
-          <span className="klein matt mono" title="Bestzeit in diesem Stapel">Best {zeitGenau(bestzeit)}</span>
-        )}
-        <span className="mono zuordnen-uhr">{zeitGenau(laufend)}</span>
-      </>}>
-
-      {zeit !== null ? (
-        <div style={{ textAlign: "center", paddingTop: "var(--a-5)" }}>
-          <Symbol name="uhr" groesse={38} />
-          <h1 className="oben-12 mono">{zeitGenau(zeit)}</h1>
-          <p className="matt">
-            {bestzeit !== null && zeit <= bestzeit ? "Neue Bestzeit!" : `Bestzeit: ${zeitGenau(bestzeit)}`}
-            {strafe > 0 && ` · ${Math.round(strafe / 1000)} Sekunden Strafe`}
-          </p>
-          <div className="reihe" style={{ justifyContent: "center", marginTop: "var(--a-5)", flexWrap: "wrap" }}>
-            <Knopf art="voll gross" symbol="zurueckSetzen" onClick={beginnen}>Noch einmal</Knopf>
-            <Knopf art="gross" onClick={() => gehe("/stapel/" + setId)}>Zum Stapel</Knopf>
-          </div>
-        </div>
-      ) : (
-        <div className="zuordnen-gitter">
-          {plaettchen.map((p) => {
-            let klasse = "plaettchen";
-            if (erledigt.includes(p.paar)) klasse += " weg";
-            else if (daneben?.includes(p.id)) klasse += " daneben";
-            else if (gewaehlt?.id === p.id) klasse += " gewaehlt";
-            return (
-              <div key={p.id} className={klasse} onClick={() => anklicken(p)}>
-                <div>
-                  {p.bild && <Bild kennung={p.bild} klasse="" stil={{ maxHeight: 64, borderRadius: 6 }} />}
-                  <div><Formel text={p.text} /></div>
-                </div>
-              </div>
-            );
-          })}
-        </div>
-      )}
-    </ModusRahmen>
+    <Uebung titel={NAME} aufSchliessen={aufSchliessen} className="zuordnen" rechts={<Uhr seit={seit} strafe={strafe} />}>
+      <main className="plaettchen-feld">
+        {plaettchen.map((p) => {
+          const weg = erledigt.includes(p.karte.id);
+          return (
+            <button key={p.id} type="button" disabled={weg} aria-pressed={gewaehlt?.id === p.id} onClick={() => anklicken(p)}
+              className={"plaettchen" + (weg ? " weg" : daneben?.includes(p.id) ? " daneben" : "")}>
+              <Passend gross={20} klein={16}>
+                {p.bild && <Bild kennung={p.bild} klasse="auswahl-bild" />}
+                <Formel text={p.text} />
+              </Passend>
+            </button>
+          );
+        })}
+      </main>
+    </Uebung>
   );
 }

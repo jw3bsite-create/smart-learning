@@ -26,7 +26,6 @@ import UebenEnde from "../ui/ueben/Ende.jsx";
 import Uebung, { NichtsZuUeben, Noch } from "../ui/ueben/Rahmen.jsx";
 import { Hinweis } from "../ui/ueben/Teile.jsx";
 import { useWischen } from "../ui/wischen.js";
-import { gehe } from "../ui/wege.js";
 import { RICHTUNGEN } from "./gemeinsam.jsx";
 
 const NAME = "Karteikarten";
@@ -67,7 +66,7 @@ function Durchgang({ setId, aufSchliessen, stelleId, angefasst }) {
   if (!d.brauchbare.length) {
     return d.nurMarkierte
       ? <NichtsZuUeben uebung={NAME} titel="Nichts markiert." text="Gerade zeigst du nur markierte Karten, und hier ist keine markiert." knopf="Alle Karten zeigen" tun={() => d.setNurMarkierte(false)} aufSchliessen={aufSchliessen} />
-      : <NichtsZuUeben uebung={NAME} titel="Noch keine Karten." text="Zum Durchblättern braucht der Stapel Karten mit zwei Seiten." knopf="Karten anlegen" tun={() => gehe("/stapel/" + setId + "/bearbeiten")} aufSchliessen={aufSchliessen} />;
+      : <NichtsZuUeben uebung={NAME} setId={setId} aufSchliessen={aufSchliessen} />;
   }
   if (d.fertig) return <Geschafft d={d} aufSchliessen={aufSchliessen} />;
   /* Für einen Zug kann die Karte fehlen, wenn sie gerade gelöscht wurde. */
@@ -102,7 +101,7 @@ function Karte({ d, aufSchliessen }) {
   const farbe = fachVon(derStapel.subjectId)?.farbe;
   const namen = d.seite === "dt" ? [derStapel.defLabel || "Rückseite", derStapel.termLabel || "Vorderseite"]
     : [derStapel.termLabel || "Vorderseite", derStapel.defLabel || "Rückseite"];
-  const abfragen = RICHTUNGEN(derStapel).map(([wert, name]) => ({ wert, name: wert === "beide" ? "Zufällig je Karte" : name }));
+  const abfragen = RICHTUNGEN(derStapel, "Zufällig je Karte");
   const kopf = (name, wieder) => (
     <div className="karteikarte-kopf">
       <span>{wieder || name}</span>

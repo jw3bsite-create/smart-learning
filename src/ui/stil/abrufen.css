@@ -17,7 +17,7 @@
 /* Aufgedeckt: die Frage klein oben, mit denselben Umbrüchen, darunter die Lösung. */
 .auf .abruf-frage { flex: 0 1 auto; min-height: clamp(84px, 19dvh, 162px); max-height: 42%; }
 .auf .abruf-frage.bild { max-height: 52%; }
-.auf .abruf-frage .passend-text { width: var(--breite, 100%); opacity: 0.8; }
+.auf .abruf-frage .passend-text { width: var(--frage-breite, 100%); opacity: 0.8; }
 .auf .abruf-frage.bild .passend-text { width: 100%; opacity: 1; }
 .abruf-frage.wandert { overflow: visible; }
 .auf .abruf-rand { min-height: 0; padding-bottom: 0; }

@@ -757,3 +757,14 @@ export function punkteZuLernfach(notenfaecher, subjectId) {
     anzahl: mitPunkten.length,
   };
 }
+
+/** Die Punkte je Lernfach (Mittel seiner Halbjahre), für die Gewichtung der Fragen. */
+export function punkteJeFach(notenfaecher) {
+  const nach = {};
+  for (const n of notenfaecher || []) {
+    if (!n || n.deleted || !n.subjectId) continue;
+    const { punkte } = fachPunkte(n);
+    if (punkte !== null) (nach[n.subjectId] ||= []).push(punkte);
+  }
+  return Object.fromEntries(Object.entries(nach).map(([id, w]) => [id, w.reduce((a, b) => a + b, 0) / w.length]));
+}

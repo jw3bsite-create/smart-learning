@@ -97,3 +97,96 @@
   .karten-buehne { padding-right: 6px; }
 }
 .ueben-ende .abruf-meldung { margin-bottom: 14px; }
+.ueben-hilfen { display: flex; justify-content: center; flex-wrap: wrap; gap: 0 22px; }
+
+/* ----------------------------- Buchstabieren --------------------------- */
+.hoeren { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
+.hoeren-knopf { display: grid; place-items: center; width: 116px; height: 116px; border-radius: 50%; background: var(--flaeche); color: var(--text); transition: background var(--kurz); }
+.hoeren-knopf:hover { background: var(--gewaehlt); }
+.falsche-stelle { color: var(--rot); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.16em; }
+
+/* Was in der Runde dran war. */
+.ueben-karte { display: flex; gap: 14px; padding: 13px 0; font-size: var(--s17); line-height: 1.35; text-align: left; overflow-wrap: anywhere; }
+.ueben-karte + .ueben-karte { border-top: 1px solid var(--linie); }
+.ueben-karte > .gut { color: var(--akzent-text); } .ueben-karte > .falsch { color: var(--rot); }
+.ueben-karte svg { display: block; }
+.ueben-karte > span:last-child { min-width: 0; }
+.ueben-karte b { display: block; font-weight: 500; }
+.ueben-urteil.still { color: var(--neben); font-weight: 500; }
+
+/* --------------------------------- Test -------------------------------- */
+.test-ergebnis { padding: 8px 0 38px; }
+.test-ergebnis h1 { margin: 0 0 12px; }
+.test-ergebnis p { margin: 0; }
+.test-ergebnis .knopf-paar { margin-top: 24px; }
+.test-aufgabe { padding: 6px 0 40px; }
+.test-kopf { display: flex; align-items: center; justify-content: space-between; min-height: 34px; margin-bottom: 4px; font-size: var(--s16); }
+.test-kopf .gut { color: var(--akzent-text); } .test-kopf .falsch { color: var(--rot); }
+.test-kopf svg { display: block; }
+.test-frage, .test-behauptung { margin-bottom: 18px; font-size: calc(25px * var(--fr)); overflow-wrap: break-word; }
+.test-behauptung { padding-left: 18px; border-left: 2px solid var(--linie); font-size: calc(21px * var(--fr)); }
+.test-frage .frage, .test-behauptung .frage, .test-loesung .frage { line-height: 1.22; letter-spacing: -0.012em; }
+.test-frage .bild-huelle { margin-bottom: 12px; }
+.test-loesung { font-size: calc(21px * var(--fr)); }
+.test-loesung p { margin: 0 0 12px; font-size: var(--s17); }
+.test-loesung .ueben-frage-dazu { margin-top: 22px; text-align: center; }
+.test-aufgabe .auswahl { max-height: none; }
+.test-paar { padding: 10px 0 12px; font-size: var(--s18); line-height: 1.35; overflow-wrap: anywhere; }
+.test-paar .auswahl-zeile { width: 100%; margin-top: 10px; min-height: 52px; }
+.test-paar p { margin: 8px 0 0; font-size: var(--s16); }
+.auswahl-zeile.offen-gelassen { background: var(--flaeche); color: var(--neben); }
+.auswahl-zeile.offen-gelassen svg { color: var(--rot); }
+
+/* ------------------------------- Zuordnen ------------------------------- */
+.ueben-stand { flex: none; min-width: 0; font-size: var(--s18); font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.plaettchen-feld { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(0, 1fr); gap: 8px; width: 100%; max-width: 980px; margin: 0 auto; padding: 8px 16px max(16px, var(--unten)); }
+.plaettchen { display: flex; min-width: 0; padding: 0; border-radius: 22px; background: var(--flaeche); color: var(--text); text-align: center; overflow: hidden; transition: background var(--kurz), color var(--kurz), opacity var(--kurz); }
+.plaettchen .passend { flex: 1; min-width: 0; padding: 8px 12px; }
+.plaettchen .passend-text { font-weight: 500; line-height: 1.25; overflow-wrap: anywhere; }
+.plaettchen .passend-text.misst { overflow-wrap: normal; }
+.plaettchen[aria-pressed="true"] { background: var(--akzent); color: var(--auf-akzent); }
+.plaettchen.daneben { background: var(--rot); color: var(--auf-rot); }
+.plaettchen.weg { opacity: 0; }
+@media (hover: hover) { .plaettchen:not(:disabled):not([aria-pressed="true"]):not(.daneben):hover { background: var(--gewaehlt); } }
+
+/* -------------------------------- Meteor -------------------------------- */
+.meteor .ueben-stand { font-size: var(--s16); }
+.meteor-leben { display: flex; gap: 8px; padding: 0 10px; }
+.meteor-leben i { width: 10px; height: 10px; border-radius: 50%; border: 1.5px solid var(--neben); }
+.meteor-leben .an { border-color: var(--text); background: var(--text); }
+.meteor-himmel { position: relative; flex: 1; min-height: 0; width: 100%; max-width: 900px; margin: 0 auto; overflow: hidden; border-bottom: 2px solid var(--rot); }
+.meteor-lot { position: absolute; top: 0; left: 0; display: flex; justify-content: center; width: 50%; padding: 0 10px; will-change: transform; }
+.meteor-lot.rechts { left: 50%; }
+.meteor-lot i { position: absolute; bottom: 100%; left: 50%; width: 2px; height: 100dvh; margin-left: -1px; background: linear-gradient(transparent, var(--neben)); }
+.meteor-lot > span { max-width: 100%; padding: 10px 16px; border-radius: 20px; background: var(--flaeche); font-size: var(--s18); font-weight: 500; line-height: 1.25; text-align: center; overflow-wrap: anywhere; transition: background var(--kurz), color var(--kurz); }
+.meteor-lot.tief > span { background: var(--rot); color: var(--auf-rot); }
+.meteor-zuletzt { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 54px; margin: 0; font-size: var(--s16); line-height: 1.3; }
+.meteor-zuletzt > span { display: -webkit-box; max-height: 2.6em; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.meteor-zuletzt svg { flex: none; }
+.meteor-zuletzt.gut svg { color: var(--akzent-text); } .meteor-zuletzt.falsch svg { color: var(--rot); }
+.meteor-zuletzt b { font-weight: 600; }
+
+/* --------------------------- Thema und Aufgaben ------------------------- */
+.ueben-seite > h1 { margin: 0 0 12px; }
+.ueben-seite > textarea.wachsfeld { min-height: 34dvh; margin-top: 22px; }
+.punkte-gruppe { margin: 0 0 22px; }
+.punkte-gruppe > p { margin: 0 0 2px; font-size: var(--s16); }
+.ueben-seite .kernpunkte { width: 100%; }
+.ueben-seite .kernpunkte button { color: var(--text); font: 500 var(--s19)/1.32 var(--schriftart); letter-spacing: 0; }
+.kernpunkt-wert { flex: none; margin-left: auto; color: var(--neben); white-space: nowrap; }
+.eigener-text { margin: 0 0 28px; }
+.eigener-text summary { min-height: 48px; display: flex; align-items: center; color: var(--akzent-text); font-weight: 500; cursor: pointer; list-style: none; }
+.eigener-text summary::-webkit-details-marker { display: none; }
+.eigener-text p { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.aufgabe-text { font-size: var(--s19); line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere; }
+.aufgabe-text img { max-width: 100%; margin-top: 18px; border-radius: 18px; }
+.aufgabe-uhr { flex: 1; text-align: right; font-size: var(--s18); font-weight: 600; font-variant-numeric: tabular-nums; }
+.aufgabe-uhr.ueber { color: var(--rot); }
+.aufnahme { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; margin-top: 12px; }
+.aufnahme audio { height: 44px; max-width: 100%; }
+
+@media (min-width: 861px) { .plaettchen-feld { grid-template-columns: repeat(4, 1fr); gap: 12px; padding: 20px 28px 60px; } }
+@media (max-height: 520px) and (min-width: 560px) {
+  .ueben.zuordnen, .ueben.meteor { display: flex; }
+  .plaettchen-feld { grid-template-columns: repeat(4, 1fr); }
+}

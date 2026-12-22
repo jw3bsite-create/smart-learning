@@ -54,7 +54,7 @@ Aus dem heutigen Code zusammengestellt. ✓ heißt: im neuen Aussehen gebaut und
 **Startseite**
 - [x] Abi-Ziel und Halbjahr mit Erreicht, Verschenkt, Hochrechnung, Ziel → Zielbalken oben, Tipp öffnet Punkte
 - [x] Lernsnack: Einschätzung im Kopf, tippen, aufdecken, Kernpunkte, bewerten, Rückgängig → Frage der Startseite
-- [ ] Größe des Snacks (5/10/20/ohne Ende) → Einstellungen, Lernen, „Karten je Runde“
+- [x] Größe des Snacks (5/10/20/ohne Ende) → Einstellungen, Lernen, „Karten je Runde“
 - [x] Nachprüfung „sicher, aber falsch“ (gestern, vor einer Woche) → geht auf in „Fehler von gestern“; die Wochenprüfung unter Vorschläge
 - [x] Zuletzt gelernt, Weitermachen mit Stelle (Karteikarten, Abrufen, Stapel) → Weitermachen, höchstens fünf Karten
 - [x] Offene Runde → Leiste „Fortsetzen“

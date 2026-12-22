@@ -20,7 +20,7 @@
 .mit-runde .mitte { padding-bottom: calc(var(--leiste-unten) + var(--leiste-hoehe) + 130px); }
 .seite-titel { padding-top: 4px; margin-bottom: 28px; }
 .nur-kopf > .kopf { margin-bottom: 16px; }
-.seite-titel.lang { font-size: var(--s38); line-height: 1.08; }
+.seite-titel.lang, .ueben-seite > h1.lang { font-size: var(--s38); line-height: 1.08; }
 .randlos { margin-left: calc(-1 * var(--seite)); margin-right: calc(-1 * var(--seite)); }
 .knopfbreit { margin-left: -6px; margin-right: -6px; }
 

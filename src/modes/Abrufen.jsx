@@ -153,7 +153,7 @@ function Karte({ r, aufSchliessen }) {
       <Kopf r={r} aufSchliessen={aufSchliessen} bearbeiten={() => setBearbeitet(aufgabe.karte)} />
       <main ref={mitte} className="abruf-mitte" key={wo}>
         <Passend className={"abruf-frage" + (teile.frageBild ? " bild" : "")}
-          style={von && kleiner && !rechenweg ? { "--breite": Math.ceil(von.breite * klein / von.schrift + 1) + "px" } : undefined}
+          style={von && kleiner && !rechenweg ? { "--frage-breite": Math.ceil(von.breite * klein / von.schrift + 1) + "px" } : undefined}
           gross={breit ? 46 : kleiner ? klein : 40} klein={kleiner ? KLEINSTE : 22}>
           {grund && !auf && <span className="neben abruf-lage">{grund}</span>}
           <FrageInhalt teile={teile} aufgedeckt={auf} eingabe={lauf.eingabe} bild={{

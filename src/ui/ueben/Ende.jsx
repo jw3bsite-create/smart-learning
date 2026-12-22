@@ -47,12 +47,21 @@ export default function UebenEnde({ uebung, titel = "Geschafft.", satz, karten =
   );
 }
 
+/** Der Satz nach einer Reihe von Fragen (core/uebungsreihe.js, bilanz). */
+export function aufAnhieb({ beantwortet: n, aufAnhieb: gut }) {
+  if (!n) return "Diesmal war nichts zu beantworten.";
+  if (gut === n) return n === 1 ? "Auf Anhieb richtig." : "Alle " + n + " auf Anhieb richtig.";
+  return gut ? gut + " von " + n + " saßen auf Anhieb." : "Auf Anhieb saß noch keine. Das wird mit jeder Runde besser.";
+}
+
+export const dieFalschen = (n, tun) => (n ? { name: n === 1 ? "Die falsche noch einmal" : "Die " + n + " falschen noch einmal", tun } : null);
+
 /*
  * Die Brücke ins Abrufen (M4, core/bruecke.js): genau ein Angebot nach einer
  * guten Runde. Angezeigt und angenommen wird festgehalten
  * (`einstellungen.brueckenLog`, für die Auswertung).
  */
-function useBruecke(b) {
+export function useBruecke(b) {
   const { zustaende, karten, stapelVon, einstellungen, setzeEinstellung } = useDaten();
   const [schluessel] = useState(() => {
     if (!b || !aktiv(einstellungen, "m4")) return [];

@@ -1,237 +1,145 @@
 /*
- * Meteor: Begriffe fallen vom Himmel, die Antwort tippen, ehe sie unten
- * aufschlagen. Mit jeder Stufe wird es schneller.
+ * Meteor: Begriffe hängen an Linien und sinken, die Antwort hält sie auf, ehe
+ * sie den Grund berühren. Gerechnet wird in core/meteor.js.
  *
- * Die Lage der Brocken liegt im Zustand und wird von einem Bildtakt
- * fortgeschrieben. Bei höchstens drei Brocken zugleich ist das unbedenklich.
+ * Die Lage geht in jedem Bild direkt ans Element; neu gezeichnet wird nur,
+ * wenn ein Begriff dazukommt oder verschwindet.
  */
 
 import React, { useEffect, useRef, useState } from "react";
-import { pruefe } from "../core/text.js";
+import { abwehren, LEBEN, meteorBeginnen, sinken } from "../core/meteor.js";
+import { seitenFuer } from "../core/kartenseiten.js";
 import { ziehe } from "../core/util.js";
-import { gehe } from "../ui/wege.js";
-import { Knopf, Symbol, Leer, useMerker } from "../ui/basis.jsx";
-import { useModus, useBrauchbar, ModusRahmen, Wahl, RICHTUNGEN, seitenFuer, LeerKnoepfe } from "./gemeinsam.jsx";
+import { ANTWORTFELD } from "../ui/bedienung.js";
+import { Bild, useMerker } from "../ui/basis.jsx";
 import Formel from "../ui/Formel.jsx";
+import UebenEnde from "../ui/ueben/Ende.jsx";
+import Uebung, { NichtsZuUeben, NurMarkierte, Start, UrteilZeichen, WahlZeile } from "../ui/ueben/Rahmen.jsx";
+import { RICHTUNGEN, useBrauchbar, useModus } from "./gemeinsam.jsx";
 
-const LEBEN = 3;
-const HOEHE = 460;
+const NAME = "Meteor";
+const KUERZEL = [[["Enter"], "Antwort abschicken"]];
 
 export default function Meteor({ setId, aufSchliessen }) {
   const { derStapel, karten, einstellungen, antwortVerbuchen, sitzungMerken } = useModus(setId);
   const [richtung, setRichtung] = useState("td");
   const [nurMarkierte, setNurMarkierte] = useState(false);
-  const [laeuft, setLaeuft] = useState(false);
-  const [brocken, setBrocken] = useState([]);
+  const [spiel, setSpiel] = useState(null);          // was zu sehen ist
   const [eingabe, setEingabe] = useState("");
-  const [leben, setLeben] = useState(LEBEN);
-  const [punkte, setPunkte] = useState(0);
-  const [stufe, setStufe] = useState(1);
-  const [treffer, setTreffer] = useState(0);
-  const [meldung, setMeldung] = useState(null);
-  const [aus, setAus] = useState(false);
+  const [zuletzt, setZuletzt] = useState(null);      // { gut, frage, antwort }
   const [bestwert, setBestwert] = useMerker("meteor:" + setId, 0);
+  const [bestVorher, setBestVorher] = useState(0);
+  const stand = useRef(null);
+  const verlauf = useRef([]);
+  const himmel = useRef(null);
   const feld = useRef(null);
-  const takt = useRef(0);
-  const letzte = useRef(0);
-  const naechsterWurf = useRef(0);
-  const zaehlwerk = useRef(0);
-  const brockenRef = useRef([]);
 
   const brauchbare = useBrauchbar(karten, nurMarkierte);
+  const zeigen = () => setSpiel(stand.current);
+  const verbuchen = (b, gut) => {
+    verlauf.current.push({ id: b.karte.id, stand: gut ? "gut" : "falsch" });
+    antwortVerbuchen(b.karte, b.richtung, gut ? 2 : 0);
+    setZuletzt({ gut, frage: b.frage, antwort: b.antwort });
+  };
 
-  /* Bildtakt: Brocken fallen lassen, neue werfen, Aufschläge verbuchen. */
+  const laeuft = Boolean(spiel) && !spiel.aus;
   useEffect(() => {
-    if (!laeuft) return;
-    letzte.current = performance.now();
-    const schritt = (zeit) => {
-      const dt = Math.min(60, zeit - letzte.current);
-      letzte.current = zeit;
-      const tempo = 0.011 + 0.0045 * (stufe - 1);      // Anteil der Höhe je Millisekunde
-      const hoechstens = Math.min(3, 1 + Math.floor(stufe / 3));
-
-      // Bewusst außerhalb des Zustandsaktualisierers gerechnet: dort dürfen
-      // keine Nebenwirkungen stehen, React ruft ihn im Prüflauf doppelt auf.
-      let neu = brockenRef.current.map((b) => ({ ...b, y: b.y + tempo * dt }));
-      const gefallen = neu.filter((b) => b.y >= 100);
-      if (gefallen.length) {
-        neu = neu.filter((b) => b.y < 100);
-        for (const b of gefallen) {
-          antwortVerbuchen(b.karte, richtung === "beide" ? "td" : richtung, 0);
-          setMeldung({ art: "falsch", frage: b.text, antwort: b.antwort });
-        }
-        setLeben((l) => Math.max(0, l - gefallen.length));
-      }
-      if (neu.length < hoechstens && zeit > naechsterWurf.current) {
-        naechsterWurf.current = zeit + Math.max(900, 2600 - stufe * 160);
-        const kandidaten = brauchbare.filter((k) => !neu.some((b) => b.karte.id === k.id));
-        const karte = ziehe(kandidaten.length ? kandidaten : brauchbare, 1)[0];
-        if (karte) {
-          const seiten = seitenFuer(karte, richtung === "beide"
-            ? (Math.random() < 0.5 ? "td" : "dt") : richtung);
-          zaehlwerk.current += 1;
-          neu = [...neu, {
-            id: "m" + zaehlwerk.current, karte, y: -6,
-            x: 6 + Math.random() * 60, text: seiten.frage, antwort: seiten.antwort,
-          }];
-        }
-      }
-      brockenRef.current = neu;
-      setBrocken(neu);
-      takt.current = requestAnimationFrame(schritt);
+    if (!laeuft) return undefined;
+    let vorher = performance.now(), bild = 0;
+    const wurf = (vergeben) => {
+      const frei = brauchbare.filter((k) => !vergeben.has(k.id));
+      const karte = ziehe(frei.length ? frei : brauchbare, 1)[0];
+      if (!karte) return null;
+      const r = richtung === "beide" ? (Math.random() < 0.5 ? "td" : "dt") : richtung;
+      const s = seitenFuer(karte, r);
+      return { karte, richtung: r, frage: s.frage, bild: s.frageBild, antwort: s.antwort };
     };
-    takt.current = requestAnimationFrame(schritt);
-    return () => cancelAnimationFrame(takt.current);
-  }, [laeuft, stufe, richtung, brauchbare]);
+    const schritt = (jetzt) => {
+      const { stand: neu, gefallen } = sinken(stand.current, { dt: Math.min(60, jetzt - vorher), jetzt, wurf });
+      vorher = jetzt;
+      const anders = neu.gezaehlt !== stand.current.gezaehlt || gefallen.length > 0;
+      stand.current = neu;
+      gefallen.forEach((b) => verbuchen(b, false));
+      if (anders) zeigen();
+      const hoehe = himmel.current?.clientHeight || 0;
+      for (const b of neu.brocken) {
+        const el = himmel.current?.querySelector(`[data-id="${b.id}"]`);
+        if (el) { el.style.transform = `translateY(${(b.y / 100) * hoehe}px)`; el.classList.toggle("tief", b.y > 70); }
+      }
+      if (!neu.aus) bild = requestAnimationFrame(schritt);
+    };
+    bild = requestAnimationFrame(schritt);
+    return () => cancelAnimationFrame(bild);
+  }, [laeuft]);
 
   useEffect(() => {
-    if (laeuft && leben <= 0) {
-      setLaeuft(false); setAus(true);
-      if (punkte > bestwert) setBestwert(punkte);
-      sitzungMerken({ setId, modus: "meteor", gesamt: treffer + (LEBEN - leben),
-        richtig: treffer, punkte });
-    }
-  }, [leben, laeuft]);
-
-  useEffect(() => {
-    if (!meldung) return;
-    const u = setTimeout(() => setMeldung(null), 2200);
-    return () => clearTimeout(u);
-  }, [meldung]);
+    if (!spiel?.aus) return;
+    if (spiel.punkte > bestwert) setBestwert(spiel.punkte);
+    sitzungMerken({ setId, modus: "meteor", gesamt: spiel.treffer + LEBEN, richtig: spiel.treffer, punkte: spiel.punkte });
+  }, [spiel?.aus]);
 
   const beginnen = () => {
-    setBrocken([]); brockenRef.current = [];
-    setLeben(LEBEN); setPunkte(0); setStufe(1); setTreffer(0);
-    setMeldung(null); setAus(false); setEingabe("");
-    naechsterWurf.current = 0;
-    setLaeuft(true);
+    stand.current = meteorBeginnen(); verlauf.current = [];
+    setBestVorher(bestwert); setZuletzt(null); setEingabe("");
+    zeigen();
     setTimeout(() => feld.current?.focus(), 50);
   };
-
-  const abschicken = () => {
-    if (!eingabe.trim() || !brocken.length) return;
-    let getroffen = null;
-    for (const b of brocken) {
-      const ergebnis = pruefe(eingabe, b.antwort, {
-        tippfehlerErlauben: einstellungen.tippfehlerErlauben,
-        ohneArtikel: einstellungen.ohneArtikel,
-        zeichenEgal: einstellungen.zeichenEgal,
-        satzzeichenEgal: einstellungen.satzzeichenEgal,
-      });
-      if (ergebnis.status !== "falsch") { getroffen = b; break; }
-    }
-    if (getroffen) {
-      brockenRef.current = brockenRef.current.filter((b) => b.id !== getroffen.id);
-      setBrocken(brockenRef.current);
-      antwortVerbuchen(getroffen.karte, richtung === "beide" ? "td" : richtung, 2);
-      const gewinn = Math.round(100 * (1 - getroffen.y / 100)) + stufe * 10;
-      setPunkte((p) => p + gewinn);
-      setTreffer((t) => {
-        const neu = t + 1;
-        if (neu % 5 === 0) setStufe((s) => s + 1);
-        return neu;
-      });
-      setMeldung({ art: "richtig", frage: getroffen.text, antwort: getroffen.antwort, gewinn });
-    } else {
-      setPunkte((p) => Math.max(0, p - 5));
-    }
+  const abschicken = (e) => {
+    e.preventDefault();
+    if (!eingabe.trim()) return;
+    const r = abwehren(stand.current, eingabe, einstellungen);
+    stand.current = r.stand;
+    if (r.getroffen) verbuchen(r.getroffen, true);
     setEingabe("");
+    zeigen();
   };
 
-  if (brauchbare.length < 4) {
+  if (!spiel) {
+    if (brauchbare.length < 4 && !nurMarkierte) {
+      return <NichtsZuUeben uebung={NAME} setId={setId} titel="Zu wenige Karten." text="Hier braucht es mindestens vier Karten." aufSchliessen={aufSchliessen} />;
+    }
     return (
-      <ModusRahmen titel="Meteor" symbol="rakete" aufSchliessen={aufSchliessen}>
-        <Leer titel="Zu wenige Karten" text="Für dieses Spiel braucht es mindestens vier Karten.">
-          <LeerKnoepfe setId={setId} nurMarkierte={nurMarkierte} aufAlle={() => setNurMarkierte(false)} />
-        </Leer>
-      </ModusRahmen>
+      <Uebung titel={NAME} aufSchliessen={aufSchliessen} art="blatt">
+        <Start titel={NAME} worum={derStapel.title} los={beginnen} gesperrt={brauchbare.length < 4} losText={brauchbare.length < 4 ? "Zu wenig markiert" : "Loslegen"}
+          text={"Begriffe sinken auf den Grund. Tipp die Antwort, ehe sie unten sind. Drei dürfen durch." + (bestwert ? " Dein Bestwert: " + bestwert + " Punkte." : "")}>
+          <WahlZeile name="Gefragt wird" wahl={RICHTUNGEN(derStapel)} wert={richtung} setzen={setRichtung} />
+          <NurMarkierte an={nurMarkierte} setzen={setNurMarkierte} />
+        </Start>
+      </Uebung>
     );
   }
 
-  if (!laeuft && !aus) {
+  if (spiel.aus) {
+    const n = spiel.treffer;
     return (
-      <ModusRahmen titel="Meteor" symbol="rakete" aufSchliessen={aufSchliessen}>
-        <h1>{derStapel.title}</h1>
-        <p className="matt">
-          Die Begriffe fallen. Tippe die Antwort und drücke die Eingabetaste, ehe
-          ein Brocken den Boden erreicht. Drei Aufschläge, dann ist Schluss.
-        </p>
-        {bestwert > 0 && <p className="marke gelb"><Symbol name="feuer" groesse={14} /> Bestwert {bestwert}</p>}
-        <div style={{ display: "grid", gap: "var(--a-3)", marginTop: "var(--a-4)", maxWidth: 420 }}>
-          <Wahl beschriftung="Abfrage" wert={richtung} setzen={setRichtung}
-            moeglichkeiten={RICHTUNGEN(derStapel)} />
-          <label className="schalter">
-            <input type="checkbox" checked={nurMarkierte}
-              onChange={(e) => setNurMarkierte(e.target.checked)} />
-            <span>Nur markierte Karten</span>
-          </label>
-        </div>
-        <Knopf art="voll gross" symbol="rakete" style={{ marginTop: "var(--a-5)" }} onClick={beginnen}>
-          Spiel beginnen
-        </Knopf>
-      </ModusRahmen>
-    );
-  }
-
-  if (aus) {
-    return (
-      <ModusRahmen titel="Meteor" symbol="rakete" aufSchliessen={aufSchliessen}>
-        <div style={{ textAlign: "center", paddingTop: "var(--a-5)" }}>
-          <Symbol name="rakete" groesse={38} />
-          <h1 className="oben-12">{punkte} Punkte</h1>
-          <p className="matt">
-            {treffer} Begriffe abgewehrt, Stufe {stufe} erreicht
-            {punkte >= bestwert && punkte > 0 ? " · neuer Bestwert!" : bestwert ? ` · Bestwert ${bestwert}` : ""}
-          </p>
-          <div className="reihe" style={{ justifyContent: "center", marginTop: "var(--a-5)", flexWrap: "wrap" }}>
-            <Knopf art="voll gross" symbol="zurueckSetzen" onClick={beginnen}>Noch einmal</Knopf>
-            <Knopf art="gross" onClick={() => gehe("/stapel/" + setId)}>Zum Stapel</Knopf>
-          </div>
-        </div>
-      </ModusRahmen>
+      <UebenEnde uebung={NAME} titel={spiel.punkte === 1 ? "Ein Punkt." : spiel.punkte + " Punkte."} karten={verlauf.current} aufSchliessen={aufSchliessen}
+        satz={(n === 0 ? "Diesmal war keiner aufzuhalten." : n === 1 ? "Einen Begriff aufgehalten." : n + " Begriffe aufgehalten, bis Stufe " + spiel.stufe + ".")
+          + (spiel.punkte > bestVorher ? " Neuer Bestwert." : bestVorher ? " Bestwert " + bestVorher + "." : "")}
+        haupt={{ name: "Noch einmal", tun: beginnen }} />
     );
   }
 
   return (
-    <ModusRahmen titel="Meteor" symbol="rakete" aufSchliessen={aufSchliessen}
+    <Uebung titel={NAME} aufSchliessen={aufSchliessen} kuerzel={KUERZEL} art="schreibt" className="meteor"
       rechts={<>
-        <span className="marke">Stufe {stufe}</span>
-        <span className="marke gelb mono">{punkte}</span>
-        <span className="reihe" style={{ gap: "var(--a-1)" }}>
-          {Array.from({ length: LEBEN }, (_, i) => (
-            <Symbol key={i} name="feuer" groesse={16}
-              fuell={i < leben} style={{ opacity: i < leben ? 1 : 0.25 }} />
-          ))}
+        <span className="ueben-stand">Stufe {spiel.stufe}, {spiel.punkte} Punkte</span>
+        <span className="meteor-leben" role="img" aria-label={"noch " + spiel.leben + " von " + LEBEN + " Leben"}>
+          {Array.from({ length: LEBEN }, (_, i) => <i key={i} className={i < spiel.leben ? "an" : ""} />)}
         </span>
       </>}>
-
-      <div className="himmel" style={{ height: HOEHE }}>
-        {brocken.map((b) => (
-          <div key={b.id} className={"meteor" + (b.y > 72 ? " gefahr" : "")}
-            style={{ left: b.x + "%", top: `calc(${b.y}% - 20px)` }}>
-            <Formel text={b.text} />
+      <main ref={himmel} className="meteor-himmel" aria-live="off">
+        {spiel.brocken.map((b) => (
+          <div key={b.id} data-id={b.id} className={"meteor-lot" + (b.spur ? " rechts" : "")} style={{ transform: "translateY(-60px)" }}>
+            <i /><span>{b.bild && <Bild kennung={b.bild} klasse="auswahl-bild" />}<Formel text={b.frage} /></span>
           </div>
         ))}
-        <div className="boden" />
-      </div>
-
-      <input ref={feld} className="feld" style={{ fontSize: "max(16px, var(--s-4))", padding: "var(--a-4) var(--a-4)", marginTop: "var(--a-4)" }}
-        placeholder="Antwort tippen und Eingabetaste" value={eingabe}
-        onChange={(e) => setEingabe(e.target.value)}
-        onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); abschicken(); } }}
-        autoFocus />
-
-      {meldung && (
-        <div className={"rueckmeldung " + (meldung.art === "richtig" ? "gut" : "schlecht")}>
-          <div className="reihe">
-            <Symbol name={meldung.art === "richtig" ? "haken" : "kreuz"} />
-            <strong><Formel text={meldung.frage} /></strong>
-            <span className="matt">→ <Formel text={meldung.antwort} /></span>
-            <div className="dehnen" />
-            {meldung.gewinn && <span className="marke gruen">+{meldung.gewinn}</span>}
-          </div>
-        </div>
-      )}
-    </ModusRahmen>
+      </main>
+      <form className="abruf-unten" onSubmit={abschicken}>
+        <p className={"meteor-zuletzt" + (zuletzt ? (zuletzt.gut ? " gut" : " falsch") : "")} role="status">
+          {zuletzt ? <><UrteilZeichen gut={zuletzt.gut} /><span><Formel text={zuletzt.frage} /> <b><Formel text={zuletzt.antwort} /></b></span></> : null}
+        </p>
+        <div className="abruf-feld"><input ref={feld} className="feld" value={eingabe} onChange={(e) => setEingabe(e.target.value)} {...ANTWORTFELD} aria-label="Deine Antwort" placeholder="Deine Antwort" /></div>
+      </form>
+    </Uebung>
   );
 }

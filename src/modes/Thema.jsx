@@ -1,36 +1,41 @@
 /*
- * Thema abrufen (M6, Recherche 1.12.2026).
+ * Thema abrufen (M6): ein Thema zusammenhängend aus dem Gedächtnis entfalten,
+ * wie es Erörterung und mündliche Prüfung verlangen. Erst schreiben oder
+ * sprechen, danach die Kernpunkte aller Karten abhaken (Zeilen mit „•“).
  *
- * Erörterung, Interpretation und das mündliche Ethik-Gespräch verlangen,
- * ein Thema zusammenhängend aus dem Gedächtnis zu entfalten. Karte für Karte
- * übt das nicht. Hier steht nur der Titel des Stapels (oder Abschnitts): Man
- * schreibt oder spricht alles, was man weiß, und hakt danach die Kernpunkte
- * aller Karten ab (Zeilen mit „•“, core/kernpunkte.js).
- *
- * Das Ergebnis wird mit Datum gespeichert (`sessions`, modus "thema") und
- * hat keine Wirkung auf den Plan.
+ * Das Ergebnis steht mit Datum in `sessions` (modus "thema") und hat keine
+ * Wirkung auf den Plan.
  */
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
-import { useModus, ModusRahmen, UebungsBereich } from "./gemeinsam.jsx";
+import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { kernpunkte } from "../core/kernpunkte.js";
-import { datumKurz } from "../core/util.js";
-import { gehe } from "../ui/wege.js";
-import { Knopf, Leer, Symbol } from "../ui/basis.jsx";
+import Abhaken from "../ui/abrufen/Abhaken.jsx";
+import { useBreit } from "../ui/bedienung.js";
+import { Knopf, titelKlasse } from "../ui/basis.jsx";
 import Formel from "../ui/Formel.jsx";
+import { useKurzmeldung } from "../ui/Kurzmeldung.jsx";
+import { UebungsBereich } from "../ui/ueben/bereich.js";
+import UebenEnde from "../ui/ueben/Ende.jsx";
+import Fruehere from "../ui/ueben/Fruehere.jsx";
+import Uebung, { NichtsZuUeben } from "../ui/ueben/Rahmen.jsx";
 import WachsFeld from "../ui/WachsFeld.jsx";
+import { useModus } from "./gemeinsam.jsx";
 
-/* Laut sprechen statt schreiben: eine Aufnahme nur zum Nachhören, sie wird
-   nicht gespeichert. */
-function Sprechen() {
+const NAME = "Thema abrufen";
+
+/* Laut sprechen statt schreiben: nur zum Nachhören, wird nicht gespeichert. */
+function Sprechen({ melden }) {
   const [lauf, setLauf] = useState(null);
   const [url, setUrl] = useState(null);
   const teile = useRef([]);
+  const band = useRef(null);
   useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
+  useEffect(() => () => { band.current?.getTracks().forEach((t) => t.stop()); }, []);
   if (typeof window === "undefined" || !navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return null;
   const start = async () => {
     try {
       const strom = await navigator.mediaDevices.getUserMedia({ audio: true });
+      band.current = strom;
       const r = new MediaRecorder(strom);
       teile.current = [];
       r.ondataavailable = (e) => teile.current.push(e.data);
@@ -40,140 +45,86 @@ function Sprechen() {
       };
       r.start();
       setLauf(r);
-    } catch { /* kein Mikrofon erlaubt: dann eben schreiben */ }
+    } catch { melden("Das Mikrofon ist nicht erlaubt"); }
   };
-  const stopp = () => { lauf?.stop(); setLauf(null); };
   return (
-    <div className="reihe oben-8" style={{ gap: "var(--a-2)", flexWrap: "wrap" }}>
-      {lauf
-        ? <Knopf art="klein voll" symbol="stopp" onClick={stopp}>Aufnahme beenden</Knopf>
-        : <Knopf art="klein" symbol="mikro" onClick={start}>{url ? "Neu sprechen" : "Laut sprechen"}</Knopf>}
-      {url && !lauf && <audio controls src={url} style={{ height: 36 }} />}
-      <span className="klein blass erklaerung">Nur zum Nachhören, wird nicht gespeichert.</span>
+    <div className="aufnahme">
+      {lauf ? <Knopf art="klein weiss" symbol="stopp" onClick={() => { lauf.stop(); setLauf(null); }}>Aufnahme beenden</Knopf>
+        : <Knopf art="klein" symbol="mikro" onClick={start}>{url ? "Neu sprechen" : "Lieber sprechen"}</Knopf>}
+      {url && !lauf && <audio controls src={url} />}
     </div>
   );
 }
 
 export default function Thema({ setId, aufSchliessen }) {
   const { derStapel, karten, sitzungMerken, sitzungen } = useModus(setId);
-  const bereich = React.useContext(UebungsBereich);
-  const titel = bereich?.titel || derStapel.title || "Ohne Titel";
-
-  /* Alle Kernpunkte, je Karte gruppiert (die Vorderseite als Überschrift). */
-  const gruppen = useMemo(() => karten
-    .filter((k) => k.art !== "mehrschritt")
-    .map((k) => ({ karte: k, punkte: kernpunkte(k.definition) }))
-    .filter((g) => g.punkte.length), [karten]);
-  const alle = gruppen.flatMap((g) => g.punkte.map((p, i) => g.karte.id + ":" + i));
-
+  const bereich = useContext(UebungsBereich);
+  const breit = useBreit();
+  const [melden, meldung] = useKurzmeldung();
   const [phase, setPhase] = useState("frei");          // frei | abgleich | fertig
   const [text, setText] = useState("");
   const [haken, setHaken] = useState(() => new Set());
-  const [ergebnis, setErgebnis] = useState(null);
 
+  /* Alle Kernpunkte, je Karte eine Gruppe unter ihrer Vorderseite. */
+  const gruppen = useMemo(() => karten.filter((k) => k.art !== "mehrschritt")
+    .map((karte) => ({ karte, punkte: kernpunkte(karte.definition).map((t, i) => ({ id: karte.id + ":" + i, text: t })) }))
+    .filter((g) => g.punkte.length), [karten]);
+  const alle = gruppen.flatMap((g) => g.punkte);
   const frueher = useMemo(() => (sitzungen || [])
     .filter((s) => s.modus === "thema" && s.setId === setId && (s.abschnitt || null) === (bereich?.id || null))
-    .sort((a, b) => b.zeit - a.zeit).slice(0, 5), [sitzungen, setId, bereich]);
+    .sort((a, b) => b.zeit - a.zeit), [sitzungen, setId, bereich]);
 
   if (!gruppen.length) {
+    return <NichtsZuUeben uebung={NAME} setId={setId} titel="Noch keine Kernpunkte." knopf="Karten bearbeiten" aufSchliessen={aufSchliessen}
+      text="Beginnt eine Zeile auf der Rückseite mit einem Punkt, wird sie hier zum Abhaken. Beim Bearbeiten setzt „Kernpunkt“ ihn für dich." />;
+  }
+
+  const titel = bereich?.titel || derStapel.title || "Ohne Titel";
+  const zeigen = (p) => { setPhase(p); window.scrollTo({ top: 0 }); };
+  const um = (id) => setHaken((alt) => { const n = new Set(alt); if (!n.delete(id)) n.add(id); return n; });
+  const speichern = () => {
+    sitzungMerken({ setId, modus: "thema", ...(bereich ? { abschnitt: bereich.id } : {}), gesamt: alle.length, richtig: haken.size, text: text.trim().slice(0, 5000) });
+    zeigen("fertig");
+  };
+
+  if (phase === "fertig") {
     return (
-      <ModusRahmen titel="Thema abrufen" symbol="buch" aufSchliessen={aufSchliessen}>
-        <Leer titel="Keine Kernpunkte in diesem Stapel"
-          text="Zeilen auf der Rückseite, die mit • beginnen, werden hier zur Checkliste. Im Editor fügt „• Kernpunkt“ eine solche Zeile ein.">
-          <Knopf art="voll" symbol="stift" onClick={() => gehe("/stapel/" + setId + "/bearbeiten")}>Stapel bearbeiten</Knopf>
-        </Leer>
-      </ModusRahmen>
+      <UebenEnde uebung={NAME} titel={haken.size + " von " + alle.length + "."} satz="So viele Kernpunkte kamen aus dem Gedächtnis." aufSchliessen={aufSchliessen}
+        karten={alle.map((p) => ({ id: p.id, stand: haken.has(p.id) ? "gut" : "falsch" }))}
+        zweit={{ name: "Noch einmal", tun: () => { setText(""); setHaken(new Set()); zeigen("frei"); } }}>
+        {frueher.length > 1 && <Fruehere versuche={frueher.slice(1, 6).map((s) => ({ id: s.id, zeit: s.zeit, wert: s.richtig + " von " + s.gesamt }))} />}
+      </UebenEnde>
     );
   }
 
-  const speichern = async () => {
-    const r = { gesamt: alle.length, richtig: haken.size };
-    await sitzungMerken({ setId, modus: "thema", ...(bereich ? { abschnitt: bereich.id } : {}),
-      ...r, text: text.trim().slice(0, 5000) });
-    setErgebnis(r);
-    setPhase("fertig");
-  };
-  const umschalten = (k) => setHaken((alt) => { const n = new Set(alt); if (n.has(k)) n.delete(k); else n.add(k); return n; });
-
+  const frei = phase === "frei";
   return (
-    <ModusRahmen titel="Thema abrufen" symbol="buch" aufSchliessen={aufSchliessen}
-      anteil={phase === "fertig" && ergebnis ? ergebnis.richtig / ergebnis.gesamt : null}>
-      <div className="frage-block thema-titel">
-        <div className="klein matt">Entfalte das Thema aus dem Gedächtnis</div>
-        <div className="frage-text">{titel}</div>
-      </div>
-
-      {phase === "frei" && (
-        <>
-          <p className="klein matt oben-12 erklaerung">
-            Schreib oder sprich alles, was dazugehört, zusammenhängend und in eigenen Worten.
-            Erst danach siehst du die Kernpunkte.
-          </p>
-          <WachsFeld rows={6} value={text} placeholder="Was weißt du dazu?" style={{ minHeight: 160 }}
-            onChange={(e) => setText(e.target.value)} />
-          <Sprechen />
-          <div className="reihe oben-16">
-            <div className="dehnen" />
-            <Knopf art="voll" onClick={() => setPhase("abgleich")}>Fertig, Kernpunkte zeigen</Knopf>
-          </div>
-        </>
-      )}
-
-      {phase === "abgleich" && (
-        <>
-          {text.trim() && (
-            <div className="eigene-antwort" style={{ whiteSpace: "pre-wrap", fontSize: "var(--s-4)" }}>
-              <span className="klein matt">Deine Fassung</span>{text}
-            </div>
-          )}
-          <p className="klein matt oben-16 unten-8">Was davon hattest du? Abhaken.</p>
-          <div className="kernpunkte">
+    <Uebung titel={NAME} aufSchliessen={aufSchliessen} art="blatt">
+      <main className="ueben-seite">
+        <h1 className={titelKlasse(titel) ? "lang" : undefined}>{titel}</h1>
+        {frei ? (
+          <>
+            <p className="neben">Was weißt du dazu? Schreib alles auf, zusammenhängend und in eigenen Worten.</p>
+            <WachsFeld value={text} onChange={(e) => setText(e.target.value)} autoFocus={breit} aria-label="Was weißt du dazu?" placeholder="Einfach anfangen" />
+            <Sprechen melden={melden} />
+          </>
+        ) : (
+          <>
+            <p className="neben unten-24">Hak ab, was du davon hattest.</p>
+            {text.trim() && <details className="eigener-text"><summary>Das hast du geschrieben</summary><p>{text.trim()}</p></details>}
             {gruppen.map((g) => (
-              <div key={g.karte.id} className="unten-8">
-                <div className="klein blass unten-4"><Formel text={g.karte.term} /></div>
-                {g.punkte.map((p, i) => {
-                  const k = g.karte.id + ":" + i;
-                  return (
-                    <label key={k} className={"kernpunkt" + (haken.has(k) ? " an" : "")}>
-                      <input type="checkbox" checked={haken.has(k)} onChange={() => umschalten(k)} />
-                      <span><Formel text={p} /></span>
-                    </label>
-                  );
-                })}
-              </div>
+              <section key={g.karte.id} className="punkte-gruppe">
+                <p className="neben"><Formel text={g.karte.term} /></p>
+                <Abhaken punkte={g.punkte} an={(id) => haken.has(id)} um={um} />
+              </section>
             ))}
-          </div>
-          <div className="reihe oben-16">
-            <span className="klein matt dehnen">{haken.size} von {alle.length}</span>
-            <Knopf art="voll" onClick={speichern}>Ergebnis speichern</Knopf>
-          </div>
-        </>
-      )}
-
-      {phase === "fertig" && ergebnis && (
-        <div style={{ textAlign: "center" }} className="oben-16">
-          <div style={{ fontFamily: "var(--schrift-karten)", fontSize: "var(--s-zahl)" }}>
-            {ergebnis.richtig}<span className="matt" style={{ fontSize: "var(--s-6)" }}> / {ergebnis.gesamt}</span>
-          </div>
-          <p className="matt">Kernpunkte aus dem Gedächtnis. Gespeichert, ohne Wirkung auf den Plan.</p>
-          {frueher.length > 1 && (
-            <div className="liste oben-16" style={{ textAlign: "left" }}>
-              {frueher.slice(1).map((s) => (
-                <div key={s.id} className="listenzeile" style={{ cursor: "default" }}>
-                  <Symbol name="uhr" groesse={14} />
-                  <span className="dehnen">{datumKurz(s.zeit)}</span>
-                  <span className="mono klein">{s.richtig} / {s.gesamt}</span>
-                </div>
-              ))}
-            </div>
-          )}
-          <div className="reihe oben-24" style={{ justifyContent: "center", flexWrap: "wrap" }}>
-            <Knopf art="voll" onClick={() => { setText(""); setHaken(new Set()); setErgebnis(null); setPhase("frei"); }}>
-              Noch einmal</Knopf>
-            <Knopf onClick={() => gehe("/stapel/" + setId)}>Zum Stapel</Knopf>
-          </div>
-        </div>
-      )}
-    </ModusRahmen>
+          </>
+        )}
+      </main>
+      <footer className="ueben-unten">
+        <Knopf art="voll breit" onClick={frei ? () => zeigen("abgleich") : speichern}>{frei ? "Kernpunkte zeigen" : haken.size + " von " + alle.length + " gewusst"}</Knopf>
+      </footer>
+      {meldung}
+    </Uebung>
   );
 }
