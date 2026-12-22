@@ -1,0 +1,223 @@
+/*
+ * Der Ablauf im Abrufen ohne Oberfläche (core/abruflauf.js, rundenbau.js,
+ * rundenende.js): was nach jedem Schritt gilt. Hält fest, wie sich das
+ * Abrufen vor dem Umbau vom Dezember 2026 verhielt.
+ */
+
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { neuerLauf, aktuelle, einschaetzen, antwortFertig, weiterschreiben, schrittPruefen, hakenUm, stimmtGenau, haeltInne,
+  flagFuer, nachBewertung, verbuchtNachtragen, spaeterErneut, karteHeraus, karteErneuern, balkenStuecke } from "../src/core/abruflauf.js";
+import { rundeBauen, rundeBeginnen, mitErster } from "../src/core/rundenbau.js";
+import { rundenLinien, rundenSatz, tageKurz } from "../src/core/rundenende.js";
+import { rundeSchnappschuss, rundenOrt, ankerWeg } from "../src/core/runde.js";
+import { NOTEN, KONFIDENZ, neuerZustand } from "../src/core/fsrs.js";
+import { WERTE } from "../src/core/wiedervorlage.js";
+import { lerntagBeginn } from "../src/core/util.js";
+
+const TAG = 86400000;
+const JETZT = new Date(2026, 11, 22, 15).getTime();
+const stapel = { id: "s1", subjectId: "ma", title: "Ableitungen" };
+const stapelVon = (id) => (id === "s1" ? stapel : null);
+const ids = ["a", "b", "c", "d", "e", "f"];
+const karten = ids.map((id) => ({ id, setId: "s1", term: "Frage " + id, definition: "Antwort " + id }));
+const aufgabe = (id, extra = {}) => ({ karte: karten.find((k) => k.id === id), stapel, richtung: "td", fachId: "ma", schluessel: id + ":td", ...extra });
+const lauf = (liste = ["a", "b", "c"], wahl = {}) => neuerLauf({ aufgaben: liste.map((id) => aufgabe(id)) }, { danach: true, ...wahl });
+const bewerten = (l, note, mehr = {}) => nachBewertung(l, note, { danach: true, zeitMs: 3000, stapelMs: 5000, referenzMs: 5000, jetzt: JETZT, werte: WERTE, ...mehr });
+
+test("Ein Tipp schätzt ein und deckt auf; ohne ihn sind es zwei Schritte", () => {
+  const ein = einschaetzen(lauf(), KONFIDENZ.SICHER, { danach: true, einTipp: true });
+  assert.equal(ein.phase, "aufgedeckt");
+  assert.equal(ein.konfidenz, KONFIDENZ.SICHER);
+  const zwei = antwortFertig({ ...lauf(), eingabe: "halb" }, { danach: true });
+  assert.equal(zwei.phase, "konfidenz");
+  assert.equal(weiterschreiben(zwei, { danach: true }).phase, "tippen");
+  assert.equal(weiterschreiben(zwei, { danach: true }).eingabe, "halb");
+  assert.equal(weiterschreiben(zwei, { danach: true, rechenweg: true }).phase, "konfidenz");
+  assert.equal(einschaetzen(zwei, KONFIDENZ.UNSICHER, { danach: true }).phase, "aufgedeckt");
+});
+
+test("Alte Reihenfolge (M2 aus): erst einschätzen, dann tippen", () => {
+  const l = neuerLauf({ aufgaben: [aufgabe("a")] }, { danach: false });
+  assert.equal(l.phase, "konfidenz");
+  const t = einschaetzen(l, KONFIDENZ.SICHER, { danach: false, einTipp: true });
+  assert.equal(t.phase, "tippen");
+  assert.equal(antwortFertig(t, { danach: false }).phase, "aufgedeckt");
+});
+
+test("Nach der Bewertung ist alles leer, was zur Karte gehörte", () => {
+  let l = einschaetzen({ ...lauf(), eingabe: "x" }, 1, { danach: true, einTipp: true });
+  l = hakenUm(hakenUm(hakenUm(l, 0), 1), 0);
+  assert.deepEqual(l.haken, [1]);
+  const n = bewerten({ ...l, mitHinweis: true, masken: { m: "y" } }, NOTEN.GUT, { angaben: { antwortzeit: 4000 } });
+  assert.equal(aktuelle(n).schluessel, "b:td");
+  assert.deepEqual([n.phase, n.eingabe, n.konfidenz, n.haken, n.masken, n.mitHinweis], ["tippen", "", null, [], {}, false]);
+  assert.equal(n.ergebnisse[0].konfidenz, 1);
+  assert.equal(n.ergebnisse[0].antwortzeit, 4000);
+  assert.equal(l.stelle, 0, "der alte Lauf bleibt, wie er war: das ist Rückgängig");
+});
+
+test("Falsches kommt in der Runde wieder, ohne Einschätzung, und zählt nicht doppelt", () => {
+  let l = bewerten(einschaetzen(lauf(ids), 1, { danach: true, einTipp: true }), NOTEN.NOCHMAL);
+  assert.equal(l.aufgaben.length, 7);
+  const i = l.aufgaben.findIndex((a) => a.wiederholung);
+  assert.equal(l.aufgaben[i].schluessel, "a:td");
+  assert.equal(l.aufgaben[i].grund, "falsch");
+  assert.equal(balkenStuecke(l).noch, 6, "fünf andere und die Wiedervorlage");
+  while (l.stelle < i) l = bewerten({ ...l, phase: "aufgedeckt" }, NOTEN.GUT);
+  assert.equal(l.phase, "tippen");
+  assert.equal(antwortFertig(l, { danach: true }).phase, "aufgedeckt", "die Wiedervorlage fragt nicht nach der Sicherheit");
+  assert.equal(einschaetzen(l, 1, { danach: true, einTipp: true }).phase, "tippen");
+  assert.equal(spaeterErneut(l, 0), false);
+  const danach = bewerten({ ...l, phase: "aufgedeckt" }, NOTEN.GUT);
+  assert.equal(spaeterErneut(danach, 0), true, "die erste Bewertung ist jetzt fest");
+});
+
+test("Wie eine Antwort zählt", () => {
+  const l = lauf(["a"]);
+  assert.equal(flagFuer(l, NOTEN.GUT), "normal");
+  assert.equal(flagFuer({ ...l, cram: true }, NOTEN.GUT), "cram");
+  assert.equal(flagFuer({ ...l, zusatz: "vorziehen" }, NOTEN.GUT), "practice");
+  assert.equal(flagFuer({ ...l, aufgaben: [aufgabe("a", { vorgezogen: true })] }, NOTEN.NOCHMAL), "practice");
+  const langsam = { ...l, aufgaben: [aufgabe("a", { grund: "langsam", wiederholung: 1 })] };
+  assert.equal(flagFuer(langsam, NOTEN.GUT), "practice");
+  assert.equal(flagFuer(langsam, NOTEN.NOCHMAL), "normal", "ein echter Fehler");
+});
+
+test("Rechenweg: Schritt für Schritt, gleichwertige Schreibweisen gelten", () => {
+  const schritte = [{ antwort: "2x" }, { antwort: "x = -3" }];
+  let l = schrittPruefen({ ...lauf(["a"]), eingabe: "2*x" }, schritte, { danach: true });
+  assert.deepEqual([l.schrittNr, l.eingabe, l.schrittErgebnisse], [1, "", [true]]);
+  l = schrittPruefen({ ...l, eingabe: "x = 3" }, schritte, { danach: true });
+  assert.equal(l.phase, "konfidenz");
+  assert.deepEqual(l.schrittErgebnisse, [true, false]);
+  assert.equal(stimmtGenau(l, { art: "mehrschritt" }), false);
+  assert.equal(stimmtGenau({ ...l, eingabe: "antwort A" }, { art: "basis", loesung: "Antwort a" }), true);
+});
+
+test("Innehalten nur bei „Sicher“ und nicht gewusst", () => {
+  const l = { ...lauf(["a"]), konfidenz: KONFIDENZ.SICHER, phase: "aufgedeckt" };
+  assert.equal(haeltInne(l, NOTEN.NOCHMAL, true), true);
+  assert.equal(haeltInne(l, NOTEN.NOCHMAL, false), false);
+  assert.equal(haeltInne(l, NOTEN.SCHWER, true), false);
+  assert.equal(haeltInne({ ...l, konfidenz: KONFIDENZ.UNSICHER }, NOTEN.NOCHMAL, true), false);
+  assert.equal(haeltInne({ ...l, cram: true }, NOTEN.NOCHMAL, true), false);
+});
+
+test("Herausnehmen, erneuern, nachtragen", () => {
+  let l = bewerten({ ...lauf(ids), phase: "aufgedeckt" }, NOTEN.NOCHMAL);
+  l = karteHeraus(l, "a", { danach: true });
+  assert.equal(l.aufgaben.length, 6, "die Wiedervorlage ist weg, die Antwort bleibt");
+  assert.equal(aktuelle(l).schluessel, "b:td");
+  const ohneB = karteHeraus({ ...l, eingabe: "getippt" }, "b", { danach: true });
+  assert.equal(aktuelle(ohneB).schluessel, "c:td");
+  assert.equal(ohneB.eingabe, "");
+  assert.equal(karteHeraus(lauf(["a"]), "a", { danach: true }).fertig, true);
+  assert.equal(aktuelle(karteErneuern(ohneB, { id: "c", term: "neu" })).karte.term, "neu");
+  assert.deepEqual(verbuchtNachtragen(l, JETZT, { x: 1 }).ergebnisse[0].verbucht, { x: 1 });
+});
+
+test("Balken: kurz ein Stück je Karte, lang eins für fünf", () => {
+  const kurz = balkenStuecke(bewerten({ ...lauf(ids.slice(0, 5)), phase: "aufgedeckt" }, NOTEN.GUT));
+  assert.deepEqual(kurz.stuecke, [1, 0, 0, 0, 0]);
+  assert.equal(kurz.lang, false);
+  const viele = Array.from({ length: 23 }, (_, i) => ({ ...aufgabe("a"), schluessel: "k" + i + ":td" }));
+  const lang = balkenStuecke(neuerLauf({ aufgaben: viele }, { danach: true }));
+  assert.deepEqual([lang.lang, lang.noch, lang.stuecke.length], [true, 23, 5]);
+  const riesig = balkenStuecke(neuerLauf({ aufgaben: Array.from({ length: 300 }, (_, i) => ({ ...aufgabe("a"), schluessel: "k" + i })) }));
+  assert.ok(riesig.stuecke.length <= 12);
+  const fertig = balkenStuecke({ ...bewerten({ ...lauf(["a"]), phase: "aufgedeckt" }, NOTEN.GUT) });
+  assert.deepEqual([fertig.noch, fertig.stuecke], [0, [1]]);
+});
+
+/* ------------------------------ Rundenbau ------------------------------- */
+
+const faellig = (id, vor = TAG) => ({ ...neuerZustand(id, "td", "s1", "ma", JETZT - 9 * TAG), state: 2, reps: 3, stability: 5, difficulty: 5,
+  last_review: JETZT - 6 * TAG, due: JETZT - vor });
+const zustaende = Object.fromEntries(ids.map((id) => [id + ":td", faellig(id)]));
+const faecher = [{ id: "ma", name: "Mathe", neuProTag: 5 }];
+const plan = { karten, zustaende, stapelVon, faecher, stapel: [stapel], ordner: [], groesse: "klein" };
+
+test("Rundengröße, Tagesportion, Brücke", () => {
+  assert.equal(rundeBauen(plan).aufgaben.length, 5);
+  assert.equal(rundeBauen({ ...plan, groesse: "frei" }).aufgaben.length, 6);
+  assert.equal(rundeBauen({ ...plan, groesse: "frei", portion: 2 }).aufgaben.length, 2);
+  const spaeter = { ...zustaende, "b:td": { ...zustaende["b:td"], due: Date.now() + 5 * TAG } };
+  const b = rundeBauen({ ...plan, zustaende: spaeter, bruecke: ["b:td", "a:td", "weg:td"] });
+  assert.deepEqual(b.aufgaben.map((a) => [a.schluessel, a.vorgezogen]), [["b:td", true], ["a:td", false]]);
+});
+
+test("Die Karte der Startseite steht vorn, auch wenn der Plan sie nicht zog", () => {
+  const s = mitErster({ aufgaben: [aufgabe("a"), aufgabe("b")] }, "f:td", plan);
+  assert.deepEqual(s.aufgaben.map((a) => a.schluessel), ["f:td", "a:td"]);
+  assert.deepEqual(mitErster({ aufgaben: [aufgabe("a"), aufgabe("b")] }, "b:td", plan).aufgaben.map((a) => a.schluessel), ["b:td", "a:td"]);
+});
+
+test("Beginnen mit der Übergabe: Einschätzung, Text und Uhren kommen mit", () => {
+  const r = rundeBeginnen(plan, { start: "c:td", danach: true, zeit: JETZT,
+    uebergabe: { schluessel: "c:td", konfidenz: 2, eingabe: "mein Text", aufgedeckt: true, beginn: JETZT - 8000, erinnert: 7000 } });
+  assert.equal(aktuelle(r.lauf).schluessel, "c:td");
+  assert.deepEqual([r.lauf.phase, r.lauf.konfidenz, r.lauf.eingabe], ["aufgedeckt", 2, "mein Text"]);
+  assert.deepEqual(r.uhren, { beginn: JETZT - 8000, erinnert: 7000 });
+  const fremd = rundeBeginnen(plan, { start: "c:td", danach: true, uebergabe: { schluessel: "a:td", konfidenz: 2, aufgedeckt: true } });
+  assert.equal(fremd.lauf.phase, "tippen", "eine andere Karte übernimmt nichts");
+});
+
+test("Heute geht es genau dort weiter, morgen mit der offenen Karte", () => {
+  const ort = rundenOrt({});
+  let l = bewerten({ ...neuerLauf({ aufgaben: ids.map((id) => aufgabe(id)) }, { danach: true, groesse: "gross" }), phase: "aufgedeckt" }, NOTEN.GUT);
+  l = { ...l, eingabe: "angefangen" };
+  const s = JSON.parse(JSON.stringify(rundeSchnappschuss({ id: "r1", ...ort, titel: "Abrufen", sitzung: l, ...l, zeit: JETZT })));
+  const heute = rundeBeginnen(plan, { gespeichert: s, danach: true, zeit: JETZT + 60000 });
+  assert.equal(heute.id, "r1");
+  assert.deepEqual([heute.lauf.stelle, heute.lauf.eingabe, heute.lauf.groesse], [1, "angefangen", "gross"]);
+  const morgen = rundeBeginnen(plan, { gespeichert: s, danach: true, zeit: JETZT + TAG });
+  assert.equal(morgen.id, "r1");
+  assert.deepEqual([morgen.lauf.stelle, morgen.lauf.eingabe, aktuelle(morgen.lauf).schluessel], [0, "angefangen", "b:td"]);
+  assert.equal(morgen.lauf.aufgaben.length, 5);
+});
+
+test("Was inzwischen anderswo abgerufen wurde, fragt die alte Runde nicht noch einmal", () => {
+  const l = neuerLauf({ aufgaben: ids.map((id) => aufgabe(id)) }, { danach: true });
+  const s = rundeSchnappschuss({ id: "r1", ...rundenOrt({}), titel: "Abrufen", sitzung: l, ...l, zeit: JETZT });
+  const inzwischen = { ...zustaende, "a:td": { ...zustaende["a:td"], last_review: JETZT + 1000 }, "c:td": { ...zustaende["c:td"], last_review: JETZT + 2000 } };
+  const r = rundeBeginnen({ ...plan, zustaende: inzwischen }, { gespeichert: s, danach: true, zeit: JETZT + 5000 });
+  assert.deepEqual(r.lauf.aufgaben.map((a) => a.schluessel), ["b:td", "d:td", "e:td", "f:td"]);
+});
+
+test("Orte: Die Basis behält die Form gespeicherter Runden", () => {
+  assert.deepEqual(rundenOrt({}), { basis: "|alle||", weg: "/abrufen/alle" });
+  assert.deepEqual(rundenOrt({ fachId: "ma", stapelAuswahl: ["s1"], ganz: true }), { basis: "ma|||s1|ganz", weg: "/abrufen/ma/stapel/s1/ganz" });
+  assert.equal(rundenOrt({ bruecke: ["a:td"] }).weg, "/abrufen/alle/bruecke/a%3Atd");
+  assert.equal(rundenOrt({ faecherIds: ["ma", "de"] }).weg, "/abrufen/alle/faecher/ma,de");
+});
+
+test("Der Anker nimmt seine eigene offene Runde, nicht die eines Stapels", () => {
+  const l = neuerLauf({ aufgaben: [aufgabe("a")] }, { danach: true });
+  const s = (id, ort) => rundeSchnappschuss({ id, ...rundenOrt(ort), titel: "x", sitzung: l, ...l, zeit: JETZT });
+  assert.equal(ankerWeg([s("1", { fachId: "ma", stapelAuswahl: ["s1"] })], JETZT), "/abrufen/alle");
+  assert.equal(ankerWeg([s("1", { bruecke: ["a:td"] }), s("2", { faecherIds: ["ma"] })], JETZT), "/abrufen/alle/faecher/ma");
+  assert.equal(ankerWeg(null, JETZT), "/abrufen/alle");
+});
+
+/* --------------------------------- Ende --------------------------------- */
+
+test("Am Ende sinken genau die gekonnten Linien", () => {
+  const beginn = lerntagBeginn(JETZT);
+  const stand = (tage) => ({ ...faellig("x"), due: beginn + tage * TAG + 3600000 });
+  const ergebnisse = [
+    { schluessel: "a:td", note: 3, verbucht: { vorher: faellig("a"), zustand: {} } },
+    { schluessel: "b:td", note: 1, verbucht: { vorher: faellig("b"), zustand: {} } },
+    { schluessel: "b:td", note: 3, verbucht: { vorher: {}, zustand: {} } },
+    { schluessel: "c:td", note: 1, verbucht: { vorher: faellig("c"), zustand: {} } },
+  ];
+  const linien = rundenLinien(ergebnisse, { "a:td": stand(18), "b:td": stand(2), "c:td": faellig("c") }, JETZT);
+  assert.deepEqual(linien.map((l) => [l.alt, l.neu, l.tiefer]), [[0, 18, true], [0, 2, true], [0, 0, false]]);
+  assert.equal(rundenSatz(linien), "Eine Karte kommt erst in über zwei Wochen wieder.");
+  assert.equal(rundenSatz(linien, { offen: 34 }), "Eine Karte kommt erst in über zwei Wochen wieder. 34 sind noch fällig.");
+  assert.equal(rundenSatz(linien.slice(1)), "Eine Karte sitzt jetzt fester.");
+  assert.equal(rundenSatz(linien, { uebung: true }), "Drei Karten geübt. Deine Termine bleiben, wie sie sind.");
+  const viele = Array.from({ length: 28 }, (_, i) => ({ schluessel: "k" + i, alt: 0, neu: i < 20 ? 5 : 0, tiefer: i < 20 }));
+  assert.equal(rundenSatz(viele), "28 Karten abgerufen. Die meisten sitzen jetzt fester.");
+  assert.deepEqual([0, 1, 18].map(tageKurz), ["gleich", "1 Tag", "18 Tage"]);
+});

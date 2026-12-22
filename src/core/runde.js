@@ -53,6 +53,26 @@ export function rundeSchnappschuss({
   };
 }
 
+/**
+ * Ort einer Runde: `weg` führt zu ihr zurück, `basis` erkennt sie wieder.
+ * (Die Basis steht in gespeicherten Runden und behält darum ihre Form.)
+ */
+export function rundenOrt({ fachId = null, faecherIds = null, ordnerAuswahl = null, stapelAuswahl = null, bruecke = null, ganz = false }) {
+  const teil = ordnerAuswahl ? "/ordner/" + ordnerAuswahl.join(",") : stapelAuswahl ? "/stapel/" + stapelAuswahl.join(",") : "";
+  return {
+    basis: (fachId || "") + "|" + (fachId ? "" : "alle") + "|" + (ordnerAuswahl || []).join(",") + "|" + (stapelAuswahl || []).join(",")
+      + (bruecke ? "|bruecke:" + bruecke.join(",") : "") + (ganz ? "|ganz" : "") + (faecherIds ? "|faecher:" + faecherIds.join(",") : ""),
+    weg: "/abrufen/" + (fachId ? fachId + teil : "alle" + (faecherIds ? "/faecher/" + faecherIds.join(",") : ""))
+      + (bruecke ? "/bruecke/" + bruecke.map(encodeURIComponent).join(",") : "") + (ganz ? "/ganz" : ""),
+  };
+}
+
+/** Wohin der Anker führt: in seine letzte offene Runde, sonst in eine neue. */
+export function ankerWeg(liste, zeit = Date.now()) {
+  const offen = (Array.isArray(liste) ? liste : []).find((s) => rundeOffen(s, { zeit }) && /^\/abrufen\/alle($|\/faecher\/)/.test(s.weg || ""));
+  return offen?.weg || "/abrufen/alle";
+}
+
 /** Ist die Runde noch offen? (Fassung, Ort, nicht leer, nicht älter als 30 Lerntage) */
 export function rundeOffen(s, { basis = null, zeit = Date.now() } = {}) {
   return Boolean(s && s.fassung === RUNDE_FASSUNG
@@ -86,7 +106,10 @@ export function offeneKarte(s, zustaende) {
  */
 export function rundeWiederherstellen(s, { karten, zustaende, stapelVon }) {
   const nachId = new Map(karten.map((k) => [k.id, k]));
-  const alle = s.aufgaben.map((t) => {
+  const alle = s.aufgaben.map((t, i) => {
+    /* Inzwischen anderswo abgerufen (andere Runde, anderes Gerät): nicht noch
+       einmal am selben Tag, sonst wüchse der Abstand doppelt. */
+    if (i >= s.stelle && (zustaende[t.s]?.last_review || 0) > s.zeit) return null;
     const trenner = String(t.s).lastIndexOf(":");
     const karte = nachId.get(String(t.s).slice(0, trenner));
     const stapel = karte && istRelevant(karte) ? stapelVon(karte.setId) : null;
