@@ -32,7 +32,7 @@ Sprache, soweit sie die Sache benennen (`karten`, `zustaende`, `abrufVerbuchen`)
 ```
 npm install
 npm run dev      # http://localhost:5180
-npm test         # 857 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
+npm test         # 885 Prüfungen (Kern, Speicher, Abgleich, Dialoge, Push, Abschnitte)
 npm run test:oberflaeche   # die gebaute App in Edge, am Handymaß (playwright-core)
                  # in der Cloud: BROWSER_PFAD=/opt/pw-browsers/chromium davor
 node werkzeug/stapeldatei-pruefen.mjs <stapel.json|.csv>
@@ -43,6 +43,8 @@ npm run lint
 node test-oberflaeche/fotos.mjs <ordner> /start "/einstellungen@Erinnerung"
                  # Bildschirmfotos am Handymaß gegen den laufenden Server
                  # (in der Git-Bash mit MSYS_NO_PATHCONV=1 davor)
+node test-oberflaeche/vergleich.mjs <dist-alt> <dist-neu> <ordner>
+                 # Bildvergleich zweier Bauten, Punkt für Punkt
 npm run symbole  # Symbole aus "Anchor Logo.pdf" (braucht: pip install pymupdf pillow)
 ```
 
@@ -106,7 +108,7 @@ prompts/      Die Systemanweisungen als eigene Dateien, versioniert
 src/modes/    Abrufen, Fragen, Feynman, Pretest, Tutor, Pruefung + die sieben
               Übungsmodi
 src/ui/       Bildschirme und Bausteine
-test/         857 Prüfungen (npm test), darunter der ganze Weg der Daten
+test/         885 Prüfungen (npm test), darunter der ganze Weg der Daten
               gegen einen Testspeicher (fake-indexeddb)
 werkzeug/     Erzeugt die Symbole aus dem Logo (Python: pymupdf, pillow)
 ```
@@ -127,6 +129,9 @@ werkzeug/     Erzeugt die Symbole aus dem Logo (Python: pymupdf, pillow)
 | `exams` | Prüfungssimulationen mit Kriterienraster | 5 |
 | `noten` | Punkte der Kursstufe, ein Satz je Fach **und** Halbjahr | 6 |
 | `lernzeit` | Zeitblöcke Lernen/Erstellen (`core/lernzeit.js`) | 7 |
+| `stellen` | Stelle je Stapel, offene Runden, zuletzt Geöffnetes | 8 |
+| `ausgang` | was der Abgleich noch hochladen muss (nur im Gerät) | 8 |
+| `ueberholt` | unterlegene Fassungen, 90 Tage (nur im Gerät) | 8 |
 
 Karten tragen `nichtRelevant`, Fächer `prioritaet` (1–3). Beides wirkt sich
 aus, ohne dass eine Schemafassung nötig war: Fehlt das Feld, gilt der
@@ -1809,6 +1814,39 @@ ihrem Commit in `MASSNAHMEN`** — sonst begänne ihr Stichtag vor dem Bau.
       Logo-Grün auf kühlem Nachtblau, Schibsted Grotesk und Literata,
       „fällig“ in eigenem Gold (`faellig` im Farbsatz, sonst der Akzent).
 
+215. **Abgleich je Feld, mit Ausgang** (22.12.2026, `core/abgleichlauf.js`,
+    `feldzeit.js`, `abgleich.js`; ersetzt den jüngeren Satz als Ganzes, 42).
+    Jede Änderung trägt je Feld ihre Zeit (`feldzeit`); beim Zusammenführen
+    gewinnt je Feld die jüngere, bei Gleichstand überall dieselbe. Passt
+    `feldzeit.stand` nicht zu `updatedAt` (alte Fassung schrieb), gilt
+    `updatedAt` für alle Felder. „Hier gelöscht, dort danach bearbeitet“ lebt.
+    Was hinausmuss, steht im `ausgang`: vermerkt **im selben Zug** wie die
+    Änderung, abgehakt erst nach Annahme durch den Server — nie wieder aus
+    der Geräteuhr geschlossen. Alle vier Wochen vergleicht eine Inventur
+    beide Seiten. Was unterliegt, liegt 90 Tage in `ueberholt`.
+    Neue Felder brauchen nichts; Felder, die nur zusammen Sinn ergeben,
+    gehören in eine Gruppe (`feldzeit.js`). Jede Änderung am Abgleich muss
+    `test/zweigeraete.test.js` bestehen, auch mit anderen `SAATEN`.
+216. **Der Lernstand folgt aus den Antworten** (`core/lernstand.js`): `spur`
+    zählt, aus wie vielen und welchen Antworten er entstand. Passt sie nach
+    dem Abgleich nicht, wird er aus `reviews` nachgerechnet; FSRS streut mit
+    fester Saat, also kommt überall dasselbe heraus.
+217. **Stellen und Runden wandern mit** (`core/stellen.js`, `ui/stellen.js`;
+    ändert 93, 121, 193, 212): zuerst sofort in `localStorage`, nach zwei
+    Sekunden Ruhe in die Ablage `stellen`. Es gilt der jüngere Stand **als
+    Ganzes**. Wer nur öffnet, schreibt nichts (`gleicheStelle`), sonst
+    verdrängte er den Stand vom anderen Gerät. Die Karteikarten passen ihre
+    Folge an neue und fehlende Karten an (`core/karteikartenstand.js`), statt
+    neu zu beginnen, und gelten ein Jahr. Offene Runden gelten 30 Lerntage;
+    fortgesetzt wird nur am selben (`rundeGilt`), später kommt erst die
+    offene Karte (`offeneKarte`), dann der heutige Plan (`rundeOffen`).
+218. **Nichts über `fetch("data:…")`** — die Sicherheitsregel (153) sperrt es,
+    und beim Wiederherstellen fehlten still alle Bilder. Stattdessen
+    `blobAusDatenUrl`. Aus demselben Grund liefert Anchor das Programm der
+    Texterkennung selbst aus (`texterkennung` in `vite.config.js`, Ordner
+    `ocr/`, nicht im Vorrat). Neues immer an der **gebauten** App prüfen, der
+    Entwicklungsserver kennt die Regel nicht.
+
 Aus der Verbesserungsliste vom 16.12.2026 **nicht** gebaut: der Meteor-Modus
 (vom Nutzer gestrichen), Bibliothek, Entwicklermodus, Rechtschreib-Modus
 („noch nicht“). Die Konto-Einsicht für den Verwalter liegt nur als Entwurf in
@@ -1905,6 +1943,8 @@ Spezifikation gerade erodiert — dann Rückfrage, kein Alleingang.
 
 Ein Zweig je Phase, kleine Commits, keine Umbauten außerhalb der laufenden
 Phase. Nach jeder Änderung `npm run lint` und `npm test`.
+**Während des Umbaus (UMBAU.md, seit 22.12.2026) wird nur nach einem
+ausdrücklichen Ja veröffentlicht**, je Bereich einzeln. Sonst gilt:
 Fertige, geprüfte Änderungen gehen **ohne Rückfrage direkt auf main**
 (Wunsch des Nutzers, 17.12.2026): erst `git fetch origin main` und prüfen,
 dass nichts fehlt, dann auf main und den Arbeitszweig schieben und den

@@ -21,7 +21,12 @@ async function hole(sprache, aufFortschritt) {
   if (werkzeug && geladeneSprache === sprache) return werkzeug;
   const { createWorker } = await import("tesseract.js");
   if (werkzeug) { try { await werkzeug.terminate(); } catch (e) {} werkzeug = null; }
+  /* Programm und Kern von der eigenen Adresse (`texterkennung` in
+     vite.config.js), ohne Umweg über ein Blob: Fremde Skripte verbietet die
+     Sicherheitsregel. Aus dem Netz kommt nur die Sprachdatei. */
+  const eigene = new URL("ocr/", document.baseURI).href;
   werkzeug = await createWorker(sprache, 1, {
+    workerPath: eigene + "worker.min.js", corePath: eigene.slice(0, -1), workerBlobURL: false,
     logger: (m) => {
       if (!aufFortschritt) return;
       if (m.status === "recognizing text") aufFortschritt(0.3 + 0.7 * m.progress, "Lese Text");
@@ -83,15 +88,15 @@ function mittelwert(zahlen) {
 /**
  * Teilt Zeilen an der Spaltengrenze.
  *
- * Maßstab ist die übliche Wortlücke des ganzen Blattes: Was mehr als das
- * Zweieinhalbfache misst, ist keine Wortlücke mehr, sondern der Zwischenraum
- * zweier Spalten.
+ * Maßstab ist die Breite eines Buchstabens auf dem Blatt: Zwischen zwei
+ * Wörtern liegt weniger als einer, mehr als zweieinhalb sind der Zwischenraum
+ * zweier Spalten. Vorher galt die mittlere Lücke — in einer Vokabelliste mit
+ * kurzen Zeilen ist das aber schon der Spaltenabstand, und es wurde nie
+ * geteilt (22.12.2026).
  */
 export function nachSpalten(zeilen) {
-  const alleLuecken = [];
-  for (const z of zeilen) for (const l of luecken(z)) alleLuecken.push(l.breite);
-  const ueblich = mittelwert(alleLuecken.filter((b) => b > 0)) || 10;
-  const schwelle = Math.max(ueblich * 2.5, 14);
+  const breiten = zeilen.flatMap((z) => (z.woerter || []).map((w) => (w.x1 - w.x0) / w.text.length));
+  const schwelle = Math.max(mittelwert(breiten.filter((b) => b > 0)) * 2.5, 14);
 
   return zeilen.map((z) => {
     const l = luecken(z);

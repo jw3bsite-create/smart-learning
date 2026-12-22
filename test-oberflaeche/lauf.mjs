@@ -213,6 +213,21 @@ try {
     soll(!kaputt.length, "abgestürzt: " + kaputt.join(", "));
   });
 
+  /* Die Sicherheitsregel sperrte das Programm der Texterkennung, und niemand
+     merkte es (22.12.2026). Ohne Sprachdatei, die käme aus dem Netz. */
+  await schritt("Texterkennung: Programm und Kern starten unter der Sicherheitsregel", async () => {
+    const antwort = await seite.evaluate(() => new Promise((f) => {
+      const eigene = new URL("ocr/", document.baseURI).href;
+      const w = new Worker(eigene + "worker.min.js");
+      w.onmessage = (e) => { if (e.data.status !== "progress") { w.terminate(); f(e.data.status); } };
+      w.onerror = (e) => f("Fehler: " + e.message);
+      w.postMessage({ workerId: "w", jobId: "j", action: "load",
+        payload: { options: { lstmOnly: true, corePath: eigene.slice(0, -1), logging: false } } });
+      setTimeout(() => f("keine Antwort"), 15000);
+    }));
+    soll(antwort === "resolve", "Antwort: " + antwort);
+  });
+
   await schritt("keine Fehler in der Konsole", async () => {
     soll(!seitenfehler.length, seitenfehler.slice(0, 3).join(" | "));
   });

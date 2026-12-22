@@ -38,7 +38,7 @@ function dienstArbeiter() {
         // pdf.js (1,8 MB) nur für das Einlesen einer Quizlet-PDF — das geschieht
         // selten und mit Netz. Im Vorrat machte es jede Aktualisierung um die
         // Hälfte größer. Gebraucht, holt der Dienst-Arbeiter es nach.
-        .filter((d) => !/^assets\/pdf[.-]/.test(d));
+        .filter((d) => !/^assets\/pdf[.-]/.test(d) && !d.startsWith("ocr/"));
 
       const ziel = join(wurzel, "sw.js");
       const stand = Date.now().toString(36);
@@ -94,8 +94,40 @@ function sicherheitsregel() {
   };
 }
 
+/**
+ * Die Texterkennung (Tesseract) liefert Anchor selbst aus (22.12.2026).
+ *
+ * Von sich aus lädt sie ihr Programm von einem fremden Server, und das
+ * verbietet die Sicherheitsregel zu Recht — in der veröffentlichten App ging
+ * sie darum nicht. Die Dateien liegen ohnehin im Paket. Sie kommen nach
+ * `ocr/` und stehen nicht im Vorrat des Dienst-Arbeiters (8 MB, selten
+ * gebraucht). Zwei Kerne: mit und ohne SIMD, der Browser nimmt einen.
+ */
+const OCR_DATEIEN = {
+  "worker.min.js": "tesseract.js/dist/worker.min.js",
+  "tesseract-core-simd-lstm.wasm.js": "tesseract.js-core/tesseract-core-simd-lstm.wasm.js",
+  "tesseract-core-lstm.wasm.js": "tesseract.js-core/tesseract-core-lstm.wasm.js",
+};
+function texterkennung() {
+  const lies = (name) => readFileSync(join("node_modules", OCR_DATEIEN[name]));
+  return {
+    name: "texterkennung",
+    configureServer(server) {
+      server.middlewares.use("/ocr", (anfrage, antwort, weiter) => {
+        const name = (anfrage.url || "").split("?")[0].slice(1);
+        if (!Object.hasOwn(OCR_DATEIEN, name)) return weiter();
+        antwort.setHeader("Content-Type", "text/javascript");
+        antwort.end(lies(name));
+      });
+    },
+    generateBundle() {
+      for (const name of Object.keys(OCR_DATEIEN)) this.emitFile({ type: "asset", fileName: "ocr/" + name, source: lies(name) });
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), dienstArbeiter(), sicherheitsregel()],
+  plugins: [react(), dienstArbeiter(), sicherheitsregel(), texterkennung()],
   /*
    * Alle Verweise relativ zur Seite, nicht zur Wurzel des Rechners.
    *
