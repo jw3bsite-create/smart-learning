@@ -18,6 +18,7 @@ import "./ui/stil/bilder.css";
 import "./ui/stil/abrufen.css";
 import "./ui/stil/stapel.css";
 import "./ui/stil/faecher.css";
+import "./ui/stil/punkte.css";
 // Früh zuhören: Der Browser meldet „installierbar“ oft vor dem ersten Zeichnen.
 import "./ui/installieren.js";
 import "./ui/tastatur.js";

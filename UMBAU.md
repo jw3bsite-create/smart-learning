@@ -40,7 +40,7 @@ umgebauten Seite und fällt am Ende weg.
 | 3 | Abrufen mit Ende |  fertig |
 | 4 | Stapel und Stapelseite |  fertig |
 | 5 | Fächer |  fertig |
-| 6 | Punkte | |
+| 6 | Punkte |  fertig |
 | 7 | Mehr, Einstellungen, Fehlerheft, Papierkorb | |
 | 8 | PC | |
 | 9 | Seiten ohne Vorlage | |
@@ -108,10 +108,10 @@ Aus dem heutigen Code zusammengestellt. ✓ heißt: im neuen Aussehen gebaut und
 - [ ] Prüfungen auf Zeit mit Kriterien und Rückmeldung → Mehr, Prüfungen
 
 **Punkte**
-- [ ] Halbjahre, Fächer, Leistungen, Sorten, Gewichte, Endpunkte, eingeklammert, ausstehend → Punkte
-- [ ] Ziele, Hochrechnung, verschenkt, Bedarf, nächste Arbeit → Punkte
-- [ ] Probe-Modus → Säulen ziehen
-- [ ] Verhältnis schriftlich zu mündlich, Anzeige gerundet oder genau → Balken Gewichtung, drei Punkte
+- [x] Halbjahre, Fächer, Leistungen, Sorten, Gewichte, Endpunkte, eingeklammert, ausstehend → Punkte
+- [x] Ziele, Hochrechnung, verschenkt, Bedarf, nächste Arbeit → Punkte
+- [x] Probe-Modus → Säulen ziehen
+- [x] Verhältnis schriftlich zu mündlich, Anzeige gerundet oder genau → Balken Gewichtung, drei Punkte
 
 **Mehr**
 - [ ] Fehlerheft: Zeitraum, Fach, sicher aber falsch, stillgelegt, abfragen → Fehlerheft

@@ -244,7 +244,7 @@ function stelleZurueck() {
  *
  * Escape und Tabulator gelten nur dem obersten Dialog (siehe dialogstapel.js).
  */
-export function Dialog({ titel, kinder, children, fuss, aufSchliessen, weit = false, oben = false,
+export function Dialog({ titel, rechts = null, kinder, children, fuss, aufSchliessen, weit = false, oben = false,
   klasse = "" }) {
   const kasten = useRef(null);
   const titelKennung = useId();
@@ -296,7 +296,8 @@ export function Dialog({ titel, kinder, children, fuss, aufSchliessen, weit = fa
         aria-labelledby={titelKennung} tabIndex={-1} onMouseDown={(e) => e.stopPropagation()}>
         <div className="dialog-kopf">
           <h2 id={titelKennung} className={titelKlasse(titel) ? "lang" : undefined}>{titel}</h2>
-          <SymbolKnopf symbol="kreuz" titel="Schließen" onClick={aufSchliessen} />
+          {rechts === null ? <SymbolKnopf symbol="kreuz" titel="Schließen" onClick={aufSchliessen} />
+            : <><span className="dialog-rechts">{rechts}</span><button type="button" className="nur-vorlesen" onClick={aufSchliessen}>Schließen</button></>}
         </div>
         <div className="dialog-inhalt">{children || kinder}</div>
         {fuss && <div className="dialog-fuss">{fuss}</div>}

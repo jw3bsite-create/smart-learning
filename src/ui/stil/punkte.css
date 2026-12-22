@@ -1,0 +1,139 @@
+/*
+ * Punkte (ui/punkte/): Halbjahr, Abi und ein Fach als Säulen von 0 bis 15.
+ * Ein Punkt ist 14 px hoch, der Boden liegt 30 px über der Beschriftung.
+ * `--h` ist die Höhe einer Säule, `--geist` die blasse dahinter.
+ */
+.punkte-kopfzeile { gap: 2px; padding-left: 6px; padding-right: 6px; }
+.punkte-kopfzeile .pillen { flex: 1; min-width: 0; max-width: 420px; height: 48px; margin: 0 auto; border-radius: 24px; grid-auto-columns: minmax(0, 1fr); overflow: visible; }
+.punkte-kopfzeile .pille { position: relative; min-height: 40px; padding: 0; border-radius: 20px; }
+.punkte-kopfzeile .pille::after { content: ""; position: absolute; inset: -4px 0; }
+
+.punkte-riesig { font-family: var(--titelschrift); font-size: calc(98px * var(--gr)); line-height: 0.86; letter-spacing: -0.045em; white-space: nowrap; }
+.punkte-stand { display: flex; align-items: flex-end; justify-content: space-between; padding-top: 20px; }
+.punkte-stand button { padding: 12px 0 3px 16px; font-size: var(--s17); line-height: 1.4; text-align: right; }
+.punkte-stand button > * { display: block; }
+.punkte-stand b { min-height: 24px; font-weight: 600; color: var(--akzent-text); }
+.punkte-abi { display: block; width: 100%; margin-top: 9px; padding: 12px 0; font-size: var(--s16); }
+.punkte-abi > span:first-child { display: flex; justify-content: space-between; }
+.punkte-abi b { font-weight: 600; }
+.punkte-abi .zielbalken { display: block; height: 8px; margin-top: 8px; border-radius: 7px; transition: height calc(0.3s * var(--wechsel)); }
+.punkte-abi .zielbalken > span:not(.ziel) { border-radius: 7px; }
+.punkte-abi.dick .zielbalken { height: 14px; }
+
+/* ------------------------------- Säulen -------------------------------- */
+.saeulen { position: relative; height: 256px; margin: 7px calc(-1 * var(--seite)) 0; padding: 0 var(--seite); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; --luecke: 7px; }
+.saeulen::-webkit-scrollbar { display: none; }
+.saeulen-reihe { position: relative; display: flex; gap: var(--luecke); height: 100%; min-width: calc(var(--n, 1) * 34px); }
+.saeulen.weit { --luecke: 16px; }
+.saeulen-ziel { position: absolute; z-index: 2; left: 0; right: 0; bottom: calc(30px + var(--bei) * 14px); border-top: 1.5px dashed var(--neben); opacity: 0.55;
+  pointer-events: none; transition: bottom calc(0.4s * var(--wechsel)); }
+.saeule { position: relative; flex: 1 1 0; min-width: 0; height: 100%; color: var(--neben); touch-action: pan-x pan-y; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+.saeule.klammer { flex-grow: 1.12; }
+.saeule[aria-readonly="false"] { cursor: ns-resize; }
+.saeule > i, .saeule > span { position: absolute; left: 0; right: 0; bottom: 30px; }
+.saeule-voll, .saeule-geist { border-radius: 10px 10px 3px 3px; background: var(--farbe, var(--akzent-text)); --farbe: var(--akzent-text); }
+.saeule-voll { height: var(--h); opacity: 0.36; transition: height calc(0.6s * var(--wechsel)) cubic-bezier(0.2, 0, 0.1, 1), background 0.2s, opacity 0.2s; }
+.saeule-geist { height: var(--geist); opacity: 0.2; transition: height calc(0.3s * var(--wechsel)); }
+.saeule > .saeule-griff { bottom: 0; height: calc(var(--h) + 52px); max-height: 100%; touch-action: pan-x; }
+.saeule > .saeule-zahl { left: -4px; right: -4px; bottom: max(34px, calc(var(--h) + 2px)); font-size: var(--s16); font-weight: 600; line-height: 20px; text-align: center; color: var(--text);
+  transition: bottom calc(0.6s * var(--wechsel)) cubic-bezier(0.2, 0, 0.1, 1); }
+.saeule > .saeule-kurz { left: -4px; right: -4px; bottom: 0; font-size: calc(14px * var(--gr)); line-height: 20px; text-align: center; white-space: nowrap; }
+.saeule.flach > .saeule-zahl { bottom: calc(var(--h) + 34px); }
+.saeule:active > .saeule-voll, .saeule:active > .saeule-zahl { transition-duration: calc(0.12s * var(--wechsel)); }
+.waechst .saeule { --h: 4px !important; --geist: 4px !important; }
+
+.punkte .saeule:is(.an, .gewaehlt, :active) { color: var(--text); }
+.saeule.fach:is(.an, :active) > :is(.saeule-voll, .saeule-geist) { --farbe: var(--f-seite); }
+.weit .saeule:is(.an, .gewaehlt) > :is(.saeule-voll, .saeule-geist) { --farbe: var(--text); }
+.saeule:is(.an, .gewaehlt, :active):not(.klammer) > .saeule-voll { opacity: 1; }
+.saeule:is(.an, .gewaehlt, :active):not(.klammer, .flach) > .saeule-zahl { color: var(--grund); }
+.weit .saeule.offen:not(.an, .gewaehlt, :active) > .saeule-voll { opacity: 0.2; }
+.leer .saeule-voll { opacity: 0 !important; }
+.leer .saeule-geist { opacity: 0.13; }
+.saeule.klammer > .saeule-voll { background: none; border: 1.5px dashed var(--neben); opacity: 1; }
+.saeule.klammer:is(.an, :active) > .saeule-voll { border-color: var(--f-seite); }
+
+.punkte-text { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 48px; margin-top: 10px; font-size: var(--s18); line-height: 1.3; }
+.punkte-text .textknopf { flex: none; min-height: 48px; }
+.knopf.voll.breit.punkte-haupt { min-height: 62px; border-radius: 31px; }
+.punkte-text + .knopfbreit { margin-top: 8px; }
+.punkte .knopf-paar { grid-template-columns: 1.15fr 1fr; margin-top: 10px; }
+.punkte section > h2 { margin: 38px 0 10px; }
+.punkte section > p.neben { margin-top: 12px; }
+.punkte-zeile { gap: 12px; }
+.punkte-strich { flex: none; width: 4px; height: 26px; border-radius: 3px; background: var(--f-seite); }
+.punkte-zahl { flex: none; min-width: 44px; font-family: var(--titelschrift); font-size: calc(27px * var(--gr)); font-weight: 400; line-height: 1; text-align: right; }
+.punkte-zahl.sicher { color: var(--akzent-text); }
+.punkte-zahl.verschenkt { color: var(--rot); }
+.punkte-zahl.hoch { color: color-mix(in srgb, var(--akzent-text) 55%, var(--neben)); }
+
+/* --------------------------------- Fach -------------------------------- */
+.punkte-fach { animation: fach-auf calc(0.4s * var(--wechsel)) cubic-bezier(0.2, 0, 0.1, 1); }
+@keyframes fach-auf { from { opacity: 0; translate: 0 46px; } }
+.punkte-fach > .kopf { background: var(--f); color: var(--f-text); }
+.pf-block { position: relative; height: 392px; margin: 0 calc(-1 * var(--seite)); padding: 0 var(--seite); border-radius: 0 0 36px 36px; background: var(--f); color: var(--f-text); box-shadow: var(--f-ring); }
+:root[data-flaechen="schrift"] .pf-block { box-shadow: none; border-bottom: 1.5px solid var(--linie); }
+.pf-marke { position: absolute; top: 60px; left: 0; width: 1px; height: 1px; }
+.pf-block h1 { position: absolute; left: var(--seite); right: calc(var(--seite) + 104px * var(--gr)); bottom: 338px; font-size: calc(40px * var(--gr)); line-height: 1.1; white-space: nowrap; }
+.pf-block h1.lang { font-size: calc(29px * var(--gr)); }
+.pf-block h1.sehr-lang { font-size: calc(22px * var(--gr)); line-height: 1.15; white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.pf-block .punkte-riesig { position: absolute; right: var(--seite); top: 12px; font-size: calc(82px * var(--gr)); }
+.pf-block .punkte-riesig.eng { font-size: calc(58px * var(--gr)); top: 24px; }
+.pf-block p { position: absolute; left: var(--seite); right: var(--seite); top: 89px; display: flex; justify-content: space-between; font-size: var(--s17); color: var(--f-ton); }
+.pf-block p b { font-weight: 600; color: var(--f-text); }
+.pf-block .saeulen { position: absolute; left: 0; right: 0; top: 120px; height: 252px; margin: 0; --luecke: 5px; }
+.pf-block .saeulen-reihe { width: max-content; min-width: 100%; }
+.pf-block .saeulen-ziel { border-color: var(--f-text); opacity: 0.8; transition-duration: calc(0.25s * var(--wechsel)); }
+.pf-block .saeule { min-width: 30px; color: var(--f-ton); transition: flex-grow calc(0.45s * var(--wechsel)) cubic-bezier(0.3, 0, 0.1, 1); }
+.pf-block .saeule:nth-last-of-type(n + 8), .pf-block .saeule:nth-last-of-type(n + 8) ~ .saeule { min-width: 40px; }
+.pf-block .saeule-voll { --farbe: var(--f-ton); opacity: 0.42; transition-duration: calc(0.2s * var(--wechsel)); }
+.pf-block .saeule > .saeule-zahl { z-index: 3; bottom: 38px; font-size: var(--s17); color: var(--f-text); }
+.pf-block .saeule.flach > .saeule-zahl { bottom: calc(var(--h) + 34px); }
+.pf-block .saeule:is(.an, :active) { color: var(--f-text); }
+.pf-block .saeule:is(.an, :active) > .saeule-voll { --farbe: var(--f-text); opacity: 1; }
+.pf-block .saeule:is(.an, :active):not(.flach, .neu) > .saeule-zahl { color: var(--f); }
+.pf-block .saeule.neu:is(.an, :active) > .saeule-zahl { color: var(--f-text); }
+.pf-block .saeule.neu > .saeule-voll { background: none; border: 2px dashed var(--f-text); opacity: 1; }
+.pf-block + .punkte-text { min-height: 52px; margin-top: 8px; }
+.pf-bedarf:empty { display: none; }
+.pf-bedarf { margin-top: 20px; }
+.punkte-fach > .pillen { margin: 0 -6px 10px; }
+.punkte-fach > .punkte-text + .knopfbreit { margin-top: 0; }
+
+/* -------------------------------- Blätter ------------------------------ */
+.punkte-arten { grid-auto-columns: auto; justify-content: stretch; }
+.punkte-arten .pille { padding: 0 9px; }
+.punkte-blatt .dialog-kopf { padding-bottom: 0; }
+.punkte-blatt .pillen, .punkte-blatt .zahlentasten, .gewicht-balken, .gewicht-vorlagen { margin-left: -6px; margin-right: -6px; }
+.punkte-blatt .marken { margin-top: 14px; }
+.punkte-blatt .dialog-fuss .knopf:not(.voll) { background: var(--flaeche); }
+.punkte-folge { margin: -2px 0 14px; font-size: var(--s18); }
+.punkte-blatt .marken + .pillen { margin-top: 14px; }
+.zahlentasten { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 18px; }
+.zahlentasten button { height: 54px; border-radius: 18px; background: var(--flaeche); font-family: var(--titelschrift); font-size: var(--s25); line-height: 1; text-align: center; transition: background 0.2s, color 0.2s; }
+.zahlentasten button[aria-pressed="true"] { background: var(--text); color: var(--grund); }
+.punkte-mehr { display: flex; justify-content: space-between; margin-top: 6px; }
+.punkte-genauer { display: grid; gap: 12px; margin-top: 18px; }
+.punkte-genauer > div { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.punkte-genauer .feld, .ziel-felder .feld, .gewicht-frage .feld { margin-top: 8px; }
+.ziel-felder { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+/* Beim Gewichten sieht man dahinter alles mitlaufen. */
+.schleier.klar { background: color-mix(in srgb, var(--schleier) 45%, transparent); }
+.gewicht-balken { position: relative; display: flex; gap: 4px; height: 72px; margin-top: 12px; }
+.gewicht-teil { flex: 1 1 0; min-width: 0; padding-left: 16px; border-radius: 18px; background: var(--gewaehlt); display: flex; flex-direction: column; justify-content: center; overflow: hidden; white-space: nowrap; }
+.gewicht-teil b { font-size: calc(20px * var(--gr)); font-weight: 600; line-height: 1.2; }
+.gewicht-teil span { font-size: var(--s16); line-height: 1.3; }
+.gewicht-teil.eng { padding-left: 11px; } .gewicht-teil.eng span { display: none; }
+.gewicht-teil.eng b { font-size: var(--s16); } .gewicht-teil.winzig b { visibility: hidden; }
+.gewicht-griff { position: absolute; top: -4px; width: 44px; height: 80px; margin-left: -22px; touch-action: none; cursor: ew-resize; }
+.gewicht-griff::before { content: ""; position: absolute; left: 19px; top: 18px; width: 6px; height: 44px; border-radius: 3px; background: var(--text); box-shadow: 0 0 0 4px var(--leiste); }
+.gewicht-vorlagen { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.gewicht-vorlagen .marke-wahl { flex: 1 1 auto; padding: 0 10px; }
+.gewicht-frage { margin: 24px 0 10px; font-size: var(--s18); }
+.gewicht-paar { grid-template-columns: 1fr 1fr 1fr 1.7fr; }
+.sorten-art { margin-top: 20px; }
+.sorten-zeile { display: grid; grid-template-columns: minmax(0, 1fr) 84px 48px; align-items: center; gap: 8px; margin-top: 8px; }
+.sorten-zeile .feld { min-height: 48px; padding: 8px 16px; border-radius: 18px; }
+@media (max-width: 385px) { .punkte-arten .pille { padding: 0 6px; font-size: calc(15px * var(--gr)); } }
+@media (max-height: 760px) { .zahlentasten button { height: 46px; } }

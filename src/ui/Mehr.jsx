@@ -13,7 +13,6 @@ import { ABI_MAX, abiStand } from "../core/noten.js";
 import { mitteilungenBilden, verworfenAufraeumen, RUHE } from "../core/mitteilungen.js";
 import { seitenFuer } from "../core/kartenseiten.js";
 import { useLernzeiten } from "./Lernzeit.jsx";
-import { useNotenfaecher } from "./Probe.jsx";
 import { Knopf, SymbolKnopf, Zeile } from "./basis.jsx";
 import Formel from "./Formel.jsx";
 import Seite from "./Seite.jsx";
@@ -53,8 +52,7 @@ function Mitteilungen() {
 }
 
 export default function Mehr() {
-  const { reviews, karten, einstellungen } = useDaten();
-  const notenfaecher = useNotenfaecher();
+  const { reviews, karten, einstellungen, notenfaecher } = useDaten();
   const bloecke = useLernzeiten();
   const letzter = useMemo(() => {
     const e = nurVorhandene(fehlerListe(reviews), karten).sort((a, b) => b.zuletzt - a.zuletzt)[0];

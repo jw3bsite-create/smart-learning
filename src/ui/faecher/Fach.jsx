@@ -54,7 +54,7 @@ export function Material({ fach, ordnerId = null }) {
   );
 }
 
-export default function FachInhalt({ angabe }) {
+export default function FachInhalt({ angabe, notenfachId = null }) {
   const { fach } = angabe;
   return (
     <div className="fach-inhalt">
@@ -63,7 +63,7 @@ export default function FachInhalt({ angabe }) {
           ? <AbrufKnopf ort={{ fachId: fach.id }} heute={angabe.heute} naechste={angabe.naechste} />
           : <Knopf art="voll breit" onClick={erstellenOeffnen}>{angabe.stapel ? "Karten hinzufügen" : "Ersten Stapel anlegen"}</Knopf>}
         <div className="knopf-paar">
-          <Knopf art="gross" onClick={() => gehe("/punkte")}>Punkte eintragen</Knopf>
+          <Knopf art="gross" onClick={() => gehe("/punkte" + (notenfachId ? "/fach/" + notenfachId : ""))}>Punkte eintragen</Knopf>
           <Knopf art="gross" onClick={() => gehe("/pruefung/neu/fach/" + fach.id)}>Prüfung üben</Knopf>
         </div>
       </div>

@@ -11,8 +11,7 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "re
 import { useDaten } from "../../core/store.jsx";
 import { brieftasche, fachAngabe, fachPunkteStand, infoText, rechtsText, OEFFNET_AB, zugWeg } from "../../core/faecherseite.js";
 import { fachStil } from "../../core/aussehen.js";
-import { punkteText, PUNKTE_MAX } from "../../core/noten.js";
-import { laufendesHalbjahr } from "../Ziele.jsx";
+import { laufendesHalbjahr, punkteText, PUNKTE_MAX } from "../../core/noten.js";
 import { gehe, zurueck, rolleSetzen, erstellenOeffnen } from "../wege.js";
 import { Knopf, SymbolKnopf } from "../basis.jsx";
 import { Kopf } from "../Seite.jsx";
@@ -231,7 +230,7 @@ export default function Faecher({ fachId = null }) {
             </div>
           </div>
           <div className="brieftasche-platz" />
-          {dasFach && <FachInhalt key={dasFach.fach.id} angabe={dasFach} />}
+          {dasFach && <FachInhalt key={dasFach.fach.id} angabe={dasFach} notenfachId={punkte.get(dasFach.fach.id)?.notenfachId} />}
         </>)}
       {blatt && <WasKommt ohneKarten={ohneKarten.map((a) => a.fach)} aufSchliessen={() => setBlatt(false)} />}
     </div>

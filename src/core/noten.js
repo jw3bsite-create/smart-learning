@@ -547,8 +547,8 @@ export function uebersicht(alle) {
  */
 
 export const ABI_MAX = 900;
-const JE_HALBJAHR = 10;      // Schnitt × 10 → höchstens 150 je Halbjahr
-const PRUEFUNGEN = 20;       // Schnitt × 20 → höchstens 300 für Block II
+export const JE_HALBJAHR = 10;      // Schnitt × 10 → höchstens 150 je Halbjahr
+export const PRUEFUNGEN = 20;       // Schnitt × 20 → höchstens 300 für Block II
 
 /** Gesamtpunkte (0–900) in die Abiturnote, zwischen 1,0 und 6,0. */
 export function abiNote(punkte) {
@@ -733,3 +733,27 @@ export function halbjahrZiel(alle, halbjahr, ziele = {}) {
   return aus === null ? { wert: null, automatisch: false } : { wert: aus, automatisch: true };
 }
 
+/**
+ * Das Halbjahr, das gerade läuft: selbst gewählt (Tipp bei den Punkten),
+ * sonst das jüngste mit eingetragenen Punkten, sonst das erste mit Fächern.
+ */
+export function laufendesHalbjahr(alle, gewaehlt = null) {
+  return HALBJAHRE.find((x) => x.id === gewaehlt)
+    || [...HALBJAHRE].reverse().find((x) => halbjahrSchnitt(faecherIm(alle, x.id)) !== null)
+    || HALBJAHRE.find((x) => faecherIm(alle, x.id).length) || HALBJAHRE[0];
+}
+
+/** Die Punkte eines Lernfachs über alle Halbjahre und im jüngsten, oder null. */
+export function punkteZuLernfach(notenfaecher, subjectId) {
+  const mitPunkten = (notenfaecher || [])
+    .filter((n) => n && !n.deleted && n.subjectId === subjectId)
+    .map((n) => ({ halbjahr: n.halbjahr, punkte: fachPunkte(n).punkte }))
+    .filter((x) => x.punkte !== null)
+    .sort((a, b) => a.halbjahr.localeCompare(b.halbjahr));
+  if (!mitPunkten.length) return null;
+  return {
+    schnitt: mitPunkten.reduce((s, x) => s + x.punkte, 0) / mitPunkten.length,
+    juengste: mitPunkten[mitPunkten.length - 1],
+    anzahl: mitPunkten.length,
+  };
+}

@@ -37,7 +37,7 @@ const Mehr = lazy(() => import("./Mehr.jsx"));
 const Fehlerheft = lazy(() => import("./Fehlerheft.jsx"));
 const Kalibrierung = lazy(() => import("./Kalibrierung.jsx"));
 const Auswertung = lazy(() => import("./Auswertung.jsx"));
-const Noten = lazy(() => import("./Noten.jsx"));
+const Punkte = lazy(() => import("./punkte/Punkte.jsx"));
 const Hilfe = lazy(() => import("./Hilfe.jsx"));
 const Fragen = lazy(() => import("../modes/Fragen.jsx"));
 const EntwuerfeAnsicht = lazy(() => import("./Entwuerfe.jsx"));
@@ -175,7 +175,7 @@ function seite(teile, abgleichen) {
   else if (teile[0] === "kalibrierung") inhalt = <Kalibrierung />;
   else if (teile[0] === "auswertung") inhalt = <Auswertung />;
   else if (teile[0] === "fehler") inhalt = <Fehlerheft fachId={teile[1] || null} />;
-  else if (teile[0] === "punkte") inhalt = <Noten />;
+  else if (teile[0] === "punkte") inhalt = <Punkte fachId={teile[1] === "fach" ? teile[2] : null} />;
   else if (teile[0] === "hilfe") inhalt = <Hilfe frage={teile[1] || null} />;
   // Vom Quizlet-Knopf: die Karten stehen im Weg (core/quizletknopf.js).
   else if (teile[0] === "quizlet") inhalt = <QuizletUebernahme daten={teile[1] || ""} />;
@@ -196,7 +196,7 @@ export default function Wegweiser({ weg, teile, abgleichen }) {
   /* Die Startkarte gehört nicht zum Ort: Das Abrufen nimmt sie nach dem
      Beginn aus der Adresse, und die Runde soll dabei weiterlaufen. */
   const ort = teile[0] === "faecher" || (teile[0] === "fach" && teile[2] !== "ordner") ? "/faecher"
-    : weg.replace(/^(\/abrufen\/.+)\/start\/.*$/, "$1");
+    : teile[0] === "punkte" ? "/punkte" : weg.replace(/^(\/abrufen\/.+)\/start\/.*$/, "$1");
   const lernen = vollbild(teile, stapel);
   /* Jede Seite in ihrer eigenen Auffanglinie. Der Schlüssel ist der Weg:
      Wer nach einem Absturz woandershin geht, bekommt eine frische Hülle. */

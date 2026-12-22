@@ -15,7 +15,7 @@ import { Lernvorschlaege } from "./Nebenbei.jsx";
 import { abrufeJeTag, tagesArt, TAGESPENSUM, MINDESTTAG } from "../core/straehne.js";
 import { eigenleistung } from "../core/generator.js";
 import { uebersicht, punkteText, noteText, punkteStufe } from "../core/noten.js";
-import { punkteZuLernfach } from "./Noten.jsx";
+import { punkteZuLernfach } from "../core/noten.js";
 import { gehe } from "./wege.js";
 import { Symbol, Balken, Leer, Knopf } from "./basis.jsx";
 import Flamme from "./Flamme.jsx";

@@ -1082,6 +1082,14 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
       ...n, leistungen: (n.leistungen || []).filter((l) => l.id !== leistungId),
       entfernt: { ...(n.entfernt || {}), [leistungId]: jetzt() },
     }));
+  /* Rückgängig nach dem Löschen: an derselben Stelle, mit neuer Kennung —
+     die alte steht schon als gelöscht im Abgleich. */
+  const leistungZurueck = (fachId, leistung, stelle) =>
+    aendereIn("notenfaecher", "noten", fachId, (n) => {
+      const leistungen = [...(n.leistungen || [])];
+      leistungen.splice(stelle, 0, { ...noten.neueLeistung(leistung), geaendert: jetzt() });
+      return { ...n, leistungen };
+    });
 
   /* ------------------------------- Fächer ------------------------------- */
 
@@ -1347,7 +1355,7 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
     erklaerungAnlegen, erklaerungFortschreiben, erklaerungLoeschen,
     pruefungAnlegen, pruefungAendern, pruefungLoeschen,
     notenfachAnlegen, notenfachAendern, notenfachLoeschen,
-    leistungAnlegen, leistungAendern, leistungLoeschen,
+    leistungAnlegen, leistungAendern, leistungLoeschen, leistungZurueck,
     lernzeitSpeichern, lernzeitLesen,
   };
 

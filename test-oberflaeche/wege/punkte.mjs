@@ -1,0 +1,148 @@
+/* Punkte: Säulen ausprobieren, eintragen, ändern, gewichten, Ziele, leeres Halbjahr. */
+export async function pruefen({ seite, schritt, soll, warte, gehe, weg, knopf, text, neuLaden, ausDb }) {
+  const noten = async () => (await ausDb("noten")).filter((n) => !n.deleted);
+  const fach = async (name, halbjahr = "12.1") => (await noten()).find((n) => n.fach === name && n.halbjahr === halbjahr);
+  const einstellung = async (k) => (await ausDb("settings")).find((s) => s.key === "einstellungen").value[k];
+  const blatt = () => seite.locator(".dialog").last();
+  const imBlatt = (n, genau = false) => seite.locator(".dialog, .menue").last().getByRole("button", { name: n, exact: genau }).first();
+  const saeule = (name) => seite.getByRole("slider", { name });
+  const punkt = async (wo, was) => { await knopf(wo).click(); await warte(300); await imBlatt(was).click(); await warte(500); };
+  const gross = () => text(".punkte-riesig");
+  const ziehen = async (ziel, dx, dy, los = true) => {
+    const b = await ziel.boundingBox(), x = b.x + b.width / 2, y = b.y + b.height * 0.75;
+    await seite.mouse.move(x, y); await seite.mouse.down(); await seite.mouse.move(x + dx / 2, y + dy / 2, { steps: 3 }); await seite.mouse.move(x + dx, y + dy, { steps: 3 });
+    if (los) await seite.mouse.up(); await warte(500);
+  };
+
+  await schritt("Punkte: Säule ziehen probiert aus und speichert nichts", async () => {
+    await gehe("/punkte", 900);
+    soll((await gross()) === "11,9", "Schnitt: " + await gross());
+    const vorher = JSON.stringify(await noten());
+    await ziehen(saeule("Chemie"), 0, -30);
+    soll((await gross()) === "12,1", "nach dem Ziehen: " + await gross());
+    soll((await text(".punkte-text")).startsWith("Chemie, 13 statt 11"), await text(".punkte-text"));
+    soll(await weg() === "/punkte", "das Ziehen hat das Fach geöffnet");
+    soll(JSON.stringify(await noten()) === vorher, "es wurde etwas gespeichert");
+    await knopf("Zurücksetzen").click(); await warte(200);
+    soll((await gross()) === "11,9", "Zurücksetzen wirkt nicht");
+  });
+  await schritt("Mit Pfeiltasten geht es auch, Enter öffnet das Fach", async () => {
+    await saeule("Mathe").focus(); await seite.keyboard.press("ArrowUp"); await seite.keyboard.press("ArrowUp");
+    soll((await text(".punkte-text")).startsWith("Mathe, 13 statt 11"), await text(".punkte-text"));
+    await seite.keyboard.press("Enter"); await warte(700);
+    soll((await text(".pf-block h1")) === "Mathe", "Fach nicht offen: " + await weg());
+    await seite.goBack(); await warte(700);
+  });
+  await schritt("Tippen öffnet das Fach, Zurück führt ins selbe Halbjahr", async () => {
+    await saeule("Chemie").click(); await warte(700);
+    soll(/^\/punkte\/fach\//.test(await weg()) && (await gross()) === "11", "Weg " + await weg() + ", Punkte " + await gross());
+    await knopf("Zurück").click(); await warte(700);
+    soll(await weg() === "/punkte" && (await gross()) === "11,9", "Übersicht fehlt");
+  });
+  await schritt("Eintragen: Fach, Art und Zahl, mit Rückgängig", async () => {
+    await knopf("Punkte eintragen").click(); await warte(400);
+    await imBlatt("Mathe").click(); await imBlatt("Test").click(); await imBlatt("15", true).click();
+    soll((await text(".dialog-rechts")).includes("bei") || (await text(".dialog-rechts")).includes("auf"), await text(".dialog-rechts"));
+    await imBlatt("Eintragen").click(); await warte(600);
+    const l = (await fach("Mathe")).leistungen;
+    soll(l.length === 4 && l[3].punkte === 15 && l[3].sorte === "test", JSON.stringify(l[3]));
+    await seite.locator(".meldung button").click(); await warte(500);
+    soll((await fach("Mathe")).leistungen.length === 3, "Rückgängig hat nichts zurückgenommen");
+  });
+  await schritt("Im Fach: Leistung ändern, eigenes Gewicht, löschen und zurückholen", async () => {
+    await gehe("/punkte/fach/" + (await fach("Chemie")).id, 900);
+    await seite.locator(".punkte-zeile", { hasText: "Klassenarbeit 1" }).click(); await warte(400);
+    await imBlatt("7", true).click(); await knopf("Name und Gewicht").click();
+    await blatt().getByLabel("Name").fill("Säuren und Basen"); await blatt().getByLabel("Gewicht").fill("0,5");
+    await imBlatt("Speichern").click(); await warte(600);
+    let l = (await fach("Chemie")).leistungen[0];
+    soll(l.punkte === 7 && l.was === "Säuren und Basen" && l.gewicht === 0.5 && l.sorte === null, JSON.stringify(l));
+    await seite.locator(".punkte-zeile", { hasText: "Säuren und Basen" }).click(); await warte(400);
+    await imBlatt("Löschen").click(); await warte(500);
+    soll((await fach("Chemie")).leistungen.length === 2, "nicht gelöscht");
+    await seite.locator(".meldung button").click(); await warte(500);
+    l = (await fach("Chemie")).leistungen;
+    soll(l.length === 3 && l[0].was === "Säuren und Basen" && l[0].punkte === 7, "steht nicht wieder an ihrer Stelle: " + JSON.stringify(l.map((x) => x.was)));
+  });
+  await schritt("„Was brauche ich?“ stellt eine gestrichelte Säule dazu, ohne zu speichern", async () => {
+    await knopf("Was brauche ich?").click(); await warte(500);
+    soll(await seite.locator(".saeule.neu").count() === 1, "keine Säule");
+    soll(/^Mit \d+ (stehst|bleibst) du bei/.test(await text(".punkte-text")), await text(".punkte-text"));
+    await knopf("Mündlich").click(); await warte(300);
+    await knopf("Fertig").click(); await warte(300);
+    soll(await seite.locator(".saeule.neu").count() === 0 && (await fach("Chemie")).leistungen.length === 3, "es blieb etwas stehen");
+  });
+  await schritt("Gewichtung: am Balken ziehen, dahinter läuft alles mit", async () => {
+    await knopf("Gewichtung").click(); await warte(500);
+    const breiten = () => seite.locator(".pf-block .saeule").evaluateAll((l) => l.map((e) => Math.round(e.getBoundingClientRect().width)));
+    const vorher = await breiten();
+    await ziehen(seite.locator(".gewicht-griff").first(), 70, 0, false);
+    soll((await text(".gewicht-teil")).startsWith("70 %"), await text(".gewicht-teil"));
+    soll((await breiten()).join() !== vorher.join(), "die Säulen laufen nicht mit");
+    soll((await fach("Chemie")).artGewicht.schriftlich === 1, "schon beim Ziehen gespeichert");
+    await seite.mouse.up(); await warte(500);
+    soll(Math.abs((await fach("Chemie")).artGewicht.schriftlich - 2.33) < 0.01, JSON.stringify((await fach("Chemie")).artGewicht));
+    await imBlatt("genauso viel").click(); await warte(300);
+    soll((await fach("Chemie")).sorten.find((s) => s.id === "test").gewicht === 1, "Test zählt nicht genauso viel");
+    await imBlatt("60 : 40").click(); await warte(300);
+    await imBlatt("Für alle Fächer").click(); await warte(700);
+    soll(Math.round(await einstellung("notenVerhaeltnis")) === 60 && (await fach("Deutsch")).sorten.find((s) => s.id === "test").gewicht === 1, "gilt nicht für alle");
+    await seite.locator(".meldung button").click(); await warte(700);
+    soll((await einstellung("notenVerhaeltnis")) === null && (await fach("Deutsch")).sorten.find((s) => s.id === "test").gewicht === 0.5, "Rückgängig wirkt nicht: " + await einstellung("notenVerhaeltnis"));
+  });
+  await schritt("Einklammern, ausstehend, Zeugnis", async () => {
+    await knopf("Einklammern").click(); await warte(400);
+    soll((await fach("Chemie")).eingeklammert === true && (await gross()).startsWith("("), "nicht eingeklammert");
+    await knopf("Mitzählen").click(); await warte(300);
+    await seite.locator(".punkte-zeile", { hasText: "Noch ausstehend" }).click(); await warte(300);
+    await imBlatt("2", true).click(); await imBlatt("Fertig").click(); await warte(400);
+    soll((await fach("Chemie")).ausstehend.anzahl === 2, "ausstehend fehlt");
+    await seite.locator(".punkte-zeile", { hasText: "auf dem Zeugnis" }).click(); await warte(300);
+    await imBlatt("14", true).click(); await imBlatt("Übernehmen").click(); await warte(400);
+    soll((await fach("Chemie")).endpunkte === 14 && (await gross()) === "14", "Zeugnis gilt nicht: " + await gross());
+    await seite.locator(".punkte-zeile", { hasText: "auf dem Zeugnis" }).click(); await warte(300);
+    await imBlatt("Wieder rechnen").click(); await warte(300);
+    soll((await fach("Chemie")).endpunkte === null, "das Zeugnis blieb stehen");
+  });
+  await schritt("Sorten: anlegen und löschen, ihre Leistungen behalten Namen und Gewicht", async () => {
+    await punkt("Mehr zum Fach", "Sorten und genaue Gewichte");
+    await imBlatt("Sorte für Mündlich").click(); await warte(200);
+    await blatt().getByLabel("Name der Sorte").last().fill("GFS"); await warte(300);
+    soll((await fach("Chemie")).sorten.some((s) => s.name === "GFS" && s.art === "muendlich"), "GFS fehlt");
+    await imBlatt("Sorte Klassenarbeit entfernen").click(); await warte(300);
+    const l = (await fach("Chemie")).leistungen;
+    soll(l.some((x) => x.was.startsWith("Klassenarbeit") && x.sorte === null), JSON.stringify(l));
+    await imBlatt("Fertig").click(); await warte(300);
+  });
+  await schritt("Abi: Halbjahr ausprobieren, Ziel ändern", async () => {
+    await gehe("/punkte", 700); await knopf("Abi").click(); await warte(600);
+    const vorher = Number(await gross());
+    await saeule("Prüfungen").focus(); await seite.keyboard.press("ArrowUp"); await warte(300);
+    soll(Number(await gross()) > vorher, "Ausprobieren ändert nichts");
+    await knopf("Ziel ändern").click(); await warte(400);
+    await blatt().getByLabel("Punkte von 900").fill("780"); await imBlatt("Speichern").click(); await warte(400);
+    soll((await einstellung("ziele")).abi === 780, JSON.stringify(await einstellung("ziele")));
+  });
+  await schritt("Leeres Halbjahr: Fächer übernehmen, ansehen macht es nicht zum laufenden", async () => {
+    await knopf("13.1").click(); await warte(500);
+    soll((await text(".punkte-stand")).includes("brauchst du") && !(await einstellung("aktuellesHalbjahr") === "13.1"), "nur ansehen hat umgestellt");
+    await knopf("12.2").click(); await warte(400); await knopf("Fächer übernehmen").click(); await warte(400);
+    await imBlatt(/Fächer übernehmen$/).click(); await warte(900);
+    const neu = (await noten()).filter((n) => n.halbjahr === "12.2");
+    soll(neu.length === 9 && neu.every((n) => !n.leistungen.length), "übernommen: " + neu.length);
+    soll(await einstellung("aktuellesHalbjahr") === "12.2", "das neue Halbjahr läuft nicht");
+    await neuLaden(); await warte(900);
+    soll(await seite.locator('.pille[aria-pressed="true"]').innerText() === "12.2", "öffnet nicht beim laufenden Halbjahr");
+  });
+  await schritt("Vom Fach der Brieftasche direkt zu seinen Punkten", async () => {
+    await gehe("/fach/f0", 900); await knopf("Punkte eintragen").click(); await warte(800);
+    soll((await text(".pf-block h1")) === "Mathe", "falsches Ziel: " + await weg());
+    await knopf("Zurück").click(); await warte(700);
+    soll(await weg() === "/fach/f0", "Zurück führt nach " + await weg());
+  });
+  await schritt("Fach entfernen fragt nach", async () => {
+    await gehe("/punkte/fach/" + (await fach("Sport", "12.2")).id, 800);
+    await punkt("Mehr zum Fach", "Fach entfernen"); await imBlatt("Entfernen", true).click(); await warte(700);
+    soll(!(await fach("Sport", "12.2")) && Boolean(await fach("Sport")), "falsches Fach entfernt");
+  });
+}

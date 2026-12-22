@@ -8,6 +8,7 @@
  *
  * Ein Weg darf Schritte tragen, mit | getrennt:
  *   "/faecher|klick:Mathe|rolle:400|warte:500|taste:Enter|js:location.reload()"
+ *   "/punkte|zieh:.saeule,0,-30|los"
  *   "/abrufen/alle|runde:3"    spielt die Runde zu Ende, jede dritte Karte falsch
  * und einen Namen davor: "faecher-offen=/faecher|klick:Mathe".
  */
@@ -36,6 +37,10 @@ for (const angabe of wege.length ? wege : ["/start"]) {
     else if (art === "rolle") await seite.evaluate((y) => window.scrollTo(0, y), Number(was));
     else if (art === "warte") await warte(Number(was));
     else if (art === "runde") await rundeSpielen(seite, was);
+    else if (art === "zieh") {      // zieh:<Auswahl>,dx,dy — hält fest, bis „los“
+      const [, was2, dx, dy] = /^(.*),(-?\d+),(-?\d+)$/.exec(was), r = await seite.locator(was2).first().boundingBox(), y = r.y + r.height * 0.7;
+      await seite.mouse.move(r.x + r.width / 2, y); await seite.mouse.down(); await seite.mouse.move(r.x + r.width / 2 + Number(dx), y + Number(dy), { steps: 6 });
+    } else if (art === "los") await seite.mouse.up();
     else if (art === "js") console.log(await seite.evaluate(was));
     if (art !== "warte") await warte(600);
   }

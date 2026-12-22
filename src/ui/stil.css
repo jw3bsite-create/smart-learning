@@ -523,7 +523,6 @@ math-field.formel-feld::part(menu-toggle) { display: none; }
   cursor: pointer; border-radius: var(--r-1);
 }
 .pfad-verweis:hover { color: var(--schrift); text-decoration: underline; text-underline-offset: 3px; }
-.pfad-hier { color: var(--schrift); }
 @media (pointer: coarse) { .pfad-verweis { min-height: 32px; } }
 
 /* Der Fehlertext in der Auffanglinie einer Seite. */
@@ -796,9 +795,6 @@ math-field.formel-feld::part(menu-toggle) { display: none; }
 @media (prefers-reduced-motion: reduce) { .vorschau-inhalt { animation: none; } .vorschau-spur { transition: none; } }
 
 /* Ziele (ui/Ziele.jsx): erreicht voll, hochgerechnet blass, Ziel als Strich. */
-.ziel-balken { position: relative; border-radius: 999px; background: var(--grund-3); overflow: visible; }
-.ziel-balken > span { position: absolute; top: 0; bottom: 0; left: 0; max-width: 100%; border-radius: 999px;
-  transition: width var(--dauer-3) ease-out, left var(--dauer-3) ease-out; }
 /* „+“ zwischen den Karten im Editor (ui/Bearbeiten.jsx): auf der Kante
    über der Zeile, mittig in der Lücke von 18 Punkten. */
 .karten-zeile, .abschnitt-kopf { position: relative; }
@@ -831,15 +827,6 @@ math-field.formel-feld::part(menu-toggle) { display: none; }
 .korb-seite { font-family: var(--schrift-karten); font-size: var(--s-5); overflow-wrap: anywhere; }
 .korb-hinweis { margin: 0; padding: var(--a-2) var(--a-4); text-align: center; font-size: var(--s-2);
   background: color-mix(in srgb, var(--gelb) 16%, var(--grund)); color: var(--schrift); }
-.ziel-voll { background: var(--akzent-rand); }
-.ziel-hoch { background: var(--akzent-rand); opacity: 0.28; }
-.ziel-balken.auf-kurs .ziel-voll, .ziel-balken.auf-kurs .ziel-hoch { background: var(--gruen); }
-.ziel-strich { width: 3px; top: -4px !important; bottom: -4px !important; margin-left: -1.5px;
-  background: var(--schrift); border-radius: 2px !important; }
-
-.ziel-streifen { display: block; width: 100%; padding: var(--a-3) var(--a-4); text-align: left; font: inherit; color: var(--schrift);
-  background: var(--grund-2); border: 1px solid var(--rand); border-radius: var(--r-3); cursor: pointer; }
-.ziel-streifen:hover { border-color: var(--akzent-rand); }
 .bedarf { color: var(--schrift-matt); }
 .bedarf.gut { color: var(--gruen); }
 
@@ -847,25 +834,11 @@ math-field.formel-feld::part(menu-toggle) { display: none; }
 .abruf-einstieg { margin-bottom: var(--a-5); border-color: var(--akzent-rand); min-height: 0; cursor: default; }
 
 /* Alle vier Halbjahresziele auf einen Blick (ui/Ziele.jsx). */
-.halbjahr-reihe { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--a-2); }
-.halbjahr-zelle { text-align: center; padding: var(--a-2) var(--a-1); border: 1px solid var(--rand); border-radius: var(--r-2); }
-.halbjahr-zelle.jetzt { border-color: var(--akzent-rand); }
-.halbjahr-ziel { font-family: var(--schrift-karten); font-size: var(--s-4); font-weight: 600; line-height: 1.2; }
-.halbjahr-ziel.gut { color: var(--gruen); }
 
 /* Verschenkte Punkte: rot, unter dem erreichten Balken (ui/Ziele.jsx). */
-.ziel-balken > .ziel-verloren { background: var(--rot); }
-.verloren-text { color: var(--rot); }
 /* Startseite: kompakter Streifen, Texte erst nach einem Tipp. */
-.ziel-streifen { cursor: default; }
-.ziel-streifen-kopf { display: block; width: 100%; padding: 0; margin: 0; background: none; border: 0;
-  color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.ziel-streifen-mehr { margin-top: var(--a-3); padding-top: var(--a-3); border-top: 1px solid var(--rand); text-align: left; }
-.ziel-streifen.offen { border-color: var(--akzent-rand); }
 
 /* Probe-Modus bei den Punkten (ui/Probe.jsx). */
-.probe-hinweis { display: flex; align-items: center; gap: var(--a-3); border: 1px dashed var(--gelb);
-  background: color-mix(in srgb, var(--gelb) 10%, transparent); margin-top: 0; }
 
 /* Finger weggezogen: Die Kachel richtet sich wieder auf, statt gedrückt zu bleiben. */
 .druck-weg, .druck-weg:active { transform: none !important; }
@@ -902,9 +875,6 @@ math-field.formel-feld::part(menu-toggle) { display: none; }
 
 /* Eingeklammerte Fächer bei den Punkten (1.12.2026): lila gestrichelt, Punkte in Klammern. */
 .karten-zeile.eingeklammert, .zahl-kachel.eingeklammert { border: 2px dashed var(--ton-lila); }
-.punkte-klammer { display: inline-flex; align-items: center; color: var(--ton-lila); }
-.punkte-klammer::before { content: "("; margin-right: 2px; font-size: 1.3em; }
-.punkte-klammer::after { content: ")"; margin-left: 2px; font-size: 1.3em; }
 .marke.lila { color: var(--ton-lila); border-color: var(--ton-lila); }
 
 /* Die Vorschau steht in einem Rahmen (16.12.2026, Nutzer mit Bildschirm-
@@ -923,20 +893,10 @@ math-field.formel-feld::part(menu-toggle) { display: none; }
    tippt (Nutzer, 27.11.2026). */
 
 /* Fächer: „?“ oben rechts in der Tageslage, Text klappt an Ort und Stelle auf. */
-.lage-hilfe { position: absolute; top: 10px; right: 10px; margin: 0; }
-.lage-text { animation: vorschau-rein var(--dauer-2) ease-out; }
 
 /* Eine Zeile, die sich wie eine Kachel anfassen lässt (Stapel ohne Fach). */
-.zeile-tippbar { cursor: pointer; transition: border-color var(--dauer-1); }
-.zeile-tippbar:hover { border-color: var(--akzent-rand); }
-.ohne-fach-zeile { grid-template-columns: minmax(0, 1fr) auto auto auto;
-  align-items: center; gap: var(--a-3); }
-.ohne-fach-zeile > .seite:first-child { overflow: hidden; }
-.ohne-fach-zeile > .seite:first-child span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 860px) {
   /* Am Handy ist kein Platz für die Kartenzahl — sie steht im Stapel selbst. */
-  .ohne-fach-zeile { grid-template-columns: minmax(0, 1fr) auto auto; }
-  .ohne-fach-zeile > .seite.klein { display: none; }
 }
 
 @keyframes schutz-ein { from { opacity: 0.45; } to { opacity: 1; } }
@@ -954,13 +914,7 @@ math-field.formel-feld::part(menu-toggle) { display: none; }
    oben bündig; die Vorschau darunter über die ganze Breite. */
 .zahl-kachel.lage { padding-right: var(--a-4); }
 
-.lage-vorschau { margin-top: var(--a-4); padding-top: var(--a-3); border-top: 1px solid var(--rand); }
-
 /* Fächerseite: die nächsten 30 Tage als Balken (Höhe = fällige Karten). */
-.vorschau-balken { display: flex; align-items: flex-end; gap: 2px; height: 40px; }
-.vorschau-balken > i { flex: 1; min-width: 0; border-radius: 2px 2px 0 0; background: var(--akzent-rand);
-  opacity: 0.75; }
-.vorschau-balken > i:first-child { opacity: 1; background: var(--gelb); }
 
 /* Während des Übergangs blendet die neue Seite nicht noch einmal ein. */
 .im-uebergang .mitte, .im-uebergang .lern-aufgabe { animation: none; }
@@ -1093,11 +1047,11 @@ h3 + .wirk-zeile, .wirk-titel + .wirk-zeile { border-top: 0; padding-top: 0; }
 /* Schrift: Bedienung und Überschriften in der Bedienschrift, nur der
    Lernstoff in der Kartenschrift. Vorher nahmen Überschriften die
    Kartenschrift — in „Anchor grün“ Tahoma, am iPhone ersetzt durch Verdana. */
-.zahl-kachel .zahl, .halbjahr-ziel {
+.zahl-kachel .zahl {
   font-family: var(--schrift-oberflaeche);
 }
 
-.antwort:hover, .plaettchen:hover, .zeichen-knopf:hover, .formel-baustein:hover, .zeile-tippbar:hover, .ziel-streifen:hover, .ziel-streifen.offen, .hilfe-frage[open] {
+.antwort:hover, .plaettchen:hover, .zeichen-knopf:hover, .formel-baustein:hover, .hilfe-frage[open] {
   border-color: var(--rand);
 }
 .abruf-einstieg { border-color: transparent; }
@@ -1116,9 +1070,6 @@ h3 + .wirk-zeile, .wirk-titel + .wirk-zeile { border-top: 0; padding-top: 0; }
 
 .ziel-zeile { display: block; width: 100%; padding: var(--a-3) 0; background: none; border: 0;
   border-top: 1px solid var(--rand); color: var(--schrift); font: inherit; text-align: left; cursor: pointer; }
-.ziel-zeile-text { gap: var(--a-3); margin-bottom: var(--a-2); font-size: var(--s-2); }
-.ziel-zeile-text strong { font-size: var(--s-3); }
-.ziel-zeile-text > svg { color: var(--schrift-matt); }
 
 /* ---------------------------- Navigierleiste ---------------------------- */
 /* Der aktive Reiter sieht überall gleich aus, ohne Farbe je Funktion.
@@ -1158,29 +1109,12 @@ h3 + .wirk-zeile, .wirk-titel + .wirk-zeile { border-top: 0; padding-top: 0; }
 }
 
 /* Text in den Farben für fällig und Fehler, lesbar auf jedem Grund. */
-.text-faellig { color: var(--gelb); }
-.text-fehler { color: var(--rot); }
-.text-knopf { background: none; border: 0; padding: 0; font: inherit; cursor: pointer; text-decoration: underline;
-  text-underline-offset: 2px; }
-
-.knopf-zusatz { font-weight: 400; opacity: 0.85; font-size: var(--s-2); }
-.knopf-zusatz::before { content: ""; display: inline-block; width: var(--a-2); }
 
 /* Fächer und Stapel als Zeilen. */
-.fach-zeile, .stapel-zeile { align-items: center; }
-.fach-zeile.ruhig .zeile-name { color: var(--schrift-matt); }
-.fach-zeile .fach-punkt, .fach-zeile > :first-child { flex: none; }
-.lage-abschnitt .lage-hilfe { top: 0; right: 0; }
+.stapel-zeile { align-items: center; }
 
 /* Punkte (17.12.2026): eine große Zahl, die Halbjahre als eine Reihe,
    Fächer als Zeilen mit rechtsbündigen Zahlen. */
-.punkte-gross { font-size: var(--s-7); font-weight: 700; line-height: 1.05; letter-spacing: -0.5px; }
-.punkte-von { font-size: var(--s-3); font-weight: 400; color: var(--schrift-blass); letter-spacing: 0; }
-.ziel-knopf { font-size: var(--s-3); min-height: 44px; }
-button.halbjahr-zelle { display: flex; flex-direction: column; align-items: center; gap: 2px; min-height: 44px;
-  font: inherit; color: inherit; background: none; cursor: pointer; }
-.halbjahr-zelle.gewaehlt { border-color: var(--akzent-rand); background: var(--grund-2); }
-.noten-zahl { flex: none; text-align: right; font-size: var(--s-4); font-weight: 600; min-width: 3ch; }
 
 /* ======================================================================
  * Die festen Bausteine (17.12.2026, Auftrag „ruhiger und einheitlicher“).
@@ -1196,10 +1130,6 @@ button.halbjahr-zelle { display: flex; flex-direction: column; align-items: cent
 div.listenzeile { cursor: default; }
 
 /* Startseite (17.12.2026): Zielbalken auf einer Fläche, Begrüßung, Zahlenzeile. */
-.ziel-flaeche { display: block; width: 100%; text-align: left; color: var(--schrift); font: inherit; cursor: pointer; }
-.ziel-flaeche-zeile { display: flex; align-items: baseline; gap: var(--a-3); flex-wrap: wrap;
-  font-size: var(--s-2); margin-bottom: var(--a-2); }
-.ziel-flaeche-zeile strong { color: var(--schrift); }
 
 .weiter-karte { display: block; width: 100%; text-align: left; color: var(--schrift); font: inherit; cursor: pointer; }
 .weiter-karte .frage-text { font-size: var(--s-5); margin: var(--a-3) 0 var(--a-2); }
