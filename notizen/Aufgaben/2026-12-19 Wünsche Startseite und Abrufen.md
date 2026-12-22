@@ -20,9 +20,9 @@ Umgesetzt in Regel 214 der CLAUDE.md.
 | Neues Erscheinungsbild | „Anchor“: Logo-Grün auf kühlem Nachtblau, Schibsted Grotesk und Literata, „fällig“ in Gold |
 | Icons | Sprechblase (Fragen), Klemmbrett (Prüfungen), Waage (Kalibrierung); Flammenzeile weg |
 | Farben | alle Töne gleich hell und gedämpft; „Verwalten“ neutral |
-| Gelöschte Probestapel | Ursache: Beim Löschen von Beispielfach oder -ordner bleiben die Stapel (Regel 51). Hinweis mit „Entfernen“ unter Fortschritt und Alle Stapel |
+| Gelöschte Probestapel | Vermutete Ursache (an deinen Daten nicht geprüft): Beim Löschen von Beispielfach oder -ordner bleiben die Stapel (Regel 51). Hinweis mit „Entfernen“ unter Fortschritt und Alle Stapel |
 | Leere Stapel | Rückfrage beim Verlassen des Editors |
-| Eigene Stimme abspielen | Ursache: `play()` erst nach dem Laden aus der Datenbank, das blockt Safari. Jetzt vorab geladen, zweiter Tipp hält an; Aufnahme in Akzent statt Rot |
+| Eigene Stimme abspielen | Vermutete Ursache (am iPhone nicht geprüft): `play()` erst nach dem Laden aus der Datenbank, das blockt Safari. Jetzt vorab geladen, zweiter Tipp hält an; Aufnahme in Akzent statt Rot |
 
 ## Nicht am Gerät geprüft
 
@@ -42,7 +42,7 @@ Das passt gut zur App, wenn der Skill eingegrenzt wird:
 ## Potenzial für Feinschliff (Vorschläge, nicht gebaut)
 
 1. **Startseite: eine klare Hauptaufgabe.** Ist die Tagesportion geschafft, könnte der Lernsnack einer Zeile „Für heute fertig · morgen etwa N“ Platz machen, statt „Fragen üben“ anzubieten.
-2. **Weitermachen ohne doppelte Einträge.** Derselbe Stapel kann als Fläche und als Zeile darunter erscheinen (etwa einmal Abrufen, einmal Stapel). Zusammenfassen je Stapel.
+2. **Gleichnamige Stapel in Weitermachen.** Berichtigt am 22.12.: Die Liste nennt jeden Stapel nur einmal; zwei gleiche Zeilen sind zwei Stapel mit demselben Namen.
 3. **Zahlenzeile antippbar machen.** „3 Min. gelernt“ und „5 Abrufe“ könnten wie die Flamme zum Fortschritt führen.
 4. **Erste Woche.** Ein kurzer Leitfaden (Fach anlegen → Stapel → erstes Abrufen) statt leerer Abschnitte.
 5. **Nachprüfung prominenter.** „Gestern sicher, aber falsch“ ist der wertvollste Hinweis der Seite und steht unter Weitermachen; er gehört direkt unter den Lernsnack.
@@ -50,4 +50,4 @@ Das passt gut zur App, wenn der Skill eingegrenzt wird:
 
 ## Fazit
 
-Die meisten Punkte waren Bedienfragen (Wege, Knöpfe, Zahlen). Drei waren echte Fehler mit klarer Ursache: Ziffern im Abrufen, das gemerkte „Lieber tippen“ und das Abspielen der eigenen Stimme am iPhone. Die gelöschten Probestapel waren kein Fehler im Löschen, sondern eine Folge von Regel 51; dafür gibt es jetzt den Hinweis zum Entfernen.
+Die meisten Punkte waren Bedienfragen (Wege, Knöpfe, Zahlen). Zwei waren echte Fehler mit klarer Ursache: Ziffern im Abrufen und das gemerkte „Lieber tippen“. Beim Abspielen der eigenen Stimme ist die Ursache vermutet, nicht bestätigt. Die gelöschten Probestapel sind vermutlich eine Folge von Regel 51; dafür gibt es jetzt den Hinweis zum Entfernen.
