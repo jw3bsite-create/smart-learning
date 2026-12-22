@@ -440,17 +440,35 @@ export function MenuePunkt({ symbol, children, gefahr = false, ...rest }) {
   );
 }
 
+/** Eine Zeile zum Ankreuzen auf einem Blatt; `tief` rückt sie ein. */
+export function HakenZeile({ name, unter, an, tun, tief = 0, ...rest }) {
+  return (
+    <button type="button" aria-pressed={an} className={tief ? "eingerueckt" : undefined} style={tief > 1 ? { paddingLeft: 14 + tief * 18 } : undefined} onClick={tun} {...rest}>
+      <span className="dehnen">{name}{unter && <span className="zeile-unter">{unter}</span>}</span>
+      {an && <Symbol name="haken" groesse={24} className="farbe" strokeWidth={2} />}
+    </button>
+  );
+}
+
+/** Ein Regler zwischen zwei Werten; `links` und `rechts` beschriften die Enden. */
+export function Regler({ wert, setzen, von, bis, schritt = 1, name, text, links, rechts }) {
+  return (
+    <div className="regler-zeile">
+      {links && <span aria-hidden="true">{links}</span>}
+      <input type="range" className="regler" min={von} max={bis} step={schritt} value={wert} aria-label={name} aria-valuetext={text}
+        style={{ "--anteil": (100 * (wert - von)) / (bis - von) + "%" }} onChange={(e) => setzen(Number(e.target.value))} />
+      {rechts && <span aria-hidden="true">{rechts}</span>}
+    </div>
+  );
+}
+
 /** Ein Blatt mit Zeilen zum Wählen; das Gewählte trägt einen Haken. */
 export function WahlBlatt({ titel, wahl, wert, setzen, aufSchliessen }) {
   return (
     <Dialog titel={titel} aufSchliessen={aufSchliessen}>
       <div className="blatt-zeilen">
         {wahl.map((w) => (
-          <button key={String(w.wert)} type="button" aria-pressed={w.wert === wert}
-            onClick={() => { setzen(w.wert); aufSchliessen(); }}>
-            <span className="dehnen">{w.name}</span>
-            {w.wert === wert && <Symbol name="haken" groesse={24} className="farbe" strokeWidth={2} />}
-          </button>
+          <HakenZeile key={String(w.wert)} name={w.name} an={w.wert === wert} tun={() => { setzen(w.wert); aufSchliessen(); }} />
         ))}
       </div>
     </Dialog>

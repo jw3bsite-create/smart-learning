@@ -24,7 +24,7 @@ const REITER = [
   { name: "Start", ziel: START, wege: ["start"] },
   { name: "Fächer", ziel: "/faecher", wege: ["faecher", "fach"] },
   { name: "Abrufen", ziel: "/abrufen/alle", wege: ["abrufen"] },
-  { name: "Stapel", ziel: "/", wege: ["", "ordner", "stapel", "suche"] },
+  { name: "Stapel", ziel: "/", wege: ["", "ordner", "ohnefach", "stapel", "suche"] },
   { name: "Mehr", ziel: "/mehr", wege: null },          // alles Übrige
 ];
 /** Welcher Reiter zu einem Weg gehört. */

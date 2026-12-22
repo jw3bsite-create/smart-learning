@@ -39,7 +39,7 @@ umgebauten Seite und fällt am Ende weg.
 | 2 | Startseite |  fertig |
 | 3 | Abrufen mit Ende |  fertig |
 | 4 | Stapel und Stapelseite |  fertig |
-| 5 | Fächer | |
+| 5 | Fächer |  fertig |
 | 6 | Punkte | |
 | 7 | Mehr, Einstellungen, Fehlerheft, Papierkorb | |
 | 8 | PC | |
@@ -100,10 +100,11 @@ Aus dem heutigen Code zusammengestellt. ✓ heißt: im neuen Aussehen gebaut und
 - [x] Herkunft Fach, Ordner → Stapelkopf
 
 **Fächer und Prüfungen**
-- [ ] Fachliste mit heute, Klausurtermin, umordnen → Brieftasche; umordnen im Fachmenü
-- [ ] Ausblick 30 Tage, Rückstau, Tageslage, Fächer ohne Karten → Kalender
-- [ ] Fachseite: abrufen, Auswahl, Ordner, Stapel, neue Karten, Klausuren, Kalenderausfuhr, Endspurt, Pensum, Kalibrierung → Fach
-- [ ] Fach: Name, Farbe, Ziel-Retention, Tageslimit, Priorität, löschen → drei Punkte
+- [x] Fachliste mit heute, Klausurtermin, umordnen → Brieftasche; umordnen im Fachmenü
+- [x] Ausblick 30 Tage, Rückstau, Tageslage, Fächer ohne Karten → Kalender
+- [x] Fachseite: abrufen, Auswahl, Ordner, Stapel, neue Karten, Klausuren, Kalenderausfuhr, Endspurt, Pensum → Fach
+- [ ] Kalibrierung je Fach → Einschätzung
+- [x] Fach: Name, Farbe, Ziel-Retention, Tageslimit, Priorität, löschen → drei Punkte
 - [ ] Prüfungen auf Zeit mit Kriterien und Rückmeldung → Mehr, Prüfungen
 
 **Punkte**
@@ -204,7 +205,7 @@ Zufallsläufe mit drei Geräten, `SAATEN=1,2,3` wählt andere). Einzelheiten: CL
   `naechsterWeg`, `neuesFormat`, `FORMAT_VORLAGEN`, `kontoGebunden`, `bildAblegen`, `bildBlob`,
   `alleBilder`, `behaltenJeFach`; dazu etwa 40 CSS-Klassen (jede vor dem Entfernen einzeln prüfen).
 - Mit dem neuen Design entfallen (22.12.2026): `Bibliothek.jsx`, `Stapelansicht.jsx`, `AbrufEinstieg.jsx`, `core/snack.js`.
-- Nur noch in Prüfungen: `baueRunde`, `frageArt`, `faelligZaehlen` (alter Fächerplan), `verpixeltSetzen`, `kloetzchen`.
+- Nur noch in Prüfungen: `retentionVorschlaege` (jetzt je Fach unter „Abrufen einstellen“), `baueRunde`, `frageArt`, `faelligZaehlen` (alter Fächerplan), `verpixeltSetzen`, `kloetzchen`.
 
 ## Entscheidungen (Nutzer, 22.12.2026: „Plan wie empfohlen“)
 

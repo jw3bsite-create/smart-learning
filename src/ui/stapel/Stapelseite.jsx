@@ -11,13 +11,13 @@ import { useDaten } from "../../core/store.jsx";
 import { heuteAnstehend, rueckkehrStand, stapelStand } from "../../core/warteschlange.js";
 import { stapelHerkunft } from "../../core/fachordner.js";
 import { loteVon, lotText } from "../../core/lote.js";
-import { abrufKnopf, kartenFolge, KARTEN_FOLGEN } from "../../core/stapelseite.js";
+import { abrufKnopf, kartenFolge, naechsterSatz, KARTEN_FOLGEN } from "../../core/stapelseite.js";
 import { aufgabeTeile, frageText } from "../../core/aufgabenteile.js";
 import { alsKlartext } from "../../core/formel.js";
 import { kartenArt, richtungenFuer, ruht } from "../../core/model.js";
 import { rundenOrt } from "../../core/runde.js";
 import { fachStil } from "../../core/aussehen.js";
-import { tagesSchluessel, lerntagBeginn } from "../../core/util.js";
+import { tagesSchluessel } from "../../core/util.js";
 import { sprich } from "../../core/speech.js";
 import { stapelGeoeffnet } from "../zuletzt.js";
 import { rundeLaden } from "../runde.js";
@@ -47,13 +47,6 @@ function Unterzeile({ stufen, zahl }) {
       {stufen.length > 0 && ", "}{zahl === 0 ? "noch keine Karten" : zahl === 1 ? "eine Karte" : zahl + " Karten"}
     </p>
   );
-}
-
-/** Wann die nächste Karte wiederkommt, als Satz. */
-function naechsterSatz(naechste) {
-  if (!naechste) return "";
-  const tage = Math.max(1, Math.round((lerntagBeginn(naechste) - lerntagBeginn(Date.now())) / 86400000));
-  return "Heute ist hier nichts fällig. Die nächste Karte kommt " + (tage === 1 ? "morgen." : "in " + tage + " Tagen.");
 }
 
 /** Der große Knopf und was er heute verspricht. */

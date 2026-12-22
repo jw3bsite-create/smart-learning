@@ -10,8 +10,8 @@ import Uebersicht from "./stapel/Uebersicht.jsx";
 import Stapelseite from "./stapel/Stapelseite.jsx";
 import Ordner from "./stapel/Ordner.jsx";
 import Suche from "./stapel/Suche.jsx";
-import Faecher from "./Faecher.jsx";
-import FachSeite from "./FachSeite.jsx";
+import Faecher from "./faecher/Brieftasche.jsx";
+import FachOrdner from "./faecher/Ordner.jsx";
 import Startseite from "./Startseite.jsx";
 import Auffanglinie from "./Auffanglinie.jsx";
 import Abrufen from "../modes/Abrufen.jsx";
@@ -100,8 +100,10 @@ function vollbild(teile, stapel) {
   }
 
   if (teile[0] === "pruefung") {
-    const aus = teile[1] === "neu" ? stapel.find((s) => s.id === teile[2]) : null;
-    if (teile[1] === "neu") return <Pruefung vorgabe={aus} aufSchliessen={() => zurueck(aus ? "/stapel/" + aus.id : "/faecher")} />;
+    // /pruefung/neu/<stapel> oder /pruefung/neu/fach/<fach>
+    const fach = teile[1] === "neu" && teile[2] === "fach" ? teile[3] : null;
+    const aus = fach ? { subjectId: fach } : teile[1] === "neu" ? stapel.find((s) => s.id === teile[2]) : null;
+    if (teile[1] === "neu") return <Pruefung vorgabe={aus} aufSchliessen={() => zurueck(fach ? "/fach/" + fach : aus ? "/stapel/" + aus.id : "/faecher")} />;
     return (<Pruefung pruefungId={teile[1] || null}
       aufSchliessen={() => (teile[1] ? zurueckZu("/pruefung") : zurueck("/faecher"))} />);
   }
@@ -156,6 +158,7 @@ function vollbild(teile, stapel) {
 function seite(teile, abgleichen) {
   let inhalt = <Uebersicht />;
   if (teile[0] === "start") inhalt = <Startseite />;
+  else if (teile[0] === "ohnefach") inhalt = <Uebersicht mitFilter="ohneFach" />;
   else if (teile[0] === "ordner") inhalt = <Ordner ordnerId={teile[1] || null} />;
   else if (teile[0] === "suche") inhalt = <Suche begriff={decodeURIComponent(teile[1] || "")} />;
   else if (teile[0] === "stapel" && teile[2] === "bearbeiten") inhalt = <Bearbeiten setId={teile[1]} zielKarte={teile[3] || null} />;
@@ -166,9 +169,9 @@ function seite(teile, abgleichen) {
   else if (teile[0] === "mehr") inhalt = <Mehr />;
   else if (teile[0] === "statistik") inhalt = <Statistik />;
   else if (teile[0] === "papierkorb") inhalt = <Papierkorb art={teile[1] || null} kennung={teile[2] || null} />;
-  else if (teile[0] === "faecher") inhalt = <Faecher />;
-  else if (teile[0] === "fach")
-    inhalt = <FachSeite fachId={teile[1]} ordnerId={teile[2] === "ordner" ? teile[3] : null} />;
+  else if (teile[0] === "fach" && teile[2] === "ordner") inhalt = <FachOrdner fachId={teile[1]} ordnerId={teile[3]} />;
+  /* Liste und Fach sind eine Seite: Die Karte wächst zur Seite. */
+  else if (teile[0] === "faecher" || teile[0] === "fach") inhalt = <Faecher fachId={teile[0] === "fach" ? teile[1] : null} />;
   else if (teile[0] === "kalibrierung") inhalt = <Kalibrierung />;
   else if (teile[0] === "auswertung") inhalt = <Auswertung />;
   else if (teile[0] === "fehler") inhalt = <Fehlerheft fachId={teile[1] || null} />;
@@ -192,7 +195,8 @@ export default function Wegweiser({ weg, teile, abgleichen }) {
   }, [weg]);
   /* Die Startkarte gehört nicht zum Ort: Das Abrufen nimmt sie nach dem
      Beginn aus der Adresse, und die Runde soll dabei weiterlaufen. */
-  const ort = weg.replace(/^(\/abrufen\/.+)\/start\/.*$/, "$1");
+  const ort = teile[0] === "faecher" || (teile[0] === "fach" && teile[2] !== "ordner") ? "/faecher"
+    : weg.replace(/^(\/abrufen\/.+)\/start\/.*$/, "$1");
   const lernen = vollbild(teile, stapel);
   /* Jede Seite in ihrer eigenen Auffanglinie. Der Schlüssel ist der Weg:
      Wer nach einem Absturz woandershin geht, bekommt eine frische Hülle. */

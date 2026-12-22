@@ -12,7 +12,7 @@ import {
 } from "../../core/aussehen.js";
 import { SCHRIFTEN, SCHRIFT_GRUPPEN, schriftenZurWahl, stapelVorhanden } from "../../core/schriften.js";
 import { bestaetigen } from "../Rueckfragen.jsx";
-import { Dialog, Knopf, Pillen, Symbol, Zeile } from "../basis.jsx";
+import { Dialog, Knopf, Pillen, Regler, Symbol, Zeile } from "../basis.jsx";
 import Farbwahl, { Farbprobe } from "../Farbwahl.jsx";
 
 const systemDunkel = () => !window.matchMedia?.("(prefers-color-scheme: light)").matches;
@@ -48,17 +48,6 @@ function Farben({ titel, wahl, wert, name, setzen, farbeVon }) {
         ))}
       </div>
     </>
-  );
-}
-
-function Regler({ wert, setzen, links, rechts, name }) {
-  return (
-    <div className="regler-zeile">
-      <span aria-hidden="true">{links}</span>
-      <input type="range" className="regler" min="-10" max="10" step="1" value={wert} aria-label={name}
-        style={{ "--anteil": (wert + 10) * 5 + "%" }} onChange={(e) => setzen(Number(e.target.value))} />
-      <span aria-hidden="true">{rechts}</span>
-    </div>
   );
 }
 
@@ -162,10 +151,10 @@ export default function Aussehen() {
       <Vorschau />
       <Farben titel="Grundfarbe" wahl={GRUENDE} wert={hell ? null : a.grundfarbe} name={hell ? "nur im Dunkeln" : GRUENDE[a.grundfarbe].name}
         farbeVon={(w) => w.werte[0]} setzen={(k) => setzeEinstellungen({ grundfarbe: k, ...(hell ? { helligkeit: "dunkel" } : {}) })} />
-      <Regler links="dunkler" rechts="heller" name="Grund dunkler oder heller" wert={a.grundRegler} setzen={setzen("grundRegler")} />
+      <Regler von={-10} bis={10} links="dunkler" rechts="heller" name="Grund dunkler oder heller" wert={a.grundRegler} setzen={setzen("grundRegler")} />
       <Farben titel="Akzent" wahl={AKZENTE} wert={a.akzentfarbe} name={AKZENTE[a.akzentfarbe].name}
         farbeVon={(w) => w.werte[hell ? 1 : 0]} setzen={setzen("akzentfarbe")} />
-      <Regler links="zarter" rechts="kräftiger" name="Akzent zarter oder kräftiger" wert={a.akzentRegler} setzen={setzen("akzentRegler")} />
+      <Regler von={-10} bis={10} links="zarter" rechts="kräftiger" name="Akzent zarter oder kräftiger" wert={a.akzentRegler} setzen={setzen("akzentRegler")} />
       <Wahl titel="Fächer" wert={a.fachflaechen} setzen={setzen("fachflaechen")}
         wahl={[{ wert: true, name: "Farbige Flächen" }, { wert: false, name: "Nur farbige Schrift" }]} />
       <Wahl titel="Zeichen für Abrufen" wert={a.abrufzeichen} setzen={setzen("abrufzeichen")}

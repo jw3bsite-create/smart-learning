@@ -57,10 +57,11 @@ function Leer() {
   );
 }
 
-export default function Uebersicht() {
+/** `mitFilter`: so beginnt die Liste, etwa bei den Stapeln ohne Fach. */
+export default function Uebersicht({ mitFilter = null }) {
   const { stapel, ordner, faecher, stapelLoeschen } = useDaten();
   const { heute, angaben, sortierung, setSortierung } = useStapelliste();
-  const [gewaehlt, setGewaehlt] = useState(letzterFilter);
+  const [gewaehlt, setGewaehlt] = useState(mitFilter || letzterFilter);
   const filterWahl = useMemo(() => filterFuer({ stapel, faecher, angaben }), [stapel, faecher, angaben]);
   const filter = filterWahl.some((f) => f.id === gewaehlt) ? gewaehlt : "alle";
   useEffect(() => { letzterFilter = filter; }, [filter]);

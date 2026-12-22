@@ -13,11 +13,11 @@
 import React, { lazy, Suspense, useState } from "react";
 import { useDaten } from "../core/store.jsx";
 import { gehe } from "./wege.js";
-import { Dialog, Symbol, Knopf } from "./basis.jsx";
+import { Dialog, HakenZeile, Symbol, Knopf } from "./basis.jsx";
 import { TextEinfuhr, BildEinfuhr, QuizletEinfuhr } from "./Einfuhr.jsx";
 import StapeldateiEinfuhr from "./Stapeldatei.jsx";
-import { NeuesFach } from "./Faecher.jsx";
-import { KlausurDialog, klausurSpeichern } from "./Klausuren.jsx";
+import NeuesFach from "./faecher/NeuesFach.jsx";
+import { KlausurDialog, klausurSpeichern } from "./faecher/Klausuren.jsx";
 
 /* Erst bei Bedarf: Diese Dialoge bringen viel mit. */
 const DateiEinfuhr = lazy(() => import("./DateiEinfuhr.jsx"));
@@ -73,16 +73,15 @@ export default function ErstellenBlatt({ fachId = null, ordnerId = null, setId =
   }
 
   const Fachwahl = ({ wert, setzen, ohne }) => [...faecher, ...(ohne ? [{ id: null, name: "Ohne Fach" }] : [])].map((f) => (
-    <button key={f.id || "ohne"} type="button" aria-pressed={wert === f.id} onClick={() => setzen(f)}>
-      <span className="dehnen">{f.name}</span>{wert === f.id && <Symbol name="haken" groesse={24} className="farbe" strokeWidth={2} />}
-    </button>));
+    <HakenZeile key={f.id || "ohne"} name={f.name} an={wert === f.id} tun={() => setzen(f)} />));
 
   if (schritt === "ordner") {
-    /* Ein Ordner im Fach steht auf dessen Seite, ohne Fach bei den Stapeln. */
+    /* Ein Ordner im Fach steht auf dessen Seite, ohne Fach bei den Stapeln.
+       Aus einem Ordner heraus liegt der neue darin. */
     const anlegen = async (e) => {
       e.preventDefault();
-      const o = await ordnerAnlegen(ordnerName.trim() || "Neuer Ordner", ordnerFach ? null : ordnerId, ordnerFach || null);
-      zu(ordnerFach ? "/fach/" + ordnerFach : "/ordner/" + o.id);
+      const o = await ordnerAnlegen(ordnerName.trim() || "Neuer Ordner", (ordnerFach || null) === (fachId || null) ? ordnerId : null, ordnerFach || null);
+      zu((ordnerFach ? "/fach/" + ordnerFach : "") + "/ordner/" + o.id);
     };
     return (
       <Dialog titel="Neuer Ordner" aufSchliessen={aufSchliessen} fuss={<Knopf art="voll" onClick={anlegen}>Anlegen</Knopf>}>

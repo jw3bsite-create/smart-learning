@@ -1,0 +1,131 @@
+/* Fächer: Brieftasche, offenes Fach, Ausblick, Ordner, Klausuren und die Einstellungen eines Fachs. */
+export async function pruefen({ seite, schritt, soll, warte, gehe, weg, knopf, text, neuLaden, ausDb }) {
+  const fach = async (id) => (await ausDb("subjects")).find((f) => f.id === id);
+  const imBlatt = (n) => seite.locator(".dialog, .menue").last().getByRole("button", { name: n }).first();
+  const menue = async (punkt) => { await knopf("Mehr zum Fach").click(); await warte(300); await imBlatt(punkt).click(); await warte(400); };
+  const karte = (name) => seite.locator(".fach-karte", { hasText: name });
+  const ziehen = async (name, weit) => {
+    const b = await karte(name).boundingBox();
+    await seite.mouse.move(b.x + 90, b.y + 30); await seite.mouse.down();
+    await seite.mouse.move(b.x + 90, b.y + 30 - weit / 2, { steps: 4 }); await seite.mouse.move(b.x + 90, b.y + 30 - weit, { steps: 4 });
+  };
+
+  await schritt("Brieftasche: alle Karten im Bild, ohne zu scrollen", async () => {
+    await gehe("/faecher", 900);
+    soll(await seite.locator(".fach-karte").count() === 6, "Karten: " + await seite.locator(".fach-karte").count());
+    const [seitenhoehe, fenster] = await seite.evaluate(() => [document.documentElement.scrollHeight, window.innerHeight]);
+    soll(seitenhoehe <= fenster + 1, "die Seite scrollt: " + seitenhoehe + " in " + fenster);
+  });
+  await schritt("Ein wenig herausziehen zeigt die Angaben und rutscht zurück", async () => {
+    await ziehen("Chemie", 80);
+    soll(await karte("Chemie").locator(".fk-info").evaluate((e) => getComputedStyle(e).opacity) === "1", "die Angaben sind nicht zu sehen");
+    await seite.mouse.up(); await warte(600);
+    soll(await weg() === "/faecher", "ging auf: " + await weg());
+  });
+  await schritt("Weit herausziehen öffnet das Fach, Zurück legt es wieder ab", async () => {
+    await ziehen("Chemie", 140); await seite.mouse.up(); await warte(900);
+    soll(await weg() === "/fach/f2", "Weg: " + await weg());
+    soll(await seite.locator(".fach-inhalt .stapel-zeile").count() === 2, "die Stapel fehlen");
+    await seite.evaluate(() => window.scrollTo(0, 400)); await warte(300);
+    await knopf("Zurück").click(); await warte(700);
+    soll(await weg() === "/faecher" && await seite.locator(".fach-karte.ist-zu").count() === 6, "die Brieftasche ist nicht zu");
+  });
+  await schritt("Mit der Tastatur: ein Fach öffnen", async () => {
+    await seite.locator('[data-fach="f1"]').focus(); await seite.keyboard.press("Enter"); await warte(900);
+    soll(await weg() === "/fach/f1", "Weg: " + await weg());
+  });
+  await schritt("Der Knopf im Fach startet so viele Abfragen, wie er sagt", async () => {
+    await gehe("/fach/f0", 900);
+    const zahl = Number((await text(".fach-inhalt .knopf.voll")).match(/\d+/)[0]);
+    await seite.locator(".fach-inhalt .knopf.voll").click(); await warte(900);
+    soll(await weg() === "/abrufen/f0", "Weg: " + await weg());
+    const runde = await seite.evaluate(() => JSON.parse(localStorage.getItem("kk:abrufRunden"))[0].aufgaben.length);
+    soll(runde === zahl, "versprochen " + zahl + ", gekommen " + runde);
+    await seite.goBack(); await warte(700);
+    soll((await text(".fach-inhalt .knopf.voll")) === "Runde fortsetzen", "die offene Runde wird nicht angeboten");
+    await seite.evaluate(() => localStorage.removeItem("kk:abrufRunden"));
+  });
+  await schritt("Ausblick: ein Tag sagt, was dann kommt", async () => {
+    await gehe("/faecher", 700);
+    await knopf("Was kommt").click(); await warte(400);
+    soll((await text(".ausblick-text")).startsWith("Heute, "), await text(".ausblick-text"));
+    await seite.locator(".ausblick button").nth(1).click();
+    soll((await text(".ausblick-text")).startsWith("Morgen, "), await text(".ausblick-text"));
+    await imBlatt("Klausuren in den Kalender").click(); await warte(300);
+    soll((await seite.locator(".dialog h2").first().innerText()) === "In den Kalender", "das Blatt für den Kalender fehlt");
+    await seite.keyboard.press("Escape"); await warte(300);
+  });
+  await schritt("Klausur eintragen, ändern, löschen", async () => {
+    await gehe("/fach/f0", 700);
+    await knopf("Klausur eintragen").click();
+    const in10 = new Date(Date.now() + 10 * 86400000);
+    await seite.locator(".dialog input[type=date]").fill([in10.getFullYear(), String(in10.getMonth() + 1).padStart(2, "0"), String(in10.getDate()).padStart(2, "0")].join("-"));
+    await imBlatt("Vektoren").click(); await imBlatt("Speichern").click(); await warte(500);
+    const k = (await fach("f0")).klausuren.at(-1);
+    soll(k.name === "Klausur" && k.stapelIds.length === 1, JSON.stringify(k));
+    soll((await text(".fk-info-zeile")).startsWith("Klausur in 10 Tagen"), await text(".fk-info-zeile"));
+    await seite.locator(".fach-inhalt section .listenzeile").first().click(); await warte(300);
+    await imBlatt("Das ganze Fach").click(); await imBlatt("Speichern").click(); await warte(400);
+    soll(!(await fach("f0")).klausuren.at(-1).stapelIds.length, "der Stoff blieb");
+    await seite.locator(".fach-inhalt section .listenzeile").first().click(); await warte(300);
+    await imBlatt("Klausur löschen").click(); await warte(300); await imBlatt("Löschen").click(); await warte(500);
+    soll(!(await fach("f0")).klausuren.length, "die Klausur ist noch da");
+  });
+  await schritt("Menü: Name, Abrufen einstellen", async () => {
+    await menue("Name und Farbe");
+    await seite.locator(".dialog input.feld").fill("Mathematik"); await imBlatt("Fertig").click(); await warte(400);
+    soll((await fach("f0")).name === "Mathematik", "der Name blieb");
+    await menue("Abrufen einstellen");
+    const vorher = (await fach("f0")).neuProTag;
+    await seite.getByRole("slider", { name: "Neue Karten am Tag" }).press("ArrowRight"); await warte(300);
+    soll((await fach("f0")).neuProTag === vorher + 1, "neue Karten: " + (await fach("f0")).neuProTag);
+    await imBlatt("Vordringlich").click(); await seite.locator(".dialog .schalter input").check(); await imBlatt("Fertig").click(); await warte(300);
+    const f = await fach("f0");
+    soll(f.prioritaet === 3 && f.richtungen.length === 2, "Dringlichkeit " + f.prioritaet + ", Richtungen " + f.richtungen);
+  });
+  await schritt("Nur bestimmte Stapel: die Zahl am Knopf stimmt", async () => {
+    await gehe("/fach/f1", 700);
+    await menue("Nur bestimmte Stapel abrufen");
+    await imBlatt("Wahlen und Parteien").click(); await warte(200);
+    const knopfText = await seite.locator(".dialog-fuss .knopf").innerText();
+    await seite.locator(".dialog-fuss .knopf").click(); await warte(900);
+    soll(/^\/abrufen\/f1\/stapel\/[^,]+,[^,]+$/.test(await weg()), "Weg: " + await weg());
+    const runde = await seite.evaluate(() => JSON.parse(localStorage.getItem("kk:abrufRunden"))[0].aufgaben.length);
+    soll(knopfText.startsWith(runde === 1 ? "Eine" : String(runde)), knopfText + ", gekommen " + runde);
+    await seite.evaluate(() => localStorage.removeItem("kk:abrufRunden"));
+  });
+  await schritt("Ordner im Fach: umbenennen, Stapel holen, auflösen", async () => {
+    await gehe("/fach/f1", 700);
+    await seite.locator(".fach-inhalt").getByRole("button", { name: /Wahlen und Parteien/ }).click(); await warte(600);
+    soll(await weg() === "/fach/f1/ordner/o1", "Weg: " + await weg());
+    await knopf("Mehr zum Ordner").click(); await imBlatt("Stapel hierher holen").click(); await warte(300);
+    await imBlatt("Medien und Öffentlichkeit").click(); await seite.locator(".dialog-fuss .knopf").click(); await warte(500);
+    soll((await ausDb("sets")).filter((s) => s.folderId === "o1").length === 3, "der Stapel kam nicht");
+    await knopf("Mehr zum Ordner").click(); await imBlatt("Ordner auflösen").click(); await warte(300);
+    await imBlatt("Auflösen").click(); await warte(700);
+    soll(await weg() === "/fach/f1", "Weg: " + await weg());
+    soll((await ausDb("sets")).filter((s) => s.subjectId === "f1").length === 3, "Stapel verschwanden");
+  });
+  await schritt("Fächer ordnen", async () => {
+    await menue("Fächer ordnen");
+    await knopf("GGK nach oben").click(); await warte(400);
+    await imBlatt("Fertig").click(); await gehe("/faecher", 700);
+    soll((await text(".fach-karte .fk-name")) === "GGK", "vorn steht " + await text(".fach-karte .fk-name"));
+    await neuLaden();
+    soll((await text(".fach-karte .fk-name")) === "GGK", "nach dem Neuladen steht vorn " + await text(".fach-karte .fk-name"));
+  });
+  await schritt("Neues Fach liegt leer hinter dem Kalender, löschen lässt die Stapel stehen", async () => {
+    await knopf("Erstellen").click(); await warte(300); await imBlatt("Fach").click(); await warte(400);
+    await seite.locator(".dialog input.feld").first().fill("Philosophie mit sehr langem Namen für die Oberstufe"); await seite.locator(".dialog-fuss .knopf").last().click(); await warte(900);
+    soll(/^\/fach\//.test(await weg()), "Weg: " + await weg());
+    soll((await text(".fach-inhalt .knopf.voll")) === "Ersten Stapel anlegen", await text(".fach-inhalt .knopf.voll"));
+    const breit = await seite.locator(".ist-offen .fk-name").evaluate((e) => [e.getBoundingClientRect().right, window.innerWidth]);
+    soll(breit[0] <= breit[1], "der Name ragt hinaus: " + breit);
+    await gehe("/faecher", 700);
+    soll(await seite.locator(".fach-karte").count() === 6, "das leere Fach liegt in der Brieftasche");
+    await knopf("Was kommt").click(); await imBlatt(/Philosophie/).click(); await warte(800);
+    await menue("Fach löschen"); await imBlatt("Fach löschen").click(); await warte(700);
+    soll((await ausDb("subjects")).length === 6, "das Fach ist noch da");
+    soll(await weg() === "/faecher", "Weg: " + await weg());
+  });
+}

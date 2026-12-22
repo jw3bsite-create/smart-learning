@@ -118,7 +118,7 @@ export function lernvorschlaege({
       id: "ohnefach", sinnbild: "stapel", ton: "gruen",
       titel: "Stapel einem Fach zuordnen",
       text: (ohne === 1 ? "Einer hat noch kein Fach und kommt" : ohne + " haben noch kein Fach und kommen") + " nie dran.",
-      weg: "/faecher",
+      weg: "/ohnefach",
     });
   }
 

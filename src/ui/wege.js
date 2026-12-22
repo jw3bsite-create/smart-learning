@@ -3,7 +3,7 @@
  * geht, wie man zurückkommt und was der Browserverlauf davon weiß.
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { fortschreiben, vorheriger } from "../core/verlauf.js";
 import { umgeleitet } from "./korbprobe.js";
 import { wegGesetzt } from "./uebergang.js";
@@ -32,6 +32,16 @@ let wege = (() => {
 let letzteTiefe = null;
 let ersetzend = false;
 
+/* Zurück findet man die Seite dort wieder, wo man sie verlassen hat; jede
+   neu geöffnete beginnt oben. Der Browser täte das von sich aus zu früh,
+   bevor die Seite steht. */
+const stellen = new Map();     // Tiefe → wie weit gescrollt
+let ziel = 0;
+try { window.history.scrollRestoration = "manual"; } catch (e) { /* egal */ }
+
+/** Dorthin scrollen, wo der jetzige Weg beginnen soll. */
+export function rolleSetzen() { window.scrollTo(0, ziel); }
+
 function stelleFest() {
   const weg = window.location.hash.slice(1) || START;
   const zustand = window.history.state;
@@ -44,6 +54,8 @@ function stelleFest() {
     neu = letzteTiefe !== null && !ersetzend;
     try { window.history.replaceState({ ...(zustand || {}), slTiefe: tiefe }, ""); } catch (e) { /* egal */ }
   }
+  if (letzteTiefe !== null && letzteTiefe !== tiefe) stellen.set(letzteTiefe, window.scrollY);
+  ziel = letzteTiefe !== null && tiefe < letzteTiefe && !neu ? stellen.get(tiefe) || 0 : 0;
   ersetzend = false;
   letzteTiefe = tiefe;
   wege = fortschreiben(wege, tiefe, weg, { neu });
@@ -88,7 +100,7 @@ export function useWeg() {
     window.addEventListener("hashchange", f);
     return () => window.removeEventListener("hashchange", f);
   }, []);
-  useEffect(() => { window.scrollTo(0, 0); }, [weg]);
+  useLayoutEffect(rolleSetzen, [weg]);
   /* Läuft gerade ein Übergang (ui/uebergang.js), wartet er genau hierauf:
      Die neue Seite steht, es darf fotografiert werden. */
   useEffect(() => { wegGesetzt(); }, [weg]);

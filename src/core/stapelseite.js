@@ -8,6 +8,7 @@ import { gliederung } from "./abschnitte.js";
 import { istRelevant, richtungenFuer } from "./model.js";
 import { tageBisTermin } from "./lote.js";
 import { umfangVon } from "./rundenwahl.js";
+import { lerntagBeginn } from "./util.js";
 
 export const KARTEN_FOLGEN = [{ id: "eigen", name: "Der Reihe nach" }, { id: "schwach", name: "Schwächste zuerst" }];
 export const ALPHABETISCH = "alphabetisch";
@@ -67,6 +68,13 @@ export function abrufKnopf(heute) {
   if (heute === 1) return { text: "Eine Karte abrufen", menge: "frei" };
   if (heute <= KNOPF_HOECHSTENS) return { text: heute + " Karten abrufen", menge: "frei" };
   return { text: umfangVon("gross") + " von " + heute + " Karten abrufen", menge: "gross" };
+}
+
+/** Wann die nächste Karte wiederkommt, wenn heute nichts wartet. `naechste`: ihr Termin oder null. */
+export function naechsterSatz(naechste, zeit = Date.now()) {
+  if (!naechste) return "";
+  const tage = Math.max(1, Math.round((lerntagBeginn(naechste) - lerntagBeginn(zeit)) / 86400000));
+  return "Heute ist hier nichts fällig. Die nächste Karte kommt " + (tage === 1 ? "morgen." : "in " + tage + " Tagen.");
 }
 
 /** Welche Linien seit dem letzten Besuch tiefer hängen, in ihrer Folge. */

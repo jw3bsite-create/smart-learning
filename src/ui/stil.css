@@ -1157,23 +1157,6 @@ h3 + .wirk-zeile, .wirk-titel + .wirk-zeile { border-top: 0; padding-top: 0; }
 
 }
 
-/* ---------------------------- Tiefenprofil ------------------------------ */
-/* Oben treibt, was fällig ist; unten liegt, was sitzt (core/tiefenprofil.js).
-   Farben aus den Rollen: fällig = --gelb (in „Tiefe“ der Akzent), sitzt =
-   --gruen. Die einzige inszenierte Bewegung: Punkte sinken oder steigen. */
-.tiefenprofil { display: block; width: 100%; height: auto; max-height: 160px; overflow: visible; }
-.tp-wasser { fill: color-mix(in srgb, var(--schrift) 4%, transparent); }
-.tp-linie { stroke: var(--schrift-blass); stroke-width: 1; }
-.tp-faellig { fill: var(--gelb); }
-.tp-aufbau { fill: var(--schrift-matt); }
-.tp-fest { fill: var(--gruen); }
-
-.tp-punkt { transition: transform calc(var(--dauer-3) * 0.94) cubic-bezier(.3, .7, .3, 1); }
-@media (prefers-reduced-motion: reduce) { .tp-punkt { transition: none; } }
-.tiefen-streifen { flex: none; width: 64px; height: 24px; display: block; }
-.profil-text { margin: var(--a-2) 0 0; color: var(--schrift-matt); font-size: var(--s-2); }
-.profil-text strong { color: var(--schrift); font-weight: 600; }
-
 /* Text in den Farben für fällig und Fehler, lesbar auf jedem Grund. */
 .text-faellig { color: var(--gelb); }
 .text-fehler { color: var(--rot); }

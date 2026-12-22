@@ -40,7 +40,7 @@ import { gehe, zurueck } from "./wege.js";
 import { bestaetigen, erfragen, hinweisen } from "./Rueckfragen.jsx";
 import { useInstallLage, installieren } from "./installieren.js";
 import Aussehen from "./einstellungen/Aussehen.jsx";
-import Kalenderausfuhr from "./Kalenderausfuhr.jsx";
+import Kalenderausfuhr from "./faecher/Kalenderausfuhr.jsx";
 import { STUFEN } from "../core/reaktionen.js";
 import { reaktionenPrompt } from "../core/reaktionenPrompt.js";
 

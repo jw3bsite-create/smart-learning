@@ -8,7 +8,7 @@ import { useDaten } from "../../core/store.jsx";
 import { fachKennungen, istFachordner } from "../../core/fachordner.js";
 import { gehe } from "../wege.js";
 import { bestaetigen } from "../Rueckfragen.jsx";
-import { Dialog, MenuePunkt, Symbol } from "../basis.jsx";
+import { Dialog, HakenZeile, MenuePunkt } from "../basis.jsx";
 
 /** Fach und Ordner wählen. Ein Fachordner nimmt den Stapel samt Fach auf. */
 export function VerschiebenDialog({ stapel, aufSchliessen }) {
@@ -17,26 +17,22 @@ export function VerschiebenDialog({ stapel, aufSchliessen }) {
   const kennungen = fachKennungen(faecher);
   const nachName = (a, b) => a.name.localeCompare(b.name, "de");
   const frei = ordner.filter((o) => !o.deleted && !istFachordner(o, kennungen)).sort(nachName);
-  const Ziel = ({ name, an, tun, tief = false }) => (
-    <button type="button" aria-pressed={an} className={tief ? "eingerueckt" : undefined} onClick={tun}>
-      <span className="dehnen">{name}</span>{an && <Symbol name="haken" groesse={24} className="farbe" strokeWidth={2} />}
-    </button>);
   return (
     <Dialog titel="Wohin damit?" aufSchliessen={aufSchliessen}>
       <div className="blatt-zeilen">
         {faecher.map((f) => (
           <React.Fragment key={f.id}>
-            <Ziel name={f.name} an={stapel.subjectId === f.id && !ordner.some((o) => o.id === stapel.folderId && o.subjectId === f.id)}
+            <HakenZeile name={f.name} an={stapel.subjectId === f.id && !ordner.some((o) => o.id === stapel.folderId && o.subjectId === f.id)}
               tun={() => setzen({ subjectId: f.id, ...(ordner.some((o) => o.id === stapel.folderId && o.subjectId) ? { folderId: null } : {}) })} />
             {ordner.filter((o) => !o.deleted && o.subjectId === f.id).sort(nachName).map((o) => (
-              <Ziel key={o.id} tief name={o.name} an={stapel.folderId === o.id} tun={() => setzen({ folderId: o.id, subjectId: f.id })} />))}
+              <HakenZeile key={o.id} tief name={o.name} an={stapel.folderId === o.id} tun={() => setzen({ folderId: o.id, subjectId: f.id })} />))}
           </React.Fragment>))}
-        <Ziel name="Ohne Fach" an={!stapel.subjectId} tun={() => setzen({ subjectId: null })} />
+        <HakenZeile name="Ohne Fach" an={!stapel.subjectId} tun={() => setzen({ subjectId: null })} />
         {frei.length > 0 && (
           <>
             <hr />
-            {frei.map((o) => <Ziel key={o.id} name={"Ordner " + o.name} an={stapel.folderId === o.id} tun={() => setzen({ folderId: o.id })} />)}
-            {stapel.folderId && <Ziel name="Ohne Ordner" an={false} tun={() => setzen({ folderId: null })} />}
+            {frei.map((o) => <HakenZeile key={o.id} name={"Ordner " + o.name} an={stapel.folderId === o.id} tun={() => setzen({ folderId: o.id })} />)}
+            {stapel.folderId && <HakenZeile name="Ohne Ordner" an={false} tun={() => setzen({ folderId: null })} />}
           </>)}
       </div>
     </Dialog>

@@ -104,6 +104,7 @@
   .knopf.voll:not(:disabled):hover, .knopf.weiss:not(:disabled):hover { opacity: 0.92; }
 }
 .knopf-paar { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.knopf-paar > .knopf { padding-left: 8px; padding-right: 8px; }
 .textknopf { min-height: 44px; color: var(--akzent-text); font-size: var(--s17); font-weight: 500; display: inline-flex; align-items: center; gap: 8px; }
 .textknopf.ruhig { color: var(--neben); font-weight: 400; }
 /* Ein zu früher Tipp gilt nicht und wackelt kurz (useTippSchutz). */
@@ -261,6 +262,7 @@ h1, .dialog-kopf h2 { -webkit-hyphens: auto; hyphens: auto; }
 /* ------------------------------ Leerer Ort ----------------------------- */
 .leerer-zustand { padding: 32px 0; }
 .leerer-zustand > svg { display: none; }
+.leerer-zustand .knopf + .knopf { margin-top: 10px; }
 .leerer-zustand p { margin: 12px 0 24px; color: var(--neben); }
 
 /* --------------------------------- PC ---------------------------------- */
