@@ -16,6 +16,8 @@ Chat berichtet und kommen erst nach der Behebung in eine Datei.
 `notizen/Aufgaben`), ungenutzter Code (Liste unten, erst nach Rückfrage), Veröffentlichen nach dem Ja.
 **Je Schritt:** Verhalten vorher in Prüfungen festhalten, umbauen, Lint, `npm test`, Oberflächentest,
 Bilder neben die Vorlage legen. Nur erfundene Konten und Beispieldaten.
+**Wechsel geprüft (23.12.2026):** die Online-Fassung mit vollem Beispielbestand geöffnet, dann auf den
+Zweig gewechselt, über den Dienst-Arbeiter und „Neu laden“, am Handy und am PC: alle Ablagen gleich, keine Fehler.
 
 ## Neues Design: Plan
 
@@ -212,12 +214,16 @@ Zufallsläufe mit drei Geräten, `SAATEN=1,2,3` wählt andere). Einzelheiten: CL
 
 ## Nicht mehr gebraucht (Kandidaten, nichts entfernt)
 
-- Einstellungen ohne Wirkung: `stapelOben`, `startseiteModus`, `erstellen`, `navGroesse`, `verlaufPfeile`.
-- Nirgends benutzt: `StartKarten`, `ZielStreifen`, `ZielZeile`, `useAnordnung`, `ModusLeiste`,
-  `naechsterWeg`, `neuesFormat`, `FORMAT_VORLAGEN`, `kontoGebunden`, `bildAblegen`, `bildBlob`,
-  `alleBilder`, `behaltenJeFach`; dazu etwa 40 CSS-Klassen (jede vor dem Entfernen einzeln prüfen).
-- Mit dem neuen Design entfallen (22.12.2026): `Bibliothek.jsx`, `Stapelansicht.jsx`, `AbrufEinstieg.jsx`, `core/snack.js`.
-- Nur noch in Prüfungen: `retentionVorschlaege` (jetzt je Fach unter „Abrufen einstellen“), `baueRunde`, `frageArt`, `faelligZaehlen` (alter Fächerplan), `verpixeltSetzen`, `kloetzchen`.
+Alles im Kern, von der App nirgends aufgerufen, am 23.12.2026 geprüft. Manche haben noch eigene
+Prüfungen, die mit wegfielen. An den gespeicherten Daten ändert das Entfernen nichts.
+
+- Alter Fächerplan: `baueRunde`, `frageArt`, `faelligZaehlen`, `rundeStand`, `bekannteFaecher`, `punkteZuLernfach`.
+- Alte Anzeigen: `rundenFazit`, `fazitInWorten`, `zeitraeume`, `dauerKurz`, `abstandLang`, `LEERLAUF_TEXT`,
+  `KONFIDENZ_NAMEN`, `ZUSTAENDE`, `PUNKT`, `noteText`, `punkteStufe`, `behaltenJeFach`, `kartenInFolge`,
+  `uebungsAnteile`, `herkunftVon`, `umfangDerErklaerung`, `retentionVorschlaege`, `offeneKarteikarten`, `ZULETZT_EREIGNIS`.
+- Bilder und Ton: `bildAblegen`, `bildBlob`, `alleBilder`, `verpixeltSetzen`, `kloetzchen`, `istTon`, `tonKopien`.
+- Sonstiges: `zuUebernehmen`, `notenGeaendert`, `kontoGebunden`, `bruch`, `rateTrenner`, `baueBaum`,
+  `neuesFormat`, `FORMAT_VORLAGEN`, `ersteFamilie`, `formelStimmt`.
 
 ## Entscheidungen (Nutzer, 22.12.2026: „Plan wie empfohlen“)
 
