@@ -1,137 +1,102 @@
-# Gestaltung von Anchor – die Stufen
+# Gestaltung von Anchor
 
-Seit dem 15.12.2026. Ziel: ruhig und einheitlich, erkennbar Anchor. Jede Größe,
-Rundung, jeder Abstand, Schatten und jede Dauer nimmt eine der Stufen aus
-`src/ui/stil.css` (Block `:root, [data-design]`). Sie rechnen aus den
-Einstellungen unter „Aussehen“, darum wirken Schriftgröße, Dichte, Rundung und
-„Ruhig“ überall — auch in der Vorschau, die eigene Werte trägt.
+Seit dem 23.12.2026, nach den Vorlagen des Nutzers. Dunkel, edel, ruhig, eine Sache im
+Mittelpunkt. Getrennt wird durch Abstand und Fläche, nicht durch Rahmen.
 
-## Schrift: 7 Stufen aus `--schriftgroesse`
+Die Werte stehen einmal im Code: `src/ui/stil/grund.css` (Veränderliche, Schrift, Maße,
+Bewegung), `src/core/aussehen.js` (Farben und was sich einstellen lässt),
+`src/ui/stil/bausteine.css` (alles, was auf mehr als einer Seite steht). Je Bereich gibt es
+daneben ein Stilblatt, für den PC `pc.css`. **Kein Stilblatt nennt sonst eine Farbe, und keine
+Komponente nennt im `style` eine Größe, die ein Baustein schon hat.**
 
-| Stufe | Faktor | bei 15 px | wofür |
-|---|---|---|---|
-| `--s-1` | 0,8, mind. 12 px | 12 | Marken, Achsen, Zähler, Tastenhinweise |
-| `--s-2` | 0,867, mind. 12 px | 13 | `.klein`, Beschriftungen |
-| `--s-3` | 1 | 15 | Fließtext, Zeilen, Leisten |
-| `--s-4` | 1,133 | 17 | h3, Kacheltitel, große Knöpfe |
-| `--s-5` | 1,4 | 21 | h2, lange Kartentexte |
-| `--s-6` | 1,733 | 26 | Fragetext, h1 am Telefon, große Zahlen |
-| `--s-7` | 2 | 30 | h1, Kartentext |
+## Farben (220, 221)
 
-Nichts unter 12 px. Ausnahmen: Eingabefelder `max(16px, var(--s-…))`, sonst
-zoomt das iPhone hinein; `--s-zahl` (3,5 ×) für die eine Ergebniszahl am
-Ende einer Runde; em-Werte bei Formeln, Hoch- und Tiefzahlen.
+Zwölf Rollen, gerechnet aus vier Wahlen (Grund, Akzent, Schriftfarbe, hell oder dunkel) und zwei
+Reglern:
 
-## Rundung: 4 Stufen aus `--rund`
+| Rolle | wofür |
+|---|---|
+| `--grund` | die Seite |
+| `--flaeche` | worauf man arbeitet: Pillen, Kacheln, Felder |
+| `--leiste` | was darüber schwebt: Leiste, Blätter, Menüs |
+| `--gewaehlt` | das Gewählte darin |
+| `--linie` | Trennlinien, leere Balken |
+| `--text`, `--neben` | Schrift, Nebentext |
+| `--akzent`, `--auf-akzent` | gefüllte Fläche und die Schrift darauf |
+| `--akzent-text` | Akzent als Schrift, Zeichen, Fokus. Nie `color: var(--akzent)` |
+| `--rot`, `--auf-rot` | Verschenktes und Warnungen, sonst nichts |
 
-`--r-1` 0,3 × Kleinteile unter 40 px (Sinnbilder, Punkte, Balken, Tastenhinweise)
-· `--r-2` 0,7 × Knöpfe, Felder, Zeilen · `--r-3` 1 × Kacheln, Menüs, Leisten
-· `--r-4` 1,3 × Karteikarte, Dialog, Frageblock.
-Kreise `50%` und Pillen `999px` bleiben. Ausnahmen: das Logo (Markenzeichen)
-und Bildmasken (sonst lägen ihre Ecken frei); 1–2 px als Feinheit.
+- Text steht bei jeder Wahl mindestens 4,5 zu 1, auch mit ganz aufgezogenen Reglern: `lesbar`
+  rückt nach, `test/aussehen.test.js` prüft alle Wahlen. `--neben` ist gegen Grund, Fläche und
+  Leiste gerechnet, **nicht gegen `--gewaehlt`**: Dort steht der volle Textton.
+- Farbe trägt nie allein eine Aussage; daneben stehen Wort, Haken oder Zeichen.
+- Eine gefüllte Akzentfläche je Seite: das Wichtigste.
 
-## Abstände: 4, 8, 12, 16, 24, 32 px × `--dichte`
+**Fachfarben (224).** Der Nutzer wählt frei; `fachToene` macht daraus dunkle Fläche, helle
+Schrift darauf und dunkle Schrift für hellen Grund, je mit geprüftem Kontrast. Ein Element bekommt
+`className="fach"` und `style={fachStil(farbe)}` und nutzt dann `--f`, `--f-text`, `--f-ton`,
+`--f-seite`. „Nur farbige Schrift“ nimmt die Fläche weg und lässt einen Ring.
 
-`--a-1` … `--a-6`. Klassen `oben-N` / `unten-N` nehmen dieselben Stufen.
-1–2 px nur für Feinheiten innerhalb eines Elements. Ausnahmen: Platz für
-Leisten (Navigierleiste, Knopfzone, `env(safe-area-…)`), Einrückung neben
-einem Symbol (Suchfeld), vergrößerte Tippflächen per Polster und Gegenrand.
+## Schrift
 
-## Schatten: 2 Ebenen
+Bedienung in Hanken Grotesk, Titel und große Zahlen in Newsreader, die Frage in der gewählten
+Fragenschrift. Alles liegt im Bau, nichts kommt aus dem Netz. Größen nur als `--s13` bis `--s46`,
+sie wachsen mit „Klein, Normal, Groß“ (`--gr`), die Frage eigens (`--fr`).
 
-`--schatten-kachel` liegt auf (Karteikarte, Vorschaukarte, +-Knopf, Kachel
-beim Darüberfahren). `--schatten-fenster` schwebt (Dialog, Menü, Leisten,
-Hinweisfenster, Gezogenes, Knopfzone). Ringe (`0 0 0 Npx`) für Fokus und
-Auswahl sind keine Schatten und nehmen `--akzent-rand`, nie eine feste Farbe.
+| Stufe | wofür |
+|---|---|
+| `--s46` | Titel einer Hauptseite (h1) |
+| `--s32` | Titel im Blatt, Abschnitt (h2) |
+| `--s25`, `--s21` | große Zeilen, Namen auf Karten |
+| `--s18`, `--s19` | Überschrift einer Liste, Hauptknopf |
+| `--s17`, `--s16` | Lesetext, nie kleiner |
+| `--s13`, `--s15` | nur Leiste und Beschriftung an Linien |
 
-## Bewegung: 3 Dauern aus `--wechsel`
+Lange Fragen schrumpfen bis zu einer Grenze (`ui/Frage.jsx`), danach scrollt die Seite.
+Abgeschnitten wird nichts. `tabular-nums` nur in Spalten.
 
-`--dauer-1` (0,12 s) Farbe, Rand, kleine Rückmeldung · `--dauer-2` (0,24 s)
-Einblenden, Seitenwechsel · `--dauer-3` (0,48 s) Balken, Flug, Hüpfen.
-Schleifen als Vielfache von `--dauer-3`. „Ruhig“ setzt `--wechsel` auf 0 und
-schaltet damit alles ab. Ausnahmen: Selbstlauf-Balken und Tippschutz (Zeit
-ist dort Inhalt), Tonwelle (folgt dem Pegel).
+## Maße
 
-## Was fest bleibt
+Textrand 26 Punkte, Knöpfe und Pillen 20, Kacheln und Leiste 14. Hauptknopf 66 hoch,
+Nebenknopf 56, Symboltaste 48, Zeile im Blatt 56; keine Tippfläche unter 44. Kopf 100
+Punkte. Am Rechner Lesebreite 720, ab 1200 Punkten Liste und Offenes nebeneinander.
 
-Farbton je Funktion, Grün/Gelb/Rot als Bedeutung, Kontrast ≥ 4,5 : 1 für
-kleine Schrift, Felder am Telefon ≥ 16 px, Tippflächen am Telefon 44 px
-(nie kleiner als vorher), alle Schlüssel unter „Aussehen“.
+## Die Linien (225)
 
-## Neue Regeln schreiben
+Das Erkennungszeichen: je Karte eine Linie von oben, je länger, desto fester sitzt sie
+(`core/lote.js`, `ui/Lote.jsx`, `ui/Linienfeld.jsx`). Die berührte Linie wird weiß und trägt
+einen kleinen Anker. Dieselbe Sprache nutzen Termin, Balken in den Übungen, Punkte und
+Lernzeit. Daneben steht die Aussage immer auch als Text.
 
-Erst eine Stufe suchen. Passt keine, ist es meist keine neue Stufe, sondern
-eine Ausnahme: dann mit kurzem Kommentar, warum. Im JSX gilt dasselbe:
-`style={{ gap: "var(--a-2)" }}`, nie `gap: 8`.
-Zählen: Skript in `notizen/Skripte/2026-12-15 Stufen zählen.md`.
+## Bewegung (226)
 
-## Rangordnung (seit 17.12.2026, gilt in jedem Erscheinungsbild)
+- Drei Dauern: `--kurz` (Zustand), `--gleiten` (etwas wandert), `--schieben` (Seiten). Alle rechnen
+  mit `--wechsel`; „Ruhige Oberfläche“ und `prefers-reduced-motion` setzen es auf 0. Wer im
+  Skript bewegt, fragt `bewegt()` aus `ui/uebergang.js`.
+- Ein Stapel oder Fach geht auf, indem seine Karte zur Seite wächst; Unterseiten schieben sich
+  herein (Regel 228).
+- Beim Lernen bewegt sich nichts im Hintergrund. Die nächste Frage blendet sanft ein und wird
+  nicht größer. Die Lösung der nächsten Karte blitzt nie auf.
+- Eine `animation` steht immer mit ihrem Namen in einer Angabe (Regel 237).
 
-Alle Werte kommen aus dem gewählten Erscheinungsbild (`core/gestaltung.js`,
-`anwenden`). **Neue Bauteile holen Farbe, Schrift, Rundung, Abstand und Dauer
-immer aus diesen Variablen**, nie als feste Zahl, sonst wirken die Regler
-unter „Aussehen“ dort nicht.
+## Bausteine
 
-**Farbe**
-- Je Seite höchstens **eine** gefüllte Taste (`Knopf art="voll"`): der Abruf
-  oder sein nächster Schritt. Alles andere ist neutral.
-- Die Akzentfarbe ist Fläche (`--akzent`), Schrift (`--akzent-text`) und Rand
-  (`--akzent-rand`), aber kein Schmuckrahmen. Ränder in Akzent nur für Fokus
-  und Auswahl (`.gewaehlt`).
-- Der aktive Reiter sieht überall gleich aus (neutral). „Abrufen“ hebt sich
-  durch Form und Größe ab.
-- Fachfarben sind ein kleiner Punkt neben dem Namen (`FachPunkt`).
-- Die Selbsteinschätzung ist neutral, ihre Farbe zeigt sich erst beim Tippen.
-- Farbe trägt nie allein eine Bedeutung: Text, Symbol oder Lage stehen dabei.
-- „Fällig“ in `--gelb`, „sitzt“ in `--gruen`, Fehler in `--rot`.
+In React: `ui/basis.jsx` (`Knopf`, `SymbolKnopf`, `Liste`, `Zeile`, `Pillen`, `Regler`, `Dialog`,
+`Menue`, `WahlBlatt`, `HakenZeile`, `Leer`, `FachPunkt`, `Stern`), dazu `ui/Seite.jsx` (Kopf und
+Rahmen), `ui/Balken.jsx`, `ui/Lote.jsx`, `ui/Frage.jsx`, `ui/Kurzmeldung.jsx` und für Übungen
+`ui/ueben/*`. Neues wird daraus gebaut. Fehlt etwas, das zweimal gebraucht wird, wird es ein
+Baustein.
 
-**Größe**
-- Je Seite genau ein größtes Element (Abrufen: die Frage; Punkte: die Zahl).
-- `tabular-nums` (`.zahlen`) **nur in Spalten**: in Fließtext bekommt sonst
-  auch das Komma Ziffernbreite („3 fällig , 8 neu“).
-- Lange Titel (`titelKlasse` in `ui/basis.jsx`) stehen am Telefon in eigener
-  Zeile und eine Stufe kleiner; `hyphens: auto` mit `lang="de"`.
+- **Zeile:** Name, höchstens eine graue Zeile, rechts eine Zahl oder ein Pfeil. Erklärungen
+  stehen hinter „?“.
+- **Blatt** (`Dialog`): fragt oder bietet etwas an, am Telefon von unten, am PC mittig. Seltenes
+  steht im „···“.
+- **Leere Orte** sagen freundlich, was hier einmal steht, und bieten den nächsten Schritt.
+- **Löschen und Weglegen** geschehen sofort und lassen sich zurücknehmen (`Kurzmeldung`).
+  Gefragt wird nur, was sich nicht zurücknehmen lässt.
 
-**Form**
-- Kein Kasten im Kasten. Listen sind Zeilen mit Trennlinie (`.liste` +
-  `.listenzeile`), keine Stapel aus Einzelkarten. Eine Karte bekommt nur das
-  Wichtigste der Seite (Lernsnack, Abruffrage).
-- Flächen unterscheiden sich durch Helligkeit (`--grund`, `--grund-2`,
-  `--grund-3`), Ränder nur an Feldern, Fokus und Auswahl.
-- Tippflächen mindestens 44 × 44 Punkte.
-- Aktionen auf einzelnen Einträgen öffnen per Tipp (Fenster mit Liste),
-  Löschen steht abgesetzt (`.abgesetzt`) und ist widerrufbar.
+## Prüfen
 
-**Bewegung**
-- Die einzige inszenierte Bewegung ist das Sinken und Steigen im
-  Tiefenprofil (≈ 450 ms, `--dauer-3`). Sonst nur Rückmeldung beim Drücken
-  und Seitenwechsel; `prefers-reduced-motion` und „Ruhig“ schalten ab.
-
-**Das Tiefenprofil** (`core/tiefenprofil.js`, `ui/Tiefenprofil.jsx`)
-- Groß auf Fach- und Stapelseite, klein (`TiefenStreifen`, drei Schichten:
-  fällig, im Aufbau, gefestigt) in Listen. Immer mit `ProfilZeile` als
-  Klartext daneben.
-
-**Am Rechner**
-- Inhalt höchstens `--lesebreite` (720 px). Ab 1200 px mit feinem Zeiger
-  stehen bei Fächern und Stapeln Liste und Detail nebeneinander
-  (`ListeUndDetail` in `App.jsx`); in der Liste ist die Haupttaste neutral.
-
-## Bausteine (seit 17.12.2026)
-
-Leitbild: Eine Fläche bekommt nur, womit man gerade arbeitet. Alles andere ist
-eine schlichte Liste, überall gleich gebaut. Je Seite eine Hauptsache und eine
-gefüllte Taste.
-
-1. **Fläche** (`Flaeche`, `.flaeche`): ohne Rahmen, `--grund-2`, `--r-4`. Nur
-   für Karte, Zielbalken und die aktuelle Karte bei „Weitermachen“.
-2. **Liste** (`Liste` + `Zeile` in `ui/basis.jsx`): feine Trennlinien. Je
-   Zeile ein Name, höchstens eine graue Zeile (`unter`, endet mit „…“), rechts
-   ein Wert (`wert`), dazu `vorn` (Punkt, Sinnbild) und `pfeil`. Auch die
-   aufklappbaren Gruppen unter „Aussehen“ sind solche Zeilen.
-3. **Pille** (`Pillen`, `.pille`, `aria-pressed`): nur zum Wählen und Filtern.
-4. **Balken**: eine Höhe (`--balken`, 6 px; `BALKEN_PX` in `ui/Ziele.jsx`
-   muss passen), Rundung 999 px. Nie eine Höhe im `style`.
-5. **Gefüllte Taste** (`Knopf art="voll"`): höchstens eine je Seite.
-6. **Graue Texte**: höchstens eine Zeile je Eintrag. Erklärungen hinter „?“.
-   Anzahl und Fälligkeit bleiben stehen.
+Bilder bei 390 × 844 und 1440 × 900 neben die Vorlage, dazu 360 Punkte, „Groß“, eine helle
+Farbwahl und lange Namen (`fotos.mjs --breite=360 --gross --schwierig`). Der Klicktest `seiten`
+misst, ob etwas über den Rand ragt.

@@ -1,0 +1,79 @@
+# Betrieb: Code, Bau, Prüfungen, Veröffentlichen, Erinnerung
+
+## Beim Schreiben von Code
+
+- **(F1)** Keine Hooks nach einem frühen `return`.
+- **(129)** Importierte Namen nicht mit Ortsnamen kreuzen: `aktiv` als abgefragte Richtung
+  überdeckte den Import aus `massnahmen.js`, und jedes Wischen stürzte ab. Weder Lint noch
+  `no-undef` sehen das.
+- **(20)** Das schließende deutsche Anführungszeichen ist ein anderes Zeichen als das gerade.
+  Mitten in einer Zeichenkette in geraden Anführungszeichen beendet ein falsches sie.
+- **(57)** Seiten laden bei Bedarf (`lazy` in `ui/Wegweiser.jsx`), KaTeX erst bei der ersten
+  Formel. Ein statischer Import aus einer eifrigen Datei hebt das Aufteilen auf
+  (INEFFECTIVE_DYNAMIC_IMPORT). Was beim Start zu sehen ist, nicht lazy machen.
+- **(238)** Denken und Zeigen sind getrennt: Rechnung und Ablauf in `src/core` ohne React,
+  Verbindung zum Bestand in einem Hook, Zeichnen in der Komponente.
+
+## Prüfen
+
+- **(128)** Vor jedem Commit `npx eslint src --rule '{"no-undef":"error"}'` und `npm test`, und
+  den Ausgang wirklich lesen: Eine Pipeline war einmal grün, zwei Prüfungen rot.
+- **(59, 229)** Klicktest an der gebauten App: `test-oberflaeche/lauf.mjs [bereich …]`, je
+  Bereich eine Datei in `test-oberflaeche/wege`. `seiten` misst bei 360 Punkten, ob etwas über den
+  Rand ragt. Die Bereiche lassen sich gleichzeitig starten. `fotos.mjs` macht Bilder mit dem
+  erfundenen Bestand aus `werkzeug/probe/bestand.js`, `vergleich.mjs` vergleicht zwei Bauten
+  Punkt für Punkt.
+- **(24)** Ein Sprung auf dieselbe Seite mit anderem `#`-Teil lädt nicht neu; wer eine Rückkehr
+  prüfen will, braucht einen echten Seitenaufruf.
+- Tastatur und Safari-Eigenheiten zeigen sich nur am Gerät. Was nicht am Gerät geprüft ist,
+  steht auch so da.
+
+## Bau und Dienst-Arbeiter
+
+- **(18)** Keine Pfade ab der Wurzel: `base: "./"`, alles relativ.
+- **(19)** Der Dienst-Arbeiter lagert beim Einrichten ein, nicht nebenbei. Die Liste setzt
+  `dienstArbeiter` in `vite.config.js`.
+- **(21)** `caches.match` braucht `ignoreVary: true`, sonst findet der Browser bei
+  `Vary: Origin` nichts. Der Fehler zeigt sich nur ohne Netz.
+- **(66)** `resolve.preserveSymlinks` bleibt an: OneDrive macht aus `node_modules` Platzhalter,
+  denen Rolldown sonst folgt und nichts mehr findet.
+- **(218)** Die Texterkennung liefert Anchor selbst aus (`texterkennung` in `vite.config.js`,
+  Ordner `ocr/`, nicht im Vorrat).
+- **(237)** Der Zusammenpacker der Stilblätter macht aus einer `animation` ohne Namen `none`.
+  Darum den Namen immer in derselben Angabe nennen.
+- Neue Fassungen werden gemeldet statt still umgeschaltet (`core/aktualisierung.js`).
+
+## Veröffentlichen
+
+- Ein Push auf `main` geht sofort online (Auftrag `veroeffentlichen.yml`: Lint, Prüfungen,
+  Klicktest, Bau, GitHub Pages).
+- **(60)** Am PC ist die veröffentlichte Seite die App. `localhost` dient dem Entwickeln und dem
+  Umzug (`core/umzug.js`). Daten liegen je Adresse getrennt im Browser; nur Abgleich oder
+  Sicherungsdatei verbinden sie.
+- **(205)** Die alte Fassung unter `/alt/` gibt es nicht mehr; `aktualisierung.js` und `sw.js`
+  räumen ihre Reste auf den Geräten weg.
+
+## Erinnerung
+
+- **(52)** Push ohne eigenen Server (`core/pushplan.js`, `core/push.js`,
+  `werkzeug/push-senden.mjs`, Auftrag `push-erinnerung.yml`): Die App schreibt nur Zahlen je Tag
+  in `anchor_lage`. Die Protokolle des öffentlichen Projekts sind lesbar: dort nie Geräte,
+  Adressen oder Kartenzahlen ausgeben.
+- **(61)** Verlässlich ist am iPhone „Kurzbefehle“ (`core/kurzbefehl.js`, `anchor_heute`), Push
+  über GitHub kommt nur alle paar Stunden. Die Adresse trägt einen eigenen Schlüssel, in der
+  Cloud liegt nur sein Fingerabdruck. Antwort nur Zahl und Satz.
+
+## Starter unter Windows
+
+Node liegt unter `C:\Program Files\nodejs` und ist nicht im Pfad. Vorher setzen:
+`export PATH="/c/Program Files/nodejs:$PATH"` oder
+`$env:Path = "C:\Program Files\nodejs;" + $env:Path`. Die Verknüpfung auf dem Schreibtisch legt
+`werkzeug\verknuepfung.ps1` an; sie ruft `werkzeug\starten.ps1` auf (Port prüfen, bei Bedarf
+`werkzeug\server.cmd`, Edge ohne Adresszeile).
+
+- **(10)** Keine Ausgabe von Systembefehlen auswerten: Auf deutschem Windows steht `ABHÖREN` statt
+  `LISTENING`. Ein Verbindungsversuch antwortet in jeder Sprache gleich.
+- **(11)** `.ps1` braucht eine Byte-Marke, Windows PowerShell 5.1 liest sonst ANSI.
+- **(12)** Keine deutschen Anführungszeichen in PowerShell-Zeichenketten.
+- **(13)** `title` in einer Stapelverarbeitungsdatei (.cmd) gehört vor jeden Klammerblock.
+- **(14)** Vite setzt den Fenstertitel der Konsole zurück, darum `Benenne` in `starten.ps1`.

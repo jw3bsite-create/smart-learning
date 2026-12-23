@@ -1,0 +1,169 @@
+# Abrufen, Plan und Zählungen
+
+Lies das vor jeder Arbeit an Runde, Bewertung, Wiedervorlage, Planer, Zählungen,
+Strähne oder Lernzeit. Der Ablauf liegt ohne Oberfläche in `core/abruflauf.js`
+(Runde), `core/rundenbau.js` (welche Karten), `core/ablauf.js` (Reihenfolge je
+Karte); `ui/abrufen/lauf.js` verbindet ihn mit dem Bestand, `modes/Abrufen.jsx`
+und `ui/abrufen/*` zeichnen. Prüfungen: `abruflauf`, `ablauf`, `runde`,
+`wiedervorlage`, `flow`, `zahlen`.
+
+## Zählen
+
+- **(91)** Dieselbe Sache, dieselbe Zahl. Alles, was sagt, wie viel wartet (Leiste,
+  Startseite, Fächer, Stapel, Knöpfe, Runde), rechnet mit `heuteAnstehend`
+  (`core/warteschlange.js`): Fälliges plus neue Karten bis zum Tageslimit je Fach.
+  Nie eine eigene Formel daneben. Stapel ohne Fach kommen nirgends vor. „Neu“ heißt:
+  kommt heute; je Stapel heißt es „ungesehen“. „Hängt“ zählt Karten (`gesperrtKarten`),
+  im Fehlerheft ist jede Richtung eine Zeile. `test/zahlen.test.js`.
+- **(F8, 136, 137)** Karte und Abfragerichtung sind nicht dasselbe: `cardstates`
+  zählt je Richtung. Neben „Karten“ steht `stapelKartenStand` (schwächste Richtung).
+  Richtungen nie als `td`/`dt` hart schreiben, sondern `richtungenFuer(karte, stapel)`:
+  Lückentexte haben `c1`, `c2` …, Aufgaben keine. Lernstände gelöschter Karten bleiben
+  in `zustaende`; wer zählt, nimmt `zustaendeImPlan` oder geht über die Karten.
+- **(F9)** Fortschritt kommt aus `cardstates`, nicht aus `progress`. Der alte Fächerplan
+  lebt nur für die Übungsmodi.
+- **(135)** Zahlen hängen auch an der Uhr: `offen` in `core/store.jsx` zählt alle fünf
+  Minuten und beim Zurückkehren neu, sonst stand morgens die Zahl vom Vorabend.
+- **(56)** Der Lerntag beginnt um 4 Uhr (`tagesSchluessel`, `lerntagBeginn` in `util.js`).
+  Für echte Daten (Termine, Dateinamen) `kalenderSchluessel`. Wer Tage durchzählt,
+  rechnet ab 4 Uhr oder mittags, nie ab Mitternacht.
+- **(F7)** Ruhetage gelten erst, wenn danach wieder ein Lerntag kommt, und je
+  Kalendermonat; eine Lücke über den Monatswechsel bekommt nicht das doppelte Kontingent.
+- **(122)** Ein Tag ist voll ab 15 Abrufen, gehalten ab `mindesttagAbrufe` (5, `tagesArt`).
+
+## Die Karte in der Runde
+
+- **(119)** M2: Erst antworten, dann einschätzen, das deckt auf, dann bewerten.
+  Wiedervorlagen ohne Einschätzung, sonst verfälschte der zweite Versuch die
+  Kalibrierung. Die Erinnerungszeit endet mit dem Antworten (`erinnerungVorbei`).
+  Die Kalibrierung trennt nach Reihenfolge (`nachReihenfolge`), nie gemischt.
+- **(190 f1)** Sicher, Unsicher, Keine Ahnung stehen schon beim Tippen da (`einTipp`);
+  die Wahl deckt auf. Nicht beim Rechenweg und nicht bei Wiedervorlagen.
+- **(45)** Ein leeres Feld ist kein Durchklicken: Im Kopf geantwortet und ehrlich
+  bewertet ist abgerufen (`reviews.ohneEingabe`). Unecht ist nur, was zu schnell kommt.
+- **(208)** Vorgabe ist die Antwort im Kopf; „Lieber tippen“ gilt nur für die eine Karte.
+- **(175)** Vor dem Aufdecken führt „Weiterschreiben“ (Rücktaste) zurück ins Tippen
+  (`eingabeWiederOffen`), die Erinnerungszeit läuft weiter. Nie beim Rechenweg.
+- **(172)** „Hinweis zeigen“ erst nach zehn Sekunden sichtbarer Zeit (`HINWEIS_NACH_MS`),
+  je Erscheinen neu; genutzt heißt `reviews.mitHinweis` und kein „Leicht“. In den
+  Karteikarten kommt der Hinweis sofort (so gewünscht).
+- **(120)** Kernpunkte: Zeilen mit `•` auf der Rückseite werden nach dem Aufdecken
+  abgehakt und belegen die Note vor (alle: Gut, ab der Hälfte: Schwer, sonst Nochmal).
+  Die Vorbelegung kommt aus dem Abhaken, nie aus der Eingabe (Regel 1). Leeres Feld mit
+  Kernpunkten: kein „Leicht“. `reviews.kernpunkte`.
+- **(190 f8)** „Nochmal“ nach „Sicher“ verbucht erst nach „Weiter“ (`INNEHALTEN_MS`
+  gesperrt); bis dahin steht die Lösung allein. Nach einem Neuladen ist nichts halb gebucht.
+- **(211)** Notiz zum falschen Schritt (`core/schrittnotiz.js`): freiwillig, nur im
+  Gerät, gezeigt erst nach der nächsten Antwort auf dieselbe Karte.
+- **(168)** Vor dem Aufdecken liegt über jeder Bildmaske ein Feld (`maskenAntwort`), nur im
+  Abrufen. Enter springt ins nächste, im letzten gilt es der Seite. Diagrammkarten
+  bekommen keine Felder (198).
+- **(92)** `useTippSchutz(zustand)`: Nach jedem Wechsel zählen Tipps auf neue Knöpfe
+  kurz nicht, ein ignorierter wackelt. Der Schlüssel muss die Karte enthalten. Nur für
+  Klicks, nicht für Tasten. `ANTWORTFELD`: ohne Autokorrektur und Vorschläge, sonst
+  liefert die Tastatur die Antwort mit. „Schwer“ heißt gewusst mit Mühe, nicht falsch.
+- **(214)** Ziffern über `code` (`Digit1` …, Ziffernblock), ohne Fokus im Feld direkt,
+  beim Schreiben mit Alt.
+- **(94)** Hinweise, die genau einmal kommen, laufen über `erstesMal` (je Gerät).
+
+## Die Runde
+
+- **(230)** Nach dem Bewerten steht die nächste Frage sofort da, gespeichert wird im
+  Hintergrund; Rückgängig wartet, bis das Speichern durch ist. **Die Lösung der nächsten
+  Karte darf beim Wechsel nie aufblitzen**, auch nicht für ein Bild: Die Karte ist je
+  Karte neu aufgebaut (`key`).
+- **(93, 212, 217)** Die Runde lebt nicht auf dem Bildschirm. Nach jeder Handlung geht
+  ein Schnappschuss (Schlüssel und Zustände, keine Karten) nach `kk:abrufRunden` und in
+  die Ablage `stellen`: eine Liste, neueste vorn, höchstens 30 (`RUNDEN_HOECHSTENS`), 30
+  Lerntage gültig. Fortgesetzt wird nur am selben Lerntag (`rundeGilt`), später kommt
+  erst die offene Karte (`offeneKarte`), dann der heutige Plan. Fehlt eine Karte, lieber
+  eine neue Runde als eine halbe. Gespeichert wird hinter den Uhr-Effekten, damit die
+  Erinnerungszeit mitgeht. Jede neue Sitzung bekommt eine neue Kennung.
+- **(77)** Unter den Fälligen wird nach Klausurnähe gewichtet gezogen
+  (`gewichtNachKlausur`), höchstens mal zwei (118). Fällig bleibt fällig.
+- **(83)** Eine mitgegebene Startkarte wird aus ihrem Schlüssel gebaut
+  (`aufgabeAusSchluessel`), nicht in der Sitzung gesucht: Neue Karten zieht `baueSitzung`
+  zufällig, die gesuchte fehlte oft. `test/startkarte.test.js`.
+- **(75)** Weg `/abrufen/…/start/<karte:richtung>`; Stand der Startseite geht über
+  `uebergeben`/`uebernehmen` (`ui/uebergang.js`) mit und ist zwei Minuten gültig. Der
+  Aufbau muss wiederholbar sein: React führt Effekte beim Entwickeln doppelt aus.
+- **(70)** Wiedervorlage nach Erinnerungszeit (`core/wiedervorlage.js`, Zahlen in `WERTE`):
+  falsch nach A Karten wieder (A = 90 s geteilt durch den Stapelmedian, 3 bis 10), langsam
+  richtig einmal nach 2·A. Gemessen vom Erscheinen bis zum Umdrehen ohne Zeit im
+  Hintergrund (`ui/stoppuhr.js`), als `reviews.erinnerungszeit` neben `antwortzeit`.
+  Mediane nur aus richtigen Antworten. Nur die Reihenfolge der Sitzung, nie die Termine.
+- **(171)** Zusätzlich holt die Uhr den am längsten Wartenden vor, wenn seine Zeit um ist
+  und genug Karten dazwischen lagen (`zeitlichVorziehen`).
+- **(123)** M5: falsch frühestens nach 8 Karten (`WERTE_SPAET`), sonst am Rundenende.
+  Problemkarte ist, wer vier frühere „Nochmal“ hat (`istProblemkarte`).
+- **(55)** `abrufZuruecknehmen` löscht die Bewertung mit Vermerk und stellt den Zustand
+  davor her (Taste Z). Das Ergebnis der Runde zählt nur erste Versuche. Eine Wiedervorlage
+  wegen Langsamkeit ist Übung; ist sie dann falsch, ein echter Fehler.
+- **(96)** Jede Bewertung der Runde lässt sich bis zum Rundenende ändern: zurücknehmen und
+  zum ursprünglichen Zeitpunkt neu verbuchen. Gesperrt, sobald dieselbe Karte danach noch
+  einmal bewertet wurde. Dafür trägt jedes Ergebnis `verbucht`, Zeiten, Flag und Modus.
+- **(87)** Der Balken misst, was sitzt, nicht die Stelle: richtig ein Punkt, ein
+  Fehlversuch ein halber, je Karte nur der beste Stand (`core/fortschritt.js`).
+- **(146)** Am Ende startet Enter „Noch eine Runde“, 1 bis 4 wählen die Größe; Tasten erst
+  nach kurzer Sperre und nie aus `e.repeat`, denn die letzte Bewertung kam oft per Enter.
+- **(190)** Die Runde beginnt sofort in der gemerkten Größe. „Genug für heute“ heißt es
+  nach einer Runde dieser Größe; ist mehr fällig, steht es dabei. Fazit in Tagen:
+  `rundenFazit`, `fazitInWorten`.
+- **(211)** Das Kreuz verlässt ohne Nachfrage, die Runde bleibt offen. Erst das Kreuz an
+  „Fortsetzen“ fragt nach.
+
+## Der Plan
+
+- **(35)** Kartenzustände tragen `setId` und `subjectId` mit; Limit, Pensum und Balken
+  lesen genau diese. Wechselt eine Karte den Stapel oder ein Stapel das Fach, ziehen sie nach.
+- **(118)** M3: `wirksameRetention` hebt vor Prüfungen nicht mehr an und klemmt auf 0,70
+  bis 0,99. Gemeinsames Tageslimit neuer Karten: `neuGesamtProTag` über
+  `planVorgabenSetzen` im Datenspeicher, damit alle Aufrufer gleich rechnen.
+- **(190 f5)** `sanfterRahmen`: die leichteste Karte zuletzt, die zweitleichteste zuerst.
+  Nur Reihenfolge, nur in gewöhnlichen Runden.
+- **(190 f7)** Ab 20 überfälligen Abfragen (`RUECKSTAU_AB`) bekommt ein Fach keine neuen
+  Karten, und vorn steht die Tagesportion (`tagesportion`, `portionHeute`) statt der
+  ganzen Menge; `offen.gesamt` bleibt die echte Zahl.
+- **(7)** Rundengröße ist Umfang, keine Auswahl. Ist alles Fällige durch, fragt das
+  Abrufen nur, ob es weitergeht; welche Karten, nimmt `baueWeitere`: neue zählen normal,
+  vorgezogene tragen `practice`, damit kein Abstand künstlich schrumpft.
+- **(222)** Wofür eine Karte da ist: `zweck` (`abi` oder `klausur`) und `zweckKlausur`,
+  `wartet` für Eingelesenes vor der Durchsicht. „Nur bis zur Klausur“ fällt am Tag nach
+  der Klausur heraus, am Klausurtag kommt sie noch dran; ist die Klausur gelöscht, bleibt
+  sie im Plan. Aussortiert ist `nichtRelevant`. Fehlt alles, bleibt die Karte im Plan wie
+  immer. Entscheidend ist `istRelevant` in `core/model.js`, nie eine eigene Abfrage.
+- **(139)** Eigene Planer-Parameter (`core/optimierer.js`): Mustersuche gegen die eigene
+  Historie mit Zug zu den Vorgaben, ab `MINDEST_WIEDERHOLUNGEN`; jede fünfte Abfrage ist
+  Prüfmenge. Übernommen nur per Knopf, wirksam über `parameterSetzen`, gesetzt nur vom
+  Datenspeicher. Bestehende Lernstände werden nicht neu gerechnet.
+- **(216)** Der Lernstand folgt aus den Antworten (`core/lernstand.js`): `spur` zählt, aus
+  welchen er entstand; passt sie nach dem Abgleich nicht, wird nachgerechnet. FSRS streut
+  mit fester Saat, darum kommt überall dasselbe heraus.
+
+## Maßnahmen aus der Recherche vom 1.12.2026
+
+Jede Änderung soll mehr echte Abrufe oder eine genauere Selbstbewertung bringen. Jede hat
+einen Schalter (Einstellungen, Lernen, Lernregeln) und einen Stichtag
+(`einstellungen.massnahmenSeit`); jede Antwort trägt `reviews.massnahmen`. Liste:
+`core/massnahmen.js`. **Eine Maßnahme kommt erst mit ihrem Commit in `MASSNAHMEN`**, sonst
+begänne ihr Stichtag vor dem Bau.
+
+- **(121)** MA: Karteikarten merken sich den Durchgang (siehe uebungen.md, 217).
+- **(122)** M4: Brücke (`core/bruecke.js`): nach Karteikarten, Lernen oder Test mit
+  mindestens 80 % ein Angebot ins Abrufen; noch nicht Fälliges zählt dort als Übung.
+- **(124)** M8: Vorschlag des Sprachmodells erst nach der eigenen Rückseite, nur zum
+  Vergleich, ohne Übernehmen (`kiNurFragen`).
+- **(125)** M6: Thema abrufen (`modes/Thema.jsx`), ohne Planwirkung.
+- **(126)** M9: Aufgabe (`core/aufgabe.js`) mit Operator, Minuten und Erwartungshorizont
+  `• (3) …`; keine Richtungen, nur im Modus Aufgaben.
+- **(127)** M7 (Prüfungsdeckel) ist nicht gebaut: erst nach Rückfrage.
+- **(138)** Wirkung (`core/wirkung.js`): Urteil erst ab 30 je Seite, „wirkt“ nur bei nicht
+  überlappenden Wilson-Bereichen. Ein Vorher-Nachher-Vergleich, kein Experiment.
+
+## Lernzeit
+
+- **(25)** Sie zählt Handlungen, nicht offene Fenster: nur auf Lern- und
+  Bearbeitungsseiten, sichtbar und mit Fokus, Pausen über `LEERLAUF` fallen heraus. Die
+  Blöcke liegen nicht im React-Zustand und werden nur geschrieben, wenn sich ihr Ende
+  geändert hat, sonst schöbe ein offenes Fenster den Abgleich endlos hinaus. Im
+  Prüfbrowser ist `document.hasFocus()` falsch, dort wird nichts gemessen.

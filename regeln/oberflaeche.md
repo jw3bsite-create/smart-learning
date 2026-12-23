@@ -1,0 +1,88 @@
+# Oberfläche: Telefon, PC, Tasten, Wege
+
+Farben, Größen, Bausteine und Bewegung stehen in [DESIGN.md](../DESIGN.md). Hier stehen die
+Regeln, die man dem Aussehen nicht ansieht.
+
+## Telefon
+
+- **(16)** Eingabefelder nie unter 16 Punkten, sonst zoomt Safari die ganze Seite heran.
+- **(17)** `env(safe-area-inset-*)` gehört zu `viewport-fit=cover` (`--oben`, `--unten`).
+- **(63)** Am Telefon wird nicht gezoomt (`touch-action: pan-x pan-y` am Wurzelelement).
+- **(162)** Bei offener Tastatur treten Leiste und „Fortsetzen“ beiseite
+  (`html.tastatur-offen`, `ui/tastatur.js`). Fokus allein reicht nicht: Es zählt nur, wenn
+  zugleich der sichtbare Ausschnitt deutlich kleiner ist als der größte je gesehene (182).
+- **(188)** **Nie auf `visualViewport` hin etwas verschieben oder rollen.** Safari rollt das Feld
+  selbst ins Bild; alles, was dabei nachhilft, lässt die Seite zucken. Der Fokus fürs Tippen
+  wird synchron im Tipp gesetzt (`flushSync`), sonst öffnet das iPhone die Tastatur nicht.
+- **(80)** Zieht man den Finger von einem Knopf weg, schluckt `main.jsx` den Klick.
+- **(144)** Die Scrollstelle übersteht jeden Dialog (`stelleMerken`, `stelleZurueck`): Safari
+  setzt sie bei `overflow: hidden` zurück. Im Chromium zeigt sich der Fehler nicht.
+
+## Dialoge und Menüs
+
+- **(46)** Keine Browserfenster. `bestaetigen`, `erfragen`, `hinweisen` aus
+  `ui/Rueckfragen.jsx`, jeweils mit `await`.
+- **(150)** Dialoge hängen an `document.body` (`createPortal`): Ein Element mit
+  `view-transition-name`, `transform` oder `opacity` unter 1 bildet eine eigene Ebene, über
+  die kein `z-index` hinauskommt.
+- **(50)** Escape und Tabulator gelten nur dem obersten (`ui/dialogstapel.js`). Nicht selbst auf
+  Escape hören.
+- Beim Schließen geht der Fokus dorthin zurück, wo er war. Wer ihn danach woanders haben
+  will, setzt ihn per `setTimeout`.
+- **(227)** Hinweise (neue Fassung, Speicherfehler) stehen als Karte über der Leiste, in einer
+  Runde oben, damit sie nicht auf den Antworten liegen (`ui/Meldungen.jsx`). „Neue Fassung“
+  erscheint nicht in Runden. Die kurze Meldung mit „Rückgängig“ ist `ui/Kurzmeldung.jsx`.
+
+## Knöpfe, Tasten, Ziehen
+
+- **(47)** Klickbare Flächen, die keine Knöpfe sein können, bekommen `{...KLICKBAR}`. Alles
+  andere ist ein `button`.
+- **(48)** `Knopf` und `SymbolKnopf` sind von sich aus `type="button"`.
+- **(39)** Tastenkürzel nie auf Zeichen, die man beim Tippen braucht; mit `wenn` eingrenzen.
+  `useTastatur` schweigt, solange ein Dialog den Fokus hat.
+- **(194)** Alt+N legt einen Stapel an, Alt+E öffnet das Erstellen-Blatt. Geprüft wird `e.code`,
+  weil Alt am Mac ein anderes Zeichen liefert.
+- **(177)** Wer ein Kürzel ändert, ändert auch die Liste daneben (`KUERZEL` im selben Modus) und
+  die Frage `tasten` in `core/hilfe.js`.
+- **(54)** Ziehen an der ganzen Zeile (`ui/ziehen.js`): Maus nach ein paar Punkten Weg, Finger
+  erst nach kurzem Halten. Felder und Knöpfe darin sind ausgenommen. Alles geht auch ohne Ziehen.
+- **(142)** `useZiehen({ gitter: true })` zieht in beide Richtungen, Ziel ist die nächste Mitte.
+
+## Wege
+
+- **(38)** Zurück geht über den Verlauf (`zurueck`, `zurueckZu`, `ersetze` in `ui/wege.js`). Ein
+  fester Zielweg ist nur der Ersatz, wenn es keinen Vorgänger gibt. Zurück findet jede Seite an
+  ihrer alten Scrollstelle, eine neu geöffnete beginnt oben.
+- **(228)** Unterseiten schieben sich am Handy herein (`schieben` in `ui/wege.js`, Tiefe je Weg),
+  Stapel und Fächer gehen aus ihrer Karte auf (`ui/aufgehen.js`), das Lernen beginnt ohne
+  Bewegung. Bewegen tut der Browser (`startViewTransition`, `ui/uebergang.js`); fotografiert
+  wird erst, wenn die neue Seite steht. Ein Name (`view-transition-name`) darf nur einmal
+  vorkommen, sonst fällt der Übergang aus. Das Zurückwischen des iPhones bewegt schon selbst,
+  darum schiebt nur, was über `gehe` und `zurueck` läuft.
+- **(28)** In der Oberfläche heißt es „Cloud“, im Code weiter `wolke`.
+- **(105)** „Zuletzt gelernt“ zählt Geöffnetes (`ui/zuletzt.js`), nicht, was im Abrufen eines
+  Fachs zufällig dran war (`NICHT_GEOEFFNET`).
+- **(186, 189)** Weitermachen je Stapel (`core/weitermachen.js`): die gemerkte Stelle, vom
+  Abrufen nur die Frage. Ein bloßes Öffnen behält die Stelle.
+- **(192)** Vorschläge (`core/vorschlaege.js`) nennen nur Wege, nie einzelne Karten (Regel 7).
+
+## PC
+
+- **(204)** Ab 1200 Punkten mit feinem Zeiger stehen Liste und Offenes nebeneinander
+  (`useZweiSpalten`, `ui/stapel/AmPC.jsx`, `ui/faecher/AmPC.jsx`, `.zwei` in `pc.css`).
+- **(214)** Taste F blendet die Liste aus (`useOhneListe`, je Gerät), nicht beim Tippen.
+- Am PC öffnet `/` gleich einen Stapel. Neue Karten entstehen in der Zeile: Frage, Antwort, Enter.
+- **(116)** Als App installieren: `beforeinstallprompt` wird aufgehoben (`ui/installieren.js`).
+
+## Einstellungen und Hilfe
+
+- **(72)** Einstellungen sind Unterseiten (`/einstellungen/<gruppe>`): aussehen, lernen,
+  lernregeln, erinnerung, stimme, cloud, daten, erweitert. Wer verweist, verweist auf die Gruppe.
+- **(73, 183)** Bedienhinweise stehen nur in `core/hilfe.js`, an der Stelle ein `HilfeLink`. Jede
+  Antwort hat eine eigene Seite (`/hilfe/<frage>`). Erklärtexte tragen `erklaerung` und lassen
+  sich ausblenden, Warnungen nie. `test/hilfe.test.js` prüft jedes „?“. **Wer etwas an der
+  Bedienung ändert, ändert die Antwort dazu.**
+- **(27)** Schlüssel in `SCHRIFTEN` (`core/schriften.js`) stehen in Einstellungen und
+  Sicherungen und dürfen nicht verschwinden; alte bleiben als `alt: true`.
+- **(74)** Was nur dieses Gerät betrifft (Stimme, „Liste ausblenden“), liegt in `localStorage` und
+  geht nicht in den Abgleich.

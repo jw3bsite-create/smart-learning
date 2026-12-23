@@ -1,0 +1,54 @@
+# Fächer, Klausuren, Punkte, Gleichungen
+
+## Fächer und Ordner
+
+- **(51)** Ordner in Fächern sind gewöhnliche Ordner mit `subjectId` (`core/fachordner.js`),
+  kein zweites System. Auflösen statt löschen: Die Stapel rücken hinauf.
+- **(142)** Eigene Reihenfolge: `subjects.reihenfolge`, sortiert im Datenspeicher
+  (`faecherSortiert`), `faecherOrdnen` schreibt nur Verschobene.
+- **(214)** Herkunft eines Stapels als Weg: `stapelHerkunft`. Wer Beispielfächer löscht,
+  behält deren Stapel; `ui/BeispielRest.jsx` räumt auf.
+- Fachfarben sind frei wählbar; Fläche und Schrift leitet `fachToene` daraus ab (DESIGN.md).
+
+## Klausuren
+
+- **(76)** Mehrere je Fach (`core/klausuren.js`, `subjects.klausuren` mit Ordnern und
+  Stapeln; nichts zugeordnet heißt ganzes Fach). `pruefungsdatum` leitet der Datenspeicher aus
+  der nächsten ab (`mitKlausurTermin`): Wer liest, bekommt es fertig, wer schreibt, schreibt
+  `klausuren`. Endspurt nimmt nur die Stapel der nächsten Klausur.
+- **(31)** Kalenderdateien (.ics) müssen gefaltet und maskiert werden, sonst verwerfen Apple und
+  Google sie still (`core/kalender.js`). Kennungen aus dem Fach, damit ein zweites Einlesen
+  denselben Termin aktualisiert.
+- Prüfungszeiten und Pflichtlektüren sind leer und werden nicht geraten.
+
+## Punkte
+
+- **(149)** Fachpunkte wie auf dem Zeugnis (`zeugnisPunkte`): ab ,5 aufgerundet.
+  `fachPunkte().punkte` ist diese ganze Zahl, `genau` der Schnitt dahinter; alles rechnet mit
+  den Zeugnispunkten, die Anzeige folgt `punkteAnzeige`.
+- **(131)** Eingeklammerte Fächer zählen nicht: neue Schnitte immer über `zaehltMit`, nie über
+  `!f.deleted` allein.
+- **(78, 84)** Verschenkt ist 15 minus Bestfall (`fachBestfall`, `halbjahrVerschenkt`,
+  `ausstehendVon`). Erreicht, verschenkt und Hochrechnung ergeben höchstens 900.
+- **(206)** Schriftlich zu mündlich für alle Fächer (`notenVerhaeltnis`, `mitVerhaeltnis`): Der
+  Datenspeicher gibt `notenfaecher` umgerechnet heraus, geschrieben wird der gespeicherte
+  Stand. Ein Fach mit eigenen Gewichten (`artGewichtEigen`) behält sie.
+- **(148)** Leistungen nur über die Handlungen im Bestand ändern (daten.md).
+- **(71)** Zahlenfelder mit Komma nie als `type="number"`, am iPhone fehlt dort das Komma.
+  Textfeld mit `inputMode="decimal"`, das seinen Text behält (`ui/ZahlFeld.jsx`, `zahlLesen`).
+  Leistungen ohne Punkte (`null`) zählen nicht mit.
+- **(236)** Ausprobieren heißt ziehen: Probewerte leben nur in der offenen Seite (`mitProbe`)
+  und werden nie gespeichert, bis man sie einträgt.
+- Die Abiturnote wird nicht gerechnet: Block I und II, Einbringungspflichten und doppelt
+  gewichtete Kurse stehen in der Verordnung des Jahrgangs. Ziele und Hochrechnung sind ein
+  grobes Gerüst und so beschriftet.
+
+## Gleichung des Tages
+
+- **(112, 132)** Nur mit einem Fach, dessen Name „Chemie“ enthält. Geprüft an der Atom- und
+  Ladungsbilanz (`core/reaktionen.js`), nicht an einer gespeicherten Lösung. Kürzbar zählt
+  nicht als gelöst. Hinweise und Lösungsweg werden gerechnet. Lösung erst nach zwei
+  Versuchen, „Ich komme nicht drauf“ zählt nicht als gelöst.
+- **(147, 151)** Namen verdecken das fehlende Teilchen bis zur Lösung (`namenZeigen`). Aufgaben
+  stehen in `core/reaktionen-vorrat.js`; ein neuer Pool geht durch
+  `werkzeug/reaktionen-einlesen.mjs` (prüft, entfernt Dubletten, rät keine Namen).

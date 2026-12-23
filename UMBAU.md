@@ -30,8 +30,8 @@ Go des Nutzers am 22.12.2026, mit diesen Entscheidungen:
 7. „Lieber tippen“ gilt für die eine Karte. „Aus dem Heft nehmen“ ist neu: weg, bis wieder falsch.
 
 **Aufbau:** Die Rechnung liegt in `src/core` (`aussehen.js`, `lote.js`, `startseite.js` …), jede
-Seite hat ein eigenes Stilblatt unter `src/ui/stil/`. Das alte `stil.css` schrumpft mit jeder
-umgebauten Seite und fällt am Ende weg.
+Seite hat ein eigenes Stilblatt unter `src/ui/stil/`. Das alte `stil.css` ist seit
+dem 23.12.2026 weg.
 
 | Nr. | Schritt | Stand |
 |---|---|---|
@@ -45,7 +45,7 @@ umgebauten Seite und fällt am Ende weg.
 | 8 | PC | fertig |
 | 9 | Seiten ohne Vorlage | fertig |
 | 10 | Neue Karten prüfen | fertig |
-| 11 | Alten Stil entfernen, CLAUDE.md und DESIGN.md nachführen | |
+| 11 | Alten Stil entfernen, CLAUDE.md und DESIGN.md nachführen | fertig |
 
 ## Neues Design: jede Funktion und ihr Ort
 

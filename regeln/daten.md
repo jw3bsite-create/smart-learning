@@ -1,0 +1,102 @@
+# Daten, Abgleich, Cloud, Sicherheit
+
+Lies das vor jeder Änderung an `db.js`, `bestand.js`, `migrationen.js`, `sicherung.js`,
+`cloud.js`, `abgleich*.js`, `form.js` oder `wolke.sql`. Lerndaten bleiben immer
+vollständig; geprüft wird nur mit erfundenen Konten und Beispieldaten.
+
+## Schreiben
+
+- **(40)** Geschrieben wird über `core/bestand.js`, nie mit `db.put` aus der Oberfläche: Eine
+  Änderung wird im Arbeitsspeicher sichtbar und geschrieben, ein Fehler landet in
+  `speicherfehler`.
+- **(41)** Was zusammengehört, in einem Zug (`db.schreibeMehrere`): Antwort und Termin, Karte
+  und Lernstand. Der Zug wird ausdrücklich abgeschlossen (`commit`), sonst verwirft ihn ein
+  Neuladen.
+- **(3)** `reviews` ist nur-anhängend und wird nie destruktiv verändert.
+- **(4)** Jede Schemaänderung erhöht `VERSION` in `db.js` und sichert vorher nach
+  `karteikasten-sicherung`.
+- **(15)** `karteikasten` und `karteikasten-sicherung` sind Adressen, keine Titel. Ein neuer
+  Name hieße eine neue, leere Datenbank.
+- **(43)** Änderungen an der Form von Einträgen gehören in `core/migrationen.js`, mit neuer
+  Nummer und Prüfung. Eine veröffentlichte Umstellung wird nie geändert.
+- **(36)** Eine Kopie ist eine neue Karte mit neuer Kennung, eine verschobene bleibt dieselbe
+  (`core/auswahl.js`). Aufnahmen hängen an der Kennung und werden mitkopiert.
+- Gelöschtes bleibt als Grabstein (`deleted: true`), sonst käme es beim Abgleich zurück.
+
+## Sicherung und Eingelesenes
+
+- **(29)** Eine Sicherung wird geprüft, ehe sie etwas ersetzt (`core/sicherung.js`). Davor
+  schreibt die App ungefragt eine Datei mit dem jetzigen Stand.
+- **(219)** Alles von außen geht durch den Türsteher (`core/form.js`): Sicherung, Abgleich,
+  Aussehen. `inForm(ablage, satz)` richtet falsche Felder einzeln und gibt Richtiges
+  unverändert zurück (dieselbe Referenz). Ein neues Feld mit fester Form gehört in `FORMEN`.
+  `test/form.test.js`. Größen: karten.md, 223.
+- **(218)** Nichts über `fetch("data:…")`, die Sicherheitsregel sperrt es und beim
+  Wiederherstellen fehlten still alle Bilder. Stattdessen `blobAusDatenUrl`. Neues immer an
+  der gebauten App prüfen, der Entwicklungsserver kennt die Regel nicht.
+- `core/tagessicherung.js` legt je Tag eine Kopie an, `core/notsicherung.js` schreibt alles in
+  eine Datei, wenn die App nicht mehr steht.
+
+## Abgleich
+
+- **(42)** Zwei Uhren: `updatedAt` ist die Änderungszeit auf dem Gerät und entscheidet, welcher
+  Stand gewinnt. `geaendert` stempelt der Server und entscheidet, was man schon geholt hat.
+- **(215)** Je Feld, mit Ausgang (`core/abgleichlauf.js`, `core/feldzeit.js`,
+  `core/abgleich.js`): Jede Änderung trägt je Feld ihre Zeit, je Feld gewinnt die jüngere.
+  Passt `feldzeit.stand` nicht zu `updatedAt`, gilt `updatedAt` für alle Felder. „Hier
+  gelöscht, dort danach bearbeitet“ lebt. Was hinausmuss, steht im `ausgang`, vermerkt im
+  selben Zug wie die Änderung, abgehakt erst nach Annahme durch den Server. Alle vier Wochen
+  vergleicht eine Inventur beide Seiten. Felder, die nur zusammen Sinn ergeben, bilden eine
+  Gruppe. Jede Änderung muss `test/zweigeraete.test.js` bestehen, auch mit anderen `SAATEN`.
+- **(234)** Was unterliegt, liegt 90 Tage in `ueberholt` und lässt sich unter Einstellungen,
+  Daten zurückholen (`ui/einstellungen/Kopien.jsx`).
+- **(148)** Noten werden je Leistung gemischt (`notenMischen`): Jede Leistung trägt
+  `geaendert`, gelöschte stehen in `entfernt`. Leistungen nur über `leistungAnlegen`,
+  `leistungAendern`, `leistungLoeschen` ändern, sonst fehlt der Stempel.
+- **(216)** Lernstände folgen aus den Antworten: abrufen.md.
+- **(217)** Stellen und Runden (`core/stellen.js`): zuerst sofort in `localStorage`, nach zwei
+  Sekunden Ruhe in die Ablage `stellen`. Es gilt der jüngere Stand als Ganzes. Wer nur
+  öffnet, schreibt nichts (`gleicheStelle`).
+- **(152)** Er läuft auch beim Zurückkehren (`ZURUECK_NACH`) und alle `TAKT` (`core/abgleichtakt.js`).
+  Wird während eines Laufs einer verlangt, folgt er gleich danach. Neu geladen wird nur, wenn
+  etwas kam (`neuLadenNoetig`).
+- **(235)** Geprüft wird gegen eine nachgebaute Cloud (`test/hilfen/cloud-nachbau.mjs`), in den
+  Prüfungen und im Klicktest (`cloudAnschliessen`). Ihre Regeln entsprechen `wolke.sql`; wer
+  dort etwas ändert, ändert den Nachbau mit.
+
+## Konto und Anmeldung
+
+- **(134)** Daten gehören einem Konto (`core/konto.js`): Das Gerät trägt `wolkeKonto`.
+  Abgeglichen wird nur beim passenden Konto; sonst fragt die App (`kontoKlaeren`), wem sie
+  gehören. Vorher gingen nach einem Kontowechsel fremde Daten ins neue Konto.
+- **(22)** Verweise aus Supabase-Mails landen hinter dem `#`, wo auch die Seitenwege liegen.
+  `main.jsx` erkennt eine Rückkehr vor dem ersten Zeichnen (`rueckkehrVerarbeiten`).
+  Seitenwege beginnen immer mit `/`, eine Rückkehr nie.
+- **(23)** `signOut()` ohne `scope` meldet auf allen Geräten ab. Abmelden heißt hier `local`.
+- **(155)** Nur Eingeladene (`wolke.sql`): Ein Auslöser lässt nur Adressen aus
+  `anchor_einladung` durch, das erste Konto wird Verwalter. Beide Tabellen sind für die App
+  gesperrt, alles geht über Funktionen, die selbst prüfen. `test/wolke.test.js` prüft, dass
+  jede `rpc("…")` der App in `wolke.sql` steht.
+- **(156)** Konto löschen: erst die Vorprüfung, dann die Dateien über die
+  Speicher-Schnittstelle, dann Konto und Zeilen per `on delete cascade`.
+- **(157)** Kein stilles Umstellen der Cloud per Link (`zugangUebernehmen`): Die Einstellungen
+  fragen mit beiden Adressen nach.
+- Änderungen an der Datenbank kommen als neue Fassung von `wolke.sql`, die der Nutzer selbst
+  ausführt.
+
+## Sicherheit und Datenschutz
+
+- **(154)** **Nie Daten ins Repo, das Projekt ist öffentlich.** Vor jedem Commit mit neuen
+  Dateien `git status` lesen. Schlüssel (Cloud, Sprachmodell, Kurzbefehl, Push) liegen nur in
+  eigenen Einträgen von `settings` und nie in `einstellungen`, denn die stehen in jeder
+  Sicherungsdatei.
+- **(159)** Der Wächter (`test/repo-datenschutz.test.js`) liest jede verfolgte Datei. Schlägt er
+  an: nicht die Regel lockern, sondern die Datei. Beispiele mit kurzen, offensichtlich
+  falschen Schlüsseln.
+- **(153)** Die Sicherheitsregel (Content-Security-Policy) steht als Meta im gebauten
+  `index.html` (`sicherheitsregel` in `vite.config.js`): Skripte nur von der eigenen Adresse,
+  kein eval. HTML aus Karten nur über KaTeX ohne `trust`, kein weiteres
+  `dangerouslySetInnerHTML`.
+- **(158)** Anchor läuft nicht eingebettet (`main.jsx`): `frame-ancestors` ginge nur als
+  Kopfzeile, und die setzt GitHub Pages nicht.
+- Offene Funde stehen nie in einer Datei dieses Repos, bis sie behoben sind.
