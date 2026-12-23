@@ -7,15 +7,13 @@
  * dass eine die andere ablöst. Maße und Zahlen rechnet core/faecherseite.js.
  */
 
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useDaten } from "../../core/store.jsx";
-import { brieftasche, fachAngabe, fachPunkteStand, infoText, rechtsText, OEFFNET_AB, zugWeg } from "../../core/faecherseite.js";
+import { brieftasche, rechtsText, OEFFNET_AB, zugWeg } from "../../core/faecherseite.js";
 import { fachStil } from "../../core/aussehen.js";
-import { laufendesHalbjahr, punkteText, PUNKTE_MAX } from "../../core/noten.js";
 import { gehe, zurueck, rolleSetzen, erstellenOeffnen } from "../wege.js";
 import { Knopf, SymbolKnopf } from "../basis.jsx";
 import { Kopf } from "../Seite.jsx";
-import Balken from "../Balken.jsx";
 import { bewegt } from "../uebergang.js";
 import FachInhalt from "./Fach.jsx";
 import Angaben from "./Angaben.jsx";

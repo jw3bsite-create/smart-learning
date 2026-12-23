@@ -12,7 +12,6 @@ import { flushSync } from "react-dom";
 import { useDaten } from "../../core/store.jsx";
 import { bildAufnehmen, bildWegWennFrei } from "../../core/media.js";
 import { neueKarten, pruefenText } from "../../core/neuekarten.js";
-import { anzahl } from "../../core/util.js";
 import { istLeererStapel, kartenArt, KARTENARTEN } from "../../core/model.js";
 import { gliederung, folgeVon } from "../../core/abschnitte.js";
 import { markenLage, pfeilZiel, verrueckt } from "../../core/bearbeiten.js";

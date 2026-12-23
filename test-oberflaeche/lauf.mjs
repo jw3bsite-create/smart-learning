@@ -32,7 +32,7 @@ async function laufen(name) {
   const { lage = {}, pruefen } = await import(new URL(name + ".mjs", ordner));
   const zeilen = [];
   const beginn = Date.now();
-  const o = await oeffnen({ ...lage, adresse: dienst.adresse, bestand: lage.leer ? null : probebestand(lage.bestand) });
+  const o = await oeffnen({ ...lage, adresse: dienst.adresse, bestand: lage.leer ? null : lage.roh ? lage.roh() : probebestand(lage.bestand) });
   const { seite } = o;
   const w = {
     ...o, warte,

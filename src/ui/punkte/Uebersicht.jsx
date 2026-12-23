@@ -45,7 +45,7 @@ export default function Uebersicht({ halbjahr, waehlen, laufend, farben }) {
   const da = useStehtDa();
   const zu = () => setBlatt(null);
   const wechseln = (h) => { setProbe({}); setZuletzt(null); waehlen(h); };
-  const probieren = (id) => (wert) => { setZuletzt(id); setProbe((p) => { const { [id]: _weg, ...rest } = p; return wert === null ? rest : { ...rest, [id]: wert }; }); };
+  const probieren = (id) => (wert) => { setZuletzt(id); setProbe((p) => { const neu = { ...p, [id]: wert }; if (wert === null) delete neu[id]; return neu; }); };
 
   const lage = useMemo(() => (abi ? null : halbjahrLage({ alle, halbjahr, ziele, probe })), [abi, alle, halbjahr, ziele, probe]);
   const stand = useMemo(() => (abi ? abiLage({ alle, ziele, laufend, probe }) : abiStand(mitProbe(alle, probe), ziele.abi ?? null, laufend)), [abi, alle, ziele, laufend, probe]);

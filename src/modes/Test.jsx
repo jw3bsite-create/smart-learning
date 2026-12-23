@@ -13,7 +13,7 @@ import Formel from "../ui/Formel.jsx";
 import { AntwortText, FrageInhalt } from "../ui/Frage.jsx";
 import { useBruecke } from "../ui/ueben/Ende.jsx";
 import Uebung, { MehrereZeile, NichtsZuUeben, Noch, NurMarkierte, Start, UrteilZeichen, WahlZeile } from "../ui/ueben/Rahmen.jsx";
-import { Auswahl, Pflicht, pflichtFuer, SelbstUrteil } from "../ui/ueben/Teile.jsx";
+import { Auswahl, pflichtFuer, SelbstUrteil } from "../ui/ueben/Teile.jsx";
 import { gehe } from "../ui/wege.js";
 import { RICHTUNGEN, useBrauchbar, useModus } from "./gemeinsam.js";
 
