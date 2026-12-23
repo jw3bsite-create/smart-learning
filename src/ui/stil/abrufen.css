@@ -29,7 +29,7 @@
 .abruf-loesung .abruf-getippt:not(.neben) { color: var(--akzent-text); }
 .abruf-zusatz { margin: 16px 0 0; font-size: var(--s17); line-height: 1.4; }
 .abruf-loesung.punkte .passend-text { text-align: left; }
-.abruf-loesung .ton-zeile { justify-content: center; margin-top: 18px; }
+.abruf-loesung .ton { justify-content: center; margin-top: 18px; }
 .kernpunkte button { display: flex; align-items: flex-start; gap: 16px; width: 100%; min-height: 48px; padding: 11px 0; color: var(--text); text-align: left;
   font-family: var(--fragenschrift); font-weight: var(--fragen-gewicht); font-size: 1em; line-height: 1.24; letter-spacing: -0.01em; }
 .kernpunkte button > span { min-width: 0; overflow-wrap: break-word; }

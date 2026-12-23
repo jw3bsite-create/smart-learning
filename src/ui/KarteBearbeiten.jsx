@@ -1,115 +1,55 @@
 /*
- * Eine Karte bearbeiten, ohne den Modus zu verlassen.
+ * Eine Karte bearbeiten, ohne die Runde zu verlassen: Beim Lernen fällt am
+ * ehesten auf, was an ihr unklar ist.
  *
- * Beim Abrufen oder Durchblättern fällt einem am ehesten auf, was an einer
- * Karte unklar ist — eine bessere Formulierung, ein Hinweis, der die Teile
- * zusammenbringt. Bisher hieß das: Modus verlassen, Stapel öffnen, Karte
- * suchen. Hier geht es an Ort und Stelle.
- *
- * Im Abrufen erscheint der Knopf erst nach dem Aufdecken. Vorher würde das
- * Fenster die Antwort zeigen, und aus dem Abruf würde ein Wiedererkennen.
+ * Im Abrufen gibt es den Weg hierher erst nach dem Aufdecken. Vorher zeigte
+ * das Blatt die Antwort, und aus dem Abruf würde ein Wiedererkennen.
  */
 
 import React, { useState } from "react";
 import { useDaten } from "../core/store.jsx";
-import { kartenArt, KARTENARTEN } from "../core/model.js";
+import { kartenArt } from "../core/model.js";
 import { schritteAlsText, textAlsSchritte } from "../core/schritte.js";
+import { echteAenderung, feldTexte, hatFreieAntwort } from "../core/bearbeiten.js";
 import { Dialog, Knopf } from "./basis.jsx";
 import { karteMitRueckfrageLoeschen } from "./Rueckfragen.jsx";
 import WachsFeld from "./WachsFeld.jsx";
 
+function Feld({ name, wert, setzen, ...rest }) {
+  return <label className="beschriftet">{name}<WachsFeld rows={1} value={wert} onChange={(e) => setzen(e.target.value)} {...rest} /></label>;
+}
+
 export default function KarteBearbeiten({ karte, aufSchliessen, aufGespeichert, aufGeloescht }) {
   const { karteAendern, karteLoeschen } = useDaten();
-  const art = kartenArt(karte);
+  const art = kartenArt(karte), wege = art === "mehrschritt", platz = feldTexte(karte);
   const [term, setTerm] = useState(karte.term || "");
   const [definition, setDefinition] = useState(karte.definition || "");
-  const [hinweis, setHinweis] = useState(karte.hint || "");
+  const [hint, setHint] = useState(karte.hint || "");
   const [pflicht, setPflicht] = useState(karte.pflicht || "");
   const [schritte, setSchritte] = useState(schritteAlsText(karte.schritte));
-  const [speichert, setSpeichert] = useState(false);
-
-  const aenderung = {};
-  if (term !== (karte.term || "")) aenderung.term = term;
-  if (art !== "cloze" && art !== "mehrschritt" && definition !== (karte.definition || ""))
-    aenderung.definition = definition;
-  if (hinweis !== (karte.hint || "")) aenderung.hint = hinweis;
-  if (pflicht !== (karte.pflicht || "")) aenderung.pflicht = pflicht;
-  if (art === "mehrschritt" && schritte !== schritteAlsText(karte.schritte))
-    aenderung.schritte = textAlsSchritte(schritte);
-  const geaendert = Object.keys(aenderung).length > 0;
+  const aenderung = echteAenderung({ term: "", definition: "", ...karte },
+    { term, hint, pflicht, ...(wege ? { schritte: textAlsSchritte(schritte) } : { definition }) });
 
   const speichern = async () => {
-    if (!geaendert) { aufSchliessen(); return; }
-    setSpeichert(true);
-    await karteAendern(karte.id, aenderung);
-    aufGespeichert?.({ ...karte, ...aenderung });
+    if (aenderung) { await karteAendern(karte.id, aenderung); aufGespeichert?.({ ...karte, ...aenderung }); }
     aufSchliessen();
+  };
+  const loeschen = async () => {
+    /* Erst Bescheid sagen, dann löschen: Die Runde muss beim nächsten Zeichnen
+       schon wissen, dass die Karte gelöscht ist, sonst beginnt sie von vorn. */
+    const weg = await karteMitRueckfrageLoeschen(karte, async (id) => { aufGeloescht?.(karte); await karteLoeschen(id); });
+    if (weg) aufSchliessen();
   };
 
   return (
     <Dialog titel="Karte bearbeiten" aufSchliessen={aufSchliessen}
-      fuss={<>
-        {/* Löschen auch von hier (Nutzer, 28.11.2026) — mit Rückfrage, in den
-            Papierkorb. Wer das Fenster geöffnet hat, nimmt die Karte dann aus
-            seiner laufenden Runde (`aufGeloescht`). */}
-        <Knopf art="leer" symbol="muell" style={{ color: "var(--rot)", marginRight: "auto" }}
-          onClick={async () => {
-            /* Erst Bescheid sagen, dann löschen: Die Karteikarten müssen beim
-               nächsten Zeichnen schon wissen, dass die Karte nur fehlt, weil
-               sie gelöscht wurde — sonst beginnen sie den Stapel von vorn. */
-            const geloescht = await karteMitRueckfrageLoeschen(karte, async (id) => {
-              aufGeloescht?.(karte);
-              await karteLoeschen(id);
-            });
-            if (geloescht) aufSchliessen();
-          }}>Löschen</Knopf>
-        <Knopf onClick={aufSchliessen}>Abbrechen</Knopf>
-        <Knopf art="voll" disabled={speichert} onClick={speichern}>
-          {geaendert ? "Speichern" : "Schließen"}
-        </Knopf>
-      </>}>
-      <div className="klein blass unten-12">{KARTENARTEN[art]}</div>
-
-      <label className="beschriftung">
-        {art === "cloze" ? "Text — Lücken in {{doppelten Klammern}}"
-          : art === "mehrschritt" ? "Aufgabe" : "Vorderseite"}
-      </label>
-      <WachsFeld value={term} autoFocus rows={art === "cloze" ? 4 : 2}
-        onChange={(e) => setTerm(e.target.value)} />
-
-      {art === "mehrschritt" ? (
-        <>
-          <label className="beschriftung oben-12">Schritte — eine Zeile je Schritt, etwa „ableiten: 2x“</label>
-          <WachsFeld className="feld mono" value={schritte} rows={5}
-            onChange={(e) => setSchritte(e.target.value)} />
-        </>
-      ) : art !== "cloze" && (
-        <>
-          <label className="beschriftung oben-12">Rückseite</label>
-          <WachsFeld value={definition} rows={3}
-            onChange={(e) => setDefinition(e.target.value)} />
-        </>
-      )}
-
-      <label className="beschriftung oben-12">Hinweis — erscheint beim Lernen erst auf Wunsch</label>
-      <WachsFeld value={hinweis} rows={2}
-        placeholder="Eine Eselsbrücke, ein Zusammenhang, der die Teile verbindet …"
-        onChange={(e) => setHinweis(e.target.value)} />
-
-      {art !== "mehrschritt" && art !== "cloze" && (
-        <>
-          <label className="beschriftung oben-12">Pflichtbegriffe — mit Komma getrennt</label>
-          <WachsFeld value={pflicht} rows={1} style={{ minHeight: 0 }}
-            placeholder="Was eine Antwort enthalten muss, damit sie beim Üben als richtig zählt"
-            onChange={(e) => setPflicht(e.target.value)} />
-        </>
-      )}
-
-      {(karte.termImage || karte.defImage) && (
-        <p className="klein blass oben-12 unten-0">
-          Bilder und Aufnahmen änderst du im Stapel unter „Bearbeiten“.
-        </p>
-      )}
+      fuss={<><Knopf art="gefahr" onClick={loeschen}>Löschen</Knopf><Knopf art="voll" onClick={speichern}>{aenderung ? "Speichern" : "Fertig"}</Knopf></>}>
+      <Feld name={art === "cloze" ? "Text, Lücken in {{doppelten Klammern}}" : "Frage"} wert={term} setzen={setTerm} autoFocus />
+      {wege ? <Feld name="Rechenweg, ein Schritt je Zeile" wert={schritte} setzen={setSchritte} placeholder={platz.hinten} />
+        : <Feld name={art === "cloze" ? "Zusatz nach dem Aufdecken" : "Antwort"} wert={definition} setzen={setDefinition} />}
+      <Feld name="Hinweis, erscheint nur auf Wunsch" wert={hint} setzen={setHint} placeholder="Eine Eselsbrücke, ein Zusammenhang" />
+      {hatFreieAntwort(karte) && <Feld name="Pflichtbegriffe, mit Komma getrennt" wert={pflicht} setzen={setPflicht} placeholder="Was eine Antwort nennen muss" />}
+      {(karte.termImage || karte.defImage) && <p className="neben unten-16">Bilder änderst du im Stapel unter „Bearbeiten“.</p>}
     </Dialog>
   );
 }

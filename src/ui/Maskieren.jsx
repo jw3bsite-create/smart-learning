@@ -15,10 +15,12 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { bildUrl } from "../core/media.js";
 import { rechteckAusZug, verschieben, maskeBei } from "../core/masken.js";
-import { Dialog, Knopf } from "./basis.jsx";
+import { anzahl } from "../core/util.js";
+import { Dialog, Knopf, Pillen, SymbolKnopf } from "./basis.jsx";
 
 const RUECK_HOECHSTENS = 30;
-const STUFEN = [1, 2, 3, 4];
+const STUFEN = [1, 2, 3, 4].map((n) => ({ wert: n, name: n + "×" }));
+const ZIEHEN = [{ wert: false, name: "Verdecken" }, { wert: true, name: "Bild schieben" }];
 
 export default function Maskieren({ kennung, anfang = [], aufFertig, aufSchliessen }) {
   const buehne = useRef(null);
@@ -85,7 +87,6 @@ export default function Maskieren({ kennung, anfang = [], aufFertig, aufSchliess
   const runter = (e) => {
     if (!url || schieben) return;
     e.preventDefault();
-    e.stopPropagation();   // die Kartenzeile lässt sich ziehen (ui/ziehen.js)
     buehne.current.setPointerCapture?.(e.pointerId);
     const p = punkt(e);
     const treffer = maskeBei(masken, p);
@@ -148,59 +149,34 @@ export default function Maskieren({ kennung, anfang = [], aufFertig, aufSchliess
     : masken;
 
   return (
-    <Dialog titel="Bildmasken" weit klasse="masken-schleier" aufSchliessen={aufSchliessen}
-      fuss={<>
-        <Knopf onClick={aufSchliessen}>Abbrechen</Knopf>
-        <Knopf art="voll" disabled={!url || !geaendert} onClick={() => aufFertig(masken)}>Speichern</Knopf>
-      </>}>
-      <p className="klein matt oben-0 erklaerung">
-        Über die Stelle ziehen, die beim Fragen verdeckt sein soll. Beim Aufdecken im Abrufen hebt sich
-        die Maske, und die Lösung im Bild wird sichtbar. Das Bild selbst bleibt, wie es ist.
-      </p>
-      {fehler && <div className="rueckmeldung schlecht klein unten-8">{fehler}</div>}
-      <div ref={flaeche} className={"masken-flaeche" + (zoom > 1 ? " gezoomt" : "")} tabIndex={0} onKeyDown={tasten}>
+    <Dialog titel="Stellen verdecken" weit klasse="masken-schleier" aufSchliessen={aufSchliessen}
+      fuss={<Knopf art="voll" disabled={!url || !geaendert} onClick={() => aufFertig(masken)}>Übernehmen</Knopf>}>
+      <p className="neben unten-12">{masken.length ? anzahl(masken.length, "Stelle ist", "Stellen sind") + " beim Fragen verdeckt." : "Zieh über das, was beim Fragen verdeckt sein soll."}</p>
+      {fehler && <p className="warnt unten-12">{fehler}</p>}
+      <div ref={flaeche} className={"masken-flaeche" + (zoom > 1 ? " gezoomt" : "")} tabIndex={0} aria-label="Bild mit verdeckten Stellen" onKeyDown={tasten}>
         {url ? (
           <div ref={buehne} className={"masken-buehne" + (schieben ? " schieben" : "")}
             style={zoom > 1 ? { width: zoom * 100 + "%" } : verh ? { "--verh": verh } : undefined}
-            onPointerDown={runter} onPointerMove={bewegen} onPointerUp={hoch} onPointerCancel={abbruch}
-            onMouseDown={(e) => e.stopPropagation()} onTouchStart={(e) => e.stopPropagation()}>
+            onPointerDown={runter} onPointerMove={bewegen} onPointerUp={hoch} onPointerCancel={abbruch}>
             <img src={url} alt="" draggable={false}
               onLoad={(e) => { const i = e.currentTarget; if (i.naturalWidth && i.naturalHeight) setVerh(i.naturalWidth / i.naturalHeight); }} />
             {sichtbar.map((m, i) => (
               <span key={m.id} className={"maske" + (m.id === gewaehlt ? " gewaehlt" : "")}
                 style={{ left: m.x * 100 + "%", top: m.y * 100 + "%", width: m.b * 100 + "%", height: m.h * 100 + "%" }}>
                 <span className="maske-nummer">{i + 1}</span>
-              </span>
-            ))}
+              </span>))}
             {entwurf && zug.current?.art === "zeichnen" && (
-              <span className="maske" style={{ opacity: 0.6, left: entwurf.x * 100 + "%", top: entwurf.y * 100 + "%",
-                width: entwurf.b * 100 + "%", height: entwurf.h * 100 + "%" }} />
-            )}
+              <span className="maske" style={{ opacity: 0.6, left: entwurf.x * 100 + "%", top: entwurf.y * 100 + "%", width: entwurf.b * 100 + "%", height: entwurf.h * 100 + "%" }} />)}
           </div>
-        ) : !fehler && <div className="matt klein">Lade das Bild …</div>}
+        ) : !fehler && <p className="neben">Das Bild lädt …</p>}
       </div>
-      <div className="reihe umbruch oben-8 masken-zoom" style={{ gap: "var(--a-2)" }}>
-        <div className="reihe" role="group" aria-label="Vergrößerung" style={{ gap: "var(--a-1)" }}>
-          {STUFEN.map((s) => (
-            <button key={s} type="button" aria-pressed={zoom === s}
-              className={"knopf klein" + (zoom === s ? " voll" : "")} onClick={() => zoomen(s)}>{s}×</button>
-          ))}
-        </div>
-        {zoom > 1 && (
-          <div className="reihe" role="radiogroup" aria-label="Ziehen heißt" style={{ gap: "var(--a-1)" }}>
-            <button type="button" role="radio" aria-checked={!schieben}
-              className={"knopf klein" + (!schieben ? " voll" : "")} onClick={() => setSchieben(false)}>Masken</button>
-            <button type="button" role="radio" aria-checked={schieben}
-              className={"knopf klein" + (schieben ? " voll" : "")} onClick={() => setSchieben(true)}>Verschieben</button>
-          </div>
-        )}
+      <div className="masken-tun">
+        <Pillen label="Vergrößerung" wahl={STUFEN} wert={zoom} setzen={zoomen} />
+        <SymbolKnopf symbol="zurueckSetzen" titel="Rückgängig" disabled={!schritte} onClick={zuruecknehmen} />
+        <SymbolKnopf symbol="muell" titel={gewaehlt ? "Gewählte Stelle entfernen" : "Alle Stellen entfernen"} disabled={!masken.length}
+          onClick={gewaehlt ? entfernen : () => aendern([])} />
       </div>
-      <div className="reihe umbruch oben-8" style={{ gap: "var(--a-2)" }}>
-        <Knopf art="klein" symbol="zurueck" disabled={!schritte} onClick={zuruecknehmen}>Rückgängig</Knopf>
-        <Knopf art="klein" symbol="muell" disabled={!gewaehlt} onClick={entfernen}>Entfernen</Knopf>
-        <Knopf art="klein" disabled={!masken.length} onClick={() => { aendern([]); setGewaehlt(null); }}>Alle entfernen</Knopf>
-        <span className="klein matt">{masken.length} {masken.length === 1 ? "Maske" : "Masken"}</span>
-      </div>
+      {zoom > 1 && <Pillen label="Ziehen heißt" className="oben-8" wahl={ZIEHEN} wert={schieben} setzen={setSchieben} />}
     </Dialog>
   );
 }

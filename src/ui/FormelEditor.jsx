@@ -18,8 +18,10 @@
 import React, { useEffect, useRef, useState } from "react";
 import { editorZuKatex } from "../core/formel.js";
 import { FORMEL_BAUSTEINE, FORMEL_ZEICHEN } from "../core/zeichen.js";
-import { Dialog, Knopf, Tipp, useMerker } from "./basis.jsx";
+import { Dialog, Knopf, useMerker } from "./basis.jsx";
+import { useBreit } from "./bedienung.js";
 import Formel from "./Formel.jsx";
+import { ZeichenTasten } from "./Zeichenleiste.jsx";
 
 let geladen = null;
 
@@ -44,6 +46,8 @@ export default function FormelEditor({ anfang = "", titel = "Formel", aufFertig,
   const [fehler, setFehler] = useState("");
   const [leer, setLeer] = useState(!anfang);
   const [gruppe, setGruppe] = useMerker("formelGruppe", FORMEL_ZEICHEN[0].gruppe);
+  const jetzt = FORMEL_ZEICHEN.find((g) => g.gruppe === gruppe) || FORMEL_ZEICHEN[0];
+  const breit = useBreit();
 
   useEffect(() => {
     let aus = false;
@@ -88,61 +92,25 @@ export default function FormelEditor({ anfang = "", titel = "Formel", aufFertig,
   };
 
   return (
-    <Dialog titel={titel} oben weit aufSchliessen={aufAbbrechen}
+    <Dialog titel={titel} oben weit klasse="formel-dialog" aufSchliessen={aufAbbrechen}
       fuss={<>
-        {aufEntfernen && (
-          <Knopf art="leer gefahr" onClick={aufEntfernen}>Formel entfernen</Knopf>
-        )}
-        <div className="dehnen" />
-        <Knopf onClick={aufAbbrechen}>Abbrechen</Knopf>
-        <Knopf art="voll" disabled={!bereit || leer} onClick={fertig}>
-          {anfang ? "Übernehmen" : "Einfügen"}
-        </Knopf>
+        {aufEntfernen ? <Knopf art="gefahr" onClick={aufEntfernen}>Entfernen</Knopf> : <Knopf onClick={aufAbbrechen}>Abbrechen</Knopf>}
+        <Knopf art="voll" disabled={!bereit || leer} onClick={fertig}>{anfang ? "Übernehmen" : "Einfügen"}</Knopf>
       </>}>
-      <div ref={halter} className="formel-halter">
-        {!bereit && !fehler && <div className="klein blass">Der Editor wird geladen …</div>}
+      <div ref={halter} className="formel-halter">{!bereit && !fehler && <p className="neben">Der Editor lädt …</p>}</div>
+      {fehler && <p className="warnt">{fehler}</p>}
+      <div onMouseDown={halten} onPointerDown={halten}>
+        <div className="formel-bausteine">
+          {FORMEL_BAUSTEINE.map(([name, latex, bild]) => (
+            <button key={name} type="button" aria-label={name} title={name} onClick={() => setzen(latex)}><Formel text={"$" + bild + "$"} /></button>))}
+        </div>
+        <div className="zeichen-gruppen">
+          {FORMEL_ZEICHEN.map((g) => (
+            <button key={g.gruppe} type="button" className="zeichen-gruppe" aria-pressed={g === jetzt} onClick={() => setGruppe(g.gruppe)}>{g.gruppe}</button>))}
+        </div>
+        <ZeichenTasten zeichen={jetzt.zeichen} setzen={setzen} />
       </div>
-      {fehler && <div className="rueckmeldung schlecht klein">{fehler}</div>}
-
-      <div className="reihe umbruch" style={{ margin: "var(--a-2) 0 var(--a-3)", gap: "var(--a-2)" }}>
-        <span className="klein blass dehnen">Tippe in das Feld, dann auf einen Baustein.</span>
-        <Tipp kennung="formeleditor">
-          Mit der Tastatur geht es schneller: <strong>/</strong> macht einen Bruch,
-          <strong> ^</strong> eine Hochzahl, <strong>_</strong> eine Tiefzahl,
-          <strong> pi</strong> wird zu π. Mit den Pfeiltasten wechselst du zwischen
-          Zähler und Nenner.
-        </Tipp>
-      </div>
-
-      <div className="formel-bausteine" onMouseDown={halten} onPointerDown={halten}>
-        {FORMEL_BAUSTEINE.map(([name, latex, bild]) => (
-          <button key={name} type="button" className="formel-baustein" title={name}
-            onClick={() => setzen(latex)}>
-            <span className="formel-baustein-bild"><Formel text={"$" + bild + "$"} /></span>
-            <span className="formel-baustein-name">{name}</span>
-          </button>
-        ))}
-      </div>
-
-      <div className="zeichenleiste-reiter formel-reiter" role="tablist"
-        onMouseDown={halten} onPointerDown={halten}>
-        {FORMEL_ZEICHEN.map((g) => (
-          <button key={g.gruppe} type="button" role="tab" aria-selected={g.gruppe === gruppe}
-            className={"knopf klein" + (g.gruppe === gruppe ? " voll" : "")}
-            onClick={() => setGruppe(g.gruppe)}>
-            {g.gruppe}
-          </button>
-        ))}
-      </div>
-      <div className="zeichenleiste-knoepfe formel-zeichen" onMouseDown={halten} onPointerDown={halten}>
-        {(FORMEL_ZEICHEN.find((g) => g.gruppe === gruppe) || FORMEL_ZEICHEN[0]).zeichen
-          .map(([zeichen, latex]) => (
-            <button key={zeichen} type="button" className="zeichen-knopf" title={zeichen}
-              onClick={() => setzen(latex)}>
-              {zeichen}
-            </button>
-          ))}
-      </div>
+      {breit && <p className="neben unten-16">Schneller mit der Tastatur: / macht einen Bruch, ^ eine Hochzahl, _ eine Tiefzahl, pi wird zu π.</p>}
     </Dialog>
   );
 }

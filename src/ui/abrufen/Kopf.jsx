@@ -61,7 +61,7 @@ export default function Kopf({ r, aufSchliessen, bearbeiten }) {
       {fenster === "ton" && (
         <Dialog titel="Selbst sprechen" aufSchliessen={() => setFenster(null)}>
           <p className="neben unten-16">Lies die Lösung laut vor. Deine eigene Stimme bleibt besser haften.</p>
-          <Tonaufnahme knapp cardId={aufgabe.karte.id} seite={seitenFuerRichtung(aufgabe.richtung).loesung} />
+          <Tonaufnahme cardId={aufgabe.karte.id} seite={seitenFuerRichtung(aufgabe.richtung).loesung} />
         </Dialog>
       )}
       {fenster === "tasten" && (

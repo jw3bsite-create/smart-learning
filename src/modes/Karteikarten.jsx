@@ -176,7 +176,7 @@ function Karte({ d, aufSchliessen }) {
       {fenster === "ton" && (
         <Dialog titel="Selbst sprechen" aufSchliessen={() => setFenster(null)}>
           <p className="neben unten-16">Lies die Lösung laut vor. Deine eigene Stimme bleibt besser haften.</p>
-          <Tonaufnahme knapp cardId={karte.id} seite={seitenFuerRichtung(d.seite).loesung} />
+          <Tonaufnahme cardId={karte.id} seite={seitenFuerRichtung(d.seite).loesung} />
         </Dialog>
       )}
     </Uebung>

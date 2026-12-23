@@ -1,13 +1,14 @@
 /*
- * Diagramm beschriften (16.12.2026, Quizlet-Funktion aus der Liste des
- * Nutzers). Drei Schritte: Bild wählen, Rechtecke über die Beschriftungen
- * legen (derselbe Dialog wie für Bildmasken), je Rechteck den Begriff
- * eintragen. Daraus entstehen gewöhnliche Karten mit Maskenbild
- * (`diagrammKarten` in core/masken.js) — kein Modus muss davon wissen.
+ * Ein Bild beschriften: Bild wählen, über die Beschriftungen ziehen, je Stelle
+ * eintragen, was dort steht. Daraus entstehen gewöhnliche Karten mit
+ * Maskenbild (`diagrammKarten` in core/masken.js), kein Modus muss davon
+ * wissen.
  */
+
 import React, { useState } from "react";
 import { useDaten } from "../core/store.jsx";
 import { bildAufnehmen } from "../core/media.js";
+import { anzahl } from "../core/util.js";
 import { diagrammKarten, lesereihenfolge, bereinigen } from "../core/masken.js";
 import { Dialog, Knopf, Bild } from "./basis.jsx";
 import Maskieren from "./Maskieren.jsx";
@@ -15,57 +16,40 @@ import Maskieren from "./Maskieren.jsx";
 export default function DiagrammDialog({ setId, aufSchliessen }) {
   const { kartenAnlegenViele } = useDaten();
   const [bild, setBild] = useState(null);
-  const [masken, setMasken] = useState(null);      // null = noch zeichnen
+  const [masken, setMasken] = useState([]);
+  const [zeichnet, setZeichnet] = useState(true);
   const [begriffe, setBegriffe] = useState({});
+  const [fehler, setFehler] = useState(false);
 
-  if (bild && masken === null) {
-    return <Maskieren kennung={bild} anfang={[]} aufSchliessen={aufSchliessen}
-      aufFertig={(liste) => setMasken(lesereihenfolge(bereinigen(liste)))} />;
+  if (bild && (zeichnet || !masken.length)) {
+    return <Maskieren kennung={bild} anfang={masken} aufSchliessen={masken.length ? () => setZeichnet(false) : aufSchliessen}
+      aufFertig={(liste) => { setMasken(lesereihenfolge(bereinigen(liste))); setZeichnet(false); }} />;
   }
-
-  const karten = bild && masken ? diagrammKarten(bild, masken, begriffe) : [];
+  if (!bild) {
+    return (
+      <Dialog titel="Ein Bild beschriften" aufSchliessen={aufSchliessen}>
+        <p className="neben unten-24">Eine Zelle, eine Landkarte, ein Aufbau: Du verdeckst die Beschriftungen und trägst ein, was dort steht. Je Stelle entsteht eine Karte.</p>
+        {fehler && <p className="warnt unten-12">Das Bild ließ sich nicht öffnen.</p>}
+        <label className="knopf voll breit unten-8">Bild wählen
+          <input type="file" accept="image/*" className="nur-vorlesen" onChange={async (e) => {
+            const kennung = await bildAufnehmen(e.target.files?.[0]).catch(() => null);
+            if (kennung) setBild(kennung); else setFehler(true);
+          }} /></label>
+      </Dialog>);
+  }
+  const karten = diagrammKarten(bild, masken, begriffe);
   return (
-    <Dialog titel="Diagramm beschriften" aufSchliessen={aufSchliessen} weit
-      fuss={bild && masken ? <>
-        <Knopf onClick={() => setMasken(null)}>Rechtecke ändern</Knopf>
-        <Knopf art="voll" disabled={!karten.length}
-          onClick={async () => { await kartenAnlegenViele(setId, karten); aufSchliessen(); }}>
-          {karten.length === 1 ? "Eine Karte anlegen" : karten.length + " Karten anlegen"}</Knopf>
-      </> : null}>
-      {!bild && (
-        <>
-          <p className="matt erklaerung">
-            Wähle ein Bild mit Beschriftungen, etwa eine Zelle oder eine Karte. Danach legst du
-            Rechtecke über die Beschriftungen und trägst ein, was darunter steht. Je Beschriftung
-            entsteht eine Karte: „Was steht bei 3?“
-          </p>
-          <label className="knopf voll oben-8">
-            Bild wählen
-            <input type="file" accept="image/*" hidden onChange={async (e) => {
-              const datei = e.target.files?.[0];
-              if (!datei) return;
-              const kennung = await bildAufnehmen(datei);
-              if (kennung) setBild(kennung);
-            }} />
-          </label>
-        </>
-      )}
-      {bild && masken && (
-        <>
-          {!masken.length && <p className="matt">Noch keine Rechtecke gezogen.</p>}
-          <Bild kennung={bild} masken={masken} klasse="karte-bild" />
-          <div className="oben-16" style={{ display: "grid", gap: "var(--a-2)" }}>
-            {masken.map((m, i) => (
-              <label key={m.id} className="reihe" style={{ gap: "var(--a-2)" }}>
-                <span className="tastenhilfe">{i + 1}</span>
-                <input className="feld dehnen" value={begriffe[m.id] || ""}
-                  placeholder="Was steht hier?"
-                  onChange={(e) => setBegriffe((b) => ({ ...b, [m.id]: e.target.value }))} />
-              </label>
-            ))}
-          </div>
-        </>
-      )}
+    <Dialog titel="Was steht dort?" aufSchliessen={aufSchliessen} weit
+      fuss={<>
+        <Knopf onClick={() => setZeichnet(true)}>Stellen ändern</Knopf>
+        <Knopf art="voll" disabled={!karten.length} onClick={async () => { await kartenAnlegenViele(setId, karten); aufSchliessen(); }}>
+          {karten.length ? anzahl(karten.length, "Karte", "Karten") + " anlegen" : "Karten anlegen"}</Knopf>
+      </>}>
+      <div className="diagramm-bild"><Bild kennung={bild} masken={masken} klasse="" /></div>
+      {masken.map((m, i) => (
+        <label key={m.id} className="diagramm-stelle"><span>{i + 1}</span>
+          <input className="feld klein" value={begriffe[m.id] || ""} autoFocus={i === 0} aria-label={"Stelle " + (i + 1)}
+            onChange={(e) => setBegriffe((b) => ({ ...b, [m.id]: e.target.value }))} /></label>))}
     </Dialog>
   );
 }

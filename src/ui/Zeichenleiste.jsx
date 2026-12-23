@@ -9,7 +9,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { ZEICHEN, anzeige, einfuegen } from "../core/zeichen.js";
-import { SymbolKnopf, Tipp, useMerker } from "./basis.jsx";
+import { useMerker } from "./basis.jsx";
 import FormelEditor from "./FormelEditor.jsx";
 
 const IST_FELD = (el) => el && (el.tagName === "TEXTAREA"
@@ -29,111 +29,54 @@ function schreibeIn(feld, zeichen) {
   try { feld.setSelectionRange(marke, marke); } catch (e) { /* nicht jedes Feld kann das */ }
 }
 
-/* `feld` (eine Referenz) ist das Feld, in das geschrieben wird, solange noch
-   keines benutzt wurde, etwa das Antwortfeld beim Abrufen. */
-export default function Zeichenleiste({ aufSchliessen, feld: vorgabe }) {
+/*
+ * `feld` (eine Referenz) ist das Feld, in das geschrieben wird, solange noch
+ * keines benutzt wurde, etwa das Antwortfeld beim Abrufen.
+ */
+export default function Zeichenleiste({ feld: vorgabe }) {
   const letztes = useRef(null);
   const wurzel = useRef(null);
   const [editor, setEditor] = useState(false);
-  /* Auf dem Telefon steht immer nur eine Gruppe da; welche, merkt sich das Geraet. */
   const [gruppe, setGruppe] = useMerker("zeichenGruppe", ZEICHEN[0].gruppe);
 
-  /* Merkt sich das zuletzt benutzte Schreibfeld — auch wenn es gerade den
-     Fokus verloren hat, etwa weil man zur Leiste hochgescrollt ist. */
+  /* Merkt sich das zuletzt benutzte Schreibfeld, auch beim Tippen: Wer schon im
+     Feld stand, als die Leiste aufging, hat keinen Fokuswechsel ausgelöst. */
   useEffect(() => {
-    const eigenes = (el) => wurzel.current && wurzel.current.contains(el);
-    const merken = (e) => {
-      if (IST_FELD(e.target) && !eigenes(e.target)) letztes.current = e.target;
-    };
-    if (IST_FELD(document.activeElement) && !eigenes(document.activeElement))
-      letztes.current = document.activeElement;
-    /* Auch beim Tippen merken, nicht nur beim Fokuswechsel: Wer schon im
-       Feld stand, als die Leiste aufging, hat keinen Fokuswechsel ausgeloest. */
+    const merken = (e) => { if (IST_FELD(e.target) && !wurzel.current?.contains(e.target)) letztes.current = e.target; };
+    merken({ target: document.activeElement });
     document.addEventListener("focusin", merken);
     document.addEventListener("input", merken, true);
-    return () => {
-      document.removeEventListener("focusin", merken);
-      document.removeEventListener("input", merken, true);
-    };
+    return () => { document.removeEventListener("focusin", merken); document.removeEventListener("input", merken, true); };
   }, []);
 
-  /* Fokus bleibt im Kartenfeld — ausser man tippt in die eigenen Felder
-     der Leiste (Zaehler, Nenner, Hochzahl). */
-  const halten = (e) => {
-    /* Im Formel-Editor (einem Dialog ueber allem) nichts festhalten —
-       sonst kaeme sein eigenes Formelfeld nie an den Fokus. */
-    if (!e.target.closest?.("input, textarea, select, .schleier")) e.preventDefault();
-  };
-
-  const setzen = (zeichen) => {
-    const aktiv = document.activeElement;
-    const feld = IST_FELD(aktiv) && !wurzel.current?.contains(aktiv) ? aktiv
-      : letztes.current || vorgabe?.current;
-    if (!feld || !document.contains(feld)) return;
-    schreibeIn(feld, zeichen);
-  };
+  /* Der Fokus bleibt im Feld. Im Formel-Editor (einem Dialog über allem)
+     nichts festhalten, sonst käme sein Formelfeld nie an den Fokus. */
+  const halten = (e) => { if (!e.target.closest?.("input, textarea, select, .schleier")) e.preventDefault(); };
+  const ziel = () => (document.contains(letztes.current) ? letztes.current : vorgabe?.current);
+  const setzen = (zeichen) => { const f = ziel(); if (f) schreibeIn(f, zeichen); };
+  const jetzt = ZEICHEN.find((g) => g.gruppe === gruppe) || ZEICHEN[0];
 
   return (
     <div className="zeichenleiste" ref={wurzel} onMouseDown={halten} onPointerDown={halten}>
-      <div className="reihe umbruch unten-8">
-        <strong className="klein dehnen">Zeichen und Formeln</strong>
-        <Tipp kennung="zeichenleiste">
-          Tippe zuerst in das Feld der Karte, dann auf ein Zeichen. Es landet an
-          der Schreibmarke. Brüche, Hochzahlen und Wurzeln baust du mit
-          „Formel einfügen“.
-        </Tipp>
-        <SymbolKnopf symbol="kreuz" titel="Zeichen schließen" art="leer klein"
-          onClick={aufSchliessen} />
+      <div className="zeichen-gruppen">
+        <button type="button" className="knopf klein weiss" onClick={() => setEditor(true)}>Formel …</button>
+        {ZEICHEN.map((g) => (
+          <button key={g.gruppe} type="button" className="zeichen-gruppe" aria-pressed={g === jetzt} onClick={() => setGruppe(g.gruppe)}>{g.gruppe}</button>))}
       </div>
-      {/* Die Formel als eigener, großer Knopf: Brüche, Hochzahlen, Wurzeln —
-          alles, was nicht in eine Textzeile passt. Die Zeichen darunter
-          bleiben für gewöhnlichen Text. */}
-      <button type="button" className="knopf voll formel-oeffnen"
-        onMouseDown={(e) => e.preventDefault()}
-        onClick={() => {
-          const aktiv = document.activeElement;
-          if (IST_FELD(aktiv) && !wurzel.current?.contains(aktiv)) letztes.current = aktiv;
-          setEditor(true);
-        }}>
-        <span className="formel-oeffnen-bild">½ xⁿ √</span> Formel einfügen
-        <span className="klein" style={{ opacity: 0.8 }}>Bruch, Hochzahl, Wurzel …</span>
-      </button>
+      <ZeichenTasten zeichen={jetzt.zeichen.map((z) => [z, z])} setzen={setzen} />
       {editor && (
-        <FormelEditor
-          aufAbbrechen={() => { setEditor(false); (letztes.current || vorgabe?.current)?.focus(); }}
-          aufFertig={(latex) => { setEditor(false); if (latex) setzen("$" + latex + "$"); }} />
-      )}
+        <FormelEditor aufAbbrechen={() => { setEditor(false); ziel()?.focus(); }}
+          aufFertig={(latex) => { setEditor(false); if (latex) setzen("$" + latex + "$"); }} />)}
+    </div>
+  );
+}
 
-      {/* Reiter nur auf schmalen Schirmen, siehe stil.css. Mit offener
-          Tastatur bliebe fuer alle fuenf Gruppen auf einmal kein Platz. */}
-      <div className="zeichenleiste-reiter" role="tablist">
-        {ZEICHEN.map((g) => (
-          <button key={g.gruppe} type="button" role="tab"
-            aria-selected={g.gruppe === gruppe}
-            className={"knopf klein" + (g.gruppe === gruppe ? " voll" : "")}
-            onMouseDown={halten} onPointerDown={halten}
-            onClick={() => setGruppe(g.gruppe)}>
-            {g.gruppe}
-          </button>
-        ))}
-      </div>
-      <div className="zeichenleiste-gruppen">
-        {ZEICHEN.map((g) => (
-          <div key={g.gruppe} className={g.gruppe === gruppe ? "aktiv" : ""}>
-            <div className="zeichenleiste-titel">{g.gruppe}</div>
-            <div className="zeichenleiste-knoepfe">
-              {g.zeichen.map((z) => (
-                <button key={g.gruppe + z} type="button" className="zeichen-knopf"
-                  title={z === "⃗" ? "Vektorpfeil über dem Zeichen davor" : z}
-                  onMouseDown={halten} onPointerDown={halten}
-                  onClick={() => setzen(z)}>
-                  {anzeige(z)}
-                </button>
-              ))}
-            </div>
-          </div>
-        ))}
-      </div>
+/** Die Tasten einer Gruppe: [was darauf steht, was eingesetzt wird]. */
+export function ZeichenTasten({ zeichen, setzen }) {
+  return (
+    <div className="zeichen-tasten">
+      {zeichen.map(([z, was]) => (
+        <button key={z} type="button" aria-label={z === "\u20d7" ? "Vektorpfeil über dem Zeichen davor" : undefined} onClick={() => setzen(was)}>{anzeige(z)}</button>))}
     </div>
   );
 }

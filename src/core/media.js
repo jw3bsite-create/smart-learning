@@ -72,6 +72,14 @@ export async function bildLoeschen(kennung) {
   await db.remove("media", kennung);
 }
 
+/** Löscht ein Bild, das keine Karte und kein Entwurf mehr braucht. Kopien und
+    die Karten eines Diagramms teilen sich eines. */
+export async function bildWegWennFrei(kennung) {
+  const [karten, entwuerfe, bild] = await Promise.all([
+    db.all("cards", { mitGeloeschten: true }), db.all("drafts", { mitGeloeschten: true }), db.get("media", kennung)]);
+  if (bild && verwaisteMedien(karten, entwuerfe, [bild]).length) await bildLoeschen(kennung);
+}
+
 /** Alle abgelegten Bildkennungen — zum Aufräumen verwaister Bilder. */
 export async function alleBilder() {
   return db.all("media", { mitGeloeschten: true });

@@ -4,7 +4,8 @@
  *
  * Es weiß, wo man steht: Im Fach ist das Fach vorausgewählt, im Ordner
  * landet der Stapel dort, auf einer Stapelseite geht es gleich um neue
- * Karten für diesen Stapel.
+ * Karten für diesen Stapel. Im Editor (`imEditor`) bleibt man nach dem Einlesen
+ * dort.
  *
  * Aus einer Datei entsteht der Stapel erst beim Anlegen und heißt wie sie;
  * eine Stapeldatei geht weiter an ihren eigenen Dialog.
@@ -30,7 +31,7 @@ function Weg({ symbol, name, zusatz, tun }) {
   );
 }
 
-export default function ErstellenBlatt({ fachId = null, ordnerId = null, setId = null, aufSchliessen }) {
+export default function ErstellenBlatt({ fachId = null, ordnerId = null, setId = null, imEditor = false, aufSchliessen }) {
   const { faecher, fachVon, stapelAnlegen, stapelAendern, fachAendern, ordnerAnlegen, karteAnlegen } = useDaten();
   const fach = fachId ? fachVon(fachId) : null;
   const [schritt, setSchritt] = useState(setId ? "karten" : null);   // null | "stapel" | "karten" | "ordner" | "klausur" | "fach"
@@ -57,13 +58,13 @@ export default function ErstellenBlatt({ fachId = null, ordnerId = null, setId =
       <Suspense fallback={null}>
         <DateiEinfuhr neuerStapel={setId ? async () => ({ id: setId }) : neuerStapel} aufSchliessen={aufSchliessen}
           aufStapeldatei={(anfang) => setEinfuhr({ art: "stapeldatei", anfang })}
-          aufFertig={(id, weg) => zu(weg || "/stapel/" + id)} />
+          aufFertig={(id, weg) => (imEditor && !weg ? aufSchliessen() : zu(weg || "/stapel/" + id))} />
       </Suspense>);
   }
   if (einfuhr?.art === "stapeldatei") return <StapeldateiEinfuhr fachId={fachId} ordnerId={ordnerId} anfang={einfuhr.anfang} aufSchliessen={aufSchliessen} />;
   if (einfuhr) {
     const Teil = { text: TextEinfuhr, bild: BildEinfuhr, quizlet: QuizletEinfuhr, diagramm: DiagrammDialog }[einfuhr.art];
-    return <Suspense fallback={null}><Teil setId={einfuhr.setId} aufSchliessen={() => zu("/stapel/" + einfuhr.setId)} /></Suspense>;
+    return <Suspense fallback={null}><Teil setId={einfuhr.setId} aufSchliessen={() => (imEditor ? aufSchliessen() : zu("/stapel/" + einfuhr.setId))} /></Suspense>;
   }
   if (schritt === "fach") return <NeuesFach aufSchliessen={aufSchliessen} />;
   if (klausurFach) {

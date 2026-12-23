@@ -57,7 +57,7 @@ export default function Unten({ r, feld, feldOffen, wahlfrei, tippen, imKopf, wa
             onMouseDown={(e) => e.preventDefault()} onClick={() => setZeichen(!zeichen)} />
         </div>
       )}
-      {feldOffen && zeichen && <Zeichenleiste feld={feld} aufSchliessen={() => setZeichen(false)} />}
+      {feldOffen && zeichen && <Zeichenleiste feld={feld} />}
       {lauf.phase === "konfidenz" && r.danach && !rechenweg && r.getippt && <p className="abruf-getippt neben">{r.getippt}</p>}
       <div className="abruf-zeile">
         <span>{einschaetzung ? "Wie sicher bist du?" : rechenweg ? "Schritt " + (lauf.schrittNr + 1) + " von " + teile.schritte.length : ""}</span>

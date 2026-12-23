@@ -35,24 +35,59 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, knopf, neuLad
     await seite.getByText("Die mit Mühe").last().click();
     soll(await zahl() === "noch 1", "die Runde mit Mühe hat nicht genau eine Karte");
   });
-  await schritt("Bearbeiten: eine neue Karte übersteht das Neuladen", async () => {
+  const feld = (name, nummer) => seite.getByRole("textbox", { name: name + ", Karte " + nummer, exact: true });
+  await schritt("Bearbeiten: neue Karten mit der Tastatur, sie überstehen das Neuladen", async () => {
     await gehe("/stapel/s1_0/bearbeiten", 900);
+    const vorher = await seite.locator(".bk").count();
     await knopf("Karte hinzufügen").click();
-    await warte(500);
-    const felder = seite.locator(".karten-zeile textarea");
-    await felder.nth((await felder.count()) - 2).fill("Oberflächentest");
-    await seite.locator("h1").first().click();
-    await warte(800);
+    await seite.keyboard.type("Oberflächentest");
+    await seite.keyboard.press("ArrowRight");
+    await seite.keyboard.type("Rückseite");
+    await seite.keyboard.press("Tab");
+    await seite.keyboard.type("Noch eine");
+    await seite.keyboard.press("Alt+ArrowUp");
+    await warte(900);
     await neuLaden();
-    const werte = await seite.locator(".karten-zeile textarea").evaluateAll((f) => f.map((x) => x.value));
-    soll(werte.includes("Oberflächentest"), "die Karte ist nach dem Neuladen weg");
+    soll(await seite.locator(".bk").count() === vorher + 2, "es sind nicht zwei Karten dazugekommen");
+    soll(await feld("Frage", vorher + 1).inputValue() === "Noch eine", "Alt und Pfeil haben die Karte nicht verschoben");
+    soll(await feld("Antwort", vorher + 2).inputValue() === "Rückseite", "die Antwort ist nach dem Neuladen weg");
+  });
+  await schritt("Bearbeiten: Hinweis, Lücke, Löschen und Rückgängig", async () => {
+    const vorher = await seite.locator(".bk").count();
+    await feld("Frage", vorher).click();
+    await knopf("Mehr zur Karte").click();
+    await knopf("Hinweis").click();
+    await warte(300);
+    await seite.keyboard.type("Denk an das Meer");
+    await knopf("Mehr zur Karte").click();
+    await knopf("Kartenart …").click();
+    await knopf("Lückentext").click();
+    await feld("Frage", vorher).selectText();
+    await knopf("Lücke").click();
+    soll(await feld("Frage", vorher).inputValue() === "{{Oberflächentest}}", "die Lücke fehlt");
+    await knopf("Mehr zur Karte").click();
+    await knopf("Löschen").click();
+    await warte(300);
+    soll(await seite.locator(".bk").count() === vorher - 1, "die Karte ist nicht weg");
+    await knopf("Rückgängig").click();
+    await warte(500);
+    await neuLaden();
+    await seite.getByText("Denk an das Meer").waitFor({ timeout: 3000 });
   });
   await schritt("Bearbeiten: eine Überschrift übersteht das Neuladen", async () => {
     await knopf("Überschrift").click();
-    await seite.locator(".abschnitt-kopf input").last().fill("Abschnitt aus dem Test");
+    await seite.keyboard.type("Abschnitt aus dem Test");
     await warte(800);
-    await neuLaden();
     await gehe("/stapel/s1_0", 900);
+    await neuLaden();
     await seite.getByText("Abschnitt aus dem Test").waitFor({ timeout: 4000 });
+  });
+  await schritt("Bearbeiten: ein leerer neuer Stapel wird beim Verlassen angeboten zu löschen", async () => {
+    await gehe("/", 600);
+    await seite.keyboard.press("Alt+n");
+    await seite.getByRole("textbox", { name: "Name des Stapels" }).waitFor();
+    await gehe("/", 600);
+    await seite.getByText("Leeren Stapel löschen?").waitFor({ timeout: 3000 });
+    await knopf("Löschen").click();
   });
 }

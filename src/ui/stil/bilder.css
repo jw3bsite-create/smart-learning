@@ -1,6 +1,5 @@
 /* Bilder: Bildmasken (core/masken.js, ui/Maskieren.jsx), Rechtecke über dem Bild,
    zugedeckt beim Fragen, nur noch Rahmen nach dem Aufdecken. */
-.bild-mit-werkzeug { display: grid; gap: 4px; justify-items: start; }
 .maskiert { position: relative; display: inline-block; max-width: 100%; line-height: 0; vertical-align: top; }
 .maskiert > img { display: block; }
 /* Fast eckig, sonst lägen die Ecken frei. */
@@ -45,3 +44,10 @@
   .masken-schleier .masken-flaeche.gezoomt .masken-buehne img { max-height: none; }
 }
 .masken-buehne .maske.gewaehlt { outline: 3px solid var(--text); outline-offset: 1px; }
+.masken-tun { display: flex; align-items: center; gap: 4px; margin-top: 10px; }
+.masken-tun > .pillen { flex: 1; margin-right: 6px; }
+.masken-tun > .symbolknopf:disabled { opacity: 0.35; }
+.diagramm-bild { display: grid; place-items: center; margin-bottom: 18px; }
+.diagramm-bild img { max-width: 100%; max-height: 40dvh; border-radius: 14px; }
+.diagramm-stelle { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.diagramm-stelle > span { flex: none; width: 24px; color: var(--neben); }

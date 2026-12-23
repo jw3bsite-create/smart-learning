@@ -294,25 +294,6 @@ export function Dialog({ titel, rechts = null, kinder, children, fuss, aufSchlie
 }
 
 /*
- * Ein Bedienhinweis hinter einem „?".
- *
- * Wer eine Leiste zum zehnten Mal öffnet, braucht nicht zum zehnten Mal den
- * Satz, wie sie funktioniert. Offen oder zu merkt sich das Gerät.
- */
-export function Tipp({ kennung, children }) {
-  const [offen, setOffen] = useMerker("tipp:" + kennung, false);
-  return (
-    <>
-      <SymbolKnopf symbol="frage" titel={offen ? "Hinweis ausblenden" : "Hinweis einblenden"}
-        art={"leer klein" + (offen ? " aktiv" : "")} aria-pressed={offen}
-        onMouseDown={(e) => e.preventDefault()}
-        onClick={() => setOffen((o) => !o)} />
-      {offen && <div className="tipp-text klein matt">{children}</div>}
-    </>
-  );
-}
-
-/*
  * Ein kleines „?“, das zur passenden Frage unter „Fragen zur App“ springt
  * (core/hilfe.js, seit dem 25. November 2026). Steht dort, wo früher ein
  * Erklärtext stand.

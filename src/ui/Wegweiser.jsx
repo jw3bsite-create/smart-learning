@@ -29,7 +29,7 @@ import { useZweiSpalten } from "./bedienung.js";
  * nach dem ersten Besuch im Vorrat des Dienst-Arbeiters und ist offline
  * genauso schnell.
  */
-const Bearbeiten = lazy(() => import("./Bearbeiten.jsx"));
+const Bearbeiten = lazy(() => import("./bearbeiten/Bearbeiten.jsx"));
 const QuizletUebernahme = lazy(() => import("./Einfuhr.jsx").then((m) => ({ default: m.QuizletUebernahme })));
 const Einstellungen = lazy(() => import("./Einstellungen.jsx"));
 const Fortschritt = lazy(() => import("./rueckblick/Fortschritt.jsx"));

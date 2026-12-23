@@ -6,10 +6,9 @@
  * aufnehmen oder löschen. Die Aufnahme gehört zur Kartenseite, nicht zur
  * Abfragerichtung: Einmal gesprochen, ist sie in beiden Richtungen da.
  *
- * Während der Aufnahme (6.12.2026, Wunsch des Nutzers) bleibt der Knopf,
- * wo er ist, und behält das Mikrofon; statt „Selbst sprechen“ steht darin
- * eine kleine Tonwelle (ui/Tonwelle.jsx) und die Zeit. Vorher kamen drei
- * Teile dazu, und die Zeile brach am Telefon um.
+ * Während der Aufnahme bleibt der Knopf, wo er ist, und behält das Mikrofon;
+ * statt „Selbst sprechen“ steht darin eine kleine Tonwelle und die Zeit. Mit
+ * `nurWennDa` (in einer Runde) gibt es nur das Abspielen.
  */
 
 import React, { useContext, useEffect, useRef, useState } from "react";
@@ -18,7 +17,7 @@ import {
   Tonband, HOECHSTDAUER, tonMoeglich, tonAblegen, tonLesen, tonAdresse,
   tonEntfernen, dauerAnzeige,
 } from "../core/ton.js";
-import { Knopf, SymbolKnopf } from "./basis.jsx";
+import { Knopf, Symbol, SymbolKnopf } from "./basis.jsx";
 import Tonwelle, { audioKontext } from "./Tonwelle.jsx";
 
 export default function Tonaufnahme(props) {
@@ -27,7 +26,7 @@ export default function Tonaufnahme(props) {
   return useContext(NurAnsehen) ? null : <Aufnahme {...props} />;
 }
 
-function Aufnahme({ cardId, seite, autoAbspielen = false, knapp = false, nurSymbol = false, nurWennDa = false }) {
+function Aufnahme({ cardId, seite, autoAbspielen = false, nurWennDa = false }) {
   const [zustand, setZustand] = useState("lade");   // lade | leer | laeuft | vorhanden
   const [dauer, setDauer] = useState(0);
   const [sekunden, setSekunden] = useState(0);
@@ -170,49 +169,21 @@ function Aufnahme({ cardId, seite, autoAbspielen = false, knapp = false, nurSymb
   if (!tonMoeglich()) return null;
   if (zustand === "lade" || (nurWennDa && zustand === "leer")) return null;
 
-  const halt = (fn) => (e) => { e.stopPropagation(); fn(); };
-
   return (
-    <div ref={zeile} className="ton-zeile reihe umbruch" onClick={(e) => e.stopPropagation()}>
+    <div ref={zeile} className="ton" onClick={(e) => e.stopPropagation()}>
       {zustand === "laeuft" ? (
-        <>
-          <Knopf art="klein" className="ton-laeuft" symbol="mikro" onClick={halt(beenden)}
-            aria-label={"Aufnahme beenden, " + dauerAnzeige(sekunden) + " von höchstens " + dauerAnzeige(HOECHSTDAUER)}
-            title="Tippen beendet die Aufnahme" style={breite ? { minWidth: breite } : undefined}>
-            <Tonwelle kontext={kontext.current} spur={spur} />
-            <span className="mono ton-zeit">{dauerAnzeige(sekunden)}</span>
-          </Knopf>
-        </>
+        <button type="button" className="knopf ton-laeuft" onClick={beenden} style={breite ? { minWidth: breite } : undefined}
+          aria-label={"Aufnahme beenden, " + dauerAnzeige(sekunden) + " von höchstens " + dauerAnzeige(HOECHSTDAUER)}>
+          <Symbol name="mikro" groesse={20} /><Tonwelle kontext={kontext.current} spur={spur} /><span className="ton-zeit">{dauerAnzeige(sekunden)}</span>
+        </button>
       ) : zustand === "vorhanden" ? (
         <>
-          <Knopf art="klein" symbol={spielt ? "stopp" : "abspielen"} onClick={halt(abspielen)}
-            aria-label={spielt ? "Eigene Stimme anhalten" : "Eigene Stimme abspielen"}>
-            Eigene Stimme
-          </Knopf>
-          <span className="klein blass mono">{dauerAnzeige(dauer)}</span>
-          <SymbolKnopf symbol="mikro" titel="Neu aufnehmen" art="leer klein"
-            onClick={halt(aufnehmen)} />
-          <SymbolKnopf symbol="muell" titel="Aufnahme löschen" art="leer klein"
-            onClick={halt(loeschen)} />
+          <Knopf symbol={spielt ? "stopp" : "abspielen"} onClick={abspielen} aria-label={spielt ? "Eigene Stimme anhalten" : "Eigene Stimme abspielen"}>{dauerAnzeige(dauer)}</Knopf>
+          {!nurWennDa && <SymbolKnopf symbol="mikro" titel="Neu aufnehmen" onClick={aufnehmen} />}
+          {!nurWennDa && <SymbolKnopf symbol="muell" titel="Aufnahme löschen" onClick={loeschen} />}
         </>
-      ) : (
-        <>
-          {nurSymbol ? (
-            <SymbolKnopf symbol="mikro" titel="Selbst sprechen: die Lösung laut aufnehmen" art="klein"
-              onClick={halt(aufnehmen)} />
-          ) : (
-            <Knopf art="klein" symbol="mikro" onClick={halt(aufnehmen)}>
-              Selbst sprechen
-            </Knopf>
-          )}
-          {!knapp && !nurSymbol && (
-            <span className="klein blass">
-              Lies die Lösung laut vor, die eigene Stimme bleibt besser haften.
-            </span>
-          )}
-        </>
-      )}
-      {fehler && <div className="klein" style={{ color: "var(--rot)", width: "100%" }}>{fehler}</div>}
+      ) : <Knopf symbol="mikro" onClick={aufnehmen}>Selbst sprechen</Knopf>}
+      {fehler && <p className="warnt">{fehler}</p>}
     </div>
   );
 }

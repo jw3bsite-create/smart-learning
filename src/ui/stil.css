@@ -94,10 +94,6 @@
 .wolke-punkt.fehler { background: var(--rot); }
 @keyframes pulsen { 50% { opacity: 0.3; } }
 
-.tastenhilfe { display: inline-block; border: 1px solid var(--rand); border-bottom-width: 2px;
-  border-radius: var(--r-1); padding: 1px var(--a-2); font-size: var(--s-1); color: var(--schrift-matt);
-  background: var(--grund-3); }
-
 /* ------------------------------ Schmalbild ---------------------------- */
 
 @media (max-width: 860px) {
@@ -126,28 +122,7 @@
 }
 
 /* ---------------------------- Eigene Stimme --------------------------- */
-
-.ton-zeile { gap: var(--a-2); margin-top: var(--a-3); }
 @keyframes ton-puls { 50% { opacity: 0.25; } }
-/* Aufnahme läuft: derselbe Knopf, Mikrofon rot, statt des Textes die Welle. */
-/* Während der Aufnahme (19.12.2026, Nutzer: „ob Rot die richtige Farbe
-   ist“): Knopf und Welle im Akzent, nur das Mikrofon behält ein Rot und
-   pulst — das kennt man vom Telefon als „nimmt auf“, ohne dass der ganze
-   Knopf nach Fehler aussieht. */
-.knopf.ton-laeuft { color: var(--schrift); border-color: var(--akzent-rand); justify-content: center;
-  background: color-mix(in srgb, var(--akzent) 14%, var(--grund-2)); }
-.knopf.ton-laeuft svg { color: var(--rot); animation: ton-puls calc(var(--dauer-3) * 2) ease-in-out infinite; }
-.knopf.ton-laeuft .ton-welle i { background: var(--akzent-text); }
-.ton-welle { display: inline-flex; align-items: center; gap: 2px; height: 18px; }
-.ton-welle i {
-  display: block; width: 3px; height: 100%; border-radius: 2px; background: currentColor;
-  transform: scaleY(0.15); transform-origin: center; transition: transform 70ms linear; /* Ausnahme: folgt dem Pegel, keine Zierde */
-}
-.ton-zeit { font-size: var(--s-1); opacity: 0.85; min-width: 2.6em; text-align: right; }
-@media (prefers-reduced-motion: reduce) {
-  .knopf.ton-laeuft svg { animation: none; }
-  .ton-welle i { transition: none; }
-}
 
 /* ---------------------------- Ausklappbares --------------------------- */
 
@@ -190,62 +165,6 @@
 @media (max-width: 860px) {
   .karten-zeile { padding: var(--a-3); gap: var(--a-3); }
   .karten-zeile textarea { min-height: 46px !important; }
-  .karten-zeile .ton-zeile { margin-top: 0; }
-}
-
-/* Bild- und Tonknopf einer Kartenseite stehen in einer Zeile. */
-.zeile-werkzeuge { gap: var(--a-2); margin-top: var(--a-2); }
-.zeile-werkzeuge .ton-zeile { margin-top: 0; }
-
-/* ----------------------------- Zeichenleiste -------------------------- */
-
-/*
- * Sie klebt oben, waehrend man durch die Karten scrollt — sonst muesste man
- * fuer jedes Integralzeichen zurueck an den Seitenanfang.
- */
-.zeichenleiste {
-  position: sticky; top: calc(var(--kopfleiste) + env(safe-area-inset-top, 0px)); z-index: 25;
-  background: var(--grund-2); border: 1px solid var(--rand);
-  border-radius: var(--r-3); box-shadow: var(--schatten-fenster);
-  padding: var(--a-3) var(--a-3); margin-bottom: var(--a-4);
-  max-height: 42vh; overflow-y: auto;
-}
-.zeichenleiste-gruppen { display: flex; flex-wrap: wrap; gap: var(--a-4); }
-.zeichenleiste-titel { font-size: var(--s-1); color: var(--schrift-blass); margin-bottom: var(--a-1); }
-.zeichenleiste-knoepfe { display: flex; flex-wrap: wrap; gap: var(--a-1); max-width: 320px; }
-.zeichen-knopf {
-  min-width: 32px; height: 32px; padding: 0 var(--a-2);
-  background: var(--grund); border: 1px solid var(--rand); color: var(--schrift);
-  border-radius: var(--r-2); cursor: pointer;
-  font-family: var(--schrift-karten); font-size: var(--s-4);
-}
-.zeichen-knopf:hover { border-color: var(--akzent-rand); }
-.zeichen-knopf:active { background: var(--grund-3); }
-@media (pointer: coarse) {
-  .zeichen-knopf { min-width: 42px; height: 42px; font-size: var(--s-4); }
-  .zeichen-knopf:hover { border-color: var(--rand); }
-}
-.zeichenleiste-reiter { display: none; }
-@media (max-width: 640px) {
-  .zeichenleiste { max-height: none; padding: var(--a-2) var(--a-3); }
-  .zeichenleiste-reiter {
-    display: flex; gap: var(--a-2); overflow-x: auto; margin-bottom: var(--a-2);
-    padding-bottom: 2px; scrollbar-width: none;
-  }
-  .zeichenleiste-reiter .knopf { flex: none; }
-  .zeichenleiste-gruppen > div { display: none; }
-  .zeichenleiste-gruppen > div.aktiv { display: block; }
-  .zeichenleiste-titel { display: none; }
-  .zeichenleiste-knoepfe { max-width: none; }
-}
-
-/* ------------------------------- Formeln ------------------------------ */
-
-.formel .katex { font-size: 1.08em; }
-.formel-vorschau {
-  margin-top: var(--a-2); padding: var(--a-2) var(--a-3); border-radius: var(--r-2);
-  background: var(--grund); border: 1px dashed var(--rand);
-  font-family: var(--schrift-karten); font-size: var(--s-4); overflow-x: auto;
 }
 
 /* ------------------------------ Auswahl ------------------------------- */
@@ -278,48 +197,8 @@
   transition: none; opacity: 0.97;
 }
 
-/* ---------------------------- Formel-Editor --------------------------- */
-
-.formel-halter { min-height: 64px; }
-math-field.formel-feld {
-  display: block; width: 100%; font-size: var(--s-7); padding: var(--a-3) var(--a-3);
-  border: 1px solid var(--rand); border-radius: var(--r-2);
-  background: var(--grund); color: var(--schrift);
-  --caret-color: var(--akzent); --selection-background-color: color-mix(in srgb, var(--akzent) 30%, transparent);
-  --contains-highlight-background-color: transparent;
-}
-math-field.formel-feld:focus-within { border-color: var(--akzent-rand); outline: none; }
-math-field.formel-feld::part(menu-toggle) { display: none; }
-.formel-bausteine {
-  display: grid; gap: var(--a-2); margin-bottom: var(--a-3);
-  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
-}
-.formel-baustein {
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-  min-height: 64px; padding: var(--a-2); border: 1px solid var(--rand); border-radius: var(--r-2);
-  background: var(--grund); color: var(--schrift); cursor: pointer;
-}
-.formel-baustein:hover { border-color: var(--akzent-rand); }
-.formel-baustein-bild { font-size: var(--s-4); min-height: 30px; display: flex; align-items: center; }
-.formel-baustein-name { font-size: var(--s-1); color: var(--schrift-matt); }
-.formel-reiter { display: flex; margin-bottom: var(--a-2); }
-.formel-zeichen { max-width: none; }
-.formel.klickbar { cursor: pointer; border-radius: var(--r-1); padding: 0 2px; }
-.formel.klickbar:hover, .formel.klickbar:focus-visible {
-  background: color-mix(in srgb, var(--akzent) 16%, transparent); outline: none;
-}
-.formel-oeffnen { width: 100%; justify-content: flex-start; flex-wrap: wrap; margin-bottom: var(--a-3); }
-.formel-oeffnen-bild { font-family: var(--schrift-karten); font-size: var(--s-4); }
-
 /* Auf dem Telefon oben, damit die Mathematik-Tastatur unten Platz hat. */
-@media (max-width: 640px) {
-
-  .formel-bausteine { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-}
 .tipp-text { flex-basis: 100%; margin: var(--a-1) 0 var(--a-2); line-height: 1.5; }
-
-.formel-vorschau { position: relative; padding-right: var(--a-5); }
-.formel-stift { position: absolute; top: 8px; right: 8px; color: var(--schrift-blass); }
 
 /* Meldungen über allem: Speichern misslungen, neue Fassung */
 .hinweisleiste {
@@ -357,24 +236,6 @@ math-field.formel-feld::part(menu-toggle) { display: none; }
   padding: var(--a-3); border-radius: var(--r-2); margin-top: var(--a-2); max-height: 300px;
   overflow: auto; color: var(--schrift-matt);
 }
-
-/* Abschnitte: Zwischenüberschriften in einem Stapel. Keine Karte, darum
-   ohne Rahmen — eine Linie und ein Titel. */
-.abschnitt-kopf {
-  display: flex; align-items: center; gap: var(--a-2); margin: var(--a-4) 0 2px;
-  padding: var(--a-2) 2px var(--a-2); border-bottom: 1px solid var(--rand);
-}
-.abschnitt-kopf:first-child { margin-top: 0; }
-.abschnitt-griff { display: inline-flex; padding: var(--a-2) 2px; cursor: grab; color: var(--schrift-blass); touch-action: none; }
-.abschnitt-kopf .abschnitt-titel {
-  font-family: var(--schrift-karten); font-size: var(--s-4); font-weight: 600; flex: 1; min-width: 0;
-}
-.abschnitt-kopf input.abschnitt-titel {
-  background: transparent; border: 1px solid transparent; border-radius: var(--r-2);
-  padding: var(--a-1) var(--a-2); margin-left: calc(-1 * var(--a-2)); color: var(--schrift);
-}
-.abschnitt-kopf input.abschnitt-titel:hover { border-color: var(--rand); }
-.abschnitt-kopf input.abschnitt-titel:focus { border-color: var(--akzent-rand); outline: none; }
 
 /* Die Säulen der Lernzeit dürfen am Finger breiter sein — aber nur, wo
    Platz ist. Auf schmalen Telefonen passten vierzehn Säulen à 22 Punkte
@@ -442,22 +303,7 @@ math-field.formel-feld::part(menu-toggle) { display: none; }
 /* Ziele (ui/Ziele.jsx): erreicht voll, hochgerechnet blass, Ziel als Strich. */
 /* „+“ zwischen den Karten im Editor (ui/Bearbeiten.jsx): auf der Kante
    über der Zeile, mittig in der Lücke von 18 Punkten. */
-.karten-zeile, .abschnitt-kopf { position: relative; }
-/* Hinweis und Pflichtbegriffe unter einer Karte im Editor. */
-.zeile-zusatz { display: flex; flex-wrap: wrap; gap: var(--a-2); align-items: flex-start; }
-.zeile-zusatz > textarea { flex: 1 1 100%; }
-/* Angesprungene Karte (ui/Bearbeiten.jsx): kurz umrandet. */
-.karten-zeile.angesprungen { border-color: var(--akzent-rand); box-shadow: 0 0 0 3px color-mix(in srgb, var(--akzent) 25%, transparent);
-  transition: box-shadow var(--dauer-3), border-color var(--dauer-3); }
-.hier-einfuegen { position: absolute; z-index: 2; left: 50%; top: -25px; transform: translateX(-50%);
-  width: 48px; height: 30px; display: grid; place-items: center; padding: 0; cursor: pointer;
-  border: 0; background: none; color: var(--schrift-matt); -webkit-tap-highlight-color: transparent; }
-.hier-einfuegen::before { content: ""; position: absolute; inset: 4px 11px; border-radius: 999px;
-  background: var(--grund-2); border: 1px solid var(--rand); }
-.hier-einfuegen svg { position: relative; }
-.hier-einfuegen:hover, .hier-einfuegen:focus-visible { color: var(--akzent-text); }
-.hier-einfuegen:hover::before, .hier-einfuegen:focus-visible::before { border-color: var(--akzent-rand); }
-.hier-einfuegen:active::before { background: var(--grund-3); }
+.karten-zeile { position: relative; }
 
 /* Gelöschtes ansehen (ui/Papierkorb.jsx). */
 .bedarf { color: var(--schrift-matt); }
@@ -533,15 +379,9 @@ math-field.formel-feld::part(menu-toggle) { display: none; }
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
   overflow: hidden; overflow-wrap: anywhere; white-space: normal;
 }
-
-/* Lückentext im Editor (LueckenHilfe in ui/Bearbeiten.jsx): der Satz, wie
-   er abgefragt wird, jede Lücke nummeriert. */
-.luecken-vorschau { line-height: 1.9; padding: var(--a-2) var(--a-3); border-radius: var(--r-2);
-  background: var(--grund-3); overflow-wrap: anywhere; }
 .luecke-marke { display: inline; padding: 1px var(--a-2); border-radius: var(--r-1); white-space: normal;
   background: color-mix(in srgb, var(--akzent) 22%, transparent); color: var(--schrift); }
 .luecke-marke b { font-size: var(--s-1); opacity: 0.75; }
-.gelb-text { color: var(--gelb); }
 @keyframes selbstlauf-ablauf { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 
 /* Bild vergrößern (Karteikarten und übrige Übungsmodi): so groß wie die
@@ -578,7 +418,7 @@ math-field.formel-feld::part(menu-toggle) { display: none; }
   font-family: var(--schrift-oberflaeche);
 }
 
-.antwort:hover, .zeichen-knopf:hover, .formel-baustein:hover {
+.antwort:hover {
   border-color: var(--rand);
 }
 

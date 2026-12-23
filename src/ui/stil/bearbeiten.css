@@ -1,0 +1,99 @@
+/* Karten schreiben: der Editor (ui/bearbeiten), Zeichen und Formeln, die eigene
+   Stimme. Die Karten liegen flach auf dem Grund; nur die, in der gerade
+   geschrieben wird, hebt sich als Fläche ab. */
+
+.bearbeiten { max-width: 900px; }
+.bk-titel, .bk-beschreibung, .bk-feld, .bk-ueberschrift > input { display: block; width: 100%; padding: 0; border: 0; background: none; outline: none; color: var(--text); }
+.wachsfeld:is(.bk-titel, .bk-beschreibung, .bk-feld) { field-sizing: content; resize: none; overflow: hidden; }
+:is(.bk-titel, .bk-beschreibung, .bk-feld, .bk-ueberschrift > input)::placeholder { color: var(--neben); opacity: 1; }
+.bk-titel { margin: 18px 0 8px; font-family: var(--titelschrift); font-size: var(--s38); line-height: 1.08; letter-spacing: -0.022em; }
+.bk-beschreibung { margin-bottom: 26px; font-size: var(--s17); line-height: 1.45; color: var(--neben); }
+.bk-beschreibung:focus { color: var(--text); }
+
+.bk-liste { overflow-anchor: none; }
+.bk-platz { position: relative; margin: 0 -14px; border-radius: 22px; }
+.bk { position: relative; padding: 0 14px 20px; border-radius: 22px; transition: background var(--kurz); }
+.bk::before { content: ""; position: absolute; top: 0; left: 14px; right: 14px; height: 1px; background: var(--linie); }
+.bk.aktiv { background: var(--flaeche); }
+.bk.aktiv::before, .bk-platz:has(> .aktiv) + .bk-platz > .bk::before { background: none; }
+.bk-kopf { display: flex; align-items: center; gap: 8px; min-height: 52px; margin-right: -8px; color: var(--neben); font-size: var(--s16); user-select: none; -webkit-user-select: none; }
+.bk-kopf > .symbolknopf, .bk-kopf > span > span > .symbolknopf { width: 44px; height: 44px; margin-left: -4px; }
+.bk-kopf .symbolknopf[aria-pressed="true"] { color: var(--akzent-text); }
+.bk-nummer { min-width: 1.4em; font-variant-numeric: tabular-nums; }
+.bk-seiten { display: grid; gap: 14px; }
+.bk-seite { min-width: 0; }
+.bk-feld { min-height: 28px; font-size: var(--s18); line-height: 1.4; }
+.bk-seite:first-child > .bk-feld { font-weight: 600; }
+.bk-seite + .bk-seite > .bk-feld { color: color-mix(in srgb, var(--text) 84%, var(--neben)); }
+.bk-seite + .bk-seite > .bk-feld:focus { color: var(--text); }
+.bk-zusatz { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 14px; align-items: baseline; margin-top: 14px; color: var(--neben); font-size: var(--s16); }
+.bk-zusatz > .bk-feld { min-height: 24px; font-size: var(--s16); }
+.bk-aufgabe { display: grid; grid-template-columns: minmax(0, 1fr) 108px; gap: 8px; margin-top: 16px; }
+.bk .feld.klein { background: var(--grund); }
+.bk:not(.aktiv) .feld.klein { background: var(--flaeche); }
+.bk-vorschau { margin-top: 10px; overflow-x: auto; font-family: var(--fragenschrift); font-size: var(--s18); line-height: 1.5; color: var(--text); }
+.bk-luecken { display: grid; grid-template-columns: max-content minmax(0, 1fr); align-items: center; gap: 0 14px; margin-top: 12px; font-size: var(--s16); line-height: 1.35; }
+.bk-luecken > .knopf { background: var(--gewaehlt); }
+.bk-luecken > .bk-vorschau { grid-column: 1 / -1; }
+.bk-bild { margin-top: 12px; }
+.bk-bild img { max-width: 100%; max-height: 132px; border-radius: 14px; }
+.bk .menue { font-weight: 500; color: var(--text); }
+.bk .zeichenleiste { margin-top: 16px; }
+
+/* Zwischen zwei Karten einfügen: mit der Maus, am Telefon über „···“. */
+.bk-dazwischen { position: absolute; z-index: 2; top: -13px; left: 50%; display: none; place-items: center; width: 60px; height: 26px; margin-left: -30px; border-radius: 13px;
+  background: var(--gewaehlt); color: var(--text); opacity: 0; transition: opacity var(--kurz); }
+@media (hover: hover) and (pointer: fine) {
+  .bk-dazwischen { display: grid; }
+  .bk-dazwischen:hover, .bk-dazwischen:focus-visible, .bk-dazwischen:active { opacity: 1; }
+}
+.bk-platz.sprung > .bk { animation: bk-sprung 1.6s ease-out; }
+@keyframes bk-sprung { 0%, 40% { box-shadow: 0 0 0 2px var(--akzent-text); } 100% { box-shadow: 0 0 0 2px transparent; } }
+
+.bk-ueberschrift { display: flex; align-items: center; padding: 26px 6px 4px 14px; }
+.bk-platz:first-child > .bk-ueberschrift { padding-top: 0; }
+.bk-ueberschrift > input { flex: 1; min-width: 0; min-height: 48px; font-family: var(--titelschrift); font-size: var(--s25); letter-spacing: -0.015em; }
+.bk-ueberschrift .symbolknopf { color: var(--neben); }
+.bk-griff { cursor: grab; touch-action: none; }
+.bk-unten { display: grid; gap: 6px; margin-top: 28px; }
+
+@media (min-width: 861px) {
+  .bk-titel { font-size: var(--s46); margin-top: 26px; }
+  .bk-seiten { grid-template-columns: 1fr 1fr; gap: 36px; }
+  .bk-unten { max-width: 420px; }
+}
+
+/* ------------------------- Zeichen und Formeln ------------------------- */
+.zeichenleiste { margin-bottom: 12px; text-align: left; }
+.zeichen-gruppen { display: flex; align-items: center; gap: 4px; margin-bottom: 8px; overflow-x: auto; scrollbar-width: none; }
+.zeichen-gruppen::-webkit-scrollbar, .zeichen-tasten::-webkit-scrollbar { display: none; }
+.zeichen-gruppen > .knopf { flex: none; margin-right: 6px; }
+.zeichen-gruppe { flex: none; min-height: 44px; padding: 0 10px; font-size: var(--s16); color: var(--neben); white-space: nowrap; }
+.zeichen-gruppe[aria-pressed="true"] { color: var(--text); font-weight: 600; }
+.zeichen-tasten { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.zeichen-tasten > button { flex: none; min-width: 46px; height: 46px; padding: 0 12px; border-radius: 14px; background: var(--gewaehlt); color: var(--text);
+  font-family: var(--fragenschrift); font-size: 20px; line-height: 1; text-align: center; }
+.zeichen-tasten > button:active { opacity: 0.7; }
+@media (min-width: 861px) { .zeichen-gruppen, .zeichen-tasten { flex-wrap: wrap; overflow: visible; } }
+
+.formel .katex { font-size: 1.08em; }
+.formel.klickbar { padding: 2px 6px; margin: 0 -6px; border-radius: 10px; cursor: pointer; }
+@media (hover: hover) { .formel.klickbar:hover { background: var(--gewaehlt); } }
+.formel-halter { min-height: 84px; }
+math-field.formel-feld { display: block; width: 100%; padding: 16px 20px; border: 0; border-radius: 22px; background: var(--flaeche); color: var(--text); font-size: 30px;
+  --caret-color: var(--akzent-text); --selection-background-color: var(--gewaehlt); --contains-highlight-background-color: transparent; }
+math-field.formel-feld:focus-within { outline: 2px solid var(--akzent-text); }
+math-field.formel-feld::part(menu-toggle) { display: none; }
+.formel-bausteine { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 6px; margin: 14px 0 10px; }
+.formel-bausteine > button { display: grid; place-items: center; min-height: 60px; border-radius: 16px; background: var(--gewaehlt); color: var(--text); font-size: 18px; }
+.formel-bausteine > button:active { opacity: 0.7; }
+.formel-dialog .zeichen-tasten { flex-wrap: wrap; overflow: visible; padding-bottom: 14px; }
+
+/* ----------------------------- Eigene Stimme ---------------------------- */
+.ton { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ton > p { flex-basis: 100%; font-size: var(--s16); }
+.ton-laeuft svg { color: var(--rot); animation: ton-puls calc(1.4s * var(--wechsel)) ease-in-out infinite; }
+@keyframes ton-puls { 50% { opacity: 0.3; } }
+.ton-welle { display: inline-flex; align-items: center; gap: 2px; height: 18px; }
+.ton-welle i { display: block; width: 3px; height: 100%; border-radius: 2px; background: var(--akzent-text); transform: scaleY(0.15); transition: transform 70ms linear; }
+.ton-zeit { min-width: 2.6em; text-align: right; font-variant-numeric: tabular-nums; }

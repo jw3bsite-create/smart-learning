@@ -68,7 +68,7 @@ export function AntwortFeld({ feld, wert, setzen, platzhalter = "Deine Antwort",
           <SymbolKnopf symbol="sigma" titel="Zeichen und Formeln" aria-pressed={zeichen}
             onMouseDown={(e) => e.preventDefault()} onClick={() => setZeichen(!zeichen)} />)}
       </div>
-      {zeichen && !ohneZeichen && <Zeichenleiste feld={feld} aufSchliessen={() => setZeichen(false)} />}
+      {zeichen && !ohneZeichen && <Zeichenleiste feld={feld} />}
     </>
   );
 }
