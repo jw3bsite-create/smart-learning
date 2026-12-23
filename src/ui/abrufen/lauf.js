@@ -71,7 +71,7 @@ export function useAbruflauf(orte) {
     const gewuenscht = aufStart ? null : gewuenschteGroesse();
     /* Eine mitgegebene Startkarte oder eine gewählte Menge beginnt neu. */
     const neu = probe || (startSchluessel && !aufStart) || gewuenscht;
-    const bereit = neu || aufStart ? null : bereitNehmen(ort.basis, daten);
+    const bereit = neu || aufStart ? null : bereitNehmen(ort.basis, { ...daten, menge: vorgabe });
     if (bereit) return bereit;
     const gespeichert = neu ? null : rundeLaden(ort.basis);
     return { titel: gespeichert?.titel || orte.titel, ...rundeBeginnen(plan({ groesse: gewuenscht || vorgabe, bruecke: brueckeSchluessel, ...(gewuenscht ? { portion: null } : {}),

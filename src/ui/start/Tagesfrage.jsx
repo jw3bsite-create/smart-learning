@@ -17,12 +17,13 @@ import { gewichtNachKlausur, klausurHoechst } from "../../core/klausuren.js";
 import { aufgabeTeile } from "../../core/aufgabenteile.js";
 import { gesternZumUeben } from "../../core/fehler.js";
 import { rundeBegonnen, rundeGilt, rundenOrt } from "../../core/runde.js";
+import { VORGABE_MENGE } from "../../core/rundenwahl.js";
 import { tagesfrage } from "../../core/startseite.js";
 import { tagesSchluessel } from "../../core/util.js";
 import { gehe } from "../wege.js";
 import { rundeLaden } from "../runde.js";
 import { useBreit } from "../bedienung.js";
-import { KLICKBAR, Knopf, useTastatur } from "../basis.jsx";
+import { KLICKBAR, Knopf, useMerker, useTastatur } from "../basis.jsx";
 import { bewegt } from "../uebergang.js";
 import { GLEITEN } from "../gleiten.js";
 import { Passend, FrageInhalt, textStelle } from "../Frage.jsx";
@@ -81,15 +82,16 @@ const merkmal = () => { const r = rundeLaden(ALLE); return r ? r.id + "@" + r.ze
  */
 export default function Tagesfrage({ offen, geschafft, fehler, ab, setAb, ...rest }) {
   const { karten, zustaende } = useDaten();
+  const [menge] = useMerker("abrufGroesse", VORGABE_MENGE);
   const [nr, setNr] = useState(0);
   /* Die Seite bleibt im Speicher. Ging die Runde inzwischen anderswo weiter
      oder änderte sich der Bestand, beginnt sie hier mit dem neuen Stand. */
   const jetzt = useRef(null), zuletzt = useRef(null);
-  jetzt.current = { karten, zustaende };
+  jetzt.current = { karten, zustaende, menge };
   zuletzt.current ??= { ...jetzt.current, runde: merkmal() };
   useLayoutEffect(() => {
     const z = zuletzt.current;
-    if (z.karten !== jetzt.current.karten || z.zustaende !== jetzt.current.zustaende || z.runde !== merkmal()) setNr((n) => n + 1);
+    if (z.karten !== jetzt.current.karten || z.zustaende !== jetzt.current.zustaende || z.menge !== jetzt.current.menge || z.runde !== merkmal()) setNr((n) => n + 1);
     return () => { zuletzt.current = { ...jetzt.current, runde: merkmal() }; };
   }, []);
 
@@ -141,6 +143,7 @@ function Fehlerrunde({ fehler, ab, setAb }) {
 
 function Platz({ r, oben = null, geschafft, fehler, setAb, zurueck = null }) {
   const { karten, zustaende } = useDaten();
+  const [menge] = useMerker("abrufGroesse", VORGABE_MENGE);
   const { lauf, aufgabe, teile, wo, rechenweg } = r;
   const breit = useBreit();
   const auf = lauf.phase === "aufgedeckt";
@@ -166,7 +169,7 @@ function Platz({ r, oben = null, geschafft, fehler, setAb, zurueck = null }) {
 
   /* Der Stand für den Anker und fürs Großwerden, mit dem Platz, an dem die Frage gerade steht. */
   useLayoutEffect(() => {
-    bereitlegen(!aufgabe ? null : { ...r.ort, karten, zustaende, stand: () => {
+    bereitlegen(!aufgabe ? null : { ...r.ort, karten, zustaende, menge, stand: () => {
       const lage = auf ? null : textStelle(mitte.current);
       return { ...r.stand(), wo, lage: lage?.breite ? lage : null };
     } });
