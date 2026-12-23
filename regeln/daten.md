@@ -81,8 +81,17 @@ vollständig; geprüft wird nur mit erfundenen Konten und Beispieldaten.
   Speicher-Schnittstelle, dann Konto und Zeilen per `on delete cascade`.
 - **(157)** Kein stilles Umstellen der Cloud per Link (`zugangUebernehmen`): Die Einstellungen
   fragen mit beiden Adressen nach.
+- **(240)** Der zweite Faktor (`core/cloudkonto.js`) wird in der Datenbank geprüft: Ab Fassung 8
+  gibt `wolke.sql` ohne Code nichts heraus (`anchor_faktor_ok`). Darum bietet die App ihn erst an,
+  wenn `anchor_fassung` 8 meldet, und fragt vor jedem Abgleich danach: Die Datenbank meldet sonst
+  keinen Fehler, sondern leere Listen, und der Abgleich sähe fertig aus.
+- **(241)** Neue Passwörter ab zwölf Zeichen (`passwortMangel`); wer ein kürzeres hat, kommt weiter
+  hinein. Das Passwort zu ändern meldet frisch an, also ohne zweiten Faktor: Der Code gehört dazu.
 - Änderungen an der Datenbank kommen als neue Fassung von `wolke.sql`, die der Nutzer selbst
-  ausführt.
+  ausführt. **(242)** Geprüft wird sie mit `npm run test:cloud` an einem echten Postgres
+  (`test-cloud/`), auf GitHub vor jedem Veröffentlichen. Jede Tabelle und jede Funktion muss dort
+  vorkommen, sonst schlägt die Prüfung an. Eine neue Bedingung kommt als `not valid`: Was schon da
+  ist, bleibt gültig. Wer das Projekt verwaltet, hat keine Mengengrenze.
 
 ## Sicherheit und Datenschutz
 
@@ -95,7 +104,7 @@ vollständig; geprüft wird nur mit erfundenen Konten und Beispieldaten.
   falschen Schlüsseln.
 - **(153)** Die Sicherheitsregel (Content-Security-Policy) steht als Meta im gebauten
   `index.html` (`sicherheitsregel` in `vite.config.js`): Skripte nur von der eigenen Adresse,
-  kein eval. HTML aus Karten nur über KaTeX ohne `trust`, kein weiteres
+  kein eval, keine Bilder aus dem Netz, unverschlüsselt nur zum eigenen Rechner. HTML aus Karten nur über KaTeX ohne `trust`, kein weiteres
   `dangerouslySetInnerHTML`.
 - **(158)** Anchor läuft nicht eingebettet (`main.jsx`): `frame-ancestors` ginge nur als
   Kopfzeile, und die setzt GitHub Pages nicht.

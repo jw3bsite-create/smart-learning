@@ -12,6 +12,9 @@
 .auskunft.schlecht::before { background: var(--rot); }
 
 .feld.zahl-kurz { flex: none; width: 92px; text-align: center; }
+/* Der Code zum Scannen: dunkel auf Weiß, sonst liest ihn keine Kamera. */
+.qr { display: block; width: min(220px, 70%); aspect-ratio: 1; margin: 0 auto 20px; padding: 14px; border-radius: 20px; background: #fff; }
+.umbricht { overflow-wrap: anywhere; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: var(--s15); }
 .feld.code { font-family: ui-monospace, Menlo, Consolas, monospace; }
 .uhrzeit { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; }
 .uhrzeit .feld { flex: 1; min-width: 0; }

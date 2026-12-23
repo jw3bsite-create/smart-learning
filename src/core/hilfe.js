@@ -378,6 +378,16 @@ export const FRAGEN = [
       "„Einladungen“ erscheint nur bei dem, der das Projekt verwaltet, und erst, wenn dort wolke.sql in Fassung 7 ausgeführt ist.",
     ],
   },
+  {
+    id: "zweiter-faktor", gruppe: "geraete",
+    frage: "Was ist der zweite Faktor, und brauche ich ihn?",
+    antwort: [
+      "Zusätzlich zum Passwort fragt Anchor beim Anmelden nach einem sechsstelligen Code, den eine Code-App auf deinem Telefon anzeigt. Wer nur dein Passwort kennt, kommt dann nicht an deine Daten. Auf dem iPhone kann das die App „Passwörter“, sonst zum Beispiel Google Authenticator.",
+      "Der Code kommt einmal je Gerät, danach bleibst du angemeldet. Ein- und ausschalten kannst du ihn unter Einstellungen, Cloud und Geräte, sobald in deinem Supabase-Projekt wolke.sql in Fassung 8 läuft.",
+      "Heb den Schlüssel gut auf, am besten in einem Passwortmanager, der ihn auf mehreren Geräten hat. Ist die Code-App weg, kommst du nicht mehr in die Cloud. Deine Karten auf den Geräten bleiben, und wer das Projekt verwaltet, kann den Faktor in Supabase unter Authentication, Users beim Konto entfernen.",
+      "Mit einem langen Passwort, das du nirgends sonst benutzt, bist du auch ohne gut geschützt.",
+    ],
+  },
 ];
 
 export const frageMit = (id) => FRAGEN.find((f) => f.id === id) || null;

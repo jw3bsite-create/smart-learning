@@ -23,7 +23,7 @@ heißt es „Cloud“.
 
 Diese Datei trägt nur, was immer gilt. **Lies vor einer Änderung die Datei ihres
 Bereichs.** Jede Regel hat eine feste Nummer, der Code nennt sie (`Regel 7`,
-`Fallstrick 8`; Fallstricke 1 bis 9 stehen als F1 bis F9). Neue Regeln ab 240.
+`Fallstrick 8`; Fallstricke 1 bis 9 stehen als F1 bis F9). Neue Regeln ab 243.
 
 | Datei | Wann |
 |---|---|
@@ -47,6 +47,7 @@ npm install
 npm run dev      # http://localhost:5180
 npm run lint     # maßgeblich: npx eslint src --rule '{"no-undef":"error"}'
 npm test         # 987 Prüfungen, ohne Browser
+npm run test:cloud                     # wolke.sql an einem echten Postgres
 npm run test:oberflaeche               # baut und klickt alle Wege durch
 node test-oberflaeche/lauf.mjs stapel punkte    # nur einzelne Bereiche, am fertigen Bau
                  # in der Cloud: BROWSER_PFAD=/opt/pw-browsers/chromium davor
@@ -118,7 +119,7 @@ src/core/
                                                  die Rechnung hinter je einer Seite
   uebungsreihe.js, lernsitzung.js, mischen.js, haerte.js, meteor.js, testbau.js   Übungen
   neuekarten.js, einlesen.js, stapeldatei.js, dateitext.js, quizletdatei.js, importer.js   was hereinkommt
-  abgleichlauf.js, abgleich.js, feldzeit.js, stellen.js, cloud.js, konto.js   Abgleich und Konto
+  abgleichlauf.js, abgleich.js, feldzeit.js, stellen.js, cloud.js, cloudkonto.js, konto.js   Abgleich und Konto
   sicherung.js, tagessicherung.js, notsicherung.js, unterlegen.js   Kopien und Überschriebenes
   aussehen.js, farben.js, schriften.js, lote.js  Farben und Kontrast; die Linien
   ki.js, drift.js, generator.js                  der einzige Weg zu einem Sprachmodell
@@ -127,6 +128,7 @@ prompts/             die Anweisungen ans Sprachmodell, versioniert
 src/ui/stil/         ein Stilblatt je Bereich, Farben nur in grund.css
 src/modes/           Abrufen, Übungen, Fragen, Erklären (Feynman), Pretest, Prüfung, Thema, Aufgaben
 test/                Prüfungen gegen den Kern und einen Testspeicher (fake-indexeddb)
+test-cloud/          Konto B gegen Konto A, Grenzen und Rechte in wolke.sql
 test-oberflaeche/    Klicktest, Fotos, Bildvergleich an der gebauten App
 werkzeug/            Hilfsprogramme, erfundener Bestand (probe/), Starter für Windows
 wolke.sql            Tabellen, Rechte und Funktionen der Cloud

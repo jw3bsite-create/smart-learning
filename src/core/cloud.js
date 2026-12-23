@@ -7,7 +7,7 @@
  * meldet sich mit einer Kennung an.
  *
  * Verfahren: eine einzige Tabelle, jede Zeile ein Datensatz mit `updated_at`.
- * Hier stehen Zugang, Anmeldung und Konto; der Ablauf des Abgleichs steht in
+ * Hier stehen Zugang und Anmeldung, das Konto in core/cloudkonto.js; der Ablauf des Abgleichs steht in
  * core/abgleichlauf.js, seine Regeln in core/abgleich.js.
  *
  * Die Tabelle wird mit `wolke.sql` angelegt.
@@ -19,7 +19,7 @@ import { abgleichLaufen } from "./abgleichlauf.js";
 import { KONTO_SCHLUESSEL, kontoLage, kontoName } from "./konto.js";
 
 const TABELLE = "karteikasten";
-const EIMER = "bilder";
+export const EIMER = "bilder";
 
 /**
  * Ablage im Browser ↔ Art in der Tabelle.
@@ -380,7 +380,7 @@ export async function registrieren(kennung, passwort) {
 }
 
 /** Die Adresse, unter der diese App gerade laeuft. */
-function eigeneAdresse() {
+export function eigeneAdresse() {
   if (typeof window === "undefined") return undefined;
   return new URL(".", window.location.href).href;
 }
@@ -398,144 +398,6 @@ export async function abmelden({ ueberall = false } = {}) {
   if (!k) return;
   const { error } = await k.auth.signOut({ scope: ueberall ? "global" : "local" });
   if (error) throw new Error(uebersetze(error.message));
-}
-
-/* ------------------------- Einladungen, Konto -------------------------- */
-
-/*
- * Einladungen (Fassung 7 von wolke.sql, 4.12.2026): Nur wer eingeladen ist,
- * kann ein Konto anlegen; einladen darf nur, wer das Projekt verwaltet. Die
- * Datenbank prüft das selbst — die App zeigt nur an.
- */
-const FASSUNG_7 = "Dafür braucht dein Supabase-Projekt Fassung 7 von wolke.sql. Öffne dort "
-  + "den SQL Editor, füge den Inhalt der Datei ein und drücke Run. Deine Daten bleiben erhalten.";
-const fehltFunktion = (fehler) => /PGRST202|could not find the function/i.test(String(fehler?.message || ""));
-
-async function rpc(name, argumente) {
-  const k = await verbinde();
-  if (!k) throw new Error("Keine Zugangsdaten hinterlegt.");
-  const { data, error } = await k.rpc(name, argumente);
-  if (error) throw new Error(fehltFunktion(error) ? FASSUNG_7 : uebersetze(error.message));
-  return data;
-}
-
-/** Darf dieses Konto einladen? Ohne Fassung 7 oder ohne Netz: nein. */
-export async function binVerwalter() {
-  try { return Boolean(await rpc("anchor_bin_verwalter")); } catch { return false; }
-}
-
-/** → [{ email, angelegt, eingeloest }] */
-export async function einladungen() {
-  return (await rpc("anchor_einladungen")) || [];
-}
-
-export async function einladen(adresse) {
-  await rpc("anchor_einladen", { adresse: String(adresse || "").trim() });
-}
-
-export async function einladungEntfernen(adresse) {
-  await rpc("anchor_einladung_entfernen", { adresse });
-}
-
-/**
- * Das eigene Konto samt allen Daten in der Cloud löschen. Erst die Dateien
- * (Supabase lässt sie nur über den Speicher löschen, nicht per SQL), dann
- * Konto und Tabellenzeilen in einem Aufruf, dann hier abmelden. Was auf
- * diesem Gerät liegt, bleibt; das sagt die Rückfrage vorher.
- */
-export async function kontoLoeschen() {
-  const k = await verbinde();
-  if (!k) throw new Error("Keine Zugangsdaten hinterlegt.");
-  const { data } = await k.auth.getSession();
-  const benutzer = data?.session?.user?.id;
-  if (!benutzer) throw new Error("Du bist nicht angemeldet.");
-  // Vorher fragen, ob das Konto gelöscht werden darf (letzter Verwalter) —
-  // sonst wären die Dateien schon weg, wenn die Datenbank ablehnt.
-  await rpc("anchor_konto_loeschen", { nur_pruefen: true });
-  for (let runde = 0; runde < 50; runde++) {
-    const { data: dateien, error } = await k.storage.from(EIMER).list(benutzer, { limit: 1000 });
-    if (error) throw new Error(uebersetze(error.message));
-    if (!dateien?.length) break;
-    const { error: weg } = await k.storage.from(EIMER).remove(dateien.map((d) => benutzer + "/" + d.name));
-    if (weg) throw new Error(uebersetze(weg.message));
-  }
-  await rpc("anchor_konto_loeschen", { nur_pruefen: false });
-  await k.auth.signOut({ scope: "local" }).catch(() => {});
-}
-
-/* ------------------------------ Passwort ------------------------------- */
-
-/** Supabase verlangt ab Werk mindestens sechs Zeichen. */
-export const PASSWORT_MINDEST = 6;
-
-/** Prueft zwei Eingaben fuer ein neues Passwort, bevor etwas hinausgeht. */
-export function passwortPruefen(neu, wiederholt) {
-  const a = String(neu || "");
-  if (!a) return "Es fehlt das neue Passwort.";
-  if (a.length < PASSWORT_MINDEST)
-    return "Das neue Passwort ist zu kurz \u2014 mindestens sechs Zeichen.";
-  if (a !== String(wiederholt || ""))
-    return "Die beiden Eingaben stimmen nicht \u00fcberein.";
-  return "";
-}
-
-/**
- * Schickt einen Verweis zum Zuruecksetzen an die Kennung.
- *
- * Supabase verraet dabei nicht, ob es die Kennung gibt — sonst liesse sich
- * damit ausprobieren, welche Adressen ein Konto haben. Die Oberflaeche sagt
- * darum "wenn es die Kennung gibt".
- */
-export async function passwortVergessen(kennung) {
-  const k = await verbinde();
-  if (!k) throw new Error("Keine Zugangsdaten hinterlegt.");
-  const email = String(kennung || "").trim();
-  if (!email)
-    throw new Error("Trag oben deine Kennung (E-Mail) ein \u2014 dorthin geht der Verweis.");
-  const { error } = await k.auth.resetPasswordForEmail(email, { redirectTo: eigeneAdresse() });
-  if (error) throw new Error(uebersetze(error.message));
-}
-
-/**
- * Setzt ein neues Passwort fuer die bestehende Anmeldung.
- *
- * Gebraucht nach der Rueckkehr ueber den Verweis — dort gibt es kein
- * bisheriges Passwort, die Anmeldung stammt aus dem Verweis selbst.
- *
- * Andere Geraete bleiben angemeldet, sofern nicht `andereAbmelden` gesetzt
- * ist: Supabase selbst meldet beim Passwortwechsel niemanden ab (im Quelltext
- * des Anmeldedienstes steht dabei kein einziger Abmeldeschritt).
- */
-export async function passwortSetzen(neu, { andereAbmelden = false } = {}) {
-  const k = await verbinde();
-  if (!k) throw new Error("Keine Zugangsdaten hinterlegt.");
-  const { error } = await k.auth.updateUser({ password: neu });
-  if (error) throw new Error(uebersetze(error.message));
-  if (andereAbmelden) {
-    const { error: abmeldeFehler } = await k.auth.signOut({ scope: "others" });
-    if (abmeldeFehler) throw new Error(uebersetze(abmeldeFehler.message));
-  }
-}
-
-/**
- * Aendert das Passwort, wenn man angemeldet ist und das bisherige kennt.
- *
- * Das bisherige Passwort wird verlangt, und zwar echt geprueft, indem damit
- * frisch angemeldet wird. Zwei Gruende: Wer ein entsperrtes Geraet in der Hand
- * hat, soll damit nicht das Passwort umstellen koennen. Und ist im Projekt
- * "Secure password change" eingeschaltet, verlangt Supabase bei Anmeldungen
- * aelter als 24 Stunden eine Bestaetigung per Mail — nach einer frischen
- * Anmeldung nicht.
- */
-export async function passwortAendern({ kennung, bisher, neu, andereAbmelden = false }) {
-  const k = await verbinde();
-  if (!k) throw new Error("Keine Zugangsdaten hinterlegt.");
-  const { error } = await k.auth.signInWithPassword({ email: kennung, password: bisher });
-  if (error)
-    throw new Error(/invalid login/i.test(error.message)
-      ? "Das bisherige Passwort stimmt nicht."
-      : uebersetze(error.message));
-  await passwortSetzen(neu, { andereAbmelden });
 }
 
 /* ---------------------- Rueckkehr aus einer Mail ----------------------- */
@@ -649,6 +511,8 @@ export function istKeinAnschluss(text) {
   return KEIN_ANSCHLUSS.test(String(text || ""));
 }
 
+const CODE_FEHLT = "Für dieses Konto ist ein zweiter Faktor eingerichtet. Gib unter Einstellungen, Cloud den Code aus deiner Code-App ein.";
+
 export function uebersetze(text) {
   const t = String(text || "");
   if (/invalid login/i.test(t)) return "Kennung oder Passwort stimmen nicht.";
@@ -656,7 +520,7 @@ export function uebersetze(text) {
     return "Der Verweis ist abgelaufen oder wurde schon benutzt. Fordere einen neuen an.";
   if (/different from the old password|same_password/i.test(t))
     return "Das neue Passwort ist dasselbe wie das bisherige.";
-  if (/rate limit|only request this after|over_email_send_rate_limit/i.test(t))
+  if (/email rate limit|only request this after|over_email_send_rate_limit/i.test(t))
     return "Supabase hat gerade zu viele Mails verschickt \u2014 in der kostenlosen "
       + "Fassung sind es nur wenige je Stunde. Versuch es sp\u00e4ter noch einmal.";
   if (/reauthentication|nonce/i.test(t))
@@ -678,8 +542,19 @@ export function uebersetze(text) {
   if (/ANCHOR_LETZTER_VERWALTER/.test(t))
     return "Du verwaltest dieses Projekt, und es gibt noch andere Konten darin. Ohne dich "
       + "könnte niemand mehr einladen; darum lässt sich dein Konto so nicht löschen.";
+  if (/ANCHOR_ZU_VIELE_EINLADUNGEN/.test(t)) return "Mehr als 500 Einladungen gehen nicht. Nimm alte zurück.";
+  if (/ANCHOR_VOLL/.test(t))
+    return "Dein Platz in der Cloud ist voll. Auf diesem Gerät bleibt alles, es gleicht sich nur nicht mehr "
+      + "vollständig ab. Wer das Projekt verwaltet, kann die Grenze in wolke.sql anheben.";
+  if (/karteikasten_(groesse|form)/.test(t)) return "Ein Eintrag ist zu groß für die Cloud oder hat eine Form, die sie nicht annimmt.";
+  if (/invalid (totp|mfa) code|mfa_verification_failed|invalid code/i.test(t))
+    return "Der Code stimmt nicht. Er wechselt alle dreißig Sekunden, nimm den neuesten. Hilft das nicht, geht die Uhr eines Geräts falsch.";
+  if (/ANCHOR_ZWEITER_FAKTOR|insufficient_aal|AAL2|row-level security/i.test(t)) return CODE_FEHLT;
+  if (/mfa.*(disabled|not enabled)|enroll.*disabled/i.test(t))
+    return "In deinem Supabase-Projekt ist der zweite Faktor ausgeschaltet. Schalte dort unter Authentication, Sign In / Providers den Punkt „TOTP (App Authenticator)“ ein.";
+  if (/too many requests|request rate limit|over_request_rate_limit/i.test(t)) return "Zu viele Versuche. Warte ein paar Minuten.";
   if (/already registered/i.test(t)) return "Diese Kennung gibt es bereits.";
-  if (/password/i.test(t) && /least/i.test(t)) return "Das Passwort ist zu kurz (mindestens sechs Zeichen).";
+  if (/password/i.test(t) && /(least|weak)/i.test(t)) return "Das Passwort ist zu kurz oder zu einfach.";
   /* PostgREST meldet eine fehlende Tabelle als "Could not find the table
      'public.karteikasten' in the schema cache" (PGRST205). Das heisst fast
      immer: Der SQL-Text wurde in diesem Projekt nie ausgefuehrt — etwa weil
@@ -744,6 +619,11 @@ export async function abgleichen(melde = () => {}) {
     f.konto = { lage, gebunden, aktuell };
     throw f;
   }
+
+  /* Fehlt noch der Code des zweiten Faktors, gäbe die Datenbank einfach nichts
+     heraus, und der Abgleich sähe fertig aus. Ältere Fassungen von wolke.sql
+     kennen die Frage nicht; dort gilt die Anmeldung. */
+  if ((await k.rpc("anchor_faktor_ok")).data === false) throw Object.assign(new Error(CODE_FEHLT), { faktor: true });
 
   return nurEinmal(() => abgleichLaufen({ k, benutzer, tabelle: TABELLE, eimer: EIMER,
     arten: ARTEN, fehlerZu: abgleichFehler, melde }));

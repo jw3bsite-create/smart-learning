@@ -12,6 +12,17 @@ export function starteCloud({ hoechstens = 1000 } = {}) {
   const zeilen = new Map(), dateien = new Map(), einladungen = new Map();
   /* `vorAntwort(weg, nummer)`: hier greifen Prüfungen dazwischen. */
   const haken = { nachSeite: null, scheitern: null };
+  /* Zweiter Faktor: gilt als eingerichtet, sobald ein Code bestätigt ist. Richtig ist immer 123456. */
+  const faktor = { id: null, an: false, stufe: "aal1", fassung: 8 };
+  const teil = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
+  const benutzer = () => ({ id: "u", email: "a@example.org", aud: "authenticated",
+    factors: faktor.id ? [{ id: faktor.id, factor_type: "totp", friendly_name: "Anchor", status: faktor.an ? "verified" : "unverified" }] : [] });
+  const sitzung = () => {
+    const exp = Math.floor(Date.now() / 1000) + 3600 * 24 * 400;
+    return { access_token: teil({ alg: "HS256" }) + "." + teil({ sub: "u", exp, aal: faktor.stufe }) + "." + Buffer.from("probe").toString("base64url"),
+      token_type: "bearer", expires_in: 3600 * 24 * 400, expires_at: exp, refresh_token: "r", user: benutzer() };
+  };
+  const gesperrt = () => faktor.an && faktor.stufe !== "aal2";
   let uhr = 0;
   const schreibe = (liste) => {
     uhr = Math.max(uhr + 1, Date.now());
@@ -51,12 +62,24 @@ export function starteCloud({ hoechstens = 1000 } = {}) {
     try {
       if (haken.scheitern?.(weg)) return json({ message: "gestört" }, 500);
       if (weg === "/auth/v1/token") {
-        const teil = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
-        const exp = Math.floor(Date.now() / 1000) + 3600 * 24 * 400;
-        return json({ access_token: teil({ alg: "HS256" }) + "." + teil({ sub: "u", exp }) + ".x",
-          token_type: "bearer", expires_in: 3600 * 24 * 400, expires_at: exp, refresh_token: "r",
-          user: { id: "u", email: "a@example.org", aud: "authenticated" } });
+        if (adresse.searchParams.get("grant_type") === "password") faktor.stufe = "aal1";
+        return json(sitzung());
       }
+      if (weg === "/auth/v1/user") return json(benutzer());
+      if (weg === "/auth/v1/factors") {
+        Object.assign(faktor, { id: "f1", an: false });
+        return json({ id: "f1", type: "totp", friendly_name: "Anchor", totp: { qr_code: "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9'><rect width='9' height='9' fill='white'/><path d='M1 1h3v3H1zM5 1h3v3H5zM1 5h3v3H1z'/></svg>", secret: "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP", uri: "otpauth://totp/Anchor" } });
+      }
+      if (weg === "/auth/v1/factors/f1" && frage.method === "DELETE") { Object.assign(faktor, { id: null, an: false, stufe: "aal1" }); return json({ id: "f1" }); }
+      if (weg === "/auth/v1/factors/f1/challenge") return json({ id: "c1", type: "totp", expires_at: 9e9 });
+      if (weg === "/auth/v1/factors/f1/verify") {
+        if (JSON.parse(rumpf).code !== "123456") return json({ code: "mfa_verification_failed", message: "Invalid TOTP code entered" }, 422);
+        Object.assign(faktor, { an: true, stufe: "aal2" });
+        return json(sitzung());
+      }
+      if (weg === "/rest/v1/rpc/anchor_fassung") return json(faktor.fassung);
+      if (weg === "/rest/v1/rpc/anchor_faktor_ok") return json(!gesperrt());
+      if (gesperrt() && weg.startsWith("/rest/")) return weg.includes("/rpc/") ? json({ message: "new row violates row-level security policy" }, 403) : json([]);
       if (weg === "/rest/v1/karteikasten") {
         json(lese(adresse.searchParams));
         haken.nachSeite?.();
@@ -91,7 +114,7 @@ export function starteCloud({ hoechstens = 1000 } = {}) {
     } catch (e) { return json({ message: e.message }, 500); }
   });
   return new Promise((fertig) => server.listen(0, () => fertig({
-    port: server.address().port, zeilen, dateien, einladungen, schreibe, haken,
+    port: server.address().port, zeilen, dateien, einladungen, schreibe, haken, faktor,
     zu: () => { server.closeAllConnections?.(); server.close(); },
   })));
 }

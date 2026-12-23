@@ -2,7 +2,7 @@
 import { readFile } from "node:fs/promises";
 import { cloudAnschliessen, CLOUD_ADRESSE, CLOUD_SCHLUESSEL } from "../hilfen.mjs";
 
-export const lage = {};
+export const lage = { erwartet: /status of 422/ };        // der falsche Code des zweiten Faktors
 
 export async function pruefen({ seite, schritt, soll, warte, gehe, knopf, text, neuLaden, ausDb }) {
   const zeile = (name) => seite.locator(".listenzeile", { hasText: name }).first();
@@ -69,6 +69,26 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, knopf, text, 
     await seite.getByText("Zuletzt abgeglichen heute").waitFor({ timeout: 15000 });
     soll(cloud.zeilen.size > 100, "nur " + cloud.zeilen.size + " Zeilen angekommen");
     await gehe("/einstellungen"); await warte(300); soll((await wert("Cloud")) === "verbunden", await wert("Cloud"));
+  });
+
+  await schritt("Zweiter Faktor: einrichten, neu anmelden nur mit Code, wieder ausschalten", async () => {
+    await gehe("/einstellungen/cloud"); await zeile("Zweiter Faktor").click();
+    await seite.locator(".dialog img.qr").waitFor();
+    const code = seite.getByLabel("Code aus deiner Code-App");
+    await code.fill("000000"); await knopf("Einschalten").click();
+    await seite.locator(".dialog").getByText("Der Code stimmt nicht.").waitFor();
+    await code.fill("123456"); await knopf("Einschalten").click();
+    await seite.getByText("Der zweite Faktor ist an.").waitFor();
+    await zeile("Hier abmelden").click(); await seite.locator(".dialog").getByRole("button", { name: "Abmelden" }).click();
+    await seite.getByLabel("E-Mail").fill("a@example.org"); await seite.getByLabel("Passwort", { exact: true }).fill("nur-zur-probe");
+    await seite.getByRole("button", { name: "Anmelden", exact: true }).click();
+    await code.waitFor();
+    soll((await seite.getByRole("button", { name: "Jetzt abgleichen" }).count()) === 0, "ohne Code schon drin");
+    await code.fill("123456"); await knopf("Bestätigen").click();
+    await seite.getByText("Zuletzt abgeglichen heute").waitFor({ timeout: 15000 });
+    await zeile("Zweiter Faktor").click(); await code.fill("123456"); await knopf("Ausschalten").click();
+    await seite.getByText("Der zweite Faktor ist aus.").waitFor();
+    soll(!cloud.faktor.an, "steht noch");
   });
 
   await schritt("Einladen und zurücknehmen", async () => {

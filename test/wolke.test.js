@@ -18,9 +18,10 @@ import { readFileSync } from "node:fs";
 import { SYNCED, STORES, SICHERUNG_FELDER } from "../src/core/db.js";
 import {
   ARTEN, normalisiereUrl, saeubereSchluessel, schluesselFehler, adressFehler,
-  uebersetze, istKeinAnschluss, anmeldeRueckkehrLesen, passwortPruefen, PASSWORT_MINDEST,
+  uebersetze, istKeinAnschluss, anmeldeRueckkehrLesen,
   zugangAlsLink, zugangAusLink,
 } from "../src/core/cloud.js";
+import { passwortPruefen, PASSWORT_MINDEST } from "../src/core/cloudkonto.js";
 
 test("jede abzugleichende Ablage hat einen Namen in der Tabelle", () => {
   for (const ablage of SYNCED)
@@ -80,10 +81,10 @@ test("die Tabelle steht unter Zeilenschutz", () => {
  * Löschen, könnte ein Fremder zwar nichts lesen, aber alles wegräumen.
  */
 test("für jeden Zugriff gibt es eine eigene Regel auf die eigene Kennung", () => {
-  for (const zugriff of ["select", "insert", "update", "delete"])
+  for (const zugriff of ["select", "insert", "update"])
     assert.match(sql, new RegExp("for\\s+" + zugriff, "i"),
       "keine Regel für " + zugriff);
-  const treffer = sql.match(/auth\.uid\(\)\s*=\s*user_id/g) || [];
+  const treffer = sql.match(/\(select auth\.uid\(\)\) = user_id/g) || [];
   assert.ok(treffer.length >= 5,
     "zu wenige Bedingungen auf die eigene Kennung — gefunden: " + treffer.length);
 });
@@ -91,7 +92,7 @@ test("für jeden Zugriff gibt es eine eigene Regel auf die eigene Kennung", () =
 test("die Bilder liegen nicht öffentlich", () => {
   assert.match(sql, /values\s*\(\s*'bilder',\s*'bilder',\s*false\s*\)/i,
     "der Eimer für Bilder wäre öffentlich lesbar");
-  assert.match(sql, /storage\.foldername\(name\)\)\[1\]\s*=\s*auth\.uid\(\)::text/i,
+  assert.match(sql, /storage\.foldername\(name\)\)\[1\] = \(select auth\.uid\(\)\)::text/i,
     "ohne diese Bedingung käme jede Kennung an fremde Bilder");
 });
 
@@ -353,9 +354,11 @@ test("die eigenen Seitenwege der App sind keine Rückkehr", () => {
 test("ein neues Passwort wird vor dem Absenden geprüft", () => {
   assert.match(passwortPruefen("", ""), /fehlt/);
   assert.match(passwortPruefen("kurz", "kurz"), /zu kurz/);
-  assert.match(passwortPruefen("langgenug1", "langgenug2"), /nicht .berein/);
-  assert.equal(passwortPruefen("langgenug", "langgenug"), "");
-  assert.equal(PASSWORT_MINDEST, 6);
+  assert.match(passwortPruefen("Kiesel Regen 7", "Kiesel Regen 8"), /nicht .berein/);
+  assert.equal(passwortPruefen("Kiesel Regen Tuba", "Kiesel Regen Tuba", "mia@example.org"), "");
+  assert.equal(PASSWORT_MINDEST, 12);
+  for (const leicht of ["passwort1234", "aaaaaaaaaaaaaa", "qwertz123456", "mia.muster2026", "121212121212"])
+    assert.match(passwortPruefen(leicht, leicht, "mia.muster@example.org"), /erraten/, leicht);
 });
 
 test("die Meldungen rund ums Passwort kommen auf Deutsch", () => {
@@ -437,13 +440,12 @@ test("ohne Zugang gibt es keinen Link", () => {
 test("wolke.sql kennt jede Funktion, die die App aufruft (Fassung 7: Einladungen, Konto löschen)", async () => {
   const fs = await import("node:fs");
   const sql = fs.readFileSync(new URL("../wolke.sql", import.meta.url), "utf8");
-  const code = ["../src/core/cloud.js", "../src/core/push.js", "../src/core/kurzbefehl.js"]
+  const code = ["../src/core/cloud.js", "../src/core/cloudkonto.js", "../src/core/push.js", "../src/core/kurzbefehl.js"]
     .map((d) => fs.readFileSync(new URL(d, import.meta.url), "utf8")).join("\n");
   const namen = [...code.matchAll(/rpc\(\s*"([a-z_]+)"/g)].map((m) => m[1]);
   assert.ok(namen.includes("anchor_einladen") && namen.includes("anchor_konto_loeschen"));
   for (const n of new Set(namen)) assert.match(sql, new RegExp("function public\\." + n + "\\("), n);
   // Einladen und Löschen nie für anon, und der Wächter vor jedem neuen Konto.
   assert.match(sql, /before insert on auth\.users/);
-  assert.match(sql, /grant execute on function public\.anchor_bin_verwalter\(\)[^;]*to authenticated;/);
-  assert.doesNotMatch(sql, /anchor_einladen\(text\)[^;]*to anon/);
+  // Wer was aufrufen darf, prüft test-cloud/ am laufenden Postgres.
 });

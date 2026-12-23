@@ -1,27 +1,29 @@
 /* Passwort ändern (bisheriges bekannt) oder nach dem Link aus der Mail neu setzen. */
 
 import React, { useState } from "react";
-import * as wolke from "../../core/cloud.js";
+import * as konto from "../../core/cloudkonto.js";
 import { Dialog, Knopf } from "../basis.jsx";
-import { Auskunft, SchalterZeile } from "./teile.jsx";
+import { Auskunft, CodeFeld, SchalterZeile } from "./teile.jsx";
 
-export default function Passwortblatt({ art, kennung, fertig, aufSchliessen }) {
+export default function Passwortblatt({ art, kennung, mitCode, fertig, aufSchliessen }) {
   const [bisher, setBisher] = useState("");
   const [neu, setNeu] = useState("");
   const [wieder, setWieder] = useState("");
   const [andere, setAndere] = useState(false);
+  const [code, setCode] = useState("");
   const [fehler, setFehler] = useState("");
   const [laeuft, setLaeuft] = useState(false);
   const aendern = art === "aendern";
 
   const speichern = async (e) => {
     e.preventDefault();
-    const mangel = wolke.passwortPruefen(neu, wieder) || (aendern && !bisher && "Es fehlt das bisherige Passwort.");
+    const mangel = konto.passwortPruefen(neu, wieder, kennung) || (aendern && !bisher && "Es fehlt das bisherige Passwort.")
+      || (mitCode && code.length !== 6 && "Es fehlt der Code aus deiner Code-App.");
     if (mangel) { setFehler(mangel); return; }
     setLaeuft(true); setFehler("");
     try {
-      if (aendern) await wolke.passwortAendern({ kennung, bisher, neu, andereAbmelden: andere });
-      else await wolke.passwortSetzen(neu, { andereAbmelden: andere });
+      if (aendern) await konto.passwortAendern({ kennung, bisher, neu, andereAbmelden: andere, code });
+      else await konto.passwortSetzen(neu, { andereAbmelden: andere, code });
       fertig(andere ? "Passwort geändert. Deine anderen Geräte sind spätestens nach einer Stunde abgemeldet." : "Passwort geändert. Deine anderen Geräte bleiben angemeldet.");
     } catch (f) { setFehler(f.message); } finally { setLaeuft(false); }
   };
@@ -38,6 +40,7 @@ export default function Passwortblatt({ art, kennung, fertig, aufSchliessen }) {
         {aendern && feld("Bisheriges Passwort", bisher, setBisher, "current-password")}
         {feld("Neues Passwort", neu, setNeu, "new-password")}
         {feld("Noch einmal", wieder, setWieder, "new-password")}
+        {mitCode && <CodeFeld wert={code} setzen={setCode} className="unten-16" />}
         <SchalterZeile name="Andere Geräte abmelden" unter="wenn jemand dein Passwort kennen könnte" an={andere} setzen={setAndere} />
         {fehler && <Auskunft gut={false}>{fehler}</Auskunft>}
       </form>

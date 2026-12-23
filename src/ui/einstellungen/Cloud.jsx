@@ -11,7 +11,8 @@ import { Dialog, HilfeLink, Knopf, Zeile } from "../basis.jsx";
 import Einladungen, { useVerwalter } from "./Einladungen.jsx";
 import Passwortblatt from "./Passwortblatt.jsx";
 import { useCloud } from "./cloudlauf.js";
-import { Auskunft, kopieren } from "./teile.jsx";
+import Faktorblatt from "./Faktorblatt.jsx";
+import { Auskunft, CodeFeld, kopieren } from "./teile.jsx";
 
 const wann = (zeit) => (tagesSchluessel(zeit) === tagesSchluessel() ? "heute" : "am " + datumKurz(zeit))
   + " um " + new Date(zeit).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" });
@@ -94,6 +95,23 @@ function Anmeldung({ cloud, blatt }) {
   );
 }
 
+/* Mit dem Passwort angemeldet, aber der Code fehlt noch. */
+function Codefrage({ cloud }) {
+  const [code, setCode] = useState("");
+  const los = async (e) => { e.preventDefault(); if (!(await cloud.bestaetigen(code))) setCode(""); };
+  return (
+    <>
+      <p className="konto-name">{cloud.sitz.user?.email}</p>
+      <p className="neben unten-24">Dein Konto hat einen zweiten Faktor. Ohne den Code gibt die Cloud nichts heraus.<HilfeLink frage="zweiter-faktor" titel="Zweiter Faktor" /></p>
+      <form onSubmit={los} className="unten-24">
+        <CodeFeld wert={code} setzen={setCode} className="unten-24" />
+        <div className="knopfbreit"><Knopf art="voll breit" type="submit" disabled={cloud.laeuft || code.length !== 6}>{cloud.laeuft ? "Prüfe …" : "Bestätigen"}</Knopf></div>
+      </form>
+      <Zeile name="Hier abmelden" onClick={() => cloud.abmelden(false)} />
+    </>
+  );
+}
+
 function Konto({ cloud, blatt, aufAbgleich }) {
   const { wolkeStand: stand } = cloud;
   const verwalter = useVerwalter();
@@ -107,6 +125,9 @@ function Konto({ cloud, blatt, aufAbgleich }) {
       <Zeile name="Weiteres Gerät verbinden" onClick={() => blatt("geraet")} />
       {verwalter && <Zeile name="Einladungen" unter="wer hier ein Konto anlegen darf" onClick={() => blatt("einladungen")} />}
       <Zeile name="Passwort ändern" onClick={() => cloud.setPasswort("aendern")} />
+      {cloud.faktor && cloud.faktor.moeglich !== null && (cloud.faktor.moeglich || cloud.faktor.an
+        ? <Zeile name="Zweiter Faktor" unter="ein Code zusätzlich zum Passwort" wert={cloud.faktor.an ? "an" : "aus"} onClick={() => blatt("faktor")} />
+        : <Zeile name="Zweiter Faktor" unter="braucht die neue Fassung von wolke.sql" onClick={() => blatt("anleitung")} />)}
       <Zeile name="Abgleich neu beginnen" unter="wenn einem Gerät etwas fehlt" disabled={cloud.laeuft} onClick={cloud.vonVorn} />
       <Zeile name="Hier abmelden" onClick={() => cloud.abmelden(false)} />
       <Zeile name="Auf allen Geräten abmelden" onClick={() => cloud.abmelden(true)} />
@@ -123,12 +144,14 @@ export default function Cloud({ aufAbgleich }) {
   return (
     <>
       {cloud.meldung && blatt !== "zugang" && <Auskunft gut={cloud.meldung.gut} className="unten-24">{cloud.meldung.text}</Auskunft>}
-      {cloud.sitz ? <Konto cloud={cloud} blatt={setBlatt} aufAbgleich={aufAbgleich} /> : <Anmeldung cloud={cloud} blatt={setBlatt} />}
+      {cloud.sitz && cloud.faktor?.offen ? <Codefrage cloud={cloud} /> : cloud.sitz ? <Konto cloud={cloud} blatt={setBlatt} aufAbgleich={aufAbgleich} /> : <Anmeldung cloud={cloud} blatt={setBlatt} />}
       {blatt === "zugang" && <Zugangsblatt cloud={cloud} fertig={() => setBlatt(null)} aufSchliessen={zu} />}
       {blatt === "anleitung" && <Anleitung aufSchliessen={zu} />}
       {blatt === "geraet" && <Geraeteblatt zugang={cloud.zugang} aufSchliessen={zu} />}
       {blatt === "einladungen" && <Einladungen aufSchliessen={zu} />}
-      {cloud.passwort && <Passwortblatt art={cloud.passwort} kennung={cloud.sitz?.user?.email} aufSchliessen={() => cloud.setPasswort(null)}
+      {blatt === "faktor" && <Faktorblatt an={cloud.faktor?.an} aufSchliessen={zu}
+        fertig={(text) => { setBlatt(null); cloud.sitzLesen(); cloud.setMeldung({ gut: true, text }); }} />}
+      {cloud.passwort && <Passwortblatt art={cloud.passwort} mitCode={Boolean(cloud.faktor?.an) && (cloud.passwort === "aendern" || cloud.faktor.offen)} kennung={cloud.sitz?.user?.email} aufSchliessen={() => cloud.setPasswort(null)}
         fertig={(text) => { cloud.setPasswort(null); cloud.sitzLesen(); cloud.setMeldung({ gut: true, text }); }} />}
     </>
   );

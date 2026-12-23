@@ -6,6 +6,7 @@
 import { useEffect, useState } from "react";
 import { useDaten } from "../../core/store.jsx";
 import * as wolke from "../../core/cloud.js";
+import * as konto from "../../core/cloudkonto.js";
 import { bestaetigen, erfragen } from "../Rueckfragen.jsx";
 
 const host = (u) => { try { return new URL(u).host; } catch { return u; } };
@@ -18,10 +19,19 @@ export function useCloud(aufAbgleich) {
   const [meldung, setMeldung] = useState(null);          // { gut, text }
   const [laeuft, setLaeuft] = useState(false);
   const [passwort, setPasswort] = useState(null);        // null | "aendern" | "setzen"
+  const [faktor, setFaktor] = useState(null);            // { moeglich, an, offen }, siehe core/cloudkonto.js
 
   const gut = (text) => setMeldung({ gut: true, text });
   const schlecht = (text) => setMeldung({ gut: false, text });
-  const sitzLesen = async () => setSitz(await wolke.sitzung().catch(() => null));
+  const sitzLesen = async () => {
+    const s = await wolke.sitzung().catch(() => null);
+    const hier = s ? await konto.faktorLage({ nurHier: true }).catch(() => null) : null;
+    setSitz(s); setFaktor(hier);
+    if (!s || hier?.offen) return hier;
+    const f = await konto.faktorLage().catch(() => hier);
+    setFaktor(f);
+    return f;
+  };
   const zugangLesen = async () => setZugang(await wolke.zugangLesen());
 
   useEffect(() => {
@@ -67,7 +77,7 @@ export function useCloud(aufAbgleich) {
   };
 
   return {
-    wolkeStand, zugang, sitz, zuletzt, meldung, setMeldung, laeuft, passwort, setPasswort, sitzLesen,
+    wolkeStand, zugang, sitz, zuletzt, meldung, setMeldung, laeuft, passwort, setPasswort, faktor, sitzLesen,
 
     /* Beim Merken prüfen, nicht erst beim Verbinden: Sonst kommt der Fehler in
        der Sprache des Browsers und nennt weder Feld noch Stelle. */
@@ -83,16 +93,27 @@ export function useCloud(aufAbgleich) {
     }),
 
     anmelden: (kennung, wort, neu) => tun(async () => {
+      const mangel = neu && konto.passwortMangel(wort, kennung);
+      if (mangel) { schlecht(mangel); return false; }
       const s = neu ? await wolke.registrieren(kennung.trim(), wort) : await wolke.anmelden(kennung.trim(), wort);
-      setSitz(s);
+      const f = await sitzLesen();
       if (neu && !s) gut("Dein Konto ist angelegt. Bestätige es noch über den Link in der Mail. Kommt keine, sieh im Spam nach: Supabase verschickt in der kostenlosen Fassung nur wenige je Stunde.");
-      if (!neu) aufAbgleich();
+      if (s && !f?.offen) aufAbgleich();
       return true;
     }),
 
     vergessen: (kennung) => tun(async () => {
-      await wolke.passwortVergessen(kennung);
+      await konto.passwortVergessen(kennung);
       gut("Gibt es dieses Konto, ist ein Link unterwegs. Öffne ihn auf einem Gerät, auf dem Adresse und Schlüssel eingetragen sind. Sieh auch im Spam nach.");
+    }),
+
+    /* Der Code nach dem Passwort. Kommt man über den Link aus der Mail, steht das
+       neue Passwort noch aus; dann erst das. */
+    bestaetigen: (code) => tun(async () => {
+      await konto.codeBestaetigen(code);
+      await sitzLesen();
+      if (!passwort) aufAbgleich();
+      return true;
     }),
 
     /* Von vorn abgleichen: Die Marken sagen, bis wohin schon geholt wurde.
@@ -123,7 +144,7 @@ export function useCloud(aufAbgleich) {
       if (wort.trim().toLowerCase() !== "löschen") { schlecht("Nicht gelöscht, das Wort stimmte nicht."); return; }
       await tun(async () => {
         await wolke.abgleichen().catch(() => {});
-        await wolke.kontoLoeschen();
+        await konto.kontoLoeschen();
         setSitz(null);
         gut("Dein Konto ist gelöscht. Deine Karten liegen weiter auf diesem Gerät.");
       });

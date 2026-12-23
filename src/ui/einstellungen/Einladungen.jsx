@@ -1,11 +1,11 @@
 /*
- * Einladungen (wolke.sql ab Fassung 7): Ein Konto anlegen kann nur, wessen
+ * Einladungen (konto.sql ab Fassung 7): Ein Konto anlegen kann nur, wessen
  * Adresse hier steht. Zu sehen nur für den, der das Projekt verwaltet; die
  * Datenbank prüft es ohnehin selbst.
  */
 
 import React, { useEffect, useState } from "react";
-import * as wolke from "../../core/cloud.js";
+import * as konto from "../../core/cloudkonto.js";
 import { bestaetigen } from "../Rueckfragen.jsx";
 import { Dialog, Knopf, SymbolKnopf, Zeile } from "../basis.jsx";
 import { Auskunft } from "./teile.jsx";
@@ -14,7 +14,7 @@ export function useVerwalter() {
   const [ja, setJa] = useState(false);
   useEffect(() => {
     let da = true;
-    wolke.binVerwalter().then((v) => { if (da) setJa(v); }).catch(() => {});
+    konto.binVerwalter().then((v) => { if (da) setJa(v); }).catch(() => {});
     return () => { da = false; };
   }, []);
   return ja;
@@ -27,13 +27,13 @@ export default function Einladungen({ aufSchliessen }) {
   const [laeuft, setLaeuft] = useState(false);
   const tun = async (arbeit) => {
     setFehler(""); setLaeuft(true);
-    try { await arbeit?.(); setListe(await wolke.einladungen()); } catch (f) { setFehler(f.message); } finally { setLaeuft(false); }
+    try { await arbeit?.(); setListe(await konto.einladungen()); } catch (f) { setFehler(f.message); } finally { setLaeuft(false); }
   };
   useEffect(() => { tun(); }, []);
-  const einladen = (e) => { e.preventDefault(); if (adresse.trim()) tun(async () => { await wolke.einladen(adresse); setAdresse(""); }); };
+  const einladen = (e) => { e.preventDefault(); if (adresse.trim()) tun(async () => { await konto.einladen(adresse); setAdresse(""); }); };
   const entfernen = async (email) => {
     if (await bestaetigen({ titel: "Einladung zurücknehmen?", ja: "Zurücknehmen",
-      text: email + " kann dann kein Konto mehr anlegen. Ein schon angelegtes Konto bleibt." })) tun(() => wolke.einladungEntfernen(email));
+      text: email + " kann dann kein Konto mehr anlegen. Ein schon angelegtes Konto bleibt." })) tun(() => konto.einladungEntfernen(email));
   };
   return (
     <Dialog titel="Einladungen" aufSchliessen={aufSchliessen}

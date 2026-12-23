@@ -57,6 +57,14 @@ export function ZahlZeile({ name, unter, wert, setzen, leer = "", von = 0, bis =
   );
 }
 
+/** Der sechsstellige Code des zweiten Faktors. Das Telefon füllt ihn, wenn es ihn kennt. */
+export const CodeFeld = ({ wert, setzen, className = "" }) => (
+  <label className={"beschriftung " + className}>Code aus deiner Code-App
+    <input className="feld oben-8" inputMode="numeric" autoComplete="one-time-code" maxLength={7} placeholder="123456"
+      value={wert} onChange={(e) => setzen(e.target.value.replace(/\D/g, "").slice(0, 6))} />
+  </label>
+);
+
 /** Was gerade geschehen ist: eine Linie links, rot bei einem Fehler. */
 export function Auskunft({ gut = true, children, className = "oben-16" }) {
   if (!children) return null;

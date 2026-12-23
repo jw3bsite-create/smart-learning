@@ -4,9 +4,14 @@
 -- Danach in den Einstellungen der App Adresse und öffentlichen Schlüssel
 -- (Project URL und anon key) eintragen und anmelden.
 --
--- Fassung 7 (Dezember 2026). Wer eine frühere Fassung schon ausgeführt
+-- Fassung 8 (23. Dezember 2026). Wer eine frühere Fassung schon ausgeführt
 -- hat, führt diese einfach noch einmal aus; jeder Schritt verträgt das.
 -- Daten gehen dabei nicht verloren.
+--
+-- Neu in Fassung 8: kleinste nötige Rechte für jede Tabelle und Funktion,
+-- Obergrenzen je Konto und je Eintrag, der zweite Faktor wird hier geprüft und
+-- nicht nur in der App, und die Zeilenregeln rechnen schneller. Was davon
+-- stimmt, prüft test-cloud/ an einem echten Postgres.
 --
 -- Seit Fassung 7 kommt nur hinein, wer eingeladen ist (ganz unten). Das
 -- älteste Konto im Projekt verwaltet die Einladungen, in der App unter
@@ -55,22 +60,23 @@ create index if not exists karteikasten_geaendert
 
 alter table public.karteikasten enable row level security;
 
--- Jede Kennung sieht und ändert ausschließlich die eigenen Zeilen.
+-- Jede Kennung sieht und ändert ausschließlich die eigenen Zeilen. Löschen darf
+-- die App nicht: Gelöschtes bleibt als Grabstein, sonst käme es vom nächsten
+-- Gerät zurück. `(select auth.uid())` statt `auth.uid()`: So rechnet Postgres
+-- die Kennung einmal je Anfrage aus und nicht einmal je Zeile.
 drop policy if exists "eigene zeilen lesen" on public.karteikasten;
 create policy "eigene zeilen lesen" on public.karteikasten
-  for select using (auth.uid() = user_id);
+  for select to authenticated using ((select auth.uid()) = user_id);
 
 drop policy if exists "eigene zeilen schreiben" on public.karteikasten;
 create policy "eigene zeilen schreiben" on public.karteikasten
-  for insert with check (auth.uid() = user_id);
+  for insert to authenticated with check ((select auth.uid()) = user_id);
 
 drop policy if exists "eigene zeilen aendern" on public.karteikasten;
 create policy "eigene zeilen aendern" on public.karteikasten
-  for update using (auth.uid() = user_id) with check (auth.uid() = user_id);
+  for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 
 drop policy if exists "eigene zeilen loeschen" on public.karteikasten;
-create policy "eigene zeilen loeschen" on public.karteikasten
-  for delete using (auth.uid() = user_id);
 
 -- ---------------------------------------------------------------------
 -- Zeitstempel des Servers (Fassung 2 dieser Datei).
@@ -88,10 +94,15 @@ alter table public.karteikasten
   alter column geaendert set default ((extract(epoch from clock_timestamp()) * 1000)::bigint);
 alter table public.karteikasten alter column geaendert set not null;
 
+-- Die Uhrzeit des Geräts gilt höchstens einen Tag im Voraus. Ein Gerät mit
+-- falsch gestellter Uhr gewänne sonst für immer gegen jede spätere Änderung.
 create or replace function public.karteikasten_stempeln() returns trigger
-  language plpgsql as $$
+  language plpgsql set search_path = '' as $$
+declare
+  jetzt bigint := (extract(epoch from clock_timestamp()) * 1000)::bigint;
 begin
-  new.geaendert := (extract(epoch from clock_timestamp()) * 1000)::bigint;
+  new.geaendert := jetzt;
+  new.updated_at := greatest(0, least(new.updated_at, jetzt + 86400000));
   return new;
 end $$;
 
@@ -108,10 +119,13 @@ create index if not exists karteikasten_angekommen
 -- anderen, das inzwischen weiter war. Läuft mit den Rechten des Aufrufers:
 -- Die Zeilenregeln oben gelten also auch hier.
 create or replace function public.karteikasten_schreiben(zeilen jsonb) returns integer
-  language plpgsql security invoker as $$
+  language plpgsql security invoker set search_path = '' as $$
 declare
   anzahl integer;
 begin
+  if jsonb_typeof(zeilen) <> 'array' or jsonb_array_length(zeilen) > 5000 then
+    raise exception 'ANCHOR_ZU_VIEL_AUF_EINMAL';
+  end if;
   insert into public.karteikasten (user_id, id, art, daten, updated_at, deleted)
   -- distinct on: Kommt dieselbe Zeile zweimal im selben Schwung, zählt die
   -- jüngere. Postgres bräche sonst den ganzen Aufruf ab.
@@ -136,11 +150,7 @@ insert into storage.buckets (id, name, public)
   values ('bilder', 'bilder', false)
   on conflict (id) do nothing;
 
-drop policy if exists "eigene bilder" on storage.objects;
-create policy "eigene bilder" on storage.objects
-  for all
-  using (bucket_id = 'bilder' and (storage.foldername(name))[1] = auth.uid()::text)
-  with check (bucket_id = 'bilder' and (storage.foldername(name))[1] = auth.uid()::text);
+-- Die Regeln dazu stehen unter „Fassung 8“: Sie brauchen Funktionen von dort.
 
 -- ---------------------------------------------------------------------
 -- Push-Nachrichten (Fassung 4 dieser Datei).
@@ -200,15 +210,15 @@ alter table public.anchor_lage        enable row level security;
 
 drop policy if exists "eigener zugang" on public.anchor_push_zugang;
 create policy "eigener zugang" on public.anchor_push_zugang
-  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+  for all to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 
 drop policy if exists "eigene abos" on public.anchor_push_abo;
 create policy "eigene abos" on public.anchor_push_abo
-  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+  for all to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 
 drop policy if exists "eigene lage" on public.anchor_lage;
 create policy "eigene lage" on public.anchor_lage
-  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+  for all to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 
 -- Was der Auftrag sehen darf: Abonnements und Zahlen der Kennung, zu der
 -- das Geheimnis gehört. Ohne passendes Geheimnis: nichts.
@@ -218,7 +228,7 @@ drop function if exists public.anchor_push_auftraege(text);
 create function public.anchor_push_auftraege(geheimnis text)
   returns table (endpoint text, abo jsonb, stunde integer, zeitzone text, letzte text, plan jsonb,
                  zeitplan jsonb)
-  language sql security definer set search_path = public, extensions as $$
+  language sql security definer set search_path = '' as $$
   select a.endpoint, a.abo, a.stunde, a.zeitzone, a.letzte, coalesce(l.plan, '{}'::jsonb), a.zeitplan
     from public.anchor_push_zugang z
     join public.anchor_push_abo a on a.user_id = z.user_id
@@ -231,7 +241,7 @@ $$;
 -- ein Abonnement entfernen, das der Push-Dienst nicht mehr kennt.
 create or replace function public.anchor_push_vermerken(geheimnis text, endpunkt text,
   datum text, entfernen boolean default false)
-  returns void language plpgsql security definer set search_path = public, extensions as $$
+  returns void language plpgsql security definer set search_path = '' as $$
 declare
   kennung uuid;
 begin
@@ -246,10 +256,10 @@ begin
   end if;
 end $$;
 
-revoke all on function public.anchor_push_auftraege(text) from public;
-revoke all on function public.anchor_push_vermerken(text, text, text, boolean) from public;
-grant execute on function public.anchor_push_auftraege(text) to anon, authenticated;
-grant execute on function public.anchor_push_vermerken(text, text, text, boolean) to anon, authenticated;
+revoke all on function public.anchor_push_auftraege(text) from public, authenticated;
+revoke all on function public.anchor_push_vermerken(text, text, text, boolean) from public, authenticated;
+grant execute on function public.anchor_push_auftraege(text) to anon;
+grant execute on function public.anchor_push_vermerken(text, text, text, boolean) to anon;
 
 -- ---------------------------------------------------------------------
 -- Erinnerung über die App „Kurzbefehle“ auf dem iPhone (Fassung 6).
@@ -278,7 +288,7 @@ alter table public.anchor_kurzbefehl enable row level security;
 
 drop policy if exists "eigener kurzbefehl" on public.anchor_kurzbefehl;
 create policy "eigener kurzbefehl" on public.anchor_kurzbefehl
-  for all using (auth.uid() = user_id) with check (auth.uid() = user_id);
+  for all to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 
 -- `apikey` steht nur in der Liste, damit der Kurzbefehl mit einer einzigen
 -- Adresse auskommt: Supabase nimmt den öffentlichen Schlüssel auch in der
@@ -287,7 +297,7 @@ create policy "eigener kurzbefehl" on public.anchor_kurzbefehl
 -- Ist nichts fällig, bleibt `text` leer (null) — dann zeigt der Kurzbefehl
 -- keine Mitteilung.
 create or replace function public.anchor_heute(schluessel text, apikey text default null)
-  returns json language sql stable security definer set search_path = public, extensions as $$
+  returns json language sql stable security definer set search_path = '' as $$
   select json_build_object(
            'anzahl', z.anzahl,
            'text', case when z.anzahl = 0 then null
@@ -351,7 +361,7 @@ insert into public.anchor_verwalter (user_id)
 -- Vor jedem neuen Konto: eingeladen? Sonst bricht die Anmeldung ab; die App
 -- übersetzt Supabases Meldung "Database error saving new user".
 create or replace function public.anchor_anmeldung_pruefen() returns trigger
-  language plpgsql security definer set search_path = public as $$
+  language plpgsql security definer set search_path = '' as $$
 begin
   if not exists (select 1 from auth.users) then
     return new;
@@ -369,7 +379,7 @@ create trigger anchor_anmeldung_pruefen before insert on auth.users
 
 -- Das erste Konto eines leeren Projekts wird Verwalter.
 create or replace function public.anchor_erster_verwalter() returns trigger
-  language plpgsql security definer set search_path = public as $$
+  language plpgsql security definer set search_path = '' as $$
 begin
   insert into public.anchor_verwalter (user_id)
     select new.id where not exists (select 1 from public.anchor_verwalter)
@@ -381,30 +391,46 @@ drop trigger if exists anchor_erster_verwalter on auth.users;
 create trigger anchor_erster_verwalter after insert on auth.users
   for each row execute function public.anchor_erster_verwalter();
 
+-- Ist im Konto ein zweiter Faktor eingerichtet, gilt eine Anmeldung nur mit dem
+-- Passwort hier als unfertig (Supabase nennt das „aal1“). Diese eine Frage
+-- stellen alle Zeilenregeln und alle Funktionen, die etwas herausgeben.
+create or replace function public.anchor_faktor_ok() returns boolean
+  language plpgsql stable security definer set search_path = '' as $$
+begin
+  if coalesce(auth.jwt() ->> 'aal', 'aal1') = 'aal2' then return true; end if;
+  if to_regclass('auth.mfa_factors') is null then return true; end if;
+  return not exists (select 1 from auth.mfa_factors f
+                      where f.user_id = auth.uid() and f.status::text = 'verified');
+end $$;
+
 create or replace function public.anchor_bin_verwalter() returns boolean
-  language sql stable security definer set search_path = public as $$
-  select exists (select 1 from public.anchor_verwalter where user_id = auth.uid());
+  language sql stable security definer set search_path = '' as $$
+  select public.anchor_faktor_ok()
+     and exists (select 1 from public.anchor_verwalter where user_id = auth.uid());
 $$;
 
 create or replace function public.anchor_einladen(adresse text) returns void
-  language plpgsql security definer set search_path = public as $$
+  language plpgsql security definer set search_path = '' as $$
 declare
   a text := lower(trim(coalesce(adresse, '')));
 begin
-  if not exists (select 1 from public.anchor_verwalter where user_id = auth.uid()) then
+  if not public.anchor_bin_verwalter() then
     raise exception 'ANCHOR_KEIN_VERWALTER';
   end if;
   if a !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' or length(a) > 254 then
     raise exception 'ANCHOR_ADRESSE_UNGUELTIG';
+  end if;
+  if (select count(*) from public.anchor_einladung) >= 500 then
+    raise exception 'ANCHOR_ZU_VIELE_EINLADUNGEN';
   end if;
   insert into public.anchor_einladung (email, eingeladen_von) values (a, auth.uid())
     on conflict (email) do nothing;
 end $$;
 
 create or replace function public.anchor_einladung_entfernen(adresse text) returns void
-  language plpgsql security definer set search_path = public as $$
+  language plpgsql security definer set search_path = '' as $$
 begin
-  if not exists (select 1 from public.anchor_verwalter where user_id = auth.uid()) then
+  if not public.anchor_bin_verwalter() then
     raise exception 'ANCHOR_KEIN_VERWALTER';
   end if;
   delete from public.anchor_einladung where email = lower(trim(adresse));
@@ -412,9 +438,9 @@ end $$;
 
 create or replace function public.anchor_einladungen()
   returns table (email text, angelegt timestamptz, eingeloest timestamptz)
-  language plpgsql stable security definer set search_path = public as $$
+  language plpgsql stable security definer set search_path = '' as $$
 begin
-  if not exists (select 1 from public.anchor_verwalter where user_id = auth.uid()) then
+  if not public.anchor_bin_verwalter() then
     raise exception 'ANCHOR_KEIN_VERWALTER';
   end if;
   return query select e.email, e.angelegt, e.eingeloest
@@ -428,11 +454,12 @@ end $$;
 -- Sonst könnte niemand mehr einladen. Mit nur_pruefen fragt die App das
 -- vorher ab, ehe sie die Dateien löscht.
 create or replace function public.anchor_konto_loeschen(nur_pruefen boolean default false) returns void
-  language plpgsql security definer set search_path = public as $$
+  language plpgsql security definer set search_path = '' as $$
 declare
   ich uuid := auth.uid();
 begin
   if ich is null then raise exception 'ANCHOR_NICHT_ANGEMELDET'; end if;
+  if not public.anchor_faktor_ok() then raise exception 'ANCHOR_ZWEITER_FAKTOR'; end if;
   if exists (select 1 from public.anchor_verwalter where user_id = ich)
      and not exists (select 1 from public.anchor_verwalter where user_id <> ich)
      and exists (select 1 from auth.users where id <> ich) then
@@ -443,12 +470,222 @@ begin
   delete from auth.users where id = ich;
 end $$;
 
-revoke all on function public.anchor_anmeldung_pruefen(), public.anchor_erster_verwalter(),
+-- ---------------------------------------------------------------------
+-- Fassung 8: Grenzen, zweiter Faktor, kleinste nötige Rechte.
+--
+-- Grenzen je Konto. Wer das Projekt verwaltet, hat keine: Es ist sein eigenes,
+-- und eine Grenze soll nie den eigenen Abgleich anhalten. Alle anderen haben
+-- 150.000 Einträge, 100 MB in der Tabelle, 5.000 Dateien und 300 MB im
+-- Speicher. Das reicht für Jahre; es verhindert nur, dass ein Konto das ganze
+-- Kontingent verbraucht. Zu ändern an genau einer Stelle, hier:
+-- ---------------------------------------------------------------------
+
+create or replace function public.anchor_grenze(was text) returns bigint
+  language sql immutable set search_path = '' as $$
+  select case was
+    when 'zeilen'  then 150000
+    when 'bytes'   then 100000000
+    when 'dateien' then 5000
+    when 'speicher' then 300000000
+  end::bigint;
+$$;
+
+-- Ein einzelner Eintrag: vernünftige Kennung, bekannte Form, höchstens 4 MB.
+-- `not valid` heißt: Was schon da ist, bleibt unangetastet, es gilt ab jetzt.
+alter table public.karteikasten drop constraint if exists karteikasten_form;
+alter table public.karteikasten add constraint karteikasten_form check (
+  length(id) between 1 and 300 and art ~ '^[a-z]{2,20}$' and jsonb_typeof(daten) = 'object'
+) not valid;
+alter table public.karteikasten drop constraint if exists karteikasten_groesse;
+alter table public.karteikasten add constraint karteikasten_groesse check (
+  octet_length(daten::text) <= 4000000
+) not valid;
+
+-- Wie viel jedes Konto belegt. Mitgezählt wird je Anfrage, nicht je Zeile; die
+-- App kommt an diese Tabelle nicht heran.
+create table if not exists public.anchor_verbrauch (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  zeilen  bigint not null default 0,
+  bytes   bigint not null default 0
+);
+alter table public.anchor_verbrauch enable row level security;
+
+insert into public.anchor_verbrauch (user_id, zeilen, bytes)
+  select user_id, count(*), sum(octet_length(daten::text)) from public.karteikasten group by user_id
+  on conflict (user_id) do update set zeilen = excluded.zeilen, bytes = excluded.bytes;
+
+create or replace function public.anchor_verbrauch_buchen(konto uuid, mehr_zeilen bigint, mehr_bytes bigint)
+  returns void language plpgsql security definer set search_path = '' as $$
+declare
+  v public.anchor_verbrauch;
+begin
+  insert into public.anchor_verbrauch as x (user_id, zeilen, bytes)
+    values (konto, greatest(0, mehr_zeilen), greatest(0, mehr_bytes))
+    on conflict (user_id) do update
+      set zeilen = greatest(0, x.zeilen + mehr_zeilen), bytes = greatest(0, x.bytes + mehr_bytes)
+    returning * into v;
+  -- Nur wer noch zulegt, wird abgewiesen: Kleiner machen geht immer.
+  if (mehr_zeilen > 0 and v.zeilen > public.anchor_grenze('zeilen'))
+     or (mehr_bytes > 0 and v.bytes > public.anchor_grenze('bytes')) then
+    if not exists (select 1 from public.anchor_verwalter where user_id = konto) then
+      raise exception 'ANCHOR_VOLL';
+    end if;
+  end if;
+end $$;
+
+create or replace function public.anchor_verbrauch_neu() returns trigger
+  language plpgsql security definer set search_path = '' as $$
+begin
+  perform public.anchor_verbrauch_buchen(n.user_id, n.zeilen, n.bytes)
+    from (select user_id, count(*) as zeilen, sum(octet_length(daten::text)) as bytes from neu group by user_id) n;
+  return null;
+end $$;
+
+create or replace function public.anchor_verbrauch_anders() returns trigger
+  language plpgsql security definer set search_path = '' as $$
+begin
+  perform public.anchor_verbrauch_buchen(n.user_id, 0, n.bytes - a.bytes)
+    from (select user_id, sum(octet_length(daten::text)) as bytes from neu group by user_id) n
+    join (select user_id, sum(octet_length(daten::text)) as bytes from alt group by user_id) a using (user_id);
+  return null;
+end $$;
+
+-- Beim Löschen nur abziehen, nichts anlegen: Verschwindet das ganze Konto,
+-- ist seine Zeile hier schon fort.
+create or replace function public.anchor_verbrauch_weg() returns trigger
+  language plpgsql security definer set search_path = '' as $$
+begin
+  update public.anchor_verbrauch v
+     set zeilen = greatest(0, v.zeilen - a.zeilen), bytes = greatest(0, v.bytes - a.bytes)
+    from (select user_id, count(*) as zeilen, sum(octet_length(daten::text)) as bytes from alt group by user_id) a
+   where v.user_id = a.user_id;
+  return null;
+end $$;
+
+drop trigger if exists anchor_verbrauch_neu on public.karteikasten;
+create trigger anchor_verbrauch_neu after insert on public.karteikasten
+  referencing new table as neu for each statement execute function public.anchor_verbrauch_neu();
+drop trigger if exists anchor_verbrauch_anders on public.karteikasten;
+create trigger anchor_verbrauch_anders after update on public.karteikasten
+  referencing old table as alt new table as neu for each statement execute function public.anchor_verbrauch_anders();
+drop trigger if exists anchor_verbrauch_weg on public.karteikasten;
+create trigger anchor_verbrauch_weg after delete on public.karteikasten
+  referencing old table as alt for each statement execute function public.anchor_verbrauch_weg();
+
+-- Push: Der Absender auf GitHub ruft auf, was hier als Adresse steht. Also nur
+-- echte https-Adressen mit Namen, keine Zahlen und keine Rechner im eigenen
+-- Netz. Welche Push-Dienste er kennt, prüft er zusätzlich selbst.
+alter table public.anchor_push_abo drop constraint if exists anchor_push_abo_form;
+alter table public.anchor_push_abo add constraint anchor_push_abo_form check (
+  length(endpoint) <= 2000 and endpoint ~ '^https://([a-z0-9-]+\.)+[a-z]{2,}(:443)?/'
+  and jsonb_typeof(abo) = 'object' and abo ->> 'endpoint' = endpoint and octet_length(abo::text) <= 5000
+  and stunde between 0 and 23 and length(zeitzone) <= 64 and length(coalesce(letzte, '')) <= 40
+  and octet_length(coalesce(zeitplan, '{}'::jsonb)::text) <= 5000
+) not valid;
+alter table public.anchor_push_zugang drop constraint if exists anchor_push_zugang_form;
+alter table public.anchor_push_zugang add constraint anchor_push_zugang_form check (
+  length(oeffentlich) <= 300 and geheimnis_hash ~ '^[0-9a-f]{64}$') not valid;
+alter table public.anchor_kurzbefehl drop constraint if exists anchor_kurzbefehl_form;
+alter table public.anchor_kurzbefehl add constraint anchor_kurzbefehl_form check (
+  schluessel_hash ~ '^[0-9a-f]{64}$' and length(zeitzone) <= 64) not valid;
+alter table public.anchor_lage drop constraint if exists anchor_lage_form;
+alter table public.anchor_lage add constraint anchor_lage_form check (
+  jsonb_typeof(plan) = 'object' and octet_length(plan::text) <= 20000) not valid;
+
+-- Ein Geheimnis gehört zu genau einem Konto. Sollte es schon doppelt vorkommen,
+-- bleibt alles, wie es ist.
+do $$
+begin
+  create unique index if not exists anchor_push_zugang_einmal on public.anchor_push_zugang (geheimnis_hash);
+  create unique index if not exists anchor_kurzbefehl_einmal on public.anchor_kurzbefehl (schluessel_hash);
+exception when unique_violation then
+  raise notice 'Ein Geheimnis kommt doppelt vor; richte Push oder Kurzbefehl in Anchor neu ein.';
+end $$;
+
+-- Höchstens zwanzig Geräte je Konto: Meldet sich ein weiteres an, weicht das älteste.
+create or replace function public.anchor_push_abo_aufraeumen() returns trigger
+  language plpgsql security definer set search_path = '' as $$
+begin
+  delete from public.anchor_push_abo a
+   where a.user_id = new.user_id and a.endpoint in (
+     select b.endpoint from public.anchor_push_abo b
+      where b.user_id = new.user_id order by b.geaendert desc, b.endpoint offset 20);
+  return null;
+end $$;
+drop trigger if exists anchor_push_abo_aufraeumen on public.anchor_push_abo;
+create trigger anchor_push_abo_aufraeumen after insert on public.anchor_push_abo
+  for each row execute function public.anchor_push_abo_aufraeumen();
+
+-- Dateien: nur im eigenen Ordner, höchstens einen Ordner tiefer (dort liegen
+-- die Tagessicherungen), und nur bis zur Grenze.
+create or replace function public.anchor_speicher_frei() returns boolean
+  language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.anchor_verwalter where user_id = auth.uid())
+      or (select count(*) < public.anchor_grenze('dateien')
+             and coalesce(sum((o.metadata ->> 'size')::bigint), 0) < public.anchor_grenze('speicher')
+            from storage.objects o
+           where o.bucket_id = 'bilder' and o.name like auth.uid()::text || '/%');
+$$;
+
+drop policy if exists "eigene bilder" on storage.objects;
+drop policy if exists "eigene bilder lesen" on storage.objects;
+create policy "eigene bilder lesen" on storage.objects for select to authenticated
+  using (bucket_id = 'bilder' and (storage.foldername(name))[1] = (select auth.uid())::text);
+drop policy if exists "eigene bilder ablegen" on storage.objects;
+create policy "eigene bilder ablegen" on storage.objects for insert to authenticated
+  with check (bucket_id = 'bilder' and (storage.foldername(name))[1] = (select auth.uid())::text
+    and array_length(storage.foldername(name), 1) <= 2 and length(name) <= 400
+    and (select public.anchor_speicher_frei()));
+drop policy if exists "eigene bilder ersetzen" on storage.objects;
+create policy "eigene bilder ersetzen" on storage.objects for update to authenticated
+  using (bucket_id = 'bilder' and (storage.foldername(name))[1] = (select auth.uid())::text)
+  with check (bucket_id = 'bilder' and (storage.foldername(name))[1] = (select auth.uid())::text);
+drop policy if exists "eigene bilder loeschen" on storage.objects;
+create policy "eigene bilder loeschen" on storage.objects for delete to authenticated
+  using (bucket_id = 'bilder' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+-- Der zweite Faktor, für jede Tabelle und den Speicher. `restrictive` heißt:
+-- Diese Regel muss zusätzlich zu den anderen erfüllt sein.
+do $$
+declare
+  tabelle text;
+begin
+  foreach tabelle in array array['karteikasten', 'anchor_push_zugang', 'anchor_push_abo', 'anchor_lage', 'anchor_kurzbefehl'] loop
+    execute format('drop policy if exists "zweiter faktor" on public.%I', tabelle);
+    execute format('create policy "zweiter faktor" on public.%I as restrictive for all to authenticated '
+      || 'using ((select public.anchor_faktor_ok())) with check ((select public.anchor_faktor_ok()))', tabelle);
+  end loop;
+end $$;
+drop policy if exists "zweiter faktor bilder" on storage.objects;
+create policy "zweiter faktor bilder" on storage.objects as restrictive for all to authenticated
+  using (bucket_id <> 'bilder' or (select public.anchor_faktor_ok()))
+  with check (bucket_id <> 'bilder' or (select public.anchor_faktor_ok()));
+
+-- Welche Fassung hier läuft. Die App fragt danach, ehe sie den zweiten Faktor
+-- anbietet: Ohne die Regeln oben schützte er nur die Oberfläche.
+create or replace function public.anchor_fassung() returns integer
+  language sql immutable set search_path = '' as $$ select 8 $$;
+
+-- Rechte. Supabase gibt neuen Tabellen und Funktionen ab Werk alles frei, auch
+-- Unangemeldeten, und verlässt sich auf die Zeilenregeln. Hier bekommt jeder nur,
+-- was die App wirklich tut.
+revoke all on public.karteikasten, public.anchor_push_zugang, public.anchor_push_abo, public.anchor_lage,
+  public.anchor_kurzbefehl, public.anchor_verwalter, public.anchor_einladung, public.anchor_verbrauch
+  from public, anon, authenticated;
+grant select, insert, update on public.karteikasten, public.anchor_push_zugang, public.anchor_lage,
+  public.anchor_kurzbefehl to authenticated;
+grant select, insert, update, delete on public.anchor_push_abo to authenticated;
+
+revoke all on function public.karteikasten_stempeln(), public.anchor_anmeldung_pruefen(),
+  public.anchor_erster_verwalter(), public.anchor_verbrauch_buchen(uuid, bigint, bigint),
+  public.anchor_verbrauch_neu(), public.anchor_verbrauch_anders(), public.anchor_verbrauch_weg(),
+  public.anchor_push_abo_aufraeumen(), public.anchor_grenze(text), public.anchor_speicher_frei(),
+  public.anchor_faktor_ok(), public.anchor_fassung(), public.anchor_bin_verwalter(),
+  public.anchor_einladen(text), public.anchor_einladung_entfernen(text), public.anchor_einladungen(),
+  public.anchor_konto_loeschen(boolean) from public, anon, authenticated;
+grant execute on function public.anchor_faktor_ok(), public.anchor_speicher_frei(), public.anchor_fassung(),
   public.anchor_bin_verwalter(), public.anchor_einladen(text), public.anchor_einladung_entfernen(text),
-  public.anchor_einladungen(), public.anchor_konto_loeschen(boolean) from public, anon;
-grant execute on function public.anchor_bin_verwalter(), public.anchor_einladen(text),
-  public.anchor_einladung_entfernen(text), public.anchor_einladungen(),
-  public.anchor_konto_loeschen(boolean) to authenticated;
+  public.anchor_einladungen(), public.anchor_konto_loeschen(boolean) to authenticated;
 
 -- Grenze für eine einzelne Datei im Speicher: Bilder und Sprachaufnahmen
 -- bleiben weit darunter, ein voller Speicher durch eine Riesendatei nicht.

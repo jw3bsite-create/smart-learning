@@ -147,8 +147,9 @@ Tutor anfängt, Lösungen zu verraten.
 3. In *Project Settings → API* die Adresse und den *anon public*-Schlüssel in
    die Einstellungen der App eintragen.
 4. Kennung anlegen, auf jedem Gerät dieselbe.
-5. Danach unter *Authentication → Sign In / Providers* die Option *Allow new
-   users to sign up* abschalten.
+5. *Allow new users to sign up* bleibt an: `wolke.sql` lässt ohnehin nur
+   Eingeladene hinein. Was sich in Supabase sonst einzustellen lohnt, steht in
+   `notizen/Aufgaben/2026-12-23 Supabase absichern.md`.
 
 Kommt eine neue Fassung von `wolke.sql`, führst du sie einfach noch einmal
 aus; deine Daten bleiben dabei.
