@@ -64,6 +64,16 @@ vollständig; geprüft wird nur mit erfundenen Konten und Beispieldaten.
   Prüfungen und im Klicktest (`cloudAnschliessen`). Ihre Regeln entsprechen `wolke.sql`; wer
   dort etwas ändert, ändert den Nachbau mit.
 
+## Laden beim Start
+
+- **(243)** Ab `VERLAUF_SOFORT` Antworten kommt die Historie in zwei Teilen: erst fünf Wochen, gleich
+  danach der Rest (`verlaufDa` im Bestand). 60.000 Antworten zu lesen dauert zwei Sekunden, die
+  Startseite braucht davon Tage. Seiten, die mit allem rechnen, warten (`OHNE_VERLAUF` in `App.jsx`
+  nennt die anderen); eine Bewertung und der Abgleich warten auch, denn der Termin rechnet mit
+  jeder früheren Antwort. Wer auf der Startseite etwas Älteres zählt, zählt sonst zu wenig.
+  Im Bestand wird nie an Ort und Stelle geändert: Die Zählung der neuen Karten von heute hängt
+  am Verzeichnis der Lernstände (`eingefuehrtJeFach`).
+
 ## Konto und Anmeldung
 
 - **(134)** Daten gehören einem Konto (`core/konto.js`): Das Gerät trägt `wolkeKonto`.

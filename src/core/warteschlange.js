@@ -33,11 +33,31 @@ function tagesBeginn(zeit = Date.now()) {
  */
 export function heuteEingefuehrt(zustaende, subjectId = null, zeit = Date.now()) {
   const beginn = tagesBeginn(zeit);
-  return zustaende.filter((z) => {
-    if (subjectId && z.subjectId !== subjectId) return false;
-    if (z.eingefuehrt !== undefined) return Boolean(z.eingefuehrt) && z.eingefuehrt >= beginn;
-    return z.reps >= 1 && (z.last_review || 0) >= beginn && z.reps <= 3;
-  }).length;
+  return zustaende.filter((z) => (!subjectId || z.subjectId === subjectId) && neuSeit(z, beginn)).length;
+}
+
+const neuSeit = (z, beginn) => (z.eingefuehrt !== undefined ? Boolean(z.eingefuehrt) && z.eingefuehrt >= beginn
+  : z.reps >= 1 && (z.last_review || 0) >= beginn && z.reps <= 3);
+
+/*
+ * Dasselbe je Fach, einmal für alle: Die Stapelübersicht fragt je Stapel, und
+ * jedes Mal alle Lernstände zu zählen kostete bei 200 Stapeln die halbe
+ * Öffnungszeit. Behalten wird die Zählung am Verzeichnis selbst; der Bestand
+ * legt nach jeder Änderung ein neues an (core/bestand.js).
+ */
+const gezaehlt = new WeakMap();
+function eingefuehrtJeFach(zustaende, zeit) {
+  const beginn = tagesBeginn(zeit);
+  let z = gezaehlt.get(zustaende);
+  if (z?.beginn !== beginn) {
+    z = { beginn, gesamt: 0, jeFach: new Map() };
+    for (const s of Object.values(zustaende)) if (neuSeit(s, beginn)) {
+      z.gesamt += 1;
+      z.jeFach.set(s.subjectId, (z.jeFach.get(s.subjectId) || 0) + 1);
+    }
+    gezaehlt.set(zustaende, z);
+  }
+  return z;
 }
 
 /**
@@ -135,14 +155,14 @@ export function baueSitzung({
      neue Karten, ging sein ungenutzter Rest an die anderen, und ein Fach
      bekam über „alle Fächer“ mehr neue, als sein eigenes Limit erlaubt.
      Die Zahlen je Fach passten dann nicht zur Summe (27.11.2026). */
-  const eingefuehrt = (fachId) => heuteEingefuehrt(Object.values(zustaende), fachId, zeit);
+  const schon = eingefuehrtJeFach(zustaende, zeit);
   const frei = (f) => (rueckstauPause && imRueckstau(ueber.get(f.id) || 0) ? 0
-    : Math.max(0, (Number(f.neuProTag) || 0) - eingefuehrt(f.id)));
+    : Math.max(0, (Number(f.neuProTag) || 0) - (schon.jeFach.get(f.id) || 0)));
   const ziehen = (liste, anzahl) => (gewicht ? gewichtetZiehen(liste, anzahl, gewicht, zufall)
     : mische(liste).slice(0, anzahl));
   /* Was das gemeinsame Limit heute noch zulässt (unendlich, wenn aus). */
   const restGesamt = neuGesamt > 0
-    ? Math.max(0, neuGesamt - heuteEingefuehrt(Object.values(zustaende), null, zeit)) : Infinity;
+    ? Math.max(0, neuGesamt - schon.gesamt) : Infinity;
   let neuErlaubt = 0;
   let genommenNeu = [];
   if (!nurWiederholung) {

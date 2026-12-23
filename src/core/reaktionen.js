@@ -265,11 +265,6 @@ export function aufgabeDesTages(zeit = Date.now(), versatz = 0, vorrat = AUFGABE
   return vorrat[i];
 }
 
-/** Gibt es ein Fach Chemie? Nur dann erscheint die Aufgabe. */
-export function chemieFach(faecher) {
-  return (faecher || []).find((f) => f && !f.deleted && /chemie/i.test(f.name || "")) || null;
-}
-
 /* ------------------------------------------------ Hinweise und Lösungsweg */
 
 const VORRANG_HINTEN = new Set(["O", "H"]);     // Sauerstoff und Wasserstoff zuletzt

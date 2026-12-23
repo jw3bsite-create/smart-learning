@@ -5,8 +5,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   zerlege, gleicheFormel, anzeigeTeile, koeffizientenLesen, pruefeGleichung, hinweise,
-  AUFGABEN, aufgabeDesTages, chemieFach, namenZeigen, aufgabePruefen, STUFEN, vorratFuer,
+  AUFGABEN, aufgabeDesTages, namenZeigen, aufgabePruefen, STUFEN, vorratFuer,
 } from "../src/core/reaktionen.js";
+import { chemieFach } from "../src/core/ordnen.js";
 import { reaktionenPrompt } from "../src/core/reaktionenPrompt.js";
 
 test("Formeln lesen: Indizes, Klammern, Kristallwasser, Ladungen", () => {

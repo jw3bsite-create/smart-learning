@@ -98,6 +98,16 @@ const gespiegelt = new Set(dbStandard.SYNCED.filter((a) => a !== "reviews"));
 /* Diese beiden liegen als Verzeichnis Kennung → Eintrag vor, nicht als Liste. */
 const ALS_VERZEICHNIS = new Set(["staende", "zustaende"]);
 
+/*
+ * Der Start wartet nicht auf die ganze Historie. Ab so vielen Antworten kommt
+ * zuerst nur die der letzten Wochen: mehr braucht die Startseite nicht, und
+ * 60.000 zu lesen dauert zwei Sekunden. Der Rest folgt gleich danach.
+ */
+export const VERLAUF_SOFORT = 4000;
+export const VERLAUF_ANFANG = 35 * 86400000;
+/** So oft wird nach alten Grabsteinen gesehen; dafür liest die App alles. */
+const AUFRAEUMEN_ALLE = 7 * 86400000;
+
 /** Felder, deren Änderung eine Karte „überarbeitet" — sie gibt sie frei. */
 const INHALT = ["term", "definition", "schritte", "art", "termImage", "defImage"];
 
@@ -128,13 +138,14 @@ const ereignis = (name) => {
 
 /* ===================================================================== */
 
-export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfang = null } = {}) {
+export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfang = null, sofort = VERLAUF_SOFORT } = {}) {
   let zustand = {
     bereit: false,
     ladefehler: null,            // Text, wenn das Laden scheiterte
     speicherfehler: null,        // { text, zeit } nach einem misslungenen Schreiben
     dbHinweis: null,             // "blockiert" | "neueFassung" (siehe db.js)
     dauerhaft: null,             // hat der Browser dauerhaften Speicher gewährt?
+    verlaufDa: true,             // sind alle Antworten geladen? (siehe VERLAUF_SOFORT)
     umgestellt: [],              // Namen der Umstellungen, die beim Start liefen
     ordner: [], stapel: [], karten: [], staende: {}, sitzungen: [],
     einstellungen: STANDARD_EINSTELLUNGEN,
@@ -148,6 +159,7 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
   const horcher = new Set();
   let aenderungsMelder = () => {};
   let ladeVersprechen = null;
+  let verlaufKommt = null;       // läuft, solange ältere Antworten nachgeladen werden
 
   /* Der Stand der Datenbank, wie diese App ihn kennt: je Ablage Kennung →
      Satz. Daran misst `schreibe`, was sich wirklich geändert hat. */
@@ -235,8 +247,8 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
 
   /* ------------------------------ Laden ------------------------------ */
 
-  async function einlesen() {
-    const roh = await ruhigLesen(() => db.lesenMehrere(Object.keys(LADEN)));
+  async function einlesen(verlaufAb = 0) {
+    const roh = await ruhigLesen(() => db.lesenMehrere(Object.keys(LADEN), { ab: { reviews: verlaufAb } }));
     const teil = {};
     for (const [ablage, feld] of Object.entries(LADEN)) {
       teil[feld] = ALS_VERZEICHNIS.has(feld) ? verzeichnis(roh[ablage]) : roh[ablage];
@@ -255,6 +267,20 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
       const gelesen = await holen();
       if (nummer === schreibNummer && !unterwegs.size) return gelesen;
     }
+  }
+
+  /* Der ältere Teil der Historie. Was seit dem Start dazukam oder
+     zurückgenommen wurde, liegt nach `ab` und steht schon im Zustand. */
+  async function verlaufNachladen(ab) {
+    const { reviews } = await db.lesenMehrere(["reviews"]);
+    setze({ reviews: [...reviews.filter((r) => !(r.zeit >= ab)), ...zustand.reviews], verlaufDa: true });
+  }
+
+  async function aufraeumen() {
+    const seit = jetzt() - (Number(await db.getSetting("aufgeraeumt", 0)) || 0);
+    if (seit >= 0 && seit < AUFRAEUMEN_ALLE) return;
+    await db.pruneTombstones();
+    await db.setSetting("aufgeraeumt", jetzt());
   }
 
   /* Der Browser darf den Speicher einer Seite wegräumen, wenn der Platz knapp
@@ -280,18 +306,23 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
           // Es wird nichts umgestellt, beim nächsten Start neu versucht.
           console.warn("Umstellung übersprungen:", e);
         }
-        const teil = await einlesen();
+        const ab = (await db.anzahl("reviews")) > sofort ? jetzt() - VERLAUF_ANFANG : 0;
+        const teil = await einlesen(ab);
         const e = await db.getSetting("einstellungen", null);
         setze({
           ...teil, einstellungen: { ...STANDARD_EINSTELLUNGEN, ...(e || {}) },
-          bereit: true, ladefehler: null, umgestellt,
+          bereit: true, ladefehler: null, umgestellt, verlaufDa: !ab,
         });
+        verlaufKommt = ab ? verlaufNachladen(ab).catch((fehler) => {
+          console.error("Verlauf nicht geladen:", fehler);
+          setze({ ladefehler: fehlerText(fehler) });
+        }).finally(() => { verlaufKommt = null; }) : null;
         parameterSetzen(zustand.einstellungen.planerParameter?.w || null);
         for (const fn of nachLaden) fn();
         /* Stichtage der Maßnahmen, die zum ersten Mal laufen (massnahmen.js). */
         const stichtage = fehlendeStichtage(zustand.einstellungen, jetzt());
         if (stichtage) setzeEinstellung("massnahmenSeit", stichtage).catch(() => {});
-        db.pruneTombstones().catch(() => {});
+        Promise.resolve(verlaufKommt).then(aufraeumen).catch(() => {});
         dauerhaftAnfordern().catch(() => {});
       } catch (fehler) {
         console.error("Laden misslungen:", fehler);
@@ -319,6 +350,7 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
   /* Mit `betroffen` ({ ablage: [Kennungen] }, aus dem Abgleich) nur diese
      Einträge — sonst alles. */
   async function neuLaden(betroffen = null) {
+    if (verlaufKommt) await verlaufKommt;
     if (betroffen && db.holen) uebernehmen(await ruhigLesen(() => db.holen(betroffen)));
     else setze(await einlesen());
     ereignis(LERNZEIT_EREIGNIS);
@@ -874,6 +906,8 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
     antwortzeit = 0, eingabeLeer = false, flag = "normal", modus = "abrufen",
     fach = null, zeit = jetzt(), erinnerungszeit = null, kernpunkte = null, mitHinweis = false,
   }) {
+    // Der Termin rechnet mit allen früheren Antworten dieser Karte.
+    if (verlaufKommt) await verlaufKommt;
     const subjectId = fach?.id || stapel?.subjectId || null;
     const schluessel = karte.id + ":" + richtung;
 

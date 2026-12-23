@@ -159,13 +159,14 @@ function oeffneSicherungsDb() {
 }
 
 /** Alle Einträge der genannten Ablagen einer offenen Datenbank, in einem Zug. */
-function allesLesen(verbindung, namen) {
+function allesLesen(verbindung, namen, ab = {}) {
   const daten = {};
   if (!namen.length) return Promise.resolve(daten);
   return new Promise((fertig, schief) => {
     const t = verbindung.transaction(namen, "readonly");
     for (const name of namen) {
-      const req = t.objectStore(name).getAll();
+      const ablage = t.objectStore(name);
+      const req = ab[name] ? ablage.index("zeit").getAll(IDBKeyRange.lowerBound(ab[name])) : ablage.getAll();
       req.onsuccess = () => { daten[name] = req.result || []; };
     }
     t.oncomplete = () => fertig(daten);
@@ -371,10 +372,16 @@ export async function all(store, { mitGeloeschten = false } = {}) {
   return mitGeloeschten ? daten : daten.filter((d) => !d.deleted);
 }
 
-/** Mehrere Ablagen in einem Zug lesen — ein Stand, der zusammenpasst. */
-export async function lesenMehrere(ablagen, { mitGeloeschten = false } = {}) {
+/** Wie viele Einträge eine Ablage hat, ohne sie zu lesen. */
+export const anzahl = (store) => tx(store, "readonly", (s) => s.count());
+
+/**
+ * Mehrere Ablagen in einem Zug lesen — ein Stand, der zusammenpasst.
+ * `ab`: { ablage: Zeitpunkt } liest dort nur, was seitdem geschah.
+ */
+export async function lesenMehrere(ablagen, { mitGeloeschten = false, ab = {} } = {}) {
   const d = await openDb();
-  const roh = await allesLesen(d, ablagen);
+  const roh = await allesLesen(d, ablagen, ab);
   if (mitGeloeschten) return roh;
   return Object.fromEntries(Object.entries(roh).map(([k, v]) => [k, v.filter((x) => !x.deleted)]));
 }

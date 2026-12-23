@@ -12,7 +12,8 @@ Zweig; der Abschnitt „Neues Design“ unten sagt, was fertig ist.
 **Sicherheit:** Offene Funde stehen nicht hier, weil das Repo öffentlich ist. Sie wurden im
 Chat berichtet und kommen erst nach der Behebung in eine Datei.
 
-**Reihenfolge danach:** kritische Lücken, Code, Tempo, Kartenlogik, restliche Sicherheit.
+**Reihenfolge danach:** alles gebaut. Offen: Fassung 8 von `wolke.sql` beim Nutzer (Klickliste in
+`notizen/Aufgaben`), ungenutzter Code (Liste unten, erst nach Rückfrage), Veröffentlichen nach dem Ja.
 **Je Schritt:** Verhalten vorher in Prüfungen festhalten, umbauen, Lint, `npm test`, Oberflächentest,
 Bilder neben die Vorlage legen. Nur erfundene Konten und Beispieldaten.
 
@@ -139,22 +140,29 @@ Aus dem heutigen Code zusammengestellt. ✓ heißt: im neuen Aussehen gebaut und
 Chromium, Handymaß 390 × 844, gebaute App, Beispieldaten. Kein echtes iPhone.
 „Gedrosselt“ heißt Rechner 4-fach langsamer; der Speicher wird dabei nicht gebremst.
 
-| Was | 22.12.2026 | Nachher |
-|---|---|---|
-| Start bis zur ersten Frage | 0,36 s, gedrosselt 0,6 s | |
-| … mit 10.000 Karten, knapp 50.000 Antworten | **5,9 s**, gedrosselt 6,2 s | |
-| Bewerten bis zur nächsten Karte | 35 ms, gedrosselt 69 ms | |
-| … mit 10.000 Karten | 92 ms (einmal 957), gedrosselt 271 ms | |
-| Stapel öffnen | 21 ms, gedrosselt 86 ms | |
-| … mit 10.000 Karten | 140 ms, gedrosselt 485 ms | |
-| Taste im Abrufen (Entwicklungsserver) | etwa 2 ms | |
-| Taste im Editor (Entwicklungsserver) | 17–20 ms, etwa 700 Bauteile neu | |
-| Größte Datei / größte Komponente | stil.css 2746, Einstellungen 2109 / Abrufen 1679 Zeilen | |
-| CLAUDE.md | 1912 Zeilen, 130 KB | |
-| Prüfungen | 857, Oberfläche 9 von 9 | |
+„Vorher“ und „nachher“ am 23.12.2026 auf demselben Rechner nacheinander gemessen, vorher ist der
+Stand vor dem Umbau (Tag `sicherung-2026-12-22-vor-umbau`). Nachmessen: `node
+test-oberflaeche/tempo.mjs klein gross [--bremse=4]`. Groß heißt 10.000 Karten und gut 50.000 Antworten.
 
-Beim langsamen Start wartet die App fast nur auf die Datenbank (3,9 von 4,6 s Leerlauf im
-Profil): Sie liest jede Antwort, ehe die erste Seite steht.
+| Was | Vorher | Nachher | Vorher, gedrosselt | Nachher, gedrosselt |
+|---|---|---|---|---|
+| Start bis zur ersten Frage | 246 ms | **121 ms** | 435 ms | 388 ms |
+| … groß | 3.879 ms | **836 ms** | 4.061 ms | **1.273 ms** |
+| Bewerten bis zur nächsten Karte | 36 ms | 19 ms | 52 ms | 25 ms |
+| … groß (längstes) | 57 ms (174) | 16 ms (33) | 131 ms (151) | 80 ms (141) |
+| Stapel öffnen | 13 ms | 33 ms | 52 ms | 61 ms |
+| … groß | 92 ms | 33 ms | 352 ms | 133 ms |
+| Alle Stapel, groß (198 Stapel) | – | 146 ms, davor 296 | – | 481 ms, davor 657 |
+| Taste beim Bearbeiten | 17–20 ms (22.12.) | 1 ms | – | 4 ms |
+| Startpaket, gepackt | 262 KB | 212 KB | | |
+| Größte Komponente | 2109 Zeilen | 289 Zeilen | | |
+| CLAUDE.md | 1912 Zeilen | 227 Zeilen, dazu je Bereich eine Datei | | |
+| Prüfungen | 857, Oberfläche 9 Bereiche | 989, Cloud 109, Oberfläche 18 Bereiche | | |
+
+Was geholfen hat: Die Antworten kommen beim Start in zwei Teilen (Regel 243), nach alten Grabsteinen
+wird wöchentlich statt bei jedem Start gesucht, die neuen Karten von heute zählt die Stapelübersicht
+einmal statt je Stapel, Gleichungen, Beispieldaten und das Sichern als Datei laden erst bei Bedarf.
+Einen kleinen Stapel zu öffnen dauert 20 ms länger, weil die Seite mehr zeigt; das ist ein Bild.
 
 ## Daten: nachgestellt (Stand vor dem Umbau)
 

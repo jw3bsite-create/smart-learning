@@ -22,7 +22,7 @@ import { hinweisen, bestaetigen } from "./Rueckfragen.jsx";
 /** Hält alles am Laufen und gibt `abgleichen(still)` zurück. */
 export function useHintergrund() {
   const daten = useDaten();
-  const { bereit, setWolkeStand, setAenderungsMelder, neuLaden } = daten;
+  const { bereit, verlaufDa, setWolkeStand, setAenderungsMelder, neuLaden } = daten;
   const abgleichLaeuft = useRef(false);
   const abgleichZuletzt = useRef(0);      // Beginn des letzten Abgleichs (core/abgleichtakt.js)
   const abgleichNochmal = useRef(false);  // während eines Laufs verlangt → gleich danach noch einmal
@@ -166,7 +166,7 @@ export function useHintergrund() {
      fünf Minuten — die Uhrzeiten sind minutengenau einstellbar. Bei
      geschlossener App schickt sie der Absender (core/pushplan.js). */
   useEffect(() => {
-    if (!bereit) return;
+    if (!bereit || !verlaufDa) return;            // die Strähne zählt über alle Antworten
     const pruefen = () => {
       const { faellig } = aktuell.current.offen;
       const lage = tagesLage(aktuell.current.reviews, faellig);
@@ -175,7 +175,7 @@ export function useHintergrund() {
     pruefen();
     const takt = setInterval(pruefen, 5 * 60000);
     return () => clearInterval(takt);
-  }, [bereit]);
+  }, [bereit, verlaufDa]);
 
   /*
    * Die Vorschau für die Push-Erinnerung (core/push.js): wie viele Karten an

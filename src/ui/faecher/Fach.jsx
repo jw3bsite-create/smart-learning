@@ -4,12 +4,12 @@
  * Brieftasche.jsx.
  */
 
-import React, { useMemo } from "react";
+import React, { Suspense, lazy, useMemo } from "react";
 import { useDaten } from "../../core/store.jsx";
 import { abrufKnopf, naechsterSatz } from "../../core/stapelseite.js";
 import { ordnerImFach, stapelImFach, fachordnerZweig } from "../../core/fachordner.js";
 import { rundenOrt } from "../../core/runde.js";
-import { chemieFach } from "../../core/reaktionen.js";
+import { chemieFach } from "../../core/ordnen.js";
 import { rundeLaden } from "../runde.js";
 import { groesseFuerRunde } from "../rundenwahl.js";
 import { gehe, erstellenOeffnen } from "../wege.js";
@@ -18,7 +18,6 @@ import { Knopf, SymbolKnopf } from "../basis.jsx";
 import { OrdnerZeile } from "../stapel/Liste.jsx";
 import StapelZeile from "../stapel/StapelZeile.jsx";
 import { useStapelAktionen } from "../stapel/Aktionen.jsx";
-import ReaktionDesTages from "../Reaktion.jsx";
 import { loteVon } from "../../core/lote.js";
 import { infoText } from "../../core/faecherseite.js";
 import { fachStil } from "../../core/aussehen.js";
@@ -26,6 +25,8 @@ import { Lote } from "../Lote.jsx";
 import FachMenue from "./FachMenue.jsx";
 import Angaben from "./Angaben.jsx";
 import Klausuren from "./Klausuren.jsx";
+
+const ReaktionDesTages = lazy(() => import("../Reaktion.jsx"));
 
 const nachTitel = (a, b) => (a.title || "").localeCompare(b.title || "", "de");
 
@@ -74,7 +75,7 @@ function StapelTeil({ angabe }) {
     </section>
   );
 }
-const Gleichung = ({ fach }) => chemieFach([fach]) && <section className="oben-48"><ReaktionDesTages /></section>;
+const Gleichung = ({ fach }) => chemieFach([fach]) && <section className="oben-48"><Suspense fallback={null}><ReaktionDesTages /></Suspense></section>;
 
 /** Das offene Fach am PC, rechts neben den Fächern (AmPC.jsx). */
 export function FachAmPC({ angabe, punkte }) {

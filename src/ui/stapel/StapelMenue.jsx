@@ -1,43 +1,24 @@
 /* Die drei Punkte der Stapelseite: ordnen, ruhen, sichern, wegwerfen. */
 
-import React, { useState } from "react";
+import React, { Suspense, lazy, useState } from "react";
 import { useDaten } from "../../core/store.jsx";
 import { ruht } from "../../core/model.js";
 import { mische } from "../../core/util.js";
-import { alsCsv, alsAnkiText, alsCsvMitPlan } from "../../core/importer.js";
-import { alsStapeldatei } from "../../core/stapeldatei.js";
-import { herunterladen } from "../../core/datei.js";
 import { ALPHABETISCH } from "../../core/stapelseite.js";
 import { gehe, erstellenOeffnen } from "../wege.js";
 import { useOhneListe } from "../bedienung.js";
 import { bestaetigen } from "../Rueckfragen.jsx";
-import { Dialog, Menue, MenuePunkt, SymbolKnopf } from "../basis.jsx";
+import { Menue, MenuePunkt, SymbolKnopf } from "../basis.jsx";
 import { VerschiebenDialog, stapelWegwerfen } from "./Aktionen.jsx";
 import { AngabenDialog, RuhenDialog, ZusammenDialog } from "./Dialoge.jsx";
 
-const BLAETTER = { angaben: AngabenDialog, ruhen: RuhenDialog, zusammen: ZusammenDialog, verschieben: VerschiebenDialog };
-
-function SichernBlatt({ stapel, karten, aufSchliessen }) {
-  const { zustaende, stapelVon, fachVon } = useDaten();
-  const name = (stapel.title || "stapel").replace(/[^\p{L}\p{N} _-]/gu, "").trim() || "stapel";
-  const als = (endung, inhalt, art) => () => { herunterladen(name + endung, inhalt(), art); aufSchliessen(); };
-  return (
-    <Dialog titel="Sichern als" aufSchliessen={aufSchliessen}>
-      <div className="blatt-zeilen">
-        <MenuePunkt onClick={als(".json", () => alsStapeldatei(stapel, karten, fachVon(stapel.subjectId)), "application/json")}>Stapeldatei, zum Weitergeben</MenuePunkt>
-        <MenuePunkt onClick={als(".csv", () => alsCsv(karten), "text/csv")}>Tabelle (CSV)</MenuePunkt>
-        <MenuePunkt onClick={als("-lernstand.csv", () => alsCsvMitPlan(karten, zustaende, { stapelVon, fachVon }), "text/csv")}>Tabelle mit Lernstand</MenuePunkt>
-        <MenuePunkt onClick={als("-anki.txt", () => alsAnkiText(karten, { stapelName: stapel.title }))}>Für Anki</MenuePunkt>
-      </div>
-    </Dialog>
-  );
-}
+const BLAETTER = { angaben: AngabenDialog, ruhen: RuhenDialog, zusammen: ZusammenDialog, verschieben: VerschiebenDialog, sichern: lazy(() => import("./Sichern.jsx")) };
 
 export default function StapelMenue({ stapel, karten, folge, setFolge, auswaehlen, drucken, aufWeg, amPC = false, markierte = 0, nurMarkierte = false, setNurMarkierte }) {
   const { stapelAendern, stapelLoeschen, stapelVervielfaeltigen, kartenOrdnen, seitenTauschen, zustandZuruecksetzen } = useDaten();
   const [blatt, setBlatt] = useState(null);
   const [ohneListe, listeUm] = useOhneListe();
-  const Blatt = blatt === "sichern" ? SichernBlatt : BLAETTER[blatt];
+  const Blatt = BLAETTER[blatt];
   const auf = (b) => () => setBlatt(b);
   const zuruecksetzen = async () => {
     if (await bestaetigen({ titel: "Von vorn beginnen?", ja: "Zurücksetzen", gefahr: true,
@@ -74,7 +55,7 @@ export default function StapelMenue({ stapel, karten, folge, setFolge, auswaehle
         {karten.length > 0 && <MenuePunkt symbol="zurueckSetzen" onClick={zuruecksetzen}>Von vorn beginnen</MenuePunkt>}
         <MenuePunkt symbol="muell" gefahr onClick={async () => { if (await stapelWegwerfen(stapel, stapelLoeschen)) aufWeg(); }}>In den Papierkorb</MenuePunkt>
       </Menue>
-      {Blatt && <Blatt stapel={stapel} karten={karten} aufSchliessen={() => setBlatt(null)} />}
+      {Blatt && <Suspense fallback={null}><Blatt stapel={stapel} karten={karten} aufSchliessen={() => setBlatt(null)} /></Suspense>}
     </>
   );
 }

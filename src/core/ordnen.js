@@ -1,5 +1,6 @@
 /*
- * Reihenfolge durch Ziehen: die Rechnung ohne Browser.
+ * Reihenfolge durch Ziehen, dazu Fächer in ihrer Folge und das Fach Chemie:
+ * die Rechnung ohne Browser.
  */
 
 /** Verschiebt den Eintrag an Stelle `von` nach Stelle `nach`. → neue Liste. */
@@ -70,4 +71,9 @@ export function faecherSortiert(faecher) {
     .map((f, i) => [f, i])
     .sort(([a, i], [b, j]) => (a.reihenfolge ?? Infinity) - (b.reihenfolge ?? Infinity) || i - j)
     .map(([f]) => f);
+}
+
+/** Gibt es ein Fach Chemie? Nur dann gibt es die Gleichung des Tages (core/reaktionen.js). */
+export function chemieFach(faecher) {
+  return (faecher || []).find((f) => f && !f.deleted && /chemie/i.test(f.name || "")) || null;
 }

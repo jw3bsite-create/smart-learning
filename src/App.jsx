@@ -10,6 +10,7 @@ import { useTastatur } from "./ui/basis.jsx";
 import { gehe, useWeg } from "./ui/wege.js";
 import { useHintergrund } from "./ui/hintergrund.js";
 import Wegweiser, { istVollbild } from "./ui/Wegweiser.jsx";
+import { useZweiSpalten } from "./ui/bedienung.js";
 import Leiste, { Fortsetzen } from "./ui/Leiste.jsx";
 import ErstellenBlatt from "./ui/Erstellen.jsx";
 import Zeitmesser from "./ui/Zeitmesser.jsx";
@@ -56,24 +57,32 @@ function Erstellen({ teile, weg }) {
   return offen ? <ErstellenBlatt fachId={fachHier} ordnerId={ordnerHier} setId={offen === "neu" ? null : setHier} aufSchliessen={() => setOffen(false)} /> : null;
 }
 
+/* Diese Seiten kommen mit den Antworten der letzten Wochen aus. Alle anderen
+   rechnen mit der ganzen Historie und warten, bis sie da ist (core/bestand.js). */
+const OHNE_VERLAUF = new Set(["start", "abrufen", "faecher", "fach"]);
+const kommtOhneAus = (teile, zwei) => OHNE_VERLAUF.has(teile[0]) || (!zwei && teile[0] === "stapel" && teile.length === 2);
+
+const Startbild = () => <div className="startbild" role="status" aria-label="Anchor wird geöffnet"><img src="./logo-96.png" alt="" /></div>;
+
 export default function App() {
-  const { bereit, ladefehler, einstellungen, stapel } = useDaten();
+  const { bereit, verlaufDa, ladefehler, einstellungen, stapel } = useDaten();
   const weg = useWeg();
   const teile = weg.split("/").filter(Boolean);
+  const zwei = useZweiSpalten();
   const abgleichen = useHintergrund();
   useAussehen(einstellungen);
   /* Die Seitentasten der Maus: zurück und vor. */
   useEffect(() => maustastenEinrichten(), []);
 
   if (ladefehler) return <Ladefehler text={ladefehler} />;
-  if (!bereit) return <div className="startbild" role="status" aria-label="Anchor wird geöffnet"><img src="./logo-96.png" alt="" /></div>;
+  if (!bereit) return <Startbild />;
   const ohneLeiste = istVollbild(teile, stapel);
   return (
     <>
       <Zeitmesser weg={weg} />
       <RueckfragenWurzel />
       <Hinweise inRunde={ohneLeiste} />
-      <Wegweiser weg={weg} teile={teile} abgleichen={abgleichen} />
+      {verlaufDa || kommtOhneAus(teile, zwei) ? <Wegweiser weg={weg} teile={teile} abgleichen={abgleichen} /> : <Startbild />}
       {!ohneLeiste && <><Leiste weg={teile} /><Fortsetzen /><Erstellen teile={teile} weg={weg} /></>}
     </>
   );

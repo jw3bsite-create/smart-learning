@@ -8,7 +8,6 @@ import { useDaten } from "../../core/store.jsx";
 import { filterFuer, stapelGruppen, unterordner, NACH_FACH } from "../../core/stapelliste.js";
 import { loteVon } from "../../core/lote.js";
 import { fachStil } from "../../core/aussehen.js";
-import * as beispiel from "../../core/beispiel.js";
 import { gehe, erstellenOeffnen } from "../wege.js";
 import { aufgehen, istAufgegangen } from "../aufgehen.js";
 import { bestaetigen } from "../Rueckfragen.jsx";
@@ -47,7 +46,7 @@ export function Leer() {
   const [laeuft, setLaeuft] = useState(false);
   const probieren = async () => {
     setLaeuft(true);
-    try { await beispiel.beispieldatenAnlegen(); await neuLaden(); } finally { setLaeuft(false); }
+    try { await (await import("../../core/beispiel.js")).beispieldatenAnlegen(); await neuLaden(); } finally { setLaeuft(false); }
   };
   return (
     <div className="leerer-zustand">

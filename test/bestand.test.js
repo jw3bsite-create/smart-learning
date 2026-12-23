@@ -85,6 +85,28 @@ test("ein Abruf schreibt Antwort und Termin zusammen", async () => {
   assert.ok(z.due > uhr);
 });
 
+test("eine lange Historie kommt in zwei Teilen, und keine Antwort geht dabei verloren", async () => {
+  const b = await oeffnen();
+  const { s, k } = await stapelMitKarte(b);
+  const antwort = (id, vorTagen, mehr = {}) => ({ id, cardId: k.id, setId: s.id, richtung: "td", bewertung: 3, flag: "normal",
+    zeit: uhr - vorTagen * TAG, updatedAt: uhr - vorTagen * TAG, ...mehr });
+  await db.schreibeMehrere({ reviews: [antwort("alt", 200), antwort("ohne-zeit", 0, { zeit: undefined }), antwort("neu", 3)] });
+  await db._zuruecksetzen();
+
+  const c = erzeugeBestand({ jetzt, sofort: 2 });
+  const staende = [];
+  c.abonnieren(() => staende.push(c.lesen()));
+  await c.aktionen.laden();
+  const erster = staende.find((z) => z.bereit);
+  assert.deepEqual([erster.verlaufDa, erster.reviews.map((r) => r.id)], [false, ["neu"]]);
+  // Mitten im Nachladen bewertet: Der Termin rechnet mit allen Antworten.
+  const { review } = await c.aktionen.abrufVerbuchen({ karte: k, stapel: s, bewertung: 3, antwortzeit: 4000 });
+  assert.equal(c.lesen().verlaufDa, true);
+  assert.deepEqual(c.lesen().reviews.map((r) => r.id).sort(), ["alt", "neu", "ohne-zeit", review.id].sort());
+  await c.aktionen.neuLaden();
+  assert.equal(c.lesen().reviews.length, 4);
+});
+
 test("ein misslungenes Speichern wird gemeldet, nicht verschluckt", async () => {
   const kaputt = {
     ...db,

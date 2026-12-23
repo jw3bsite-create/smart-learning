@@ -23,7 +23,7 @@ heißt es „Cloud“.
 
 Diese Datei trägt nur, was immer gilt. **Lies vor einer Änderung die Datei ihres
 Bereichs.** Jede Regel hat eine feste Nummer, der Code nennt sie (`Regel 7`,
-`Fallstrick 8`; Fallstricke 1 bis 9 stehen als F1 bis F9). Neue Regeln ab 243.
+`Fallstrick 8`; Fallstricke 1 bis 9 stehen als F1 bis F9). Neue Regeln ab 244.
 
 | Datei | Wann |
 |---|---|
@@ -46,13 +46,14 @@ es so ist. Was der Code selbst sagt, gehört nicht hinein.
 npm install
 npm run dev      # http://localhost:5180
 npm run lint     # maßgeblich: npx eslint src --rule '{"no-undef":"error"}'
-npm test         # 987 Prüfungen, ohne Browser
+npm test         # 989 Prüfungen, ohne Browser
 npm run test:cloud                     # wolke.sql an einem echten Postgres
 npm run test:oberflaeche               # baut und klickt alle Wege durch
 node test-oberflaeche/lauf.mjs stapel punkte    # nur einzelne Bereiche, am fertigen Bau
                  # in der Cloud: BROWSER_PFAD=/opt/pw-browsers/chromium davor
 node test-oberflaeche/fotos.mjs <ordner> /start "/einstellungen/aussehen"
                  # Bilder am Handymaß mit erfundenem Bestand (Optionen im Kopf der Datei)
+node test-oberflaeche/tempo.mjs klein gross   # Start, Bewerten, Öffnen; auch mit 10.000 Karten
 node test-oberflaeche/vergleich.mjs <dist-alt> <dist-neu> [ordner]
                  # zwei Bauten Punkt für Punkt
 node werkzeug/stapeldatei-pruefen.mjs <stapel.json|.csv>

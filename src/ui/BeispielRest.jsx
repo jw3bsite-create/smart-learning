@@ -6,16 +6,16 @@
 
 import React, { useState } from "react";
 import { useDaten } from "../core/store.jsx";
-import * as beispiel from "../core/beispiel.js";
 import { Zeile } from "./basis.jsx";
 import { bestaetigen } from "./Rueckfragen.jsx";
 
 export default function BeispielRest() {
   const { stapel, neuLaden } = useDaten();
   const [laeuft, setLaeuft] = useState(false);
-  const rest = stapel.filter((s) => !s.deleted && s[beispiel.MARKE] === true);
+  const rest = stapel.filter((s) => !s.deleted && s.beispiel === true);
   if (!rest.length) return null;
   const entfernen = async () => {
+    const beispiel = await import("../core/beispiel.js");
     const vorab = await beispiel.beispieldatenEntfernen({ trocken: true });
     if (!vorab.anzahl || !await bestaetigen({ titel: "Beispieldaten entfernen?", text: "Alles, was du selbst angelegt hast, bleibt.", ja: "Entfernen", gefahr: true })) return;
     setLaeuft(true);

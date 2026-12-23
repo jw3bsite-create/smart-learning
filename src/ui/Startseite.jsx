@@ -6,9 +6,9 @@
  * Gerechnet wird in core/startseite.js; die Teile stehen in ui/start/.
  */
 
-import React, { useMemo, useState } from "react";
+import React, { Suspense, lazy, useMemo, useState } from "react";
 import { useDaten } from "../core/store.jsx";
-import { chemieFach } from "../core/reaktionen.js";
+import { chemieFach } from "../core/ordnen.js";
 import { zuletztGelernteFaecher } from "../core/vorschlaege.js";
 import { heuteGelernt, tagesLageStart, genugSatz, morgenDran, lernwoche } from "../core/startseite.js";
 import { zustaendeImPlan } from "../core/warteschlange.js";
@@ -27,7 +27,8 @@ import Ziele from "./start/Ziele.jsx";
 import { useBreit } from "./bedienung.js";
 import Tagesfrage, { FehlerKarten, useFehlerVonGestern } from "./start/Tagesfrage.jsx";
 import Weitermachen from "./start/Weitermachen.jsx";
-import Reaktion from "./Reaktion.jsx";
+
+const Reaktion = lazy(() => import("./Reaktion.jsx"));
 
 /* Was heute sank: die Karten der letzten Runden als Linien, je in ihrem Fachton. */
 function Heutige({ gelernt }) {
@@ -117,7 +118,7 @@ export default function Startseite() {
       )}
 
       {chemieFach(faecher) && einstellungen.reaktionAufStart !== false && (
-        <section className="start-abschnitt"><Reaktion /></section>
+        <section className="start-abschnitt"><Suspense fallback={null}><Reaktion /></Suspense></section>
       )}
 
       {vorschlaege.length > 0 && (
