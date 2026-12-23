@@ -221,5 +221,5 @@ export function ortVon(teile, zwei) {
 /** Die Seite zu einem Weg. */
 export function Inhalt({ teile, zwei, abgleichen }) {
   const { stapel } = useDaten();
-  return vollbild(teile, stapel) || <main className="buehne">{seite(teile, abgleichen, zwei, stapel)}</main>;
+  return vollbild(teile, stapel) || <main className="buehne" data-weg={"/" + teile.join("/")}>{seite(teile, abgleichen, zwei, stapel)}</main>;
 }

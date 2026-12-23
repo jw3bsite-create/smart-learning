@@ -82,12 +82,17 @@ Die Lerntage stehen als sieben Striche da oder, wer will, als Strichliste (`ui/L
   Skript bewegt, fragt `bewegt()` aus `ui/uebergang.js`.
 - Ein Stapel oder Fach geht auf, indem seine Karte zur Seite wächst; Unterseiten schieben sich
   herein (Regel 228).
+- Was dem Finger folgt (Markierung, berührte Linie, zugezogene Seite), sitzt genau unter ihm und
+  zeichnet sich gleich bei der Bewegung, ohne Übergang (Regel 257).
+- Fach, Stapel und Blatt lassen sich nach unten zuziehen (Regel 258). Der Griff, ein Strich von
+  44 × 5 oben in der Mitte, zeigt es; ihre Ecken werden mit dem Weg rund, höchstens 36.
 - Beim Lernen bewegt sich nichts im Hintergrund. Die nächste Frage blendet sanft ein und wird
   nicht größer. Die Lösung der nächsten Karte blitzt nie auf.
 - Bewegt werden nur `transform` und `opacity`. Alles andere (`left`, `height`, `top`) lässt den
   Browser je Bild neu rechnen. Was seinen Platz wechselt, springt und gleitet nach
   (`ui/gleiten.js`).
-- Nachgemessen wird mit `test-oberflaeche/fluessig.mjs`, vierfach gebremst.
+- Nachgemessen wird vierfach gebremst: Seitenwechsel mit `test-oberflaeche/fluessig.mjs`,
+  Fingerbewegungen mit `gesten.mjs`.
 - Eine `animation` steht immer mit ihrem Namen in einer Angabe (Regel 237).
 
 ## Bausteine
@@ -102,6 +107,9 @@ Baustein.
   stehen hinter „?“.
 - **Blatt** (`Dialog`): fragt oder bietet etwas an, am Telefon von unten, am PC mittig. Seltenes
   steht im „···“.
+- **Auswahlleiste** (`Pillen`): eins von wenigen, die Markierung gleitet und zeigt, was gilt.
+- **Antworten** (`Antworten`): keine Markierung, nichts vorausgewählt. Sie erscheint unter dem
+  Finger, Loslassen wählt, Wegziehen bricht ab (Regel 256).
 - **Leere Orte** sagen freundlich, was hier einmal steht, und bieten den nächsten Schritt.
 - **Löschen und Weglegen** geschehen sofort und lassen sich zurücknehmen (`Kurzmeldung`).
   Gefragt wird nur, was sich nicht zurücknehmen lässt.

@@ -64,6 +64,14 @@ Regeln, die man dem Aussehen nicht ansieht.
   man gerade ist, steht in `ui/stelle.js`, und nur `AnStelle` zeichnet sich neu. Text, der sich
   dabei ändert, hat feste Zeilen und eine feste Höhe, auch wo er leer ist: Sonst springt, was
   darunter steht. Nachgemessen wird mit `test-oberflaeche/gesten.mjs`.
+- **(258)** **Was ganz oben steht, lässt sich nach unten zuziehen** (`ui/zuziehen.js`, Rechnung in
+  `core/zuziehen.js`): Fach, Stapel und jedes Blatt, nur am Handy, nie die Abrufseite. Ab 90 Punkten
+  oder mit Schwung geht es zu, sonst federt es zurück. Der Pfeil bleibt. Dahinter liegt, wohin es
+  zurückgeht: beim Stapel die verborgene Hauptseite (245), beim Fach die nachgebaute Liste
+  (`Rueckwand`), beide an ihrer Scrollstelle. Wer schon scrollt, umordnet oder eine Säule hebt,
+  zieht nichts zu. Ist in einem Blatt etwas eingegeben, geht es nur noch am Kopf, sonst wäre der
+  Text mit einem Versehen weg. Der Schwung wird über die Zeit gemittelt, nicht je Meldung: Im
+  Stromsparmodus des iPhones kommen nur halb so viele.
 - **(247)** Auf- und Zugeklapptes springt an seinen Platz, und was darunter liegt, gleitet nach
   (`ui/gleiten.js`). Höhen werden nie bewegt, jedes Bild davon ordnete die ganze Seite neu.
 

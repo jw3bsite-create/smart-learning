@@ -41,7 +41,8 @@
 .mehr-zeigen { min-height: 56px; width: 100%; }
 
 /* ------------------------------ Stapelseite ----------------------------- */
-.stapel-seite .kopf { color: var(--f-text); background: var(--f); }
+/* Der Schatten deckt die Naht zum Kopf darunter: Am Finger liegt sie nicht immer auf ganzen Punkten. */
+.stapel-seite .kopf { color: var(--f-text); background: var(--f); box-shadow: 0 1px 0 var(--f); }
 .stapel-kopf { position: relative; padding: 4px var(--seite) 16px; border-radius: 0 0 36px 36px; background: var(--f); color: var(--f-text); box-shadow: var(--f-ring, none); }
 .stapel-kopf h1 { font-size: min(calc(38px * var(--gr)), 10vw); line-height: 1.05; overflow-wrap: anywhere; }
 .stapel-kopf h1.lang { font-size: calc(28px * var(--gr)); line-height: 1.1; }

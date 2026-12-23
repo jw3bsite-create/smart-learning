@@ -128,7 +128,6 @@
 .ziel-felder { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 
 /* Beim Gewichten sieht man dahinter alles mitlaufen. */
-.schleier.klar { background: color-mix(in srgb, var(--schleier) 45%, transparent); }
 .gewicht-balken { position: relative; display: flex; gap: 4px; height: 72px; margin-top: 12px; }
 .gewicht-teil { flex: 1 1 0; min-width: 0; padding-left: 16px; border-radius: 18px; background: var(--gewaehlt); display: flex; flex-direction: column; justify-content: center; overflow: hidden; white-space: nowrap; }
 .gewicht-teil b { font-size: calc(20px * var(--gr)); font-weight: 600; line-height: 1.2; }

@@ -5,14 +5,21 @@
  *
  * Liste und Fach sind dieselbe Seite: So wächst die Karte zur Seite, statt
  * dass eine die andere ablöst. Maße und Zahlen rechnet core/faecherseite.js.
+ *
+ * Steht das Fach oben, zieht man es nach unten wieder zu (Regel 258). Dafür
+ * hängt sich die Liste noch einmal dahinter, wie sie nach dem Schließen
+ * aussieht (`Rueckwand`), und das Fach landet darin auf seiner Karte.
  */
 
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useDaten } from "../../core/store.jsx";
 import { brieftasche, rechtsText, OEFFNET_AB, zugWeg } from "../../core/faecherseite.js";
 import { fachStil } from "../../core/aussehen.js";
-import { gehe, zurueck, rolleSetzen, erstellenOeffnen } from "../wege.js";
-import { Knopf, SymbolKnopf } from "../basis.jsx";
+import { gehe, zurueck, zurueckZu, rolleSetzen, stelleBei, erstellenOeffnen } from "../wege.js";
+import { anzahlOffen } from "../dialogstapel.js";
+import { useZuziehen, zugAn } from "../zuziehen.js";
+import { Knopf, Symbol, SymbolKnopf } from "../basis.jsx";
 import { Kopf } from "../Seite.jsx";
 import { bewegt } from "../uebergang.js";
 import FachInhalt from "./Fach.jsx";
@@ -78,6 +85,27 @@ const FachKarte = React.memo(function FachKarte({ angabe, punkte, platz, letzte,
   );
 });
 
+/** Die Liste hinter dem Fach, solange man es zuzieht. `zeigen.current` schaltet sie ein und aus. */
+function Rueckwand({ angaben, zeigen }) {
+  const [da, setDa] = useState(false);
+  zeigen.current = setDa;
+  if (!da) return null;
+  return (
+    <div className="rueckwand" aria-hidden="true" inert>
+      <div>
+        <div className="kopf"><span className="kopf-platz" /><span className="kopf-titel" />
+          <span className="kopf-platz rechts"><i className="symbolknopf"><Symbol name="kalender" groesse={25} /></i><i className="symbolknopf"><Symbol name="plus" groesse={26} /></i></span></div>
+        <p className="seite-titel">Fächer</p>
+        {angaben.map((a, i) => (
+          <div key={a.fach.id} className={"fach fach-karte ist-zu" + (i === angaben.length - 1 ? " letzte" : "")} style={{ ...fachStil(a.fach.farbe), "--i": i }}>
+            <i className="fk-grund" /><span className="fk-name">{a.fach.name}</span><span className="fk-rechts">{rechtsText(a)}</span>
+          </div>))}
+      </div>
+      <i className="fach-blatt" />
+    </div>
+  );
+}
+
 /** Noch kein Fach da. */
 export function ErsteFaecher() {
   const { fachAnlegen, setzeEinstellung } = useDaten();
@@ -106,7 +134,8 @@ export default function Faecher({ fachId = null }) {
   const griff = useRef(null);                      // { y, i, weit, weg }
 
   const { mitKarten, ohneKarten, angaben, punkte } = useFaecherStand();
-  const sichtbar = (mitKarten.length ? mitKarten : angaben).concat(ohneKarten.filter((a) => a.fach.id === fachId));
+  const inListe = mitKarten.length ? mitKarten : angaben;
+  const sichtbar = inListe.concat(ohneKarten.filter((a) => a.fach.id === fachId));
   const offen = fachId ? sichtbar.findIndex((a) => a.fach.id === fachId) : -1;
   const dasFach = offen >= 0 ? sichtbar[offen] : null;
   const { schritt, hoehe, scrollt } = brieftasche({ anzahl: sichtbar.length, ...masse });
@@ -132,6 +161,7 @@ export default function Faecher({ fachId = null }) {
     vorher.current = fachId;
     const alt = window.scrollY;
     rolleSetzen();
+    if (gelandet.current) { landen(gelandet.current); return; }
     const weit = Math.max(-360, Math.min(360, window.scrollY - alt));
     if (weit && bewegt()) stapelung.current?.animate?.([{ transform: `translateY(${weit}px)` }, { transform: "none" }], BEWEGUNG);
     griff.current = null;
@@ -145,6 +175,57 @@ export default function Faecher({ fachId = null }) {
     window.addEventListener("scroll", f, { passive: true });
     return () => window.removeEventListener("scroll", f);
   }, [fachId]);
+
+  /* ------------------------------- Zuziehen ------------------------------ */
+  const rueckwand = useRef(null), blattzug = useRef(null), gelandet = useRef(null);
+  const aufraeumen = () => {
+    blattzug.current?.lassen();
+    blattzug.current = null;
+    if (huelle.current) delete huelle.current.dataset.zu;
+    rueckwand.current?.(false);
+  };
+  useZuziehen({
+    an: Boolean(dasFach), auchDaneben: true,
+    wurzel: () => huelle.current,
+    darf: () => window.scrollY <= 0 && !anzahlOffen() && !gelandet.current,
+    beginnt: () => {
+      const h = huelle.current, noch = blattzug.current?.steht() || 0;
+      blattzug.current?.lassen();
+      flushSync(() => rueckwand.current(true));
+      h.dataset.zu = "ja";
+      const wand = h.querySelector(".rueckwand"), grund = h.querySelector(".ist-offen > .fk-grund");
+      wand.firstChild.style.transform = `translateY(${-stelleBei("/faecher")}px)`;
+      blattzug.current = zugAn([stapelung.current, wand.lastChild, h.querySelector(":scope > .kopf"), h.querySelector(".fach-inhalt")], { runde: [grund, wand.lastChild] });
+      return noch;
+    },
+    folgen: (d) => blattzug.current.folgen(d),
+    zurueck: () => blattzug.current?.federn(aufraeumen),
+    /* Erst wenn die Liste steht, landet die Karte darin (`landen`, im Wechsel oben). */
+    schliessen: () => {
+      const h = huelle.current, inhalt = h.querySelector(".fach-inhalt"), karte = h.querySelector(".ist-offen");
+      const geist = inhalt.cloneNode(true);
+      Object.assign(geist.style, { position: "absolute", top: inhalt.offsetTop + "px", left: inhalt.offsetLeft + "px", width: inhalt.offsetWidth + "px", margin: 0, animation: "none" });
+      gelandet.current = { weg: blattzug.current.steht(), geist, karte, hoch: karte.offsetHeight, breit: karte.offsetWidth };
+      h.dataset.zu = "landet";
+      karte.dataset.landet = "";
+      zurueckZu("/faecher");
+    },
+  });
+  const landen = ({ weg, geist, karte, hoch, breit }) => {
+    const wand = huelle.current.querySelector(".rueckwand"), ab = weg + window.scrollY, grund = karte.firstChild;
+    const fertig = () => { delete karte.dataset.landet; gelandet.current = null; geist.remove(); aufraeumen(); };
+    blattzug.current.lassen();
+    if (!bewegt() || !karte.isConnected) { fertig(); return; }
+    wand.firstChild.style.transform = "";
+    wand.append(geist);
+    const ausblenden = { duration: 260, easing: "ease-out", fill: "forwards" }, versatz = `translateY(${ab}px)`;
+    for (const el of [geist, wand.children[1]]) el.animate([{ transform: versatz, opacity: 1 }, { transform: versatz, opacity: 0 }], ausblenden);
+    /* Was über der Karte liegt, legt sich wieder darüber. */
+    for (let k = karte.nextElementSibling; k; k = k.nextElementSibling) k.animate([{ opacity: 0 }, { opacity: 1 }], ausblenden);
+    for (const l of grund.getAnimations()) l.cancel();
+    grund.animate([{ transform: `scale(${breit / grund.offsetWidth}, ${hoch / grund.offsetHeight})` }, { transform: "none" }], BEWEGUNG);
+    karte.animate([{ transform: versatz }, { transform: getComputedStyle(karte).transform }], BEWEGUNG).finished.then(fertig, fertig);
+  };
 
   /* ----------------------------- Herausziehen ---------------------------- */
   const setzeWeg = (dy, i) => {
@@ -199,7 +280,7 @@ export default function Faecher({ fachId = null }) {
   return (
     <div ref={huelle} className={"mitte faecher" + (dasFach ? " offen fach" : "") + (scrollt ? " scrollt" : "") + (zug !== null && !dasFach ? " im-zug" : "")}
       style={{ "--schritt": schritt + "px", "--hoehe": hoehe + "px", ...(dasFach ? fachStil(dasFach.fach.farbe) : null) }}>
-      <Kopf titel={dasFach ? dasFach.fach.name : "Fächer"} zurueck={dasFach ? zurListe : null} sichtbar={unterKopf}
+      <Kopf titel={dasFach ? dasFach.fach.name : "Fächer"} zurueck={dasFach ? zurListe : null} sichtbar={unterKopf} className={dasFach ? "zieht" : ""}
         rechts={dasFach ? <FachMenue key={dasFach.fach.id} angabe={dasFach} /> : <>
           {faecher.length > 0 && <SymbolKnopf symbol="kalender" titel="Was kommt" groesse={25} onClick={() => setBlatt(true)} />}
           <SymbolKnopf symbol="plus" titel="Erstellen" groesse={26} onClick={erstellenOeffnen} />
@@ -208,6 +289,7 @@ export default function Faecher({ fachId = null }) {
       {!faecher.length ? <ErsteFaecher /> : (
         <>
           <div ref={mass} className="brieftasche-mass" aria-hidden="true" />
+          <Rueckwand angaben={inListe} zeigen={rueckwand} />
           <div className="brieftasche-raum">
             <div ref={stapelung} className="brieftasche">
               {sichtbar.map((a, i) => (

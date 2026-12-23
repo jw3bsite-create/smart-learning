@@ -202,9 +202,11 @@ select.feld option { background: var(--flaeche); color: var(--text); }
 /* --------------------------------- Blatt ------------------------------- */
 /* Fragt oder bietet etwas an: von unten herein, am PC mittig. */
 .schleier { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center;
-  background: var(--schleier); animation: einblenden calc(0.3s * var(--wechsel)); }
+  animation: einblenden calc(0.3s * var(--wechsel)); }
+.schleier-tuch { position: absolute; inset: 0; pointer-events: none; background: var(--schleier); }
+.klar > .schleier-tuch, .hinten-tuch { background: color-mix(in srgb, var(--schleier) 45%, transparent); }
 .schleier.oben { z-index: 80; }
-.dialog { display: flex; flex-direction: column; width: 100%; max-width: 640px; max-height: calc(100dvh - var(--oben) - 24px);
+.dialog { position: relative; display: flex; flex-direction: column; width: 100%; max-width: 640px; max-height: calc(100dvh - var(--oben) - 24px);
   border-radius: 36px 36px 0 0; background: var(--leiste); color: var(--text); overflow: hidden; outline: none;
   animation: blatt-auf var(--schieben); }
 @keyframes einblenden { from { opacity: 0; } }
@@ -223,6 +225,16 @@ h1, .dialog-kopf h2, .zeile-name, .stapel-zeile-name { -webkit-hyphens: auto; hy
 .dialog-fuss { flex: none; display: flex; gap: 10px; padding: 12px 20px 0; }
 .dialog-fuss .knopf { flex: 1; min-height: 58px; }
 .dialog::after { content: ""; flex: none; height: max(26px, calc(var(--unten) + 8px)); }
+/* Der Griff: Hier lässt es sich nach unten zuziehen (ui/zuziehen.js). */
+@media (pointer: coarse) and (max-width: 860px) {
+  .dialog::before, .kopf.zieht::after { content: ""; position: absolute; top: 11px; left: 50%; width: 44px; height: 5px; margin-left: -22px; border-radius: 3px; background: currentColor; opacity: 0.28; pointer-events: none; }
+  .kopf.zieht::after { top: calc(var(--kopf-oben) - 3px); transition: opacity var(--kurz); }
+  .kopf.zieht:not(:has(> .verborgen))::after { opacity: 0; }
+}
+/* Eine Seite am Finger, dahinter die, zu der es zurückgeht. */
+main[data-zu] { position: relative; z-index: 1; overflow: clip; background: var(--grund); will-change: transform; }
+main[data-hinten] { position: fixed; inset: 0; z-index: 0; overflow: hidden; }
+.hinten-tuch { position: fixed; z-index: 50; }
 /* Auf dem Blatt eine Stufe heller, sonst verschwänden Knöpfe und Felder. */
 .dialog { --flaeche: color-mix(in srgb, var(--grund) 45%, var(--leiste)); --linie: var(--gewaehlt); }
 .dialog .knopf:not(.voll):not(.leer):not(.weiss):not(.gefahr-voll) { background: var(--gewaehlt); }

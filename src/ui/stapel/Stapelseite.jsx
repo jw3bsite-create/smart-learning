@@ -5,7 +5,7 @@
  * Was hier gerechnet wird, steht in core/stapelseite.js und core/lote.js.
  */
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useDaten } from "../../core/store.jsx";
 import { heuteAnstehend, rueckkehrStand, stapelStand } from "../../core/warteschlange.js";
@@ -25,6 +25,7 @@ import { rundeLaden } from "../runde.js";
 import { groesseFuerRunde } from "../rundenwahl.js";
 import { gehe, zurueck, erstellenOeffnen } from "../wege.js";
 import { zugehen } from "../aufgehen.js";
+import { useSeiteZuziehen } from "../zuziehen.js";
 import { useStets } from "../bedienung.js";
 import { AnStelle, useStelle } from "../stelle.js";
 import { bestaetigen } from "../Rueckfragen.jsx";
@@ -147,6 +148,12 @@ export default function Stapelseite({ setId, zielKarte = null, amPC = false }) {
   }, [amPC, loteNach, f]);
   const tunStets = useStets((was, k) => tun(was, k));
   const oeffnen = useStets((id) => { setOffen(id); if (id) stelle.setzen(id); });
+  const fach = fachVon(der?.subjectId);
+  const stufen = der ? stapelHerkunft(der, ordner, faecher) : [];
+  const ueber = stufen.length ? stufen[stufen.length - 1].weg : "/";
+  const hinauf = () => zugehen("/stapel/" + setId, () => zurueck(ueber));
+  const seite = useRef(null);
+  useSeiteZuziehen({ an: !amPC && Boolean(der), inhalt: seite, weg: "/stapel/" + setId, ersatz: ueber, zu: () => zurueck(ueber) });
 
   if (!der) {
     return (
@@ -157,9 +164,6 @@ export default function Stapelseite({ setId, zielKarte = null, amPC = false }) {
       </div>);
   }
 
-  const fach = fachVon(der.subjectId);
-  const stufen = stapelHerkunft(der, ordner, faecher);
-  const hinauf = () => zugehen("/stapel/" + setId, () => zurueck(stufen.length ? stufen[stufen.length - 1].weg : "/"));
   const teileVon = (lot) => {
     const karte = karten.find((k) => k.id === lot.id);
     return karte && aufgabeTeile(karte, richtungenFuer(karte, der)[0] || "td");
@@ -219,7 +223,7 @@ export default function Stapelseite({ setId, zielKarte = null, amPC = false }) {
   const zuPruefen = neue.length > 0 && !auswahl && <NeuePruefen setId={setId} neue={neue} zuerst={!gelernt} melden={melden} bisWann={bisWann} />;
 
   return (
-    <div className={"stapel-seite fach " + (amPC ? "zwei-rechts" : "mitte")} style={fachStil(fach?.farbe)}>
+    <div ref={seite} className={"stapel-seite fach " + (amPC ? "zwei-rechts" : "mitte")} style={fachStil(fach?.farbe)}>
       {amPC ? (
         <div className="stapel-fest">
           <header className={"stapel-kopf" + (linien ? "" : " ohne")}>
@@ -237,7 +241,7 @@ export default function Stapelseite({ setId, zielKarte = null, amPC = false }) {
         </div>
       ) : (
         <>
-          <Kopf titel={der.title || "Ohne Titel"} zurueck={hinauf} sichtbar={vorbei} className="farbig" rechts={menue} />
+          <Kopf titel={der.title || "Ohne Titel"} zurueck={hinauf} sichtbar={vorbei} className="farbig zieht" rechts={menue} />
           <header className="stapel-kopf randlos">
             {titel}
             <Unterzeile stufen={stufen} zahl={karten.length} />

@@ -100,6 +100,11 @@ export function vorigerWeg() {
   return vorheriger(wege, window.history.state?.slTiefe);
 }
 
+/** Wohin `zurueck(ersatz)` jetzt führte. */
+export const zurueckFuehrtNach = (ersatz) => (window.history.state?.slTiefe > 0 && vorigerWeg()) || ersatz;
+/** Wie weit die Seite `weg` gescrollt sein wird, wenn es zu ihr zurückgeht. */
+export const stelleBei = (weg) => (vorigerWeg() === weg ? stellen.get(window.history.state.slTiefe - 1) : REITER.get(weg)) || 0;
+
 /** Den jetzigen Eintrag ersetzen, statt einen neuen anzulegen. */
 export function ersetze(weg) {
   if (jetzigerWeg() === weg) return;

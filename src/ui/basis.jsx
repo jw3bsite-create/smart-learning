@@ -14,6 +14,7 @@ import { bildUrl } from "../core/media.js";
 import { fachStil } from "../core/aussehen.js";
 import { useMaskenVerzeichnis } from "../core/store.jsx";
 import Pillen from "./Pillen.jsx";
+import { useZuziehen, zugAn } from "./zuziehen.js";
 import { auflegen, obenauf, anzahlOffen, fokusZiele, naechstesZiel } from "./dialogstapel.js";
 
 export { Pillen };
@@ -235,7 +236,7 @@ function stelleZurueck() {
  */
 export function Dialog({ titel, rechts = null, kinder, children, fuss, aufSchliessen, weit = false, oben = false,
   klasse = "" }) {
-  const kasten = useRef(null);
+  const kasten = useRef(null), tuch = useRef(null), ich = useRef({}).current, zug = useRef(null), eingegeben = useRef(false);
   const titelKennung = useId();
   // Über einen Verweis, damit der Hörer nicht bei jedem Zeichnen neu entsteht
   // und dabei im Stapel nach oben rutscht.
@@ -244,7 +245,6 @@ export function Dialog({ titel, rechts = null, kinder, children, fuss, aufSchlie
   const [vorher] = useState(() => (typeof document !== "undefined" ? document.activeElement : null));
 
   useEffect(() => {
-    const ich = {};
     if (anzahlOffen() === 0) stelleMerken();
     const abnehmen = auflegen(ich);
     const wurzel = document.documentElement;
@@ -273,6 +273,36 @@ export function Dialog({ titel, rechts = null, kinder, children, fuss, aufSchlie
     };
   }, [vorher]);
 
+  /* Am Handy lässt sich das Blatt nach unten zuziehen (Regel 258). */
+  useZuziehen({
+    an: Boolean(aufSchliessen), wurzel: () => kasten.current,
+    /* Ist schon etwas eingegeben, geht es nur noch am Kopf: Ein Versehen kostete den Text. */
+    darf: (ziel) => obenauf(ich) && !zug.current?.geht && (!eingegeben.current || Boolean(ziel.closest(".dialog-kopf"))),
+    beginnt: () => {
+      const noch = zug.current?.steht() || 0;
+      zug.current?.lassen();
+      zug.current = zugAn([kasten.current], { tuch: tuch.current });
+      kasten.current.style.animation = "none";
+      return noch;
+    },
+    folgen: (d) => zug.current.folgen(d),
+    zurueck: () => zug.current.federn(),
+    schliessen: () => {
+      zug.current.geht = true;
+      zug.current.hinaus(() => {
+        schliessen.current();
+        /* Bleibt es doch, etwa weil gleich die nächste Frage kommt, steigt es wieder herauf. */
+        setTimeout(() => {
+          if (!kasten.current) return;
+          zug.current.geht = false;
+          zug.current.lassen();
+          zug.current.folgen(kasten.current.offsetHeight);
+          zug.current.federn();
+        }, 200);
+      });
+    },
+  });
+
   /* Direkt an die Seite gehängt, nicht dort, wo der Dialog im Baum steht
      (3.12.2026): Im Abrufen liegt „Karte bearbeiten“ im Frageblock, und der
      bildet wegen des Seitenübergangs (view-transition-name) eine eigene
@@ -281,8 +311,9 @@ export function Dialog({ titel, rechts = null, kinder, children, fuss, aufSchlie
   return createPortal(
     <div className={"schleier" + (oben ? " oben" : "") + (klasse ? " " + klasse : "")}
       onMouseDown={(e) => { if (e.target === e.currentTarget) aufSchliessen?.(); }}>
+      <i ref={tuch} className="schleier-tuch" aria-hidden="true" />
       <div ref={kasten} className={"dialog" + (weit ? " weit" : "")} role="dialog" aria-modal="true"
-        aria-labelledby={titelKennung} tabIndex={-1} onMouseDown={(e) => e.stopPropagation()}>
+        aria-labelledby={titelKennung} tabIndex={-1} onMouseDown={(e) => e.stopPropagation()} onInput={() => { eingegeben.current = true; }}>
         <div className="dialog-kopf">
           <h2 id={titelKennung} className={titelKlasse(titel) ? "lang" : undefined}>{titel}</h2>
           {rechts === null ? <SymbolKnopf symbol="kreuz" titel="Schließen" onClick={aufSchliessen} />

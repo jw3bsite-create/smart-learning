@@ -31,12 +31,17 @@ export function aufgehen(el, weg) {
   gehe(weg);
 }
 
-/** Zurück; war die Seite aus einer Karte aufgegangen, geht sie dorthin zu. */
-export function zugehen(weg, tun) {
+const karteZu = (weg, wurzel) => [...wurzel.querySelectorAll('[data-auf="' + weg + '"]')].find(imBild) || null;
+/** Die Karte zur Seite `weg` in `wurzel`, wenn sie dort zu sehen ist. */
+export const landeplatz = (weg, wurzel) => (offen?.weg === weg && wurzel.contains(offen.el) && imBild(offen.el) ? offen.el : karteZu(weg, wurzel));
+
+/** Zurück; war die Seite aus einer Karte aufgegangen, geht sie dorthin zu. `platz`: genau in diese. */
+export function zugehen(weg, tun, platz = null) {
+  if (platz) offen = { weg, el: platz };
   if (offen?.weg === weg) {
     const { el } = offen;
     wuenschen({ vorher: () => benennen(kopf()), vorbei,
-      nachher: () => benennen(imBild(el) ? el : [...document.querySelectorAll('[data-auf="' + weg + '"]')].find(imBild)) });
+      nachher: () => benennen(imBild(el) ? el : karteZu(weg, document)) });
   }
   tun();
 }

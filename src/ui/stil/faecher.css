@@ -63,6 +63,19 @@
 .fach-karte.dran .fk-info { opacity: calc(var(--dy) / 60); }
 .im-zug .fach-karte.dran .fk-rechts { opacity: calc(1 - var(--dy) / 60); transition: none; }
 
+/* Am Finger nach unten: das Fach als Blatt, dahinter die Liste (Brieftasche.jsx). Beim Landen
+   gleiten nur seine Karte und deren Schrift, die übrigen liegen schon. */
+.rueckwand { position: absolute; inset: 0; z-index: 0; overflow: clip; pointer-events: none; }
+.rueckwand > div:first-child { isolation: isolate; }
+.rueckwand .fach-karte { pointer-events: none; }
+.rueckwand .kopf { position: relative; margin: 0; }
+.rueckwand .seite-titel { height: calc(70px * var(--gr)); margin: 0; padding-left: var(--seite); font-family: var(--titelschrift); font-size: var(--s46); line-height: 1; letter-spacing: -0.025em; }
+.fach-blatt { position: absolute; inset: 0; background: var(--grund); }
+.faecher[data-zu] > .kopf { background: none; transition: none; }
+.faecher[data-zu="landet"]:not(.offen) > .kopf { background: var(--grund); transition: background calc(0.3s * var(--wechsel)) calc(0.1s * var(--wechsel)); }
+.faecher[data-zu] .ist-offen > .fk-grund { top: 0; border-radius: 0 0 36px 36px; }
+.faecher[data-zu="landet"] .fach-karte, .faecher[data-zu="landet"] .fach-karte:not([data-landet]) * { transition: none; }
+
 /* Das offene Fach beginnt unter seiner Karte. */
 .fach-inhalt { position: relative; z-index: 1; animation: rein calc(0.3s * var(--wechsel)) calc(0.3s * var(--wechsel)) cubic-bezier(0.2, 0, 0.1, 1) backwards; }
 @keyframes rein { from { opacity: 0; transform: translateY(14px); } }

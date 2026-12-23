@@ -174,6 +174,7 @@ export const FRAGEN = [
     frage: "Wie komme ich zurück?",
     antwort: [
       "Auf jeder Seite, in die du hineingegangen bist, steht oben links ein Pfeil. Er bleibt beim Scrollen stehen und führt dorthin, wo du herkamst, auch an dieselbe Stelle der Liste.",
+      "Am Handy ziehst du ein Fach, einen Stapel oder ein Blatt auch einfach nach unten zu, wenn du ganz oben stehst.",
       "Eine Runde verlässt du mit dem Kreuz. Sie bleibt offen, und sobald du eine Karte beantwortet hast, steht unten „Fortsetzen“.",
       "Am iPhone geht auch die Wischgeste vom Rand, am PC die Seitentaste der Maus.",
     ],
