@@ -47,8 +47,7 @@ export default function Saeule({ name, kurz, wert, geist = null, zahl = "", ante
       aria-valuenow={Math.round(wert ?? 0)} aria-valuetext={wert === null ? "noch keine Punkte" : zahlZeigen(Math.round(wert * 10) / 10) + " Punkte"} aria-readonly={!setzen}
       onPointerDown={ab} onPointerMove={ziehen} onPointerUp={() => { zug.current = null; }} onPointerCancel={abbruch}
       onKeyDown={taste} onClick={() => { if (!gezogen.current) aufTipp?.(); }}>
-      {geist !== null && <i className="saeule-geist" />}
-      <i className="saeule-voll" />
+      <span className="saeule-rohr">{geist !== null && <i className="saeule-geist" />}<i className="saeule-voll" /></span>
       <span className="saeule-zahl">{zahl}</span>
       <span className="saeule-kurz">{kurz}</span>
       {setzen && <i className="saeule-griff" />}

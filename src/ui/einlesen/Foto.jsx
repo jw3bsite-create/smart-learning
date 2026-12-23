@@ -71,7 +71,7 @@ export default function Foto({ neu, aufAnlegen, aufSchliessen }) {
         {adressen.length > 0 && <div className="einlese-fotos">{adressen.map((u) => <img key={u} src={u} alt="" />)}</div>}
         {lauf ? (
           <div className="oben-16" role="status">
-            <div className="lesebalken"><span style={{ width: Math.round(lauf.anteil * 100) + "%" }} /></div>
+            <div className="lesebalken"><span style={{ transform: `translateX(${Math.round(lauf.anteil * 100) - 100}%)` }} /></div>
             <p className="neben oben-12">{lauf.text}</p>
           </div>) : (
           <div className="blatt-zeilen">

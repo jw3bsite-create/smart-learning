@@ -77,7 +77,7 @@ export function Woche({ tage }) {
   return (
     <span className="woche" role="img" aria-label={"Gelernt: " + (tage.filter((t) => t.an).map((t) => t.name).join(", ") || "noch nicht")}>
       {tage.map((t) => (
-        <span key={t.name} className={"woche-tag" + (t.an ? " gelernt" : "") + (t.halb ? " halb" : "")}>{t.name}</span>
+        <span key={t.name} className={"woche-tag" + (t.an ? " gelernt" : "") + (t.halb ? " halb" : "") + (t.heute ? " heute" : "")}>{t.name}</span>
       ))}
     </span>
   );

@@ -13,6 +13,7 @@ import {
 import { SCHRIFTEN, SCHRIFT_GRUPPEN, schriftenZurWahl, stapelVorhanden } from "../../core/schriften.js";
 import { bestaetigen } from "../Rueckfragen.jsx";
 import { Dialog, Knopf, Pillen, Regler, Symbol, Zeile } from "../basis.jsx";
+import Balken from "../Balken.jsx";
 import Farbwahl, { Farbprobe } from "../Farbwahl.jsx";
 
 const systemDunkel = () => !window.matchMedia?.("(prefers-color-scheme: light)").matches;
@@ -22,10 +23,7 @@ function Vorschau() {
     <div className="aussehen-vorschau" aria-hidden="true">
       <div>
         <span className="ziel-zeile"><span className="neben">Abi</span><span><strong>713</strong> <span className="neben">von 840</span></span></span>
-        <span className="zielbalken" style={{ display: "block", height: 6, marginTop: 7 }}>
-          <span className="blass-voll" style={{ width: "79.2%" }} /><span className="verschenkt" style={{ width: "15.8%" }} />
-          <span style={{ width: "13.2%" }} />
-        </span>
+        <Balken max={100} erreicht={13.2} verschenkt={2.6} hochgerechnet={79.2} className="oben-8" />
       </div>
       <p className="frage">Was ist eine Echokammer?</p>
       <div className="aussehen-faecher">

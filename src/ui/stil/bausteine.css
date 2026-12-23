@@ -55,8 +55,8 @@
   font-size: 13px; font-weight: 500; line-height: 1; color: var(--neben); transition: color 0.25s; border-radius: 29px; }
 .reiter svg { overflow: visible; flex: none; }
 .reiter.an, .reiter.abruf .reiter-wort { color: var(--text); }
-.reiter-marke { position: absolute; top: 5px; left: calc(5px + var(--i) * var(--reiter)); width: var(--reiter); height: 58px;
-  border-radius: 29px; background: var(--gewaehlt); transition: left var(--gleiten), top var(--gleiten), opacity var(--kurz); }
+.reiter-marke { position: absolute; top: 5px; left: 5px; transform: translateX(calc(var(--i) * 100%)); width: var(--reiter); height: 58px;
+  border-radius: 29px; background: var(--gewaehlt); transition: transform var(--gleiten), opacity var(--kurz); }
 /* Beim Abrufen ist nur das Zeichen eingekreist. */
 .reiter-zeichen { flex: none; display: grid; place-items: center; width: 36px; height: 36px; margin: -7px 0 -5px;
   border-radius: 50%; overflow: hidden; color: var(--akzent-text);
@@ -242,12 +242,14 @@ h1, .dialog-kopf h2, .zeile-name, .stapel-zeile-name { -webkit-hyphens: auto; hy
 @keyframes meldung-auf { from { opacity: 0; transform: translate(-50%, 16px); } }
 
 /* -------------------------------- Balken ------------------------------- */
-.zielbalken { position: relative; height: 5px; border-radius: 3px; background: var(--linie); }
-.zielbalken > span { position: absolute; left: 0; top: 0; height: 100%; min-width: 5px; border-radius: 3px; background: var(--akzent-text);
-  transition: width calc(0.5s * var(--wechsel)) cubic-bezier(0.3, 0, 0.1, 1); }
-.zielbalken > .blass-voll { opacity: 0.42; }
-.zielbalken > .verschenkt { background: var(--rot); }
-.zielbalken > .ziel { min-width: 0; width: 2px; height: calc(100% + 8px); top: -4px; border-radius: 1px; background: var(--text); }
+.zielbalken { position: relative; display: block; height: 5px; --rund: 3px; }
+.zb-bahn { position: absolute; inset: 0; border-radius: var(--rund); background: var(--linie); overflow: hidden; }
+/* Jede Schicht ist so lang wie die Bahn und schiebt sich von links hinein. */
+.zb-bahn > span { position: absolute; inset: 0; border-radius: var(--rund); background: var(--akzent-text); transform: translateX(calc(max(var(--bis), 5px) - 100%));
+  transition: transform calc(0.5s * var(--wechsel)) cubic-bezier(0.3, 0, 0.1, 1); }
+.zb-bahn > .blass-voll { opacity: 0.42; }
+.zb-bahn > .verschenkt { background: var(--rot); }
+.zielbalken > .ziel { position: absolute; width: 2px; height: calc(100% + 8px); top: -4px; border-radius: 1px; background: var(--text); }
 
 /* -------------------------------- Linien ------------------------------- */
 /* Eine Linie je Karte (core/lote.js, Lote.jsx). Farbe: --lot, sonst der Fachton. */
@@ -281,7 +283,7 @@ h1, .dialog-kopf h2, .zeile-name, .stapel-zeile-name { -webkit-hyphens: auto; hy
   .mit-runde .mitte { padding-bottom: 130px; }
   .hauptleiste { left: 20px; top: 50%; bottom: auto; transform: translateY(-50%); width: 84px; height: 394px; border-radius: 42px; }
   .reiter { left: 5px; top: calc(5px + var(--i) * 78px); width: 74px; height: 72px; padding-top: 15px; gap: 11px; font-size: 14px; border-radius: 37px; }
-  .reiter-marke { left: 5px; top: calc(5px + var(--i) * 78px); width: 74px; height: 72px; border-radius: 37px; }
+  .reiter-marke { transform: translateY(calc(var(--i) * 78px)); width: 74px; height: 72px; border-radius: 37px; }
   .leiste-verlauf { display: none; }
   .fortsetzen { left: calc(50% + 62px); bottom: 24px; }
   .meldung { left: calc(50% + 62px); bottom: 28px; }

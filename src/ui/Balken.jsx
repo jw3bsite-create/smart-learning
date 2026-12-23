@@ -11,9 +11,11 @@ const anteil = (wert, max) => Math.max(0, Math.min(100, (100 * (wert || 0)) / ma
 export default function Balken({ max, erreicht = 0, verschenkt = 0, hochgerechnet = null, ziel = null, className = "" }) {
   return (
     <span className={"zielbalken " + className} aria-hidden="true">
-      {hochgerechnet !== null && hochgerechnet > erreicht && <span className="blass-voll" style={{ width: anteil(hochgerechnet, max) }} />}
-      {verschenkt > 0 && <span className="verschenkt" style={{ width: `calc(${anteil(erreicht + verschenkt, max)} + 1px)` }} />}
-      {erreicht > 0 && <span style={{ width: anteil(erreicht, max) }} />}
+      <span className="zb-bahn">
+        {hochgerechnet !== null && hochgerechnet > erreicht && <span className="blass-voll" style={{ "--bis": anteil(hochgerechnet, max) }} />}
+        {verschenkt > 0 && <span className="verschenkt" style={{ "--bis": `calc(${anteil(erreicht + verschenkt, max)} + 1px)` }} />}
+        {erreicht > 0 && <span style={{ "--bis": anteil(erreicht, max) }} />}
+      </span>
       {ziel !== null && ziel !== undefined && <span className="ziel" style={{ left: anteil(ziel, max) }} />}
     </span>
   );

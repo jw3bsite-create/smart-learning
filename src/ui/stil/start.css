@@ -3,7 +3,7 @@
 .start-ziele { display: flex; flex-direction: column; gap: 17px; width: 100%; color: var(--text); text-align: left; }
 .start-ziel { display: flex; justify-content: space-between; align-items: baseline; font-size: var(--s15); line-height: 1.3; }
 .start-ziel b { font-weight: 600; }
-.start-ziele .zielbalken { display: block; margin-top: 8px; }
+.start-ziele .zielbalken { margin-top: 8px; }
 
 /* Eine Frage in ihrem Platz: Größe --g, von Frage.jsx gemessen. */
 .passend { display: flex; flex-direction: column; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
@@ -17,12 +17,12 @@
 
 .tagesfrage { margin: 0 -6px; }
 /* Auf kleinen Schirmen rückt die Frage zusammen, damit die Antworten über der Leiste stehen. */
-.tagesfrage-platz { height: clamp(190px, 100dvh - 538px, 306px); padding: 14px 8px; transition: height calc(0.3s * var(--wechsel)) cubic-bezier(0.3, 0, 0.1, 1); }
+.tagesfrage-platz { height: clamp(190px, 100dvh - 538px, 306px); padding: 14px 8px; }
 .tagesfrage.tippt .tagesfrage-platz { height: clamp(120px, 100dvh - 608px, 236px); }
 @media (max-height: 520px) and (min-width: 861px) { .tagesfrage .tagesfrage-platz { height: max(96px, 100dvh - 318px); } }
 .tagesfrage-stelle { display: block; margin-bottom: 14px; font-family: var(--schriftart); font-size: var(--s16); }
-/* Das Feld schiebt sich auf, während die Frage zusammenrückt. */
-.tagesfrage-feld-huelle { height: 0; overflow: hidden; opacity: 0; padding: 0 4px; margin: 0 -4px; transition: height calc(0.3s * var(--wechsel)) cubic-bezier(0.3, 0, 0.1, 1), opacity calc(0.25s * var(--wechsel)); }
+/* Das Feld blendet ein, während die Frage nach oben gleitet (Tagesfrage.jsx). */
+.tagesfrage-feld-huelle { height: 0; overflow: hidden; opacity: 0; padding: 0 4px; margin: 0 -4px; transition: opacity calc(0.25s * var(--wechsel)); }
 .tagesfrage.tippt .tagesfrage-feld-huelle { height: 74px; opacity: 1; }
 .tagesfrage-feld { height: 56px; margin: 4px 0 14px; padding: 0 24px; border-radius: 28px; }
 .tagesfrage-zeile { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin: 0 6px 4px; }
@@ -116,8 +116,7 @@
   .startseite { max-width: calc(900px + 2 * var(--seite)); padding-top: 40px; padding-bottom: 90px; }
   .start-ziele { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
   .start-ziel { font-size: var(--s17); }
-  .start-ziele .zielbalken { height: 8px; margin-top: 9px; border-radius: 4px; }
-  .start-ziele .zielbalken > span:not(.ziel) { border-radius: 4px; }
+  .start-ziele .zielbalken { height: 8px; margin-top: 9px; --rund: 4px; }
 
   .tagesfrage { margin: 0; }
   .tagesfrage-platz { height: 296px; padding: 20px 8px; transition-duration: calc(0.25s * var(--wechsel)); }

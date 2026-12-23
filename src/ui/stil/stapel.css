@@ -81,21 +81,22 @@
 .karten-folge { margin: 14px -6px 10px; }
 .karten-markierte { margin: 4px -6px 8px; }
 
-.karte-zeile { display: grid; grid-template-rows: 1fr; background: var(--grund); transition: grid-template-rows calc(0.4s * var(--wechsel)) cubic-bezier(0.3, 0, 0.1, 1), opacity calc(0.3s * var(--wechsel)); }
-.karte-zeile.geht { grid-template-rows: 0fr; opacity: 0; }
+/* Auf und zu klappt es sofort, das Übrige gleitet an seinen Platz (ui/gleiten.js). */
+.karte-zeile { background: var(--grund); }
+.karte-zeile.geht { height: 0; overflow: hidden; }
 .kz-huelle { min-width: 0; min-height: 0; overflow: hidden; }
 .kz-frage { position: relative; display: flex; align-items: flex-start; gap: 12px; width: 100%; min-height: 62px; padding: 19px 0 17px 36px;
   font-size: var(--s18); font-weight: 400; line-height: 1.38; text-align: left; color: var(--text); }
 .kz-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.kz-lot { position: absolute; left: 6px; top: 0; width: 1.5px; color: var(--f-seite); background: currentColor; opacity: 0.8;
-  transition: height calc(0.6s * var(--wechsel)) cubic-bezier(0.2, 0, 0.1, 1); }
+.kz-lot { position: absolute; left: 6px; top: -40px; width: 1.5px; height: 40px; color: var(--f-seite); background: currentColor; opacity: 0.8;
+  transition: transform calc(0.6s * var(--wechsel)) cubic-bezier(0.2, 0, 0.1, 1); }
 .kz-lot::after { content: ""; position: absolute; left: -2.75px; top: 100%; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 .kz-lot.heute { color: var(--text); }
 .kz-stern { flex: none; margin-top: 5px; color: var(--neben); }
 .kz-kleinbild { flex: none; max-width: 72px; max-height: 54px; margin: -4px 0; border-radius: 10px; object-fit: cover; }
-.kz-auf { display: grid; grid-template-rows: 0fr; visibility: hidden; transition: grid-template-rows calc(0.34s * var(--wechsel)) cubic-bezier(0.3, 0, 0.1, 1), visibility 0s calc(0.34s * var(--wechsel)); }
-.kz-auf.offen { grid-template-rows: 1fr; visibility: visible; transition-delay: 0s; }
-.kz-auf > div { min-width: 0; min-height: 0; overflow: hidden; margin-right: -12px; padding: 0 12px 0 36px; }
+.kz-auf { display: none; }
+.kz-auf.offen { display: block; animation: einblenden calc(0.25s * var(--wechsel)); }
+.kz-auf > div { min-width: 0; margin-right: -12px; padding: 0 12px 0 36px; }
 .kz-antwort .frage { font-size: calc(21px * var(--fr)); line-height: 1.32; color: var(--f-seite); overflow-wrap: anywhere; }
 .kz-antwort img { max-width: 100%; max-height: 260px; margin: 2px 0 10px; border-radius: 16px; }
 .kz-antwort ol { margin: 0 0 8px; padding-left: 1.3em; color: var(--neben); }
@@ -181,7 +182,7 @@
 .zwei-rechts > .stapel-knoepfe { margin: 14px 0 0; max-width: 420px; }
 .zwei-rechts > .knopf.breit { max-width: 420px; }
 
-.zwei-rechts .karte-zeile { background: none; border-bottom: 1px solid var(--linie); transition: grid-template-rows calc(0.4s * var(--wechsel)) cubic-bezier(0.3, 0, 0.1, 1), opacity calc(0.3s * var(--wechsel)), background calc(0.3s * var(--wechsel)); content-visibility: auto; contain-intrinsic-size: auto 58px; }
+.zwei-rechts .karte-zeile { background: none; border-bottom: 1px solid var(--linie); transition: background calc(0.3s * var(--wechsel)); content-visibility: auto; contain-intrinsic-size: auto 58px; }
 .zwei-rechts .karte-zeile[data-gezeigt] { background: var(--flaeche); }
 .zwei-rechts .kz-frage { display: grid; grid-template-columns: minmax(0, 1fr) auto auto minmax(0, 1fr); gap: 0; min-height: 58px; padding: 17px 10px 15px 40px; line-height: 1.35; }
 .zwei-rechts .kz-text { grid-column: 1; padding-right: 10px; }

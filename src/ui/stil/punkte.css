@@ -16,42 +16,47 @@
 .punkte-abi { display: block; width: 100%; margin-top: 9px; padding: 12px 0; font-size: var(--s16); }
 .punkte-abi > span:first-child { display: flex; justify-content: space-between; }
 .punkte-abi b { font-weight: 600; }
-.punkte-abi .zielbalken { display: block; height: 8px; margin-top: 8px; border-radius: 7px; transition: height calc(0.3s * var(--wechsel)); }
-.punkte-abi .zielbalken > span:not(.ziel) { border-radius: 7px; }
-.punkte-abi.dick .zielbalken { height: 14px; }
+.punkte-abi .zielbalken { height: 14px; margin-top: 5px; --rund: 7px; }
+.punkte-abi .zb-bahn { transform: scaleY(0.57); transition: transform calc(0.3s * var(--wechsel)); }
+.punkte-abi.dick .zb-bahn { transform: none; }
 
 /* ------------------------------- Säulen -------------------------------- */
 .saeulen { position: relative; height: 256px; margin: 7px calc(-1 * var(--seite)) 0; padding: 0 var(--seite); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; --luecke: 7px; }
 .saeulen::-webkit-scrollbar { display: none; }
 .saeulen-reihe { position: relative; display: flex; gap: var(--luecke); height: 100%; min-width: calc(var(--n, 1) * 34px); }
 .saeulen.weit { --luecke: 16px; }
-.saeulen-ziel { position: absolute; z-index: 2; left: 0; right: 0; bottom: calc(30px + var(--bei) * 14px); border-top: 1.5px dashed var(--neben); opacity: 0.55;
-  pointer-events: none; transition: bottom calc(0.4s * var(--wechsel)); }
+.saeulen-ziel { position: absolute; z-index: 2; left: 0; right: 0; bottom: 30px; transform: translateY(calc(var(--bei) * -14px)); border-top: 1.5px dashed var(--neben); opacity: 0.55;
+  pointer-events: none; transition: transform calc(0.4s * var(--wechsel)); }
 .saeule { position: relative; flex: 1 1 0; min-width: 0; height: 100%; color: var(--neben); touch-action: pan-x pan-y; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
 .saeule.klammer { flex-grow: 1.12; }
 .saeule[aria-readonly="false"] { cursor: ns-resize; }
-.saeule > i, .saeule > span { position: absolute; left: 0; right: 0; bottom: 30px; }
+.saeule > i, .saeule > span, .saeule-rohr > i { position: absolute; left: 0; right: 0; bottom: 30px; }
 .saeule-voll, .saeule-geist { border-radius: 10px 10px 3px 3px; background: var(--farbe, var(--akzent-text)); --farbe: var(--akzent-text); }
-.saeule-voll { height: var(--h); opacity: 0.36; transition: height calc(0.6s * var(--wechsel)) cubic-bezier(0.2, 0, 0.1, 1), background 0.2s, opacity 0.2s; }
-.saeule-geist { height: var(--geist); opacity: 0.2; transition: height calc(0.3s * var(--wechsel)); }
+/* Die Füllung ist so hoch wie ihr Rohr und schiebt sich von unten hinein. */
+.saeule > .saeule-rohr { top: 0; overflow: hidden; border-radius: 0 0 3px 3px; }
+.saeule-rohr > i { top: 0; bottom: 0; }
+.saeule-voll { opacity: 0.36; transform: translateY(calc(100% - var(--h))); transition: transform calc(0.6s * var(--wechsel)) cubic-bezier(0.2, 0, 0.1, 1), background 0.2s, opacity 0.2s; }
+.saeule-geist { opacity: 0.2; transform: translateY(calc(100% - var(--geist))); transition: transform calc(0.3s * var(--wechsel)); }
 .saeule > .saeule-griff { bottom: 0; height: calc(var(--h) + 52px); max-height: 100%; touch-action: pan-x; }
-.saeule > .saeule-zahl { left: -4px; right: -4px; bottom: max(34px, calc(var(--h) + 2px)); font-size: var(--s16); font-weight: 600; line-height: 20px; text-align: center; color: var(--text);
-  transition: bottom calc(0.6s * var(--wechsel)) cubic-bezier(0.2, 0, 0.1, 1); }
+.saeule > .saeule-zahl { left: -4px; right: -4px; bottom: 34px; transform: translateY(calc(-1 * max(0px, var(--h) - 32px))); font-size: var(--s16); font-weight: 600; line-height: 20px; text-align: center; color: var(--text);
+  transition: transform calc(0.6s * var(--wechsel)) cubic-bezier(0.2, 0, 0.1, 1); }
 .saeule > .saeule-kurz { left: -4px; right: -4px; bottom: 0; font-size: calc(14px * var(--gr)); line-height: 20px; text-align: center; white-space: nowrap; }
-.saeule.flach > .saeule-zahl { bottom: calc(var(--h) + 34px); }
-.saeule:active > .saeule-voll, .saeule:active > .saeule-zahl { transition-duration: calc(0.12s * var(--wechsel)); }
+.saeule.flach > .saeule-zahl { transform: translateY(calc(-1 * var(--h))); }
+.saeule:active .saeule-voll, .saeule:active > .saeule-zahl { transition-duration: calc(0.12s * var(--wechsel)); }
 .waechst .saeule { --h: 4px !important; --geist: 4px !important; }
 
 .punkte .saeule:is(.an, .gewaehlt, :active) { color: var(--text); }
-.saeule.fach:is(.an, :active) > :is(.saeule-voll, .saeule-geist) { --farbe: var(--f-seite); }
-.weit .saeule:is(.an, .gewaehlt) > :is(.saeule-voll, .saeule-geist) { --farbe: var(--text); }
-.saeule:is(.an, .gewaehlt, :active):not(.klammer) > .saeule-voll { opacity: 1; }
+.saeule.fach:is(.an, :active) :is(.saeule-voll, .saeule-geist) { --farbe: var(--f-seite); }
+.weit .saeule:is(.an, .gewaehlt) :is(.saeule-voll, .saeule-geist) { --farbe: var(--text); }
+.saeule:is(.an, .gewaehlt, :active):not(.klammer) .saeule-voll { opacity: 1; }
 .saeule:is(.an, .gewaehlt, :active):not(.klammer, .flach) > .saeule-zahl { color: var(--grund); }
-.weit .saeule.offen:not(.an, .gewaehlt, :active) > .saeule-voll { opacity: 0.2; }
+.weit .saeule.offen:not(.an, .gewaehlt, :active) .saeule-voll { opacity: 0.2; }
 .leer .saeule-voll { opacity: 0 !important; }
 .leer .saeule-geist { opacity: 0.13; }
-.saeule.klammer > .saeule-voll { background: none; border: 1.5px dashed var(--neben); opacity: 1; }
-.saeule.klammer:is(.an, :active) > .saeule-voll { border-color: var(--f-seite); }
+.saeule.klammer .saeule-voll { background: none; border: 1.5px dashed var(--neben); opacity: 1; }
+/* Gestrichelte Umrisse brauchen auch ihren unteren Rand. */
+.saeule:is(.klammer, .neu) .saeule-voll { top: auto; height: var(--h); transform: none; }
+.saeule.klammer:is(.an, :active) .saeule-voll { border-color: var(--f-seite); }
 
 .punkte-text { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 48px; margin-top: 10px; font-size: var(--s18); line-height: 1.3; }
 .punkte-text .textknopf { flex: none; min-height: 48px; }
@@ -84,16 +89,16 @@
 .pf-block .saeulen { position: absolute; left: 0; right: 0; top: 120px; height: 252px; margin: 0; --luecke: 5px; }
 .pf-block .saeulen-reihe { width: max-content; min-width: 100%; }
 .pf-block .saeulen-ziel { border-color: var(--f-text); opacity: 0.8; transition-duration: calc(0.25s * var(--wechsel)); }
-.pf-block .saeule { min-width: 30px; color: var(--f-ton); transition: flex-grow calc(0.45s * var(--wechsel)) cubic-bezier(0.3, 0, 0.1, 1); }
+.pf-block .saeule { min-width: 30px; color: var(--f-ton); }
 .pf-block .saeule:nth-last-of-type(n + 8), .pf-block .saeule:nth-last-of-type(n + 8) ~ .saeule { min-width: 40px; }
 .pf-block .saeule-voll { --farbe: var(--f-ton); opacity: 0.42; transition-duration: calc(0.2s * var(--wechsel)); }
-.pf-block .saeule > .saeule-zahl { z-index: 3; bottom: 38px; font-size: var(--s17); color: var(--f-text); }
-.pf-block .saeule.flach > .saeule-zahl { bottom: calc(var(--h) + 34px); }
+.pf-block .saeule > .saeule-zahl { z-index: 3; bottom: 38px; transform: none; font-size: var(--s17); color: var(--f-text); }
+.pf-block .saeule.flach > .saeule-zahl { bottom: 34px; transform: translateY(calc(-1 * var(--h))); }
 .pf-block .saeule:is(.an, :active) { color: var(--f-text); }
-.pf-block .saeule:is(.an, :active) > .saeule-voll { --farbe: var(--f-text); opacity: 1; }
+.pf-block .saeule:is(.an, :active) .saeule-voll { --farbe: var(--f-text); opacity: 1; }
 .pf-block .saeule:is(.an, :active):not(.flach, .neu) > .saeule-zahl { color: var(--f); }
 .pf-block .saeule.neu:is(.an, :active) > .saeule-zahl { color: var(--f-text); }
-.pf-block .saeule.neu > .saeule-voll { background: none; border: 2px dashed var(--f-text); opacity: 1; }
+.pf-block .saeule.neu .saeule-voll { background: none; border: 2px dashed var(--f-text); opacity: 1; }
 .pf-block + .punkte-text { min-height: 52px; margin-top: 8px; }
 .pf-bedarf:empty { display: none; }
 .pf-bedarf { margin-top: 20px; }

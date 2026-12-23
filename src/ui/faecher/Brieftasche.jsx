@@ -38,7 +38,7 @@ const BEWEGUNG = { duration: 460, easing: "cubic-bezier(0.3, 0, 0.1, 1)" };
  */
 const FachKarte = React.memo(function FachKarte({ angabe, punkte, platz, letzte, stand, zug, griffe, oeffnen }) {
   const { fach } = angabe;
-  const name = useRef(null), info = useRef(null), karte = useRef(null);
+  const name = useRef(null), info = useRef(null), karte = useRef(null), grund = useRef(null);
   const offen = stand === "offen";
   const rechts = rechtsText(angabe);
   useLayoutEffect(() => {
@@ -56,9 +56,20 @@ const FachKarte = React.memo(function FachKarte({ angabe, punkte, platz, letzte,
     auge.observe(name.current); auge.observe(info.current); auge.observe(karte.current.parentElement);
     return () => auge.disconnect();
   }, [fach.name, offen]);
+  /* Die Karte springt an ihr neues Maß, ihr Grund wächst oder schrumpft
+     dorthin: Nur so muss der Browser nicht in jedem Bild neu setzen. */
+  const vorher = useRef(null);
+  useLayoutEffect(() => {
+    const g = grund.current, alt = vorher.current;
+    const mass = { b: g.offsetWidth, h: g.offsetHeight, oben: g.offsetTop, offen };
+    vorher.current = mass;
+    if (!alt || alt.offen === offen || !mass.b || !bewegt()) return;
+    g.animate([{ transform: `translateY(${alt.oben - mass.oben}px) scale(${alt.b / mass.b}, ${alt.h / mass.h})` }, { transform: "none" }], BEWEGUNG);
+  });
   return (
     <div ref={karte} className={"fach fach-karte ist-" + stand + (letzte ? " letzte" : "") + (zug ? " " + zug : "")}
       style={{ ...fachStil(fach.farbe), "--i": platz }} {...griffe}>
+      <i ref={grund} className="fk-grund" aria-hidden="true" />
       <span className="fk-name" ref={name} role={offen ? "heading" : undefined} aria-level={offen ? 1 : undefined} aria-hidden={offen ? undefined : true}>{fach.name}</span>
       <span className="fk-rechts" aria-hidden="true">{rechts}</span>
       <span className="fk-info" ref={info} aria-hidden={!offen}><Angaben angabe={angabe} punkte={punkte} /></span>

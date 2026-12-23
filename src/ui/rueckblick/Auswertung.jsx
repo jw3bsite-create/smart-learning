@@ -10,6 +10,7 @@ import { MINDEST_WIEDERHOLUNGEN, ergebnisInWorten, folgenAusReviews, optimieren,
 import { datumKurz } from "../../core/util.js";
 import { bestaetigen } from "../Rueckfragen.jsx";
 import { Dialog, HilfeLink, Knopf, Zeile } from "../basis.jsx";
+import Balken from "../Balken.jsx";
 import Seite from "../Seite.jsx";
 
 const prozent = (x) => Math.round(x * 100) + " %";
@@ -102,7 +103,7 @@ function Planer() {
       <Zeile name="Wiederholungen" unter="an späteren Tagen" wert={reicht ? vorhanden : vorhanden + " von " + MINDEST_WIEDERHOLUNGEN} />
       {laeuft && (
         <div className="oben-24" role="status">
-          <span className="zielbalken" style={{ display: "block" }}><span style={{ width: Math.round(anteil * 100) + "%" }} /></span>
+          <Balken max={1} erreicht={anteil} />
           <p className="neben oben-12">Rechnet, das dauert einige Sekunden.</p>
         </div>)}
       {ergebnis && (

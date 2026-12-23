@@ -112,7 +112,8 @@
 .abruf-ende .mengen .knopf { min-height: 66px; border-radius: 33px; background: var(--akzent); color: var(--auf-akzent); font-size: var(--s18); font-weight: 600; }
 .abruf-ende .woche { margin-left: -2px; gap: 7px; }
 .abruf-ende .woche-tag::before { margin-top: 18px; } .abruf-ende .woche-tag.gelernt::before { height: 24px; margin-top: 0; } .abruf-ende .woche-tag.halb::before { height: 14px; margin-top: 10px; }
-.abruf-ende .woche-tag::before { transition: height calc(0.7s * var(--wechsel)) calc(0.9s * var(--wechsel)), margin calc(0.7s * var(--wechsel)) calc(0.9s * var(--wechsel)); }
+.abruf-ende.gesunken .woche-tag.heute::before { transform-origin: 50% 100%; animation: tag-waechst calc(0.7s * var(--wechsel)) calc(0.9s * var(--wechsel)) backwards; }
+@keyframes tag-waechst { from { transform: scaleY(0.25); } }
 @media (max-height: 560px) {
   .abruf-ende { height: auto; min-height: 100dvh; } .fall { min-height: 160px; }
   .abruf-unten { padding-bottom: max(16px, var(--unten)); } .abruf-leise { min-height: 44px; margin-top: 2px; }

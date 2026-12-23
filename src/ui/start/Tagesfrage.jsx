@@ -7,7 +7,7 @@
  * Knopf darunter, am PC über die Karten in `FehlerKarten`.
  */
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useDaten } from "../../core/store.jsx";
 import { aufgabeAusSchluessel, baueSitzung } from "../../core/warteschlange.js";
@@ -20,6 +20,7 @@ import { gehe } from "../wege.js";
 import { useBreit, ANTWORTFELD } from "../bedienung.js";
 import { useTastatur, Knopf } from "../basis.jsx";
 import { bewegt, uebergeben } from "../uebergang.js";
+import { GLEITEN } from "../gleiten.js";
 import { Passend, FrageInhalt, textStelle } from "../Frage.jsx";
 import Einschaetzung from "../Einschaetzung.jsx";
 
@@ -92,6 +93,15 @@ export default function Tagesfrage({ schon, zuletztIds, fehler, stelle, setStell
   const platz = useRef(null);
   const teile = useMemo(() => (aufgabe ? aufgabeTeile(aufgabe.karte, aufgabe.richtung) : null), [aufgabe?.schluessel, aufgabe?.karte]);
   const offen = tippt === aufgabe?.schluessel;
+  /* Mit dem Feld rückt die Frage zusammen: Der Platz springt, der Text gleitet. */
+  const lageVorher = useRef(null), warOffen = useRef(offen);
+  if (warOffen.current !== offen) { warOffen.current = offen; lageVorher.current = bewegt() ? textStelle(platz.current) : null; }
+  useLayoutEffect(() => {
+    const alt = lageVorher.current, neu = alt && textStelle(platz.current);
+    lageVorher.current = null;
+    if (neu) platz.current.querySelector(".passend-text")
+      ?.animate([{ transform: `translateY(${alt.y - neu.y}px) scale(${alt.schrift / neu.schrift})` }, { transform: "none" }], GLEITEN);
+  }, [offen]);
   const breit = useBreit();
 
   const tippen = (zeichen = "") => {

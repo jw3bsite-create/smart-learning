@@ -7,7 +7,7 @@
  * Maus auf einer Zeile zeigt die Karte oben in den Linien.
  */
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { fachStil } from "../../core/aussehen.js";
 import { folgeVon, abschnittKennung } from "../../core/abschnitte.js";
 import { anfangDavon, ERST_ZEIGEN, AM_PC_ZEIGEN } from "../../core/stapelseite.js";
@@ -15,6 +15,7 @@ import { schritteVon } from "../../core/model.js";
 import { klausurenVon } from "../../core/klausuren.js";
 import { tagUndMonat } from "../faecher/Klausuren.jsx";
 import { useZiehen } from "../ziehen.js";
+import { useGleiten } from "../gleiten.js";
 import { useDaten } from "../../core/store.jsx";
 import Formel, { Vorderseite } from "../Formel.jsx";
 import { Bild, Menue, MenuePunkt, Symbol, SymbolKnopf } from "../basis.jsx";
@@ -45,7 +46,7 @@ const Karte = React.memo(function Karte({ karte, lot, offen, geht, bis, zieh, gr
         <button type="button" className={"kz-frage" + (offen ? " offen" : "")} onClick={aufTipp}
           {...(waehlt ? { role: "checkbox", "aria-checked": gewaehlt } : { "aria-expanded": offen })} {...griff}>
           {waehlt ? <span className={"kz-wahl" + (gewaehlt ? " an" : "")}>{gewaehlt && <Symbol name="haken" groesse={15} strokeWidth={2.6} />}</span>
-            : hoehe !== null && <span className={"kz-lot" + (lot.tage === 0 ? " heute" : "")} style={{ height: hoehe }} aria-hidden="true" />}
+            : hoehe !== null && <span className={"kz-lot" + (lot.tage === 0 ? " heute" : "")} style={{ transform: `translateY(${hoehe}px)` }} aria-hidden="true" />}
           <span className="kz-text"><Vorderseite karte={karte} ersatz={karte.termImage ? "" : "Ohne Frage"} /></span>
           {karte.termImage && !offen && <Bild kennung={karte.termImage} klasse="kz-kleinbild" />}
           {karte.starred && <Symbol name="stern" groesse={16} fuell className="kz-stern" />}
@@ -78,6 +79,8 @@ const Karte = React.memo(function Karte({ karte, lot, offen, geht, bis, zieh, gr
 
 function Kartenliste({ stapel, folge, lote, fach, offen, setOffen, geht, auswahl, alle, setAlle, tun, abschnittUeben, zeigen = null }) {
   const { kartenGliedern } = useDaten();
+  const liste = useRef(null);
+  useGleiten(liste, offen + "|" + geht);
   const waehlt = Boolean(auswahl);
   const erst = zeigen ? AM_PC_ZEIGEN : ERST_ZEIGEN;
   const gezeigt = alle || waehlt ? folge.eintraege : anfangDavon(folge.eintraege, erst);
@@ -89,7 +92,7 @@ function Kartenliste({ stapel, folge, lote, fach, offen, setOffen, geht, auswahl
   const mehr = folge.karten.length > erst && !waehlt;
   const klausuren = useMemo(() => new Map(klausurenVon(fach).map((k) => [k.id, "Nur bis zur Klausur" + (k.datum ? " am " + tagUndMonat(k.datum) : "")])), [fach]);
   return (
-    <div className="kartenliste fach" style={fachStil(fach?.farbe)}>
+    <div ref={liste} className="kartenliste fach" style={fachStil(fach?.farbe)}>
       {gezeigt.map((e, i) => {
         if (e.art === "abschnitt") {
           const zahl = folge.karten.filter((k) => k.abschnitt === e.abschnitt.id).length;
