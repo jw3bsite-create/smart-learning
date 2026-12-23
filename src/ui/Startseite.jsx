@@ -19,7 +19,7 @@ import { lotLaenge, tageBisTermin } from "../core/lote.js";
 import { fachStil } from "../core/aussehen.js";
 import { gehe } from "./wege.js";
 import { Knopf, FachPunkt, useMerker } from "./basis.jsx";
-import { Woche } from "./Lote.jsx";
+import Lerntage from "./Lerntage.jsx";
 import { UmzugHinweis } from "./einstellungen/Umzug.jsx";
 import { zuletztLesen, NICHT_GEOEFFNET } from "./zuletzt.js";
 import { useStellenStand } from "./stellen.js";
@@ -112,7 +112,7 @@ export default function Startseite() {
           <p className="neben">{lage === "genug" ? genugSatz({ gelernt: gelernt.length, offen: offen.gesamt, morgen })
             : morgen ? "Morgen " + (morgen === 1 ? "wartet eine Karte." : "warten " + morgen + " Karten.") : "Neue Karten kommen dazu, sobald du welche anlegst."}</p>
           <div className="start-genug-zeile">
-            <Woche tage={woche} />
+            <Lerntage woche={woche} />
             {offen.gesamt > 0 ? <Knopf onClick={() => setMehr(true)}>Noch eine</Knopf>
               : <Knopf onClick={() => gehe("/fragen")}>Fragen üben</Knopf>}
           </div>
@@ -145,7 +145,7 @@ export default function Startseite() {
       )}
 
       <button type="button" className="start-woche" onClick={() => gehe("/statistik")}>
-        <Woche tage={woche} />
+        <Lerntage woche={woche} />
         <span className="neben">Heute<br />{heute === 1 ? "1 Abruf" : heute + " Abrufe"}</span>
       </button>
     </div>

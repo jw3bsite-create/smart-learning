@@ -61,6 +61,7 @@ export const STANDARD_AUSSEHEN = {
   fragenschrift: "newsreader",   // Schlüssel aus SCHRIFTEN
   fachflaechen: true,            // farbige Flächen; false: nur farbige Schrift
   abrufzeichen: "anker",         // anker | blitz
+  lerntage: "striche",           // striche (eine Woche) | strichliste (die ganze Reihe)
   ruhig: false,                  // keine Bewegung
   erklaerungen: false,           // Erklärtexte zeigen
 };
@@ -81,6 +82,7 @@ export const AUSSEHEN_FORM = {
   fragenschrift: aus(SCHRIFTEN, V.fragenschrift),
   fachflaechen: Boolean,
   abrufzeichen: aus({ anker: 1, blitz: 1 }, V.abrufzeichen),
+  lerntage: aus({ striche: 1, strichliste: 1 }, V.lerntage),
   ruhig: Boolean,
   erklaerungen: Boolean,
 };

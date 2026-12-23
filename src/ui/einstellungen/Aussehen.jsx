@@ -14,7 +14,11 @@ import { SCHRIFTEN, SCHRIFT_GRUPPEN, schriftenZurWahl, stapelVorhanden } from ".
 import { bestaetigen } from "../Rueckfragen.jsx";
 import { Dialog, Knopf, Pillen, Regler, Symbol, Zeile } from "../basis.jsx";
 import Balken from "../Balken.jsx";
+import { Strichliste } from "../Lerntage.jsx";
+import { Woche } from "../Lote.jsx";
 import Farbwahl, { Farbprobe } from "../Farbwahl.jsx";
+
+const PROBEWOCHE = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"].map((name, i) => ({ name, an: i < 4 && i !== 2, heute: i === 3 }));
 
 const systemDunkel = () => !window.matchMedia?.("(prefers-color-scheme: light)").matches;
 
@@ -157,6 +161,9 @@ export default function Aussehen() {
         wahl={[{ wert: true, name: "Farbige Flächen" }, { wert: false, name: "Nur farbige Schrift" }]} />
       <Wahl titel="Zeichen für Abrufen" wert={a.abrufzeichen} setzen={setzen("abrufzeichen")}
         wahl={[{ wert: "anker", name: "Anker" }, { wert: "blitz", name: "Blitz" }]} />
+      <Wahl titel="Lerntage" wert={a.lerntage} setzen={setzen("lerntage")}
+        wahl={[{ wert: "striche", name: "Striche" }, { wert: "strichliste", name: "Strichliste" }]} />
+      <div className="lerntage-probe" aria-hidden="true">{a.lerntage === "strichliste" ? <Strichliste tage={12} /> : <Woche tage={PROBEWOCHE} />}</div>
       <Wahl titel="Hell oder dunkel" wert={a.helligkeit} setzen={setzen("helligkeit")}
         wahl={[{ wert: "dunkel", name: "Dunkel" }, { wert: "hell", name: "Hell" }, { wert: "auto", name: "Automatisch" }]} />
       <Wahl titel="Schrift der Fragen" wert={serifen} setzen={(w) => setzen("fragenschrift")(w ? "newsreader" : "hanken")}

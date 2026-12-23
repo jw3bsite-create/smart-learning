@@ -112,6 +112,7 @@ button.abruf-noch { min-height: 44px; margin-right: -6px; padding: 0 6px; color:
 .weiter-mit { display: flex; flex-direction: column; gap: 10px; }
 .abruf-ende .mengen .knopf { min-height: 66px; border-radius: 33px; background: var(--akzent); color: var(--auf-akzent); font-size: var(--s18); font-weight: 600; }
 .abruf-ende .woche { margin-left: -2px; gap: 7px; }
+.abruf-ende .strichliste { margin-bottom: 16px; }
 .abruf-ende .woche-tag::before { margin-top: 18px; } .abruf-ende .woche-tag.gelernt::before { height: 24px; margin-top: 0; } .abruf-ende .woche-tag.halb::before { height: 14px; margin-top: 10px; }
 .abruf-ende.gesunken .woche-tag.heute::before { transform-origin: 50% 100%; animation: tag-waechst calc(0.7s * var(--wechsel)) calc(0.9s * var(--wechsel)) backwards; }
 @keyframes tag-waechst { from { transform: scaleY(0.25); } }
@@ -162,5 +163,6 @@ button.abruf-noch { min-height: 44px; margin-right: -6px; padding: 0 6px; color:
   .abruf-ende .abruf-unten > .knopf, .abruf-ende .weiter-mit, .abruf-ende .mengen { max-width: 420px; margin-inline: auto; }
   .abruf-ende-text { text-align: center; }
   .abruf-ende .woche { margin-inline: auto; justify-content: center; }
+  .abruf-ende .strichliste { align-items: center; }
   .abruf-ende > .symbolknopf { top: 22px; right: 28px; }
 }

@@ -8,7 +8,7 @@ import { rundenLinien, rundenSatz, tageKurz } from "../../core/rundenende.js";
 import { mengenFuer } from "../../core/rundenwahl.js";
 import { lernwoche } from "../../core/startseite.js";
 import { useDaten } from "../../core/store.jsx";
-import { Woche } from "../Lote.jsx";
+import Lerntage from "../Lerntage.jsx";
 import { Mengen } from "../RundenBlatt.jsx";
 import KarteBearbeiten from "../KarteBearbeiten.jsx";
 import { Knopf, SymbolKnopf, useTastatur } from "../basis.jsx";
@@ -62,7 +62,7 @@ export default function Ende({ r, aufSchliessen }) {
       <div className="fall-meldung"><Meldung r={r} umbauen={setBearbeitet} /></div>
       <SymbolKnopf symbol="mehr" titel="Diese Runde ansehen" onClick={() => setFenster(true)} />
       <main className="abruf-ende-text">
-        <Woche tage={woche} />
+        <Lerntage woche={woche} bis={{ seit: r.seit.current, fertig: gesunken }} />
         <h1>{uebung ? "Geschafft." : "Genug für heute."}</h1>
         <p>{wahl ? (ausblick.offen ? "Wie viele Karten noch?" : "Alles Fällige ist geschafft. Womit weiter?")
           : rundenSatz(alle, { offen: ausblick.offen, morgen: ausblick.morgen, uebung })}</p>

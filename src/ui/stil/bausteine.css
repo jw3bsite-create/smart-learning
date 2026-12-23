@@ -140,8 +140,8 @@
 .wahl-marke { position: absolute; z-index: 1; top: var(--luft, 4px); bottom: var(--luft, 4px); left: 0; width: calc(var(--w) * 1px); overflow: hidden; pointer-events: none; display: none; }
 .wahl-marke span { position: absolute; inset: 0; transition: transform calc(0.32s * var(--wechsel)) cubic-bezier(0.3, 0, 0.1, 1); }
 .im-zug > .wahl-marke span { transition: none; }
-.wahl-marke > span { overflow: hidden; border-radius: 22px 0 0 22px; transform: translateX(calc(var(--x) * 1px)); }
-.wahl-marke > span > span { overflow: hidden; border-radius: 0 22px 22px 0; transform: translateX(calc((var(--b) - var(--w)) * 1px)); }
+.wahl-marke > span { overflow: hidden; border-radius: var(--pr, 22px) 0 0 var(--pr, 22px); transform: translateX(calc(var(--x) * 1px)); }
+.wahl-marke > span > span { overflow: hidden; border-radius: 0 var(--pr, 22px) var(--pr, 22px) 0; transform: translateX(calc((var(--b) - var(--w)) * 1px)); }
 .wahl-marke > span > span > span { background: var(--text); color: var(--grund); transform: translateX(calc((var(--w) - var(--b) - var(--x)) * 1px)); }
 .wahl-marke i { position: absolute; top: 0; bottom: 0; display: grid; place-items: center; font-size: var(--s16); font-weight: 500; font-style: normal; white-space: nowrap; }
 .wahl-marke i::after { content: attr(data-name); }
@@ -294,6 +294,14 @@ h1, .dialog-kopf h2, .zeile-name, .stapel-zeile-name { -webkit-hyphens: auto; hy
 .woche-tag.gelernt { color: var(--text); }
 .woche-tag.gelernt::before { height: 34px; margin-top: 0; background: var(--akzent-text); }
 .woche-tag.halb::before { height: 18px; margin-top: 16px; }
+/* Dasselbe als Strichliste (Lerntage.jsx); der Strich von heute wird gezogen. */
+.strichliste { display: flex; flex-direction: column; align-items: flex-start; gap: 9px; min-height: 62px; font-size: var(--s17); font-weight: 500; line-height: 1.15; color: var(--text); }
+.strichliste svg { display: block; overflow: visible; }
+.strichliste .da { fill: var(--akzent-text); } .strichliste .letzter { fill: var(--text); } .strichliste .offen { fill: var(--gewaehlt); }
+.strichliste .neu { animation: strich-zieht calc(0.3s * var(--wechsel)) calc(0.16s * var(--wechsel)) cubic-bezier(0.3, 0, 0.1, 1) backwards; }
+.strichliste .neu.quer { animation-name: strich-quer; animation-duration: calc(0.38s * var(--wechsel)); }
+@keyframes strich-zieht { from { transform: scaleY(0); } 80% { transform: scaleY(1.06); } }
+@keyframes strich-quer { from { transform: scale(0); } 80% { transform: scale(1.04); } }
 
 /* ------------------------------ Leerer Ort ----------------------------- */
 .leerer-zustand { padding: 32px 0; }
