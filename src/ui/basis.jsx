@@ -546,12 +546,8 @@ export function Bild({ kennung, klasse = "karte-bild", stil, alt = "", masken, a
     </>
   );
 }
-/* ------------------------------ Bausteine ------------------------------ */
 
-/** Fläche: ohne Rahmen, nur für das, womit man gerade arbeitet (DESIGN.md). */
-export function Flaeche({ className = "", children, ...rest }) {
-  return <div className={"flaeche " + className} {...rest}>{children}</div>;
-}
+/* ------------------------------ Bausteine ------------------------------ */
 
 /** Liste aus Zeilen mit feiner Trennlinie, mit optionalem Titel darüber. */
 export function Liste({ titel, rechts, className = "", children }) {
@@ -602,22 +598,6 @@ export function Pillen({ wahl, wert, setzen, label, className = "" }) {
       {wahl.map((w) => (
         <button key={String(w.wert)} type="button" className="pille" aria-pressed={w.wert === wert}
           onClick={() => setzen(w.wert)}>{w.name}</button>
-      ))}
-    </div>
-  );
-}
-
-/* ----------------------------- Fortschritt ----------------------------- */
-
-/** Balken aus vier Anteilen: neu, am Lernen, vertraut, beherrscht. */
-export function Balken({ anteile }) {
-  const gesamt = Math.max(1, anteile.reduce((a, b) => a + b, 0));
-  const klassen = ["neu", "lernen", "vertraut", "fest"];
-  return (
-    <div className="balken">
-      {anteile.map((wert, i) => (
-        <span key={klassen[i]} className={klassen[i]}
-          style={{ width: (100 * wert / gesamt) + "%" }} />
       ))}
     </div>
   );

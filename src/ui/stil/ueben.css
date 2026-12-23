@@ -73,7 +73,10 @@
 .karteikarte .luecke.offen { color: inherit; }
 .karteikarte .abruf-hinweis, .karteikarte .textknopf { color: var(--f-ton, var(--neben)); }
 .karteikarte-fuss { flex: none; display: flex; justify-content: center; align-items: center; min-height: 58px; padding: 0 20px 12px; }
-.karteikarte .stern { color: inherit; }
+.stern { display: grid; place-items: center; width: 48px; height: 48px; }
+.stern svg { transition: transform var(--kurz); }
+.stern.hupf svg { animation: stern-hupf calc(0.4s * var(--wechsel)) cubic-bezier(0.3, 1.6, 0.5, 1); }
+@keyframes stern-hupf { 0% { transform: scale(0.6) rotate(-15deg); } 60% { transform: scale(1.3) rotate(8deg); } 100% { transform: scale(1); } }
 .wisch-marke { position: absolute; z-index: 3; top: 22px; padding: 9px 20px; border-radius: 22px; background: var(--text); color: var(--grund); font-size: var(--s18); font-weight: 600; line-height: 1.3; opacity: 0; pointer-events: none; }
 .wisch-marke.gut { left: 22px; } .wisch-marke.ueben { right: 22px; }
 .wisch-marke.muehe { top: auto; bottom: 26px; left: 50%; transform: translateX(-50%); white-space: nowrap; }

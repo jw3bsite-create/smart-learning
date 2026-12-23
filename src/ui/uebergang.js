@@ -1,33 +1,28 @@
 /*
- * Von der Startseite ins Abrufen: Aus der kleinen Frage wird die große.
+ * Seiten gehen ineinander über: Eine Karte wächst zur Seite (aufgehen.js),
+ * Unterseiten schieben sich am Handy von rechts herein.
  *
- * Zwei Anläufe davor: Erst wuchs die Kachel selbst (Lage und Maße) — der
- * Browser setzte dabei in jedem Bild die ganze Seite neu, es hakte sichtbar.
- * Dann eine Kopie in einer eigenen Schicht, deren Ausschnitt aufging:
- * flüssig, aber dazwischen lag ein dunkler, leerer Augenblick.
+ * Bewegen tut der Browser. `startViewTransition` fotografiert die Seite vorher
+ * und nachher; was beidseits denselben `view-transition-name` trägt, geht
+ * ineinander über. Eigene Bewegungen davor hakten, weil der Browser in jedem
+ * Bild die ganze Seite neu setzte.
  *
- * Jetzt macht es der Browser selbst. `startViewTransition` fotografiert die
- * Seite vorher und nachher und bewegt die Stücke, die beidseits denselben
- * `view-transition-name` tragen, ineinander (hier `abruf-karte`: die Kachel
- * der Startseite und der Frageblock im Abrufen, siehe stil.css).
- *
- * Dazwischen steht das Bild still. Darum muss das Warten so kurz wie möglich
- * sein: `wegGesetzt` meldet aus der App, sobald die neue Seite steht (der
- * Effekt läuft nach dem Einbauen und vor dem Zeichnen), und erst dann wird
- * fotografiert. Bleibt der Wegwechsel aus, greift die Notbremse.
- *
- * Kennt der Browser keine View Transitions oder sind Bewegungen abgestellt,
- * geht es ohne Umschweife weiter — ein Übergang ist nie die Sache selbst.
+ * Dazwischen steht das Bild still, darum muss das Warten kurz sein:
+ * `wegGesetzt` meldet, sobald die neue Seite steht, erst dann wird
+ * fotografiert. Bleibt der Wegwechsel aus, greift die Notbremse. Kennt der
+ * Browser das nicht oder sind Bewegungen abgestellt, geht es ohne weiter.
  */
 
 const NOTBREMSE = 500;   // ms
 let wartet = null;
 
-/** Aus der App: Die neue Seite steht. */
+/** Aus der App: Der neue Weg gilt. Eine Seite, die noch lädt, steht erst danach. */
 export function wegGesetzt() {
-  const w = wartet;
+  const fertig = wartet;
   wartet = null;
-  if (w) w();
+  if (!fertig) return;
+  const sehen = () => (document.querySelector(".seite-laedt") ? setTimeout(sehen, 16) : fertig());
+  sehen();
 }
 
 /** Sollen Bewegungen laufen? „Ruhige Oberfläche“ setzt `--wechsel` auf 0. */
@@ -37,13 +32,14 @@ export function bewegt() {
   return parseFloat(w) > 0;
 }
 
-export function wachsend(weiter) {
+/** `weiter` führt auf die neue Seite. `schub`: "vor" | "zurueck" schiebt sie ganz. */
+export function wachsend(weiter, schub = null) {
   if (typeof document.startViewTransition !== "function" || !bewegt()) { weiter(); return; }
-  /* Solange der Übergang läuft, blendet die neue Seite nicht zusätzlich ein
-     (`.mitte` in stil.css): Zwei Blenden übereinander sahen fahl aus. */
   const wurzel = document.documentElement;
+  const weg = () => { wurzel.classList.remove("im-uebergang"); delete wurzel.dataset.schub; };
   wurzel.classList.add("im-uebergang");
-  const ab = setTimeout(() => wurzel.classList.remove("im-uebergang"), 2000);
+  if (schub) wurzel.dataset.schub = schub;
+  const ab = setTimeout(weg, 2000);
   const lauf = document.startViewTransition(() => new Promise((fertig) => {
     wartet = fertig;
     setTimeout(fertig, NOTBREMSE);      // zweimal eingelöst schadet nicht
@@ -52,7 +48,7 @@ export function wachsend(weiter) {
   /* Übersprungen (etwa weil die Seite im Hintergrund lag) ist kein Fehler:
      Die neue Seite steht trotzdem, nur ohne Bewegung. */
   lauf.ready.catch(() => {});
-  lauf.finished.catch(() => {}).finally(() => { clearTimeout(ab); wurzel.classList.remove("im-uebergang"); });
+  lauf.finished.catch(() => {}).finally(() => { clearTimeout(ab); weg(); });
 }
 
 /*

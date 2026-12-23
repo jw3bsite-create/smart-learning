@@ -1,12 +1,9 @@
 /*
- * Bedienhilfen fürs Abrufen und den Lernsnack (UX-Bericht, 27.11.2026).
+ * Bedienhilfen für das Abrufen, die Startseite und den PC.
  *
  * - `ANTWORTFELD`: Antwortfelder ohne Vorschläge und Autokorrektur. Die
  *   iPhone-Tastatur schlug sonst Wörter vor (das erleichtert das Abrufen)
  *   und „verbesserte“ Fachbegriffe (das verfälscht es).
- * - `useUntereinander`: Einschätzung und Bewertung übereinander oder
- *   nebeneinander. „Automatisch“ (Vorgabe): am Handy übereinander, am PC
- *   nebeneinander, wo die Tasten 1 bis 4 der Reihenfolge entsprechen.
  * - `useTippSchutz`: Nach jedem Zustandswechsel werden Tipps auf die neu
  *   erschienenen Knöpfe kurz ignoriert. Sonst bewertete ein Doppeltipp auf
  *   „Aufdecken“ gleich mit (Vorbild: AnkiMobile, „Double Tap Prevention“).
@@ -17,20 +14,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useDaten } from "../core/store.jsx";
-import { NOTEN } from "../core/fsrs.js";
 import { useMerker, useTastatur } from "./basis.jsx";
-
-/*
- * Was die vier Bewertungen bedeuten — unter jedem Knopf. FSRS wertet
- * „Schwer“ als Erfolg; wer es für „falsch“ hält, bekommt zu lange Abstände
- * (nach der FSRS-Anleitung für Anki).
- */
-export const NOTEN_SINN = {
-  [NOTEN.NOCHMAL]: "nicht gewusst",
-  [NOTEN.SCHWER]: "gewusst, mit Mühe",
-  [NOTEN.GUT]: "gewusst",
-  [NOTEN.LEICHT]: "sofort",
-};
 
 export const ANTWORTFELD = {
   autoComplete: "off", autoCorrect: "off", autoCapitalize: "off",
@@ -50,25 +34,6 @@ export function useBreit() {
     return () => m.removeEventListener?.("change", f);
   }, []);
   return breit;
-}
-
-/** Anordnung der Knöpfe im Abrufen: "hoch" | "flach". Das 2 × 2 gibt es
-    seit dem 19.12.2026 nicht mehr (Nutzer: „komplett verbuggt“); eine
-    gespeicherte Wahl "raster" gilt als nebeneinander. */
-export function useAnordnung() {
-  const { einstellungen } = useDaten();
-  const breit = useBreit();
-  const wahl = einstellungen.bewertungKnoepfe || "automatisch";
-  if (wahl === "automatisch") return breit ? "flach" : "hoch";
-  return wahl === "uebereinander" ? "hoch" : "flach";
-}
-
-/** Stehen Einschätzung und Bewertung untereinander? */
-export function useUntereinander() {
-  const { einstellungen } = useDaten();
-  const breit = useBreit();
-  const wahl = einstellungen.bewertungKnoepfe || "automatisch";
-  return wahl === "automatisch" ? !breit : wahl === "uebereinander";
 }
 
 /** Wie lange nach einem Zustandswechsel Tipps ignoriert werden. */
@@ -110,9 +75,8 @@ export function erstesMal(name) {
 }
 
 /**
- * Liste und Detail nebeneinander (17.12.2026, Auftrag „Tiefe“): erst ab
- * dieser Breite passen Seitenleiste, eine schmale Liste und die Lesebreite
- * von 720 Punkten nebeneinander.
+ * Liste und Offenes nebeneinander: erst ab dieser Breite passen die Leiste,
+ * eine schmale Liste und ein lesbarer Text nebeneinander.
  */
 export const ZWEI_SPALTEN = "(min-width: 1200px) and (pointer: fine)";
 export function useZweiSpalten() {

@@ -6,9 +6,29 @@
 import { useEffect, useLayoutEffect, useState } from "react";
 import { fortschreiben, vorheriger } from "../core/verlauf.js";
 import { umgeleitet } from "./korbprobe.js";
-import { wegGesetzt } from "./uebergang.js";
+import { wachsend, wegGesetzt } from "./uebergang.js";
 
-export function gehe(weg) { window.location.hash = umgeleitet(weg); }
+/*
+ * Wie tief eine Seite liegt: 0 die Reiter, 1 und 2 die Unterseiten. Zwischen
+ * verschiedenen Tiefen schiebt sich die Seite am Handy herein oder hinaus.
+ * Alles Übrige (Lernen, Fach, Stapel) hat seine eigene Bewegung oder keine.
+ */
+const UNTERSEITEN = new Set(["einstellungen", "hilfe", "fehler", "papierkorb", "statistik", "kalibrierung", "auswertung", "punkte", "erklaeren", "pruefung", "suche"]);
+function tiefeVon(weg) {
+  const [a, b, c] = weg.split("/").filter(Boolean);
+  if (!a || ["start", "faecher", "mehr", "ohnefach"].includes(a)) return 0;
+  if (a === "stapel" && c === "bearbeiten") return 2;
+  if (!UNTERSEITEN.has(a) || (a === "papierkorb" && c) || (["erklaeren", "pruefung"].includes(a) && b)) return null;
+  return b && a !== "punkte" ? 2 : 1;
+}
+const jetzigerWeg = () => window.location.hash.slice(1) || START;
+function schieben(ziel, tun) {
+  const von = tiefeVon(jetzigerWeg()), zu = tiefeVon(ziel);
+  if (von === null || zu === null || von === zu || !window.matchMedia?.("(max-width: 860px)").matches) tun();
+  else wachsend(tun, zu > von ? "vor" : "zurueck");
+}
+
+export function gehe(weg) { schieben(weg, () => { window.location.hash = umgeleitet(weg); }); }
 
 /* Ohne Weg in der Adresse (frisch geoeffnet, vom Startbildschirm) beginnt
    die App auf der Startseite. "#/" bleibt "Alle Stapel". */
@@ -78,8 +98,8 @@ export function ersetze(weg) {
 /** Einen Schritt zurück, wo es einen gibt; sonst zum Ersatz. */
 export function zurueck(ersatz) {
   const tiefe = window.history.state?.slTiefe;
-  if (Number.isFinite(tiefe) && tiefe > 0) window.history.back();
-  else ersetze(ersatz);
+  if (Number.isFinite(tiefe) && tiefe > 0) schieben(vorigerWeg() || ersatz, () => window.history.back());
+  else schieben(ersatz, () => ersetze(ersatz));
 }
 
 /*
@@ -89,8 +109,7 @@ export function zurueck(ersatz) {
  * nächste Zurück führt dorthin, wo man vor dem Stapel war.
  */
 export function zurueckZu(ziel) {
-  if (vorigerWeg() === ziel) window.history.back();
-  else ersetze(ziel);
+  schieben(ziel, () => { if (vorigerWeg() === ziel) window.history.back(); else ersetze(ziel); });
 }
 
 /** Der jetzige Weg; zeichnet neu, wenn er wechselt. */

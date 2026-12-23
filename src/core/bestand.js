@@ -62,16 +62,8 @@ export const STANDARD_EINSTELLUNGEN = {
   sprechTempo: 1,
   ocrSprache: "deu+eng",
   zuletztStapel: null,
-  sitzungsUmfang: 30,            // früher: Aufgaben je Abrufsitzung (seit 25.11.2026 jedes Mal gewählt)
-  stapelOben: "abrufen",
-  startseiteModus: "abrufen",
   punkteAnzeige: "beide",            // Fachpunkte: "beide" (Zeugnis + genau) | "gerundet" | "genau"
-  bewertungKnoepfe: "automatisch",     // "automatisch" (Handy übereinander, PC nebeneinander) | "uebereinander" | "nebeneinander" | "raster" (2 × 2, nur im Abrufen)
-  tippSchutz: "normal",               // Tipps nach Zustandswechsel ignorieren: "aus" | "kurz" | "normal" | "lang" (ui/bedienung.js)    // was auf der Startseite steht: "abrufen" | "karteikarten" (26.11.2026)
-  verlaufPfeile: "unten",
-  verlaufPfeileGroesse: 1,       // Größe der Pfeile, 0,7 bis 1,8
-  erstellen: "plus",             // Erstellen: "plus" (runder Knopf) | "vereint" (Fächer+Stapel, Reiter Erstellen)
-  navGroesse: 1.1,               // Größe der Navigierleiste, 0,8 bis 1,5        // Zurück/Vor am Handy: "unten" | "logo" | "aus" (25.11.2026)         // was oben im Stapel steht: "abrufen" | "karteikarten" (wie Quizlet)
+  tippSchutz: "normal",          // Tipps nach Zustandswechsel ignorieren: "aus" | "kurz" | "normal" | "lang" (ui/bedienung.js)
   faecherAngelegt: false,        // ob der Vorschlag der sechs Fächer schon kam
   /* Maßnahmen der Recherche vom 1.12.2026 (core/massnahmen.js): je ein
      Schalter, Vorgabe an, mit Stichtag in `massnahmenSeit`. */
@@ -89,10 +81,8 @@ export const STANDARD_EINSTELLUNGEN = {
   planerParameter: null,
   neuGesamtProTag: 0,            // gemeinsames Tageslimit neuer Karten, 0 = aus (M3)
   mindesttagAbrufe: 5,           // so viele echte Abrufe halten die Strähne (M4)
-  retentionEmpfehlungGezeigt: false,   // einmaliger Vorschlag der Zielbehaltung je Fach (M3)
   letzteSicherung: 0,            // wann zuletzt eine Sicherungsdatei geschrieben wurde
-  eigeneErscheinungsbilder: [],  // selbst gespeicherte Gestaltungen
-  ausgeblendeteErscheinungsbilder: [],  // Namen vorgegebener, die weg sollen
+  eigeneErscheinungsbilder: [],  // aus der Zeit vor dem neuen Aussehen, bleiben in der Sicherung
 };
 
 /** Was beim Start und nach jedem Abgleich gelesen wird — Ablage → Feld. */

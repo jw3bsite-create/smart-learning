@@ -141,6 +141,7 @@ button.listenzeile, .listenzeile[role="button"] { cursor: pointer; }
 .zeile-wert { flex: none; max-width: 55%; font-size: var(--s17); font-weight: 400; color: var(--neben); text-align: right; }
 .zeile-vorn { flex: none; display: inline-flex; }
 .listenzeile > .symbol-weiter { color: var(--neben); }
+div.listenzeile { cursor: default; }
 .fach-punkt { flex: none; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--f-seite); }
 
 /* --------------------------------- Feld -------------------------------- */
@@ -298,3 +299,19 @@ html.zieht, html.zieht * { user-select: none; -webkit-user-select: none; cursor:
 @media print { .hauptleiste, .leiste-verlauf, .fortsetzen, .kopf, .knopf { display: none; } body { background: #fff; color: #000; } }
 .mengen { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; padding-bottom: 6px; }
 .mengen .knopf { min-height: 60px; padding: 0 8px; border-radius: 30px; font-size: var(--s19); white-space: nowrap; }
+/* Lückentexte in Listen: die Lösung als nummerierte Marke (Formel.jsx). */
+.luecke-marke { padding: 1px 8px; border-radius: 8px; background: var(--gewaehlt); color: var(--text); }
+.luecke-marke b { font-size: 0.85em; font-weight: 500; }
+
+/* Unterseiten schieben sich am Handy herein und wieder hinaus (wege.js); die Leiste bleibt stehen. */
+[data-schub] .hauptleiste { view-transition-name: leiste; }
+[data-schub] .fortsetzen { view-transition-name: fortsetzen; }
+:root[data-schub]::view-transition-old(root), :root[data-schub]::view-transition-new(root) { mix-blend-mode: normal; }
+:root[data-schub="vor"]::view-transition-old(root) { animation: schub-links 0.38s cubic-bezier(0.3, 0, 0.1, 1) both; }
+:root[data-schub="vor"]::view-transition-new(root) { animation: von-rechts 0.38s cubic-bezier(0.3, 0, 0.1, 1) both; }
+:root[data-schub="zurueck"]::view-transition-old(root) { z-index: 1; animation: schub-rechts 0.38s cubic-bezier(0.3, 0, 0.1, 1) both; }
+:root[data-schub="zurueck"]::view-transition-new(root) { animation: von-links 0.38s cubic-bezier(0.3, 0, 0.1, 1) both; }
+@keyframes schub-links { to { transform: translateX(-30%); } }
+@keyframes von-links { from { transform: translateX(-30%); } }
+@keyframes schub-rechts { to { transform: translateX(100%); } }
+@keyframes von-rechts { from { transform: translateX(100%); } }

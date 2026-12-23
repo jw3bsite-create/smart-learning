@@ -6,8 +6,8 @@
  * sichtbaren: Geht die Tastatur auf, steht die Navigierleiste mitten im Bild
  * oder hinter der Leiste über der Tastatur. Darum trägt das Wurzelelement
  * `tastatur-offen`, solange bei groben Zeigern ein Feld zum Tippen den Fokus
- * hat — schon beim Fokus, also bevor die Tastatur hochfährt. Die Leiste,
- * der +-Knopf und die Rundenleiste treten dann beiseite (stil.css).
+ * hat, schon beim Fokus, also bevor die Tastatur hochfährt. Die Leiste
+ * und „Fortsetzen“ treten dann beiseite (bausteine.css).
  *
  * Fokus allein reicht nicht (6.12.2026, Nutzer: nach Start → Fächer → Start
  * war die Leiste weg): Die Startseite setzt den Fokus von sich aus in den

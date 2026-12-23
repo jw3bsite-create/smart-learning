@@ -207,7 +207,7 @@ export default function Wegweiser({ weg, teile, abgleichen }) {
      Wer nach einem Absturz woandershin geht, bekommt eine frische Hülle. */
   const gefangen = (
     <Auffanglinie bereich key={ort}>
-      <Suspense fallback={<div className="mitte" aria-busy="true"><p className="neben" style={{ paddingTop: "40vh", textAlign: "center" }}>Einen Augenblick …</p></div>}>
+      <Suspense fallback={<div className="mitte seite-laedt" aria-busy="true"><p className="neben" style={{ paddingTop: "40vh", textAlign: "center" }}>Einen Augenblick …</p></div>}>
         {lernen || seite(teile, abgleichen, zwei, stapel)}
       </Suspense>
     </Auffanglinie>

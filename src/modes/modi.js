@@ -35,27 +35,6 @@ export function modiFuer(karten) {
   return MODI.filter((m) => (!m.nurMitAufgaben || mitAufgaben) && (!m.nurMitKernpunkten || mitKernpunkten));
 }
 
-/*
- * Nach Wirkung geordnet (17.12.2026, Auftrag „Tiefe“): Was zum freien
- * Abrufen zwingt, steht vorn — Schreiben, Test, Thema abrufen, Aufgaben.
- * Wiedererkennen (Karteikarten, Zuordnen …) nützt weniger und steht unter
- * „Weitere Übungen“. Keiner fällt weg.
- */
-/* Seit dem 17.12.2026 (Auftrag „ruhiger und einheitlicher“): vorn die drei,
-   die der Nutzer täglich braucht; alle übrigen hinter der Zeile „Alle Modi“. */
-export const VORN = ["karten", "lernen", "schreiben"];
-export const WEITERE = ["test", "thema", "aufgaben", "zuordnen", "buchstabieren", "meteor"];
-
-export function modiNachWirkung(karten) {
-  const da = modiFuer(karten);
-  const nach = (ids) => ids.map((id) => da.find((m) => m.id === id)).filter(Boolean);
-  const vorn = nach(VORN);
-  const weitere = nach(WEITERE);
-  /* Was in keiner Liste steht, geht nicht verloren. */
-  const rest = da.filter((m) => !vorn.includes(m) && !weitere.includes(m));
-  return { vorn, weitere: [...weitere, ...rest] };
-}
-
 /** Der Eintrag zu einem Namen, wie er im Kopf eines Modus steht. */
 export function modusNachName(name) {
   return MODI.find((m) => m.name === name) || null;

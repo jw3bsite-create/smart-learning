@@ -63,7 +63,7 @@ export async function cloudAnschliessen(seite) {
   return cloud;
 }
 
-export async function oeffnen({ pc = false, dsf = 1, breite = null, hoehe = null, bestand = null, adresse = null } = {}) {
+export async function oeffnen({ pc = false, dsf = 1, breite = null, hoehe = null, bestand = null, adresse = null, vorher = null } = {}) {
   const s = adresse ? null : await server();
   const wo = adresse || s.adresse;
   const pfad = process.env.BROWSER_PFAD || (existsSync(CLOUD_BROWSER) ? CLOUD_BROWSER : undefined);
@@ -73,6 +73,7 @@ export async function oeffnen({ pc = false, dsf = 1, breite = null, hoehe = null
     ...(pc ? { viewport: { width: breite || 1440, height: hoehe || 900 } } : { viewport: { width: breite || 390, height: hoehe || 844 }, isMobile: true, hasTouch: true }),
     deviceScaleFactor: dsf, locale: "de-DE", timezoneId: "Europe/Berlin", serviceWorkers: "block",
   });
+  await vorher?.(kontext);
   const seite = await kontext.newPage();
   seite.setDefaultTimeout(5000);
   const fehler = [];
