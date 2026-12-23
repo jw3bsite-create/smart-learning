@@ -52,3 +52,19 @@ ihre Gestalt.
 - Welche Apps meint er (Bildschirmfotos)?
 - Nur iPhone oder auch iPad und Mac (Safari)?
 - Alle Dialoge oder zuerst nur Wahlen (Rundengröße, Menüs)?
+
+## Bewegung nach Apples Regeln (24.12.2026)
+
+Als Vergleich zum Anfassen gebaut: links wie heute, rechts nach Apples Regeln für flüssige
+Oberflächen. Der Text des Skills „apple-design“ war dabei nicht zugänglich.
+
+- **Lohnt sich:** Blätter laufen mit dem Tempo des Fingers weiter. Heute bremst das Blatt nach dem
+  Loslassen kurz ab, weil jede Rückkehr mit einer festen Kurve neu anfährt.
+- **Lohnt sich, größter Umbau:** Ein Stapel dreht beim Öffnen unterwegs um. Heute springt er auf den
+  zweiten Tipp erst ganz auf, weil sich ein Übergang des Browsers nur überspringen lässt.
+- **Lohnt sich, klein:** Knöpfe geben nach, außer im Abrufen.
+- **Kaum zu sehen:** federnde Auswahlleiste.
+- **Eher nicht:** Leiste aus Glas. Die Schrift wird schlechter lesbar.
+
+**Fazit:** Der Finger führt schon heute genau. Was fehlt, ist der Schwung nach dem Loslassen.
+Gebaut wird erst nach der Auswahl des Nutzers.
