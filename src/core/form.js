@@ -151,6 +151,8 @@ export const FORMEN = {
     ...verwaltung, setId: kennung, term: text(), definition: text(), hint: text(), quelle: text(),
     termImage: bild, defImage: bild, termImageOriginal: bild, defImageOriginal: bild,
     starred: janein, nichtRelevant: janein, order: zahl(0), abschnitt: kennung, pflicht: oderNull(text()),
+    zweck: eines(new Set(["abi", "klausur", null, undefined]), null), zweckKlausur: kennung,
+    wartet: oderNull((w) => (istObjekt(w) ? satzRichten(w, { seit: zeit, woher: text() }) : w ? { seit: 0, woher: "" } : null)),
     art: (w) => (w === null || w === undefined || (typeof w === "string" && Object.hasOwn(KARTENARTEN, w)) ? w : "frei"),
     schritte: oderNull(liste((s) => (typeof s === "string" ? { frage: "", antwort: s }
       : teil(mit(["frage", "antwort"], { frage: text(), antwort: text() }))(s)))),

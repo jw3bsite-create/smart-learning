@@ -183,9 +183,12 @@ export function prioritaetVon(fach) {
  *
  * Gelöscht wird nichts: Die Karte bleibt, ihr Lernstand bleibt, und wer den
  * Haken wieder wegnimmt, macht dort weiter, wo er aufgehört hat.
+ *
+ * Eingelesene Karten (`wartet`) kommen erst dran, wenn man sie durchgesehen
+ * hat (core/neuekarten.js).
  */
 export function istRelevant(karte) {
-  return Boolean(karte) && !karte.deleted && karte.nichtRelevant !== true;
+  return Boolean(karte) && !karte.deleted && karte.nichtRelevant !== true && !karte.wartet;
 }
 
 /*

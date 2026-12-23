@@ -11,6 +11,7 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "re
 import { flushSync } from "react-dom";
 import { useDaten } from "../../core/store.jsx";
 import { bildAufnehmen, bildWegWennFrei } from "../../core/media.js";
+import { neueKarten, pruefenText } from "../../core/neuekarten.js";
 import { anzahl } from "../../core/util.js";
 import { istLeererStapel, kartenArt, KARTENARTEN } from "../../core/model.js";
 import { gliederung, folgeVon } from "../../core/abschnitte.js";
@@ -81,7 +82,7 @@ export default function Bearbeiten({ setId, zielKarte = null }) {
 
   const der = stapel.find((s) => s.id === setId);
   const karten = kartenVon(setId);
-  const warten = entwuerfe.filter((e) => e.setId === setId).length;
+  const warten = neueKarten({ karten, entwuerfe, stapel, setId }).length;
   const abschnitte = der?.abschnitte;
   const liste = useMemo(() => gliederung(karten, abschnitte || []), [karten, abschnitte]);
   const folge = folgeVon(liste);
@@ -202,7 +203,7 @@ export default function Bearbeiten({ setId, zielKarte = null }) {
       <WachsFeld className="bk-beschreibung" rows={1} value={der.description || ""} placeholder="Beschreibung, wenn du magst" aria-label="Beschreibung"
         onChange={(e) => stapelAendern(setId, { description: e.target.value })} />
 
-      {warten > 0 && <Zeile className="unten-16" name={anzahl(warten, "Entwurf wartet", "Entwürfe warten")} unter="Dir fehlt noch die eigene Antwort" pfeil onClick={() => gehe("/stapel/" + setId + "/entwuerfe")} />}
+      {warten > 0 && <Zeile className="unten-16" name={pruefenText(warten)} unter={"Vorher " + (warten === 1 ? "kommt sie" : "kommen sie") + " nicht dran"} pfeil onClick={() => gehe("/stapel/" + setId + "/neu")} />}
 
       <div className="bk-liste">
         {liste.map((e, i) => {

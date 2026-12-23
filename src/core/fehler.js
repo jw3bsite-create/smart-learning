@@ -98,10 +98,7 @@ export function nurFach(liste, subjectId) {
  */
 export function nurVorhandene(liste, karten) {
   const nachId = new Map((karten || []).map((k) => [k.id, k]));
-  return liste.filter((e) => {
-    const k = nachId.get(e.cardId);
-    return k && !k.deleted && k.nichtRelevant !== true;
-  });
+  return liste.filter((e) => istRelevant(nachId.get(e.cardId)));
 }
 
 /* Heute schon einmal Geübtes ist erledigt, gleich wo und gleich wie es

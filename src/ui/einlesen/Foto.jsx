@@ -55,7 +55,7 @@ export default function Foto({ neu, aufAnlegen, aufSchliessen }) {
   };
 
   return (
-    <Einleseblatt titel="Aus einem Foto" neu={neu} aufAnlegen={aufAnlegen} aufSchliessen={aufSchliessen}
+    <Einleseblatt titel="Aus einem Foto" woher="foto" neu={neu} aufAnlegen={aufAnlegen} aufSchliessen={aufSchliessen}
       gelesen={paare} aufZurueck={() => setErkannt(null)}
       satz="Gedrucktes gelingt gut, Handschrift nur mäßig. Schau genau hin."
       lesen={(

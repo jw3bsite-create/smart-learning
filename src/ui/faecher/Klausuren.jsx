@@ -24,6 +24,8 @@ const ausEingabe = (text) => {
 };
 export const datumLang = (ms) => new Date(ms).toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long",
   ...(new Date(ms).getFullYear() !== new Date().getFullYear() ? { year: "numeric" } : {}) });
+/** „14. Januar“ */
+export const tagUndMonat = (ms) => new Date(ms).toLocaleDateString("de-DE", { day: "numeric", month: "long" });
 const umschalten = (liste, id) => (liste.includes(id) ? liste.filter((x) => x !== id) : [...liste, id]);
 
 export function KlausurDialog({ fach, klausur, aufSpeichern, aufLoeschen, aufSchliessen }) {

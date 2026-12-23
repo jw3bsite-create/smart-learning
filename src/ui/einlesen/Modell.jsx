@@ -71,7 +71,7 @@ export default function Modell({ setId = null, anfang = "", name = "Neuer Stapel
   const nehmen = async () => {
     const s = await holen(name);
     await entwuerfeAnlegen(alsEntwuerfe(s.id, gewaehlt));
-    aufFertig(s.id, "/stapel/" + s.id + "/entwuerfe");
+    aufFertig(s.id, "/stapel/" + s.id + "/neu");
   };
 
   if (bericht) {

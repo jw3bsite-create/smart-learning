@@ -42,7 +42,7 @@ const Auswertung = lazy(() => import("./rueckblick/Auswertung.jsx"));
 const Punkte = lazy(() => import("./punkte/Punkte.jsx"));
 const Hilfe = lazy(() => import("./Hilfe.jsx"));
 const Fragen = lazy(() => import("../modes/Fragen.jsx"));
-const EntwuerfeAnsicht = lazy(() => import("./Entwuerfe.jsx"));
+const NeueKarten = lazy(() => import("./neuekarten/NeueKarten.jsx"));
 const Feynman = lazy(() => import("../modes/Feynman.jsx"));
 const Pretest = lazy(() => import("../modes/Pretest.jsx"));
 const Tutor = lazy(() => import("../modes/Tutor.jsx"));
@@ -127,9 +127,12 @@ function vollbild(teile, stapel) {
     }
   }
 
+  /* Eingelesenes durchsehen, in einem Stapel oder in allen. */
+  if (teile[0] === "neu") return <NeueKarten />;
+  if (teile[0] === "stapel" && (teile[2] === "neu" || teile[2] === "entwuerfe")) return <NeueKarten key={teile[1]} setId={teile[1]} />;
+
   /* Lernmodi bekommen die ganze Fläche. */
-  if (teile[0] === "stapel" && teile[2] && teile[2] !== "bearbeiten"
-    && teile[2] !== "entwuerfe") {
+  if (teile[0] === "stapel" && teile[2] && teile[2] !== "bearbeiten") {
     const setId = teile[1];
     const modus = teile[2];
     // Nur ein Abschnitt? (ui/ueben/bereich.js)
@@ -164,7 +167,6 @@ function seite(teile, abgleichen, zwei, stapel) {
   else if (teile[0] === "ordner") inhalt = <Ordner ordnerId={teile[1] || null} />;
   else if (teile[0] === "suche") inhalt = <Suche begriff={decodeURIComponent(teile[1] || "")} />;
   else if (teile[0] === "stapel" && teile[2] === "bearbeiten") inhalt = <Bearbeiten setId={teile[1]} zielKarte={teile[3] || null} />;
-  else if (teile[0] === "stapel" && teile[2] === "entwuerfe") inhalt = <EntwuerfeAnsicht setId={teile[1]} />;
   else if (teile[0] === "stapel" && teile[1]) inhalt = <Stapelseite key={teile[1]} setId={teile[1]} zielKarte={teile[2] === "karte" ? teile[3] : null} />;
   else if (teile[0] === "einstellungen")
     inhalt = <Einstellungen teil={teile[1] || null} aufAbgleich={() => abgleichen(false)} />;

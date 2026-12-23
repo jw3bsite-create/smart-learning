@@ -53,6 +53,26 @@ export function kommendeKlausuren(fach, zeit = Date.now()) {
   return klausurenVon(fach).filter((k) => kommt(k, zeit)).sort((a, b) => a.datum - b.datum);
 }
 
+/** Die Kennungen aller Klausuren, deren Tag vorbei ist. */
+export function vergangeneKlausuren(faecher, zeit = Date.now()) {
+  const vorbei = new Set();
+  for (const f of faecher || [])
+    if (f && !f.deleted) for (const k of klausurenVon(f)) if (Number.isFinite(k.datum) && !kommt(k, zeit)) vorbei.add(k.id);
+  return vorbei;
+}
+
+/**
+ * Die Karten, wie der Rest der App sie sieht: Was nur bis zu einer Klausur
+ * gebraucht wurde (`zweck: "klausur"`), kommt nach deren Tag nicht mehr dran.
+ * Abgeleitet wie `mitKlausurTermin`, gespeichert wird es nicht: Verschiebt
+ * sich die Klausur, ist die Karte wieder da. Ist die Klausur gelöscht, bleibt
+ * die Karte im Plan.
+ */
+export function mitAbgelaufenen(karten, vorbei) {
+  const um = (k) => k.zweck === "klausur" && vorbei.has(k.zweckKlausur) && k.nichtRelevant !== true;
+  return vorbei.size && karten.some(um) ? karten.map((k) => (um(k) ? { ...k, nichtRelevant: true } : k)) : karten;
+}
+
 export function naechsteKlausur(fach, zeit = Date.now()) {
   return kommendeKlausuren(fach, zeit)[0] || null;
 }

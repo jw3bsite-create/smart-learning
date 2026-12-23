@@ -11,7 +11,7 @@
  * werden.
  */
 
-import { mitKlausurTermin } from "./klausuren.js";
+import { mitAbgelaufenen, mitKlausurTermin, vergangeneKlausuren } from "./klausuren.js";
 import { mitVerhaeltnis } from "./noten.js";
 import { maskenVerzeichnis } from "./masken.js";
 import { faecherSortiert } from "./ordnen.js";
@@ -53,7 +53,7 @@ function Bruecke({ bestand, probe = false, children }) {
   const { lesen, abonnieren, aktionen } = bestand;
   const zustand = useSyncExternalStore(abonnieren, lesen);
 
-  const { karten, stapel, zustaende } = zustand;
+  const { stapel, zustaende } = zustand;
 
   /* Fächer mit Klausuren: ihr Prüfungstermin ist die nächste kommende
      Klausur (core/klausuren.js). Neu gerechnet, wenn sich die Fächer
@@ -63,6 +63,9 @@ function Bruecke({ bestand, probe = false, children }) {
      bleibt die Reihenfolge des Anlegens. Alle, die Fächer lesen, sehen dieselbe. */
   const faecher = useMemo(() => faecherSortiert(zustand.faecher).map((f) => mitKlausurTermin(f)),
     [zustand.faecher, heute]);
+  /* Was nur bis zu einer Klausur gebraucht wurde, kommt danach nicht mehr dran. */
+  const karten = useMemo(() => mitAbgelaufenen(zustand.karten, vergangeneKlausuren(zustand.faecher)),
+    [zustand.karten, zustand.faecher, heute]);
 
   /* Punkte-Fächer mit dem Verhältnis schriftlich zu mündlich aus den
      Einstellungen (`notenVerhaeltnis`), außer sie haben eigene Gewichte.
@@ -150,8 +153,8 @@ function Bruecke({ bestand, probe = false, children }) {
     portionAn ? zustand.reviews : null]);
 
   const wert = useMemo(() => ({
-    ...zustand, faecher, notenfaecher, ...aktionen, ...nachschlagen, kartenNachStapel, offen, probe,
-  }), [zustand, faecher, notenfaecher, nachschlagen, kartenNachStapel, offen]);
+    ...zustand, faecher, karten, notenfaecher, ...aktionen, ...nachschlagen, kartenNachStapel, offen, probe,
+  }), [zustand, faecher, karten, notenfaecher, nachschlagen, kartenNachStapel, offen]);
 
   return <Zusammenhang.Provider value={wert}>{children}</Zusammenhang.Provider>;
 }

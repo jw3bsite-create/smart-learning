@@ -44,7 +44,7 @@ umgebauten Seite und fällt am Ende weg.
 | 7 | Mehr, Einstellungen, Fehlerheft, Papierkorb |  fertig |
 | 8 | PC | fertig |
 | 9 | Seiten ohne Vorlage | |
-| 10 | Neue Karten prüfen | |
+| 10 | Neue Karten prüfen | fertig |
 | 11 | Alten Stil entfernen, CLAUDE.md und DESIGN.md nachführen | |
 
 ## Neues Design: jede Funktion und ihr Ort
@@ -91,7 +91,8 @@ Aus dem heutigen Code zusammengestellt. ✓ heißt: im neuen Aussehen gebaut und
 - [x] Mehrfachauswahl von Karten (verschieben, kopieren, löschen) → drei Punkte; Stapel einzeln über Gedrückthalten
 - [x] Tiefenprofil → Linien
 - [x] Übungsmodi Karteikarten, Lernen, Schreiben, Buchstabieren, Test, Zuordnen, Meteor, Thema, Aufgaben → Karteikarten groß, alle übrigen hinter „Anders üben“
-- [x] Ganzen Stapel abrufen, vorab abfragen, Entwürfe → „Anders üben“
+- [x] Ganzen Stapel abrufen, vorab abfragen → „Anders üben“
+- [x] Entwürfe mit eigener Antwort → Neue Karten prüfen, zusammen mit allem Eingelesenen; neu: fürs Abi, nur bis zur Klausur, weg
 - [x] Stapelmenü: bearbeiten, umbenennen, Fach, Ordner, ruhen lassen, zusammenführen, Datei, drucken, löschen → drei Punkte
 - [x] Abschnitte, nur einen Abschnitt üben → Kartenliste
 - [x] Karte ansehen, bearbeiten, Stern, vorlesen, abhaken, löschen mit Rückgängig → Zeile aufklappen

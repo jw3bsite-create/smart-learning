@@ -49,7 +49,7 @@ export default function Liste({ quizlet = false, neu, aufAnlegen, aufSchliessen 
 
   const lesart = <Lesart wahl={wahl} setzen={setWahl} />;
   return (
-    <Einleseblatt titel={quizlet ? "Aus Quizlet" : "Aus Text oder Liste"} neu={neu} aufAnlegen={aufAnlegen} aufSchliessen={aufSchliessen}
+    <Einleseblatt titel={quizlet ? "Aus Quizlet" : "Aus Text oder Liste"} woher={quizlet ? "quizlet" : "text"} neu={neu} aufAnlegen={aufAnlegen} aufSchliessen={aufSchliessen}
       gelesen={durchsicht ? g.paare : null} aufZurueck={() => setDurchsicht(false)}
       satz={ausDatei ? "Gelesen aus " + ausDatei + "." : gelesenSatz(g)} lesen={ausDatei ? null : lesart}
       fuss={g.paare.length ? <Knopf art="voll" onClick={() => setDurchsicht(true)}>Weiter mit {anzahl(g.paare.length, "Karte", "Karten")}</Knopf>

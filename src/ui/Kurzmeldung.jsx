@@ -11,13 +11,19 @@ import { createPortal } from "react-dom";
 
 const STEHT_MS = 8000;
 
-export function useKurzmeldung() {
+/** Ein Wert, der nach acht Sekunden wieder verschwindet. */
+export function useStehtKurz() {
   const [jetzt, setJetzt] = useState(null);
   useEffect(() => {
     if (!jetzt) return undefined;
     const t = setTimeout(() => setJetzt(null), STEHT_MS);
     return () => clearTimeout(t);
   }, [jetzt]);
+  return [jetzt, setJetzt];
+}
+
+export function useKurzmeldung() {
+  const [jetzt, setJetzt] = useStehtKurz();
   const melden = useCallback((text, { zurueck = null, knopf = "Rückgängig" } = {}) => setJetzt({ text, zurueck, knopf }), []);
   const meldung = jetzt && createPortal(
     <div className="meldung" role="status">

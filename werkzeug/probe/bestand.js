@@ -113,8 +113,22 @@ function schwieriges(fach, jetzt) {
     media: [{ id: "zelle", svg: '<svg xmlns="http://www.w3.org/2000/svg" width="600" height="400"><rect width="600" height="400" fill="#eef4f1"/><ellipse cx="300" cy="200" rx="270" ry="170" fill="#cfe6da" stroke="#2f6f5b" stroke-width="6"/><circle cx="300" cy="200" r="70" fill="#7fb39d"/><text x="250" y="208" font-size="24">Zellkern</text><text x="40" y="50" font-size="24">Membran</text></svg>', updatedAt: jetzt }] };
 }
 
+/** Eingelesenes, das noch zu prüfen ist: ein ganzer Stapel, dazu Entwürfe ohne Antwort. */
+function ungeprueftes(fach, jetzt) {
+  const set = { ...model.neuerStapel("Wahlrecht"), id: "neu", subjectId: fach.id, updatedAt: jetzt - 3600000 };
+  const wartet = { seit: jetzt - 3600000, woher: "Arbeitsblatt Wahlrecht, Seite 2" };
+  const cards = [["Wer darf bei der Bundestagswahl wählen?", "Deutsche ab 18 Jahren."], ["Was ist das passive Wahlrecht?", "Das Recht, gewählt zu werden."],
+    ["Was ist ein Überhangmandat?", "Eine Partei gewinnt mehr Direktmandate, als ihr nach Zweitstimmen zustehen."], ["Was ist ein Wahlkreis?", "Ein Gebiet, das eine Person direkt in den Bundestag wählt."],
+    ["Was bestimmt die Erststimme?", "Wer den Wahlkreis im Bundestag vertritt."], ["Wie viele Wahlkreise gibt es?", "299"]]
+    .map(([term, definition], i) => ({ ...model.neueKarte("neu", term, definition, i), id: "neuk" + i, wartet }));
+  const drafts = [["Warum gibt es eine Sperrklausel?", "Sie soll verhindern, dass das Parlament in viele kleine Gruppen zerfällt.", "Die Fünf-Prozent-Hürde ist eine Lehre aus der Weimarer Republik. Dort saßen zeitweise mehr als ein Dutzend Parteien im Reichstag, und Mehrheiten kamen kaum zustande."],
+    ["Was spricht gegen die Briefwahl?", "", "Bei der Briefwahl lässt sich nicht prüfen, ob jemand allein und frei gewählt hat."]]
+    .map(([term, vorschlag, quelle], i) => ({ ...model.neuerEntwurf({ setId: "neu", term, vorschlag, quelle }), id: "neue" + i, createdAt: jetzt - 1000 + i }));
+  return { set, cards, drafts };
+}
+
 /** `heute`: so viele fällige Karten sind heute schon abgerufen (Ende der Tagesrunde). */
-export function probebestand({ jetzt = Math.floor(Date.now() / 300000) * 300000, vielfach = 1, heute = 0, schwierig = false, gross = false, einstellungen = {} } = {}) {
+export function probebestand({ jetzt = Math.floor(Date.now() / 300000) * 300000, vielfach = 1, heute = 0, schwierig = false, gross = false, neue = false, einstellungen = {} } = {}) {
   const w = zufall(7), vorabend = lerntagBeginn(jetzt) - 12 * 3600000;      // heute ist noch nichts gelernt
   const subjects = FAECHER.map(([n, f], i) => ({ ...model.neuesFach(n, f), id: "f" + i, reihenfolge: i, neuProTag: 4 }));
   const fachVon = (n) => subjects.find((f) => f.name === n);
@@ -225,6 +239,11 @@ export function probebestand({ jetzt = Math.floor(Date.now() / 300000) * 300000,
     const hart = schwieriges(fachVon("Mathe"), jetzt);
     sets.push(hart.set); cards.push(...hart.cards); media = hart.media;
   }
-  return { ...(media.length ? { media } : {}), subjects, folders, sets, cards, cardstates, reviews, noten, lernzeit, stellen, explanations, exams,
+  let drafts = [];
+  if (neue) {
+    const neues = ungeprueftes(fachVon("GGK"), jetzt);
+    sets.push(neues.set); cards.push(...neues.cards); drafts = neues.drafts;
+  }
+  return { ...(media.length ? { media } : {}), ...(drafts.length ? { drafts } : {}), subjects, folders, sets, cards, cardstates, reviews, noten, lernzeit, stellen, explanations, exams,
     settings: [{ key: "einstellungen", value: { ziele: { abi: 840, "12.1": 14 }, ...einstellungen } }] };
 }

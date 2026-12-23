@@ -162,6 +162,7 @@
 
 .stapel-fest { padding: 20px 0 14px; background: var(--grund); }
 .zwei-rechts .stapel-kopf { min-height: 424px; display: flex; flex-direction: column; padding: 28px 28px 24px 36px; border-radius: 36px; }
+.zwei-rechts .stapel-kopf.ohne { min-height: 0; padding-bottom: 34px; }
 .stapel-kopf-zeile { display: flex; align-items: flex-start; gap: 10px; }
 .stapel-kopf-zeile h1 { font-size: calc(44px * var(--gr)); line-height: 1.1; letter-spacing: -0.025em; }
 .stapel-kopf-zeile h1.lang { font-size: var(--s32); }

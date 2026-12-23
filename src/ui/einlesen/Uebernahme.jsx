@@ -34,7 +34,7 @@ export default function Uebernahme({ daten }) {
   const uebernehmen = async () => {
     setLaeuft(true);
     const id = ziel || (await stapelAnlegen(name.trim() || "Aus Quizlet")).id;
-    await kartenAnlegenViele(id, brauchbar);
+    await kartenAnlegenViele(id, brauchbar, { woher: "quizlet" });
     ersetze("/stapel/" + id);
   };
   return (

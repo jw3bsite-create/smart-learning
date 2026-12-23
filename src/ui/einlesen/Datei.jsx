@@ -62,7 +62,7 @@ export default function Datei({ neu, holen, aufAnlegen, aufStapeldatei, aufFerti
   const entwerfen = async () => {
     const s = await holen(name);
     await entwuerfeAnlegen(gewaehlt.map((a) => neuerEntwurf({ setId: s.id, term: a.titel, quelle: kuerzen(a.text, AUSZUG_HOECHSTENS), herkunft: "datei" })));
-    aufFertig(s.id, "/stapel/" + s.id + "/entwuerfe");
+    aufFertig(s.id, "/stapel/" + s.id + "/neu");
   };
 
   if (ki) return <Modell anfang={datei.text} name={name} holen={holen} aufFertig={aufFertig} aufSchliessen={aufSchliessen} />;
@@ -77,7 +77,7 @@ export default function Datei({ neu, holen, aufAnlegen, aufStapeldatei, aufFerti
   const woher = datei && (datei.dateiname || "Datei") + (datei.seiten ? ", " + anzahl(datei.seiten, ...(SEITEN[datei.art] || ["Seite", "Seiten"])) : "") + ". ";
 
   return (
-    <Einleseblatt titel="Aus einer Datei" neu={neu} name={name} aufAnlegen={aufAnlegen} aufSchliessen={aufSchliessen}
+    <Einleseblatt titel="Aus einer Datei" neu={neu} name={name} woher={name} aufAnlegen={aufAnlegen} aufSchliessen={aufSchliessen}
       gelesen={weg === "liste" ? liste.paare : null} aufZurueck={() => setDatei(null) || setWeg(null)}
       satz={woher + gelesenSatz(liste)} lesen={<>{auswahl}<Lesart wahl={wahl} setzen={setWahl} /></>}
       fuss={!datei ? <DateiKnopf art="voll" annahme={DATEI_ANNAHME} disabled={liest} aufWahl={lesen}>{liest ? "Wird gelesen …" : "Datei wählen"}</DateiKnopf>

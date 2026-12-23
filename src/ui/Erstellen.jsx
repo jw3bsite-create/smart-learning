@@ -62,7 +62,7 @@ export default function ErstellenBlatt({ fachId = null, ordnerId = null, setId =
     const holen = async (name) => (setId ? { id: setId } : neuerStapel(name));
     const fertig = (id, weg) => (imEditor && !weg ? aufSchliessen() : zu(weg || "/stapel/" + id));
     const rest = { neu: !setId, setId, holen, aufSchliessen, aufFertig: fertig,
-      aufAnlegen: async (paare, name) => { const s = await holen(name); await kartenAnlegenViele(s.id, paare); fertig(s.id); } };
+      aufAnlegen: async (paare, name, woher) => { const s = await holen(name); await kartenAnlegenViele(s.id, paare, { woher }); fertig(s.id); } };
     const { art } = einfuhr;
     return (
       <Suspense fallback={null}>

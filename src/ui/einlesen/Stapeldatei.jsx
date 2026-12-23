@@ -6,6 +6,7 @@
  */
 
 import React, { useMemo, useState } from "react";
+import { stapelNameAus } from "../../core/dateitext.js";
 import { useDaten } from "../../core/store.jsx";
 import { id as neueKennung } from "../../core/model.js";
 import { abschnitteAusNamen } from "../../core/abschnitte.js";
@@ -99,7 +100,7 @@ export default function Stapeldatei({ fachId = null, ordnerId = null, anfang = n
         const s = await stapelAnlegen(e.name.trim() || e.stapel.titel, ordnerId);
         const { abschnitte, idVon } = abschnitteAusNamen(e.stapel.karten.map((k) => k.abschnitt), () => neueKennung("a"));
         await stapelAendern(s.id, { ...(subjectId ? { subjectId } : {}), ...(e.stapel.beschreibung ? { description: e.stapel.beschreibung } : {}), ...(abschnitte.length ? { abschnitte } : {}) });
-        await kartenAnlegenViele(s.id, e.stapel.karten.map((k) => ({ ...k, abschnitt: idVon(k.abschnitt) })));
+        await kartenAnlegenViele(s.id, e.stapel.karten.map((k) => ({ ...k, abschnitt: idVon(k.abschnitt) })), { woher: e.dateiname ? stapelNameAus(e.dateiname) : "" });
         angelegt.push({ id: s.id, subjectId });
       }
       aufSchliessen();

@@ -7,11 +7,13 @@
  * Maus auf einer Zeile zeigt die Karte oben in den Linien.
  */
 
-import React, { useState } from "react";
+import React, { useMemo, useState } from "react";
 import { fachStil } from "../../core/aussehen.js";
 import { folgeVon, abschnittKennung } from "../../core/abschnitte.js";
 import { anfangDavon, ERST_ZEIGEN, AM_PC_ZEIGEN } from "../../core/stapelseite.js";
 import { schritteVon } from "../../core/model.js";
+import { klausurenVon } from "../../core/klausuren.js";
+import { tagUndMonat } from "../faecher/Klausuren.jsx";
 import { useZiehen } from "../ziehen.js";
 import { useDaten } from "../../core/store.jsx";
 import Formel, { Vorderseite } from "../Formel.jsx";
@@ -32,7 +34,7 @@ export function Antwort({ karte, ohneText = false }) {
   );
 }
 
-const Karte = React.memo(function Karte({ karte, lot, offen, geht, zieh, griff, waehlt, gewaehlt, aufTipp, tun, zeigen }) {
+const Karte = React.memo(function Karte({ karte, lot, offen, geht, bis, zieh, griff, waehlt, gewaehlt, aufTipp, tun, zeigen }) {
   const [war, setWar] = useState(false);
   if (offen && !war) setWar(true);
   const schritte = zeigen && !karte.definition ? schritteVon(karte).length : 0;
@@ -55,11 +57,14 @@ const Karte = React.memo(function Karte({ karte, lot, offen, geht, zieh, griff, 
             <div>{(offen || war) && (
               <>
                 <Antwort karte={karte} ohneText={Boolean(zeigen)} />
+                {bis && <p className="neben kz-bis">{bis}</p>}
                 <div className="kz-tun">
                   <button type="button" onClick={() => tun("bearbeiten", karte)}>Bearbeiten</button>
                   <button type="button" onClick={() => tun("heraus", karte)}>Kommt nicht dran</button>
                   <Menue titel="Karte" knopf={<SymbolKnopf symbol="mehr" titel="Mehr zur Karte" />}>
                     <MenuePunkt symbol="stern" onClick={() => tun("stern", karte)}>{karte.starred ? "Markierung entfernen" : "Markieren"}</MenuePunkt>
+                    {karte.zweck === "klausur" ? <MenuePunkt symbol="ziel" onClick={() => tun("abi", karte)}>Fürs Abi behalten</MenuePunkt>
+                      : <MenuePunkt symbol="kalender" onClick={() => tun("kurz", karte)}>Nur bis zur Klausur</MenuePunkt>}
                     <MenuePunkt symbol="laut" onClick={() => tun("vorlesen", karte)}>Vorlesen</MenuePunkt>
                     <MenuePunkt symbol="muell" gefahr onClick={() => tun("loeschen", karte)}>Löschen</MenuePunkt>
                   </Menue>
@@ -82,6 +87,7 @@ function Kartenliste({ stapel, folge, lote, fach, offen, setOffen, geht, auswahl
   const rest = folgeVon(folge.eintraege.slice(gezeigt.length));
   const { zeile, anfassen } = useZiehen({ kennungen, abstand: 0, aufOrdnen: (neu) => kartenGliedern(stapel.id, [...neu, ...rest]) });
   const mehr = folge.karten.length > erst && !waehlt;
+  const klausuren = useMemo(() => new Map(klausurenVon(fach).map((k) => [k.id, "Nur bis zur Klausur" + (k.datum ? " am " + tagUndMonat(k.datum) : "")])), [fach]);
   return (
     <div className="kartenliste fach" style={fachStil(fach?.farbe)}>
       {gezeigt.map((e, i) => {
@@ -96,7 +102,7 @@ function Kartenliste({ stapel, folge, lote, fach, offen, setOffen, geht, auswahl
         }
         const k = e.karte;
         return (
-          <Karte key={k.id} karte={k} lot={lote.get(k.id)} offen={offen === k.id} geht={geht === k.id}
+          <Karte key={k.id} karte={k} lot={lote.get(k.id)} bis={k.zweck === "klausur" ? klausuren.get(k.zweckKlausur) : null} offen={offen === k.id} geht={geht === k.id}
             zieh={ziehbar ? zeile(k.id, i) : undefined} griff={ziehbar ? anfassen(k.id) : undefined}
             waehlt={waehlt} gewaehlt={waehlt && auswahl.has(k.id)} tun={tun} zeigen={zeigen}
             aufTipp={() => (waehlt ? tun("waehlen", k) : setOffen(offen === k.id ? null : k.id))} />);

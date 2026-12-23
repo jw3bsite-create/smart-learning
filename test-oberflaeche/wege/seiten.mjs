@@ -3,7 +3,7 @@ export const lage = { breite: 360, hoehe: 640, bestand: { schwierig: true } };
 
 const SEITEN = ["/start", "/", "/faecher", "/fach/f0", "/fach/f1/ordner/o1", "/ordner/o1", "/suche/tangente", "/mehr", "/einstellungen", "/einstellungen/lernen", "/einstellungen/regeln", "/hilfe/datenschutz", "/einstellungen/stimme",
   "/einstellungen/erinnerung", "/einstellungen/aussehen", "/einstellungen/cloud", "/einstellungen/daten", "/einstellungen/erweitert", "/hilfe", "/statistik", "/auswertung", "/fehler",
-  "/punkte", "/kalibrierung", "/pruefung", "/pruefung/p1", "/pruefung/p2", "/pruefung/p3", "/pruefung/neu/fach/f0", "/erklaeren", "/erklaeren/x1", "/erklaeren/neu/s0_0", "/tutor", "/tutor/mathe", "/papierkorb", "/stapel/s0_0", "/stapel/hart", "/stapel/hart/bearbeiten", "/fragen", "/fragen/haerte", "/vorab/s0_0",
+  "/punkte", "/kalibrierung", "/pruefung", "/pruefung/p1", "/pruefung/p2", "/pruefung/p3", "/pruefung/neu/fach/f0", "/erklaeren", "/erklaeren/x1", "/erklaeren/neu/s0_0", "/tutor", "/tutor/mathe", "/papierkorb", "/stapel/s0_0", "/stapel/hart", "/stapel/hart/bearbeiten", "/neu", "/fragen", "/fragen/haerte", "/vorab/s0_0",
   "/abrufen/alle", "/abrufen/f0", "/abrufen/f0/stapel/s0_0/ganz",
   ...["karten", "lernen", "schreiben", "buchstabieren", "test", "zuordnen", "meteor", "thema", "aufgaben"].map((m) => "/stapel/s0_0/" + m)];
 

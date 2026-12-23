@@ -541,8 +541,10 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
     return k;
   }
 
-  async function kartenAnlegenViele(setId, paare) {
+  /** `woher` gesetzt: Die Karten warten, bis sie durchgesehen sind (core/neuekarten.js). */
+  async function kartenAnlegenViele(setId, paare, { woher = null } = {}) {
     const start = naechste(setId);
+    const wartet = woher === null ? null : { seit: jetzt(), woher };
     const neue = paare.map((p, i) => {
       /* Jeder Einleseweg kommt hier vorbei (Text, Quizlet, Datei, Stapeldatei,
          Sprachmodell): {{…}} auf der Vorderseite heißt Lückentext. */
@@ -563,6 +565,7 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
       ...(p.minuten ? { minuten: p.minuten } : {}),
       ...(p.masken ? { masken: p.masken } : {}),
       ...(p.diagramm ? { diagramm: p.diagramm } : {}),
+      ...(wartet ? { wartet } : {}),
       };
     });
     setze({ karten: [...zustand.karten, ...neue] });
@@ -592,6 +595,18 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
     });
     await schreibe({ cards: [neu], cardstates: frei });
     melde();
+  }
+
+  /** Mehrere Karten in einem Zug ändern, `aenderung` als Felder oder als Funktion der Karte; nur für Felder neben dem Inhalt. */
+  async function kartenAendernViele(kennungen, aenderung) {
+    const menge = new Set(kennungen);
+    const zeit = jetzt();
+    const neu = zustand.karten.filter((k) => menge.has(k.id)).map((k) => ({ ...k, ...(typeof aenderung === "function" ? aenderung(k) : aenderung), updatedAt: zeit }));
+    if (!neu.length) return 0;
+    setze({ karten: ersetzeIn(zustand.karten, neu) });
+    await schreibe({ cards: neu });
+    melde();
+    return neu.length;
   }
 
   async function karteLoeschen(kennung) {
@@ -1024,8 +1039,8 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
    * einzige Zahl, an der später abzulesen ist, ob die App noch beim Lernen
    * hilft oder nur noch Decks füllt.
    */
-  async function entwurfUebernehmen(entwurf, rueckseite, herkunft) {
-    const karte = { ...model.karteAusEntwurf(entwurf, rueckseite, herkunft), order: naechste(entwurf.setId) };
+  async function entwurfUebernehmen(entwurf, rueckseite, herkunft, zusatz = {}) {
+    const karte = { ...model.karteAusEntwurf(entwurf, rueckseite, herkunft), order: naechste(entwurf.setId), ...zusatz };
     const alt = zustand.entwuerfe.find((e) => e.id === entwurf.id);
     setze({
       karten: [...zustand.karten, karte],
@@ -1034,6 +1049,19 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
     await schreibe({ cards: [karte], drafts: alt ? [tot(alt)] : [] });
     melde();
     return karte;
+  }
+
+  /** Doch noch nicht: Der Entwurf ist wieder da, die Karte daraus ganz weg. */
+  async function entwurfZurueck(entwurf, karteId = null) {
+    const zeit = jetzt();
+    const wieder = { ...entwurf, deleted: false, updatedAt: zeit };
+    const karte = karteId && zustand.karten.find((k) => k.id === karteId);
+    setze({
+      karten: karte ? zustand.karten.filter((k) => k !== karte) : zustand.karten,
+      entwuerfe: [...zustand.entwuerfe.filter((e) => e.id !== entwurf.id), wieder],
+    });
+    await schreibe({ drafts: [wieder], cards: karte ? [{ ...tot(karte, zeit), geloescht: zeit, endgueltig: zeit }] : [] });
+    melde();
   }
 
   /* ----------------------------- Erklärungen ---------------------------- */
@@ -1369,7 +1397,7 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
     ordnerAnlegen, ordnerAendern, ordnerLoeschen, ordnerAufloesen,
     kartenGliedern, abschnittAnlegen, abschnittUmbenennen, abschnittRuecken, abschnittEntfernen,
     stapelAnlegen, stapelAendern, stapelLoeschen, stapelVervielfaeltigen,
-    karteAnlegen, karteEinfuegen, kartenAnlegenViele, karteAendern, karteLoeschen, kartenOrdnen,
+    karteAnlegen, karteEinfuegen, kartenAnlegenViele, karteAendern, kartenAendernViele, karteLoeschen, kartenOrdnen,
     kartenKopieren, kartenVerschieben, stapelZusammenfuehren, kartenLoeschenViele, seitenTauschen,
     antwortVerbuchen, antwortZuruecknehmen, standZuruecksetzen, sitzungMerken,
     papierkorbLesen, wiederherstellen, zurueckInKorb, endgueltigLoeschen, unterlegeneLesen, unterlegeneZurueck,
@@ -1377,7 +1405,7 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
     setWolkeStand, setAenderungsMelder, speicherfehlerVergessen,
     fachAnlegen, fachAendern, fachLoeschen,
     faecherOrdnen, abrufVerbuchen, abrufZuruecknehmen, uebungVerbuchen, karteEntsperren, zustandZuruecksetzen,
-    entwuerfeAnlegen, entwurfAendern, entwurfVerwerfen, entwurfUebernehmen,
+    entwuerfeAnlegen, entwurfAendern, entwurfVerwerfen, entwurfUebernehmen, entwurfZurueck,
     erklaerungAnlegen, erklaerungFortschreiben, erklaerungLoeschen,
     pruefungAnlegen, pruefungAendern, pruefungLoeschen,
     notenfachAnlegen, notenfachAendern, notenfachLoeschen,

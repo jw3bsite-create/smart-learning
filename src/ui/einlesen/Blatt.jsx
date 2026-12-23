@@ -75,14 +75,14 @@ export const ablegen = (aufDatei) => ({
  * `lesen` steht über der Durchsicht (wie gelesen wird), `ziel` nimmt die
  * fertigen Paare und den Namen; `neu` fragt nach dem Namen des neuen Stapels.
  */
-export default function Einleseblatt({ titel, children, fuss, gelesen = null, satz = "", lesen = null, neu = false, name = "", aufAnlegen, aufZurueck, aufSchliessen }) {
+export default function Einleseblatt({ titel, children, fuss, gelesen = null, satz = "", lesen = null, neu = false, name = "", woher = "", aufAnlegen, aufZurueck, aufSchliessen }) {
   const [paare, tun] = usePaare(gelesen);
   const [derName, setDerName] = useState(null);
   const [laeuft, setLaeuft] = useState(false);
   const brauchbar = gelesen ? mitInhalt(paare) : [];
   const anlegen = async () => {
     setLaeuft(true);
-    try { await aufAnlegen(brauchbar, (derName ?? name).trim() || "Neuer Stapel"); } finally { setLaeuft(false); }
+    try { await aufAnlegen(brauchbar, (derName ?? name).trim() || "Neuer Stapel", woher); } finally { setLaeuft(false); }
   };
   return (
     <Dialog weit titel={gelesen ? "Stimmt alles?" : titel} aufSchliessen={aufSchliessen} klasse="einlesen"

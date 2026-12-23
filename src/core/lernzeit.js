@@ -72,7 +72,7 @@ export function taetigkeitFuer(teile, fachVonStapel = () => null) {
     case "vorab": return b ? mitStapel("lernen", "vorab", b) : null;
     case "stapel":
       if (!b || !c) return null;
-      if (c === "bearbeiten" || c === "entwuerfe") return mitStapel("erstellen", c, b);
+      if (c === "bearbeiten" || c === "entwuerfe" || c === "neu") return mitStapel("erstellen", c === "neu" ? "entwuerfe" : c, b);
       if (LERNMODI.has(c)) return mitStapel("lernen", c, b);
       return null;
     default: return null;

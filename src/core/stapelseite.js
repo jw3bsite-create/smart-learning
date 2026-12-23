@@ -28,13 +28,13 @@ export function kartenTage(karte, zustaende, stapel, zeit = Date.now()) {
 const schwaeche = (tage) => (tage === null ? Infinity : tage < 0 ? 0.5 : tage);
 
 /**
- * Die Karten in der gewählten Folge, ohne abgehakte:
- * `{ eintraege, karten, heraus }`. In der eigenen Folge stehen die
+ * Die Karten in der gewählten Folge, ohne abgehakte und ohne die, die noch
+ * auf ihre Durchsicht warten: `{ eintraege, karten, heraus }`. In der eigenen Folge stehen die
  * Überschriften mit in `eintraege` (core/abschnitte.js).
  */
 export function kartenFolge({ karten, abschnitte = [], folge = "eigen", nurMarkierte = false, zustaende = {}, stapel, zeit = Date.now() }) {
   const dabei = karten.filter((k) => !k.deleted && istRelevant(k));
-  const heraus = karten.filter((k) => !k.deleted && !istRelevant(k));
+  const heraus = karten.filter((k) => !k.deleted && !k.wartet && !istRelevant(k));
   const liste = nurMarkierte ? dabei.filter((k) => k.starred) : dabei;
   if (folge === "eigen" && !nurMarkierte) {
     const eintraege = gliederung(liste, abschnitte);
