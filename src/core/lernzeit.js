@@ -32,8 +32,7 @@ import { tagesSchluessel, lerntagBeginn } from "./util.js";
  * Pause dazwischen aber nicht.
  */
 export const LEERLAUF = 90 * 1000;
-/** Dieselbe Grenze in Worten, für die Erklärung in der Oberfläche. */
-export const LEERLAUF_TEXT = "eineinhalb Minuten";
+
 /** Kürzere Blöcke sind Durchklicken, kein Lernen, und werden verworfen. */
 export const MINDEST = 5 * 1000;
 
@@ -177,17 +176,6 @@ export function summe(bloecke, von = -Infinity, bis = Infinity) {
   return s;
 }
 
-/** Heute, diese Woche, dieser Monat, dieses Jahr, insgesamt. */
-export function zeitraeume(bloecke, jetzt = Date.now()) {
-  return {
-    heute: summe(bloecke, tagesBeginn(jetzt)),
-    woche: summe(bloecke, wochenBeginn(jetzt)),
-    monat: summe(bloecke, monatsBeginn(jetzt)),
-    jahr: summe(bloecke, jahresBeginn(jetzt)),
-    gesamt: summe(bloecke),
-  };
-}
-
 const MONATE = ["Jan", "Feb", "Mär", "Apr", "Mai", "Jun", "Jul", "Aug", "Sep", "Okt", "Nov", "Dez"];
 const WOCHENTAGE = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
 
@@ -287,12 +275,4 @@ export function dauerText(sekunden) {
   const rest = minuten % 60;
   if (stunden >= 10 || rest === 0) return stunden + " Std.";
   return stunden + " Std. " + rest + " Min.";
-}
-
-/** Kurz für Achsen und enge Stellen: "25 m", "1,5 h". */
-export function dauerKurz(sekunden) {
-  const minuten = Math.round((sekunden || 0) / 60);
-  if (minuten < 60) return minuten + " m";
-  const stunden = minuten / 60;
-  return (stunden < 10 ? stunden.toFixed(1).replace(".", ",") : Math.round(stunden)) + " h";
 }

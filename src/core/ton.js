@@ -75,8 +75,6 @@ export function tonTeile(kennung) {
   return { cardId: rest.slice(0, schnitt), seite: rest.slice(schnitt + 1) };
 }
 
-export const istTon = (kennung) => tonTeile(kennung) !== null;
-
 /**
  * Welche Kartenseite ist Frage, welche Lösung?
  *

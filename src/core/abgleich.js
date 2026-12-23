@@ -19,17 +19,6 @@ import { zusammenfuehren, inhaltGleich, hochstempeln } from "./feldzeit.js";
 /** So weit wird beim Holen zurückgegriffen — gegen Zeilen, die gleichzeitig ankamen. */
 export const UEBERLAPPUNG = 5 * 60 * 1000;
 
-/**
- * Welche geholten Zeilen hier geschrieben werden: nur, was fehlt oder neuer
- * ist. `vorhanden` bildet Kennung auf `updatedAt` ab.
- */
-export function zuUebernehmen(vorhanden, eintraege) {
-  return eintraege.filter((e) => {
-    const hier = vorhanden.get(e.id);
-    return hier === undefined || (hier || 0) < (e.updatedAt || 0);
-  });
-}
-
 /** Die neue Marke nach dem Holen: der späteste Serverstempel, nie rückwärts. */
 export function neueMarke(alt, zeilen) {
   return zeilen.reduce((m, z) => Math.max(m, Number(z.geaendert) || 0), Number(alt) || 0);
@@ -278,7 +267,3 @@ export function notenMischen(hier, droben, jetzt = Date.now()) {
     updatedAt: Math.max(jetzt, hier.updatedAt || 0, (droben.updatedAt || 0) + 1),
   };
 }
-
-/** Ist nach dem Mischen hier etwas zu schreiben? */
-export const notenGeaendert = (hier, gemischt) => !hier || inhalt(hier) !== inhalt(gemischt)
-  || (hier.updatedAt || 0) !== (gemischt.updatedAt || 0);

@@ -10,26 +10,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  zuUebernehmen, neueMarke, medienPlan, drobenName, drobenLesen, UEBERLAPPUNG,
+  neueMarke, medienPlan, drobenName, drobenLesen, UEBERLAPPUNG,
 } from "../src/core/abgleich.js";
 
 const MIN = 60000;
-
-test("übernommen wird, was fehlt oder neuer ist", () => {
-  const hier = new Map([["a", 1000], ["b", 3000]]);
-  const zeilen = [
-    { id: "a", updatedAt: 2000 },      // neuer
-    { id: "b", updatedAt: 2000 },      // älter, bleibt draußen
-    { id: "c", updatedAt: 500 },       // fehlt hier
-  ];
-  assert.deepEqual(zuUebernehmen(hier, zeilen).map((z) => z.id), ["a", "c"]);
-});
-
-test("ein Grabstein von dort zählt wie jede andere Änderung", () => {
-  const hier = new Map([["a", 1000]]);
-  const weg = [{ id: "a", updatedAt: 2000, deleted: true }];
-  assert.equal(zuUebernehmen(hier, weg).length, 1);
-});
 
 test("die Marke folgt dem Stempel des Servers, nicht der Änderungszeit", () => {
   const gestern = Date.now() - 24 * 3600 * 1000;
@@ -132,7 +116,7 @@ test("mehrere Stände derselben Aufnahme droben: der jüngste bleibt", () => {
 
 /* ---------------------------- Noten mischen ---------------------------- */
 
-import { notenMischen, notenGeaendert } from "../src/core/abgleich.js";
+import { notenMischen } from "../src/core/abgleich.js";
 
 const nf = (updatedAt, leistungen, extra = {}) => ({
   id: "n1", halbjahr: "12.1", fach: "Mathe", updatedAt, leistungen, ...extra,
@@ -172,9 +156,8 @@ test("Noten: dieselbe Leistung nimmt den jüngeren Stand, gelöschte bleiben weg
 
 test("Noten: Gleiches ändert nichts, Neues wird übernommen", () => {
   const a = nf(200, [L("a", 10, 100)]);
-  assert.equal(notenGeaendert(a, notenMischen(a, { ...a }, 900)), false, "kein unnötiges Schreiben");
+  assert.deepEqual(notenMischen(a, { ...a }, 900), a, "kein unnötiges Schreiben");
   assert.equal(notenMischen(undefined, a, 900), a);
-  assert.equal(notenGeaendert(undefined, a), true);
   const alt = nf(100, [L("a", 10, 100)]);
   const m = notenMischen(alt, a, 900);
   assert.equal(m.updatedAt, 200, "nur das Geholte, kein neuer Stempel");

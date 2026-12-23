@@ -17,8 +17,8 @@ import {
   neuesNotenfach, neueLeistung, begrenze,
   mitVerhaeltnis, hatEigeneGewichte, verhaeltnisAus, gewichteAusVerhaeltnis, verhaeltnisText,
   artSchnitt, fachPunkte, halbjahrSchnitt, gesamtSchnitt,
-  alsNote, noteText, punkteText, punkteStufe,
-  faecherIm, bekannteFaecher, verlaufVon, uebersicht,
+  alsNote, punkteText,
+  faecherIm, verlaufVon, uebersicht,
   STANDARD_SORTEN, neueSorte, sortenVon, gewichtVon, leistungsName, zahlLesen, zahlZeigen,
   uebernahmeVorschlaege,
 } from "../src/core/noten.js";
@@ -199,23 +199,14 @@ test("Punkte werden nach der üblichen Formel in eine Note übersetzt", () => {
   // Angezeigt wird nie besser als 1,0 und nie schlechter als 6,0.
   assert.equal(alsNote(15), 1);
   assert.equal(alsNote(0), 5.666666666666667);
-  assert.equal(noteText(11), "2,0");
-  assert.equal(noteText(null), "—");
+  assert.equal(alsNote(11), 2);
+  assert.equal(alsNote(null), null);
 });
 
 test("Punkte werden mit Komma angezeigt", () => {
   assert.equal(punkteText(10.55), "10,6");
   assert.equal(punkteText(11), "11");
   assert.equal(punkteText(null), "—");
-});
-
-/* Fünf Punkte sind die Schwelle: darunter gilt ein Kurs als nicht bestanden. */
-test("die Einordnung kennt die Fünf-Punkte-Schwelle", () => {
-  assert.equal(punkteStufe(4.9), "schlecht");
-  assert.equal(punkteStufe(5), "wacklig");
-  assert.equal(punkteStufe(8), "solide");
-  assert.equal(punkteStufe(11), "gut");
-  assert.equal(punkteStufe(null), "leer");
 });
 
 /* ------------------------------- Zusammenstellen ------------------------ */
@@ -227,15 +218,6 @@ test("der Verlauf eines Fachs geht über alle vier Halbjahre", () => {
   ];
   const v = verlaufVon(alle, "mathematik");   // Groß und klein darf egal sein
   assert.deepEqual(v.map((x) => x.punkte), [7, null, 11, null]);
-});
-
-test("bekannte Fachnamen kommen ohne Dopplung", () => {
-  const alle = [
-    fach("12.1", "Mathematik", []),
-    fach("12.2", "Mathematik", []),
-    fach("12.2", "Deutsch", []),
-  ];
-  assert.deepEqual(bekannteFaecher(alle), ["Deutsch", "Mathematik"]);
 });
 
 test("die Übersicht liefert alle vier Halbjahre, auch die leeren", () => {
@@ -455,7 +437,6 @@ test("ausstehende Leistungen: das Beste, was noch geht, und was jede braucht", (
   assert.deepEqual(naechsteArbeit(mit, 12), { punkte: 13, name: "Klassenarbeit", anzahl: 2 });
   assert.equal(ausstehendVon({ ausstehend: { anzahl: 99 } }).anzahl, 20, "begrenzt");
 });
-
 
 import { zeugnisPunkte, punkteAnzeige } from "../src/core/noten.js";
 

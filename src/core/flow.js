@@ -15,19 +15,14 @@
  * - Rückstau: Fällt ein Fach weit zurück, kommen dort keine neuen Karten,
  *   bis er abgebaut ist (Anki-Handbuch), und vorn steht eine Tagesportion
  *   statt der ganzen Menge. Fällig bleibt fällig.
- * - `rundenFazit`: was eine Runde bewirkt hat, in Tagen statt Prozent.
  */
-import { behaltenswahrscheinlichkeit, NOTEN } from "./fsrs.js";
+import { behaltenswahrscheinlichkeit } from "./fsrs.js";
 import { lerntagBeginn } from "./util.js";
-
-const TAG = 86400000;
 
 /** Ab so vielen Abfragen, die seit einem früheren Lerntag fällig sind, gilt ein Fach als im Rückstau. */
 export const RUECKSTAU_AB = 20;
 /** Vorgabe der Tagesportion bei Rückstau (Einstellung `tagesportion`). */
 export const TAGESPORTION = 40;
-/** Wie viele Tage eine Karte halten muss, damit das Fazit sie „hält lange“ nennt. */
-export const LANGE_TAGE = 21;
 
 /* ------------------------------------------------ leicht · schwer · leicht */
 
@@ -84,44 +79,4 @@ export function heuteAbgerufen(reviews, zeit = Date.now()) {
     schluessel.add(r.cardId + ":" + r.richtung);
   }
   return schluessel.size;
-}
-
-/* -------------------------------------------------------------- Fazit */
-
-/**
- * Was eine Runde bewirkt hat: je Karte der letzte verbuchte Lernstand.
- * `ergebnisse` aus dem Abrufen (`schluessel`, `note`, `verbucht`).
- * Ergebnis: `{ lange, woche, zurueck, karten }` — hält jetzt mindestens
- * drei Wochen, kommt in der nächsten Woche wieder, kam in der Runde zurück.
- */
-export function rundenFazit(ergebnisse) {
-  const letzte = new Map();
-  const zurueck = new Set();
-  for (const e of ergebnisse || []) {
-    if (!e?.schluessel) continue;
-    if (e.note === NOTEN.NOCHMAL) zurueck.add(e.schluessel);
-    if (e.verbucht?.zustand) letzte.set(e.schluessel, e);
-  }
-  let lange = 0, woche = 0;
-  for (const e of letzte.values()) {
-    const ab = e.verbucht.review?.zeit || e.verbucht.zustand.last_review || Date.now();
-    const tage = (e.verbucht.zustand.due - ab) / TAG;
-    if (tage >= LANGE_TAGE) lange++;
-    else if (tage <= 7) woche++;
-  }
-  return { lange, woche, zurueck: zurueck.size, karten: letzte.size };
-}
-
-const zahlwort = (n, eins, viele) => n + " " + (n === 1 ? eins : viele);
-
-/** Das Fazit als ein Satz; leer, wenn nichts verbucht wurde. */
-export function fazitInWorten(f) {
-  if (!f || !f.karten) return "";
-  const teile = [];
-  if (f.lange) teile.push(zahlwort(f.lange, "Karte hält", "Karten halten") + " jetzt mindestens drei Wochen");
-  if (f.woche) teile.push(zahlwort(f.woche, "kommt", "kommen") + " in den nächsten sieben Tagen wieder");
-  if (f.zurueck) teile.push(zahlwort(f.zurueck, "kam", "kamen") + " in dieser Runde zurück");
-  if (!teile.length) return zahlwort(f.karten, "Karte", "Karten") + " sitzen jetzt länger.";
-  const satz = teile.length > 1 ? teile.slice(0, -1).join(", ") + " und " + teile[teile.length - 1] : teile[0];
-  return satz.charAt(0).toUpperCase() + satz.slice(1) + ".";
 }

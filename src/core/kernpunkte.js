@@ -15,8 +15,6 @@
 
 import { NOTEN } from "./fsrs.js";
 
-export const PUNKT = "•";
-
 /** Die Kernpunkte einer Rückseite, ohne das Zeichen davor. */
 export function kernpunkte(text) {
   return String(text || "").split(/\r?\n/)

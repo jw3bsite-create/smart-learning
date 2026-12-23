@@ -43,12 +43,6 @@ export async function bildAufnehmen(datei) {
   return kennung;
 }
 
-/** Legt ein bereits fertiges Blob unter bekannter Kennung ab (für den Abgleich). */
-export async function bildAblegen(kennung, blob) {
-  await db.put("media", { id: kennung, blob, type: blob.type, updatedAt: Date.now() });
-  urlZwischenspeicher.delete(kennung);
-}
-
 /** Adresse zum Anzeigen. Ergebnis wird gemerkt, damit nicht ständig neue entstehen. */
 export async function bildUrl(kennung) {
   if (!kennung) return null;
@@ -58,11 +52,6 @@ export async function bildUrl(kennung) {
   const url = URL.createObjectURL(rec.blob);
   urlZwischenspeicher.set(kennung, url);
   return url;
-}
-
-export async function bildBlob(kennung) {
-  const rec = await db.get("media", kennung);
-  return rec ? rec.blob : null;
 }
 
 export async function bildLoeschen(kennung) {
@@ -79,11 +68,6 @@ export async function bildWegWennFrei(kennung) {
   const [karten, entwuerfe, bild] = await Promise.all([
     db.all("cards", { mitGeloeschten: true }), db.all("drafts", { mitGeloeschten: true }), db.get("media", kennung)]);
   if (bild && verwaisteMedien(karten, entwuerfe, [bild]).length) await bildLoeschen(kennung);
-}
-
-/** Alle abgelegten Bildkennungen — zum Aufräumen verwaister Bilder. */
-export async function alleBilder() {
-  return db.all("media", { mitGeloeschten: true });
 }
 
 /** Liest eine Datei aus einem Einfüge- oder Ziehvorgang. */

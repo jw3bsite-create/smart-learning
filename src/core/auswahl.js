@@ -14,8 +14,6 @@
  * auch ihr Lernstand. Nur der Stapel ändert sich.
  */
 
-import { VORSATZ, tonSchluessel } from "./ton.js";
-
 /** Felder, die zur Karte gehören und nicht zu ihrer Geschichte. */
 const BLEIBT_WEG = ["id", "setId", "order", "updatedAt", "createdAt", "deleted"];
 
@@ -43,21 +41,4 @@ export function kopienVon(karten, zielSetId, { start = 0, neueId, jetzt = Date.n
 export function naechsteStelle(karten, setId) {
   return karten.filter((k) => k.setId === setId && !k.deleted)
     .reduce((m, k) => Math.max(m, Number.isFinite(k.order) ? k.order : -1), -1) + 1;
-}
-
-/**
- * Welche Tonaufnahmen mit einer Kopie mitwandern.
- * → Liste von { von, nach } Kennungen. Die Aufnahme hängt an der Kennung der
- * Karte (siehe core/ton.js); ohne diesen Schritt hätte eine Kopie keine
- * eigene Stimme mehr.
- */
-export function tonKopien(paare, vorhandeneMedien) {
-  const da = new Set(vorhandeneMedien.filter((id) => String(id).startsWith(VORSATZ)));
-  const aus = [];
-  for (const { alt, neu } of paare)
-    for (const seite of ["t", "d"]) {
-      const von = tonSchluessel(alt, seite);
-      if (da.has(von)) aus.push({ von, nach: tonSchluessel(neu, seite) });
-    }
-  return aus;
 }

@@ -6,7 +6,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  aktiv, aktiveMassnahmen, fehlendeStichtage, umschalten, empfohleneRetention, retentionVorschlaege, MASSNAHMEN,
+  aktiv, aktiveMassnahmen, fehlendeStichtage, umschalten, empfohleneRetention, MASSNAHMEN,
 } from "../src/core/massnahmen.js";
 import { baueSitzung, heuteAnstehend } from "../src/core/warteschlange.js";
 import { neueKarte } from "../src/core/model.js";
@@ -31,7 +31,7 @@ test("Stichtage: gesetzt beim ersten Lauf, neu beim Wiedereinschalten, nie über
   assert.equal(wieder.massnahmenSeit.m3, t2);
 });
 
-test("Zielbehaltung je Fach: Empfehlung am Namen, nur wo sie abweicht", () => {
+test("Zielbehaltung je Fach: Empfehlung am Namen", () => {
   assert.equal(empfohleneRetention("GMT"), 0.9);
   assert.equal(empfohleneRetention("Deutsch (eA)"), 0.9);
   assert.equal(empfohleneRetention("Mathematik"), 0.9);
@@ -40,13 +40,6 @@ test("Zielbehaltung je Fach: Empfehlung am Namen, nur wo sie abweicht", () => {
   assert.equal(empfohleneRetention("Informatik"), 0.85);
   assert.equal(empfohleneRetention("Spanisch"), 0.85);
   assert.equal(empfohleneRetention("Philosophie"), null);
-  const v = retentionVorschlaege([
-    { id: "a", name: "Chemie", zielRetention: 0.9 },
-    { id: "b", name: "Deutsch", zielRetention: 0.9 },
-    { id: "c", name: "Sport", zielRetention: 0.8 },
-    { id: "d", name: "Spanisch", zielRetention: 0.9, deleted: true },
-  ]);
-  assert.deepEqual(v.map((x) => [x.fach.id, x.neu]), [["a", 0.85]]);
 });
 
 test("Zielbehaltung wirkt auf die Intervalle", () => {

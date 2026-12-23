@@ -42,14 +42,6 @@ export const KONFIDENZ = {
   KEINE_AHNUNG: 3,
 };
 
-export const KONFIDENZ_NAMEN = {
-  1: "sicher", 2: "unsicher", 3: "keine Ahnung",
-};
-
-export const ZUSTAENDE = {
-  0: "Neu", 1: "Am Lernen", 2: "Wiederholung", 3: "Nachlernen",
-};
-
 /** Grenzen des Kalibrierungsaufschlags. */
 export const AUFSCHLAG_MIN = 0.7;
 export const AUFSCHLAG_MAX = 1.0;
@@ -293,20 +285,6 @@ export function anteileNachStufe(zustaende) {
   const anteile = [0, 0, 0, 0];
   for (const z of zustaende) anteile[stufe(z)] += 1;
   return anteile;
-}
-
-/** Menschenlesbarer Abstand: „in 3 Tagen", „in 8 Minuten". */
-export function abstandLang(ms) {
-  const min = ms / 60000;
-  if (min < 1) return "gleich";
-  if (min < 60) return "in " + Math.round(min) + " min";
-  const std = min / 60;
-  if (std < 24) return "in " + Math.round(std) + " h";
-  const tage = std / 24;
-  if (tage < 31) return "in " + Math.round(tage) + (Math.round(tage) === 1 ? " Tag" : " Tagen");
-  const monate = tage / 30.44;
-  if (monate < 12) return "in " + Math.round(monate) + (Math.round(monate) === 1 ? " Monat" : " Monaten");
-  return "in " + (tage / 365.25).toFixed(1).replace(".", ",") + " Jahren";
 }
 
 export { Rating, State };

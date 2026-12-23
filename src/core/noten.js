@@ -411,28 +411,10 @@ export function alsNote(punkte) {
   return Math.min(6, Math.max(1, n));
 }
 
-/** Für die Anzeige: „2,3" statt „2.3333333". */
-export function noteText(punkte) {
-  const n = alsNote(punkte);
-  return n === null ? "—" : n.toFixed(1).replace(".", ",");
-}
-
 export function punkteText(punkte) {
   if (punkte === null || punkte === undefined) return "—";
   const gerundet = Math.round(punkte * 10) / 10;
   return String(gerundet).replace(".", ",");
-}
-
-/**
- * Wie eine Punktzahl einzuordnen ist — für die Farbe in der Anzeige.
- * Fünf Punkte sind die Schwelle, unter der ein Kurs als nicht bestanden gilt.
- */
-export function punkteStufe(punkte) {
-  if (punkte === null || punkte === undefined) return "leer";
-  if (punkte < 5) return "schlecht";
-  if (punkte < 8) return "wacklig";
-  if (punkte < 11) return "solide";
-  return "gut";
 }
 
 /* ===================================================================== */
@@ -444,14 +426,6 @@ export function faecherIm(alle, halbjahr) {
   return (alle || [])
     .filter((f) => f && !f.deleted && f.halbjahr === halbjahr)
     .sort((a, b) => (a.fach || "").localeCompare(b.fach || "", "de"));
-}
-
-/** Alle Fachnamen, die irgendwo vorkommen — für Vorschläge beim Anlegen. */
-export function bekannteFaecher(alle) {
-  const namen = new Set();
-  for (const f of alle || [])
-    if (f && !f.deleted && (f.fach || "").trim()) namen.add(f.fach.trim());
-  return [...namen].sort((a, b) => a.localeCompare(b, "de"));
 }
 
 /**
@@ -741,21 +715,6 @@ export function laufendesHalbjahr(alle, gewaehlt = null) {
   return HALBJAHRE.find((x) => x.id === gewaehlt)
     || [...HALBJAHRE].reverse().find((x) => halbjahrSchnitt(faecherIm(alle, x.id)) !== null)
     || HALBJAHRE.find((x) => faecherIm(alle, x.id).length) || HALBJAHRE[0];
-}
-
-/** Die Punkte eines Lernfachs über alle Halbjahre und im jüngsten, oder null. */
-export function punkteZuLernfach(notenfaecher, subjectId) {
-  const mitPunkten = (notenfaecher || [])
-    .filter((n) => n && !n.deleted && n.subjectId === subjectId)
-    .map((n) => ({ halbjahr: n.halbjahr, punkte: fachPunkte(n).punkte }))
-    .filter((x) => x.punkte !== null)
-    .sort((a, b) => a.halbjahr.localeCompare(b.halbjahr));
-  if (!mitPunkten.length) return null;
-  return {
-    schnitt: mitPunkten.reduce((s, x) => s + x.punkte, 0) / mitPunkten.length,
-    juengste: mitPunkten[mitPunkten.length - 1],
-    anzahl: mitPunkten.length,
-  };
 }
 
 /** Die Punkte je Lernfach (Mittel seiner Halbjahre), für die Gewichtung der Fragen. */

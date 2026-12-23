@@ -10,7 +10,7 @@ import * as db from "../src/core/db.js";
 import { erzeugeBestand } from "../src/core/bestand.js";
 import {
   gliederung, folgeVon, ausFolge, abschnittEntfernen, abschnittRuecken, abschnitteAusNamen,
-  abschnittKennung, kartenInFolge, einfuegeStelle, abschnitteOrdnen,
+  abschnittKennung, einfuegeStelle, abschnitteOrdnen,
 } from "../src/core/abschnitte.js";
 import { stapeldateiLesen, alsStapeldatei } from "../src/core/stapeldatei.js";
 
@@ -30,7 +30,7 @@ test("erst die Karten ohne Abschnitt, dann jeder Abschnitt mit seinen Karten", (
 });
 
 test("eine Karte mit verschwundenem Abschnitt steht oben, nicht nirgends", () => {
-  assert.ok(kartenInFolge(karten, abschnitte).some((k) => k.id === "k4"));
+  assert.ok(folgeVon(gliederung(karten, abschnitte)).includes("k4"));
 });
 
 test("ohne Abschnitte bleibt alles, wie es war", () => {

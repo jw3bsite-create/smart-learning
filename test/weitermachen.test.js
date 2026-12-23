@@ -1,30 +1,24 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { offeneKarteikarten, LETZTE_KARTEIKARTEN } from "../src/core/weitermachen.js";
+import { karteikartenStand, weitermachenFeld } from "../src/core/weitermachen.js";
 
 const speicher = (o) => (k) => (k in o ? JSON.stringify(o[k]) : null);
 const stand = (stelle, n, lerntag = "2026-12-10") =>
   ({ stelle, lerntag, wv: { folge: Array.from({ length: n }, (_, i) => ({ id: "k" + i })) } });
+const am = (s) => karteikartenStand(speicher({ "kk:karteikarten:s1": s }), "s1", "2026-12-10");
 
 test("offener Stapel mit Stelle", () => {
-  const r = offeneKarteikarten(speicher({ [LETZTE_KARTEIKARTEN]: { setId: "s1", zeit: 5 },
-    "kk:karteikarten:s1": stand(7, 20) }), "2026-12-10");
-  assert.deepEqual(r, { setId: "s1", stelle: 7, gesamt: 20, zeit: 5,
-    ids: Array.from({ length: 20 }, (_, i) => "k" + i), start: 7 });
+  assert.deepEqual(am(stand(7, 20)), { stelle: 7, gesamt: 20, ids: Array.from({ length: 20 }, (_, i) => "k" + i), start: 7 });
 });
 
 test("nichts bei verfallenem, fertigem oder fehlendem Stand", () => {
-  const l = { [LETZTE_KARTEIKARTEN]: { setId: "s1", zeit: 5 } };
-  assert.equal(offeneKarteikarten(speicher(l), "2026-12-10"), null);
   /* Seit dem 16.12.2026 gilt die Stelle länger als heute, seit dem 22.12.2026 ein Jahr. */
-  assert.notEqual(offeneKarteikarten(speicher({ ...l, "kk:karteikarten:s1": stand(3, 20, "2026-12-09") }), "2026-12-10"), null);
-  assert.equal(offeneKarteikarten(speicher({ ...l, "kk:karteikarten:s1": stand(3, 20, "2025-11-09") }), "2026-12-10"), null);
-  assert.equal(offeneKarteikarten(speicher({ ...l, "kk:karteikarten:s1": stand(20, 20) }), "2026-12-10"), null);
-  assert.equal(offeneKarteikarten(speicher({}), "2026-12-10"), null);
-  assert.equal(offeneKarteikarten(() => "{kaputt", "2026-12-10"), null);
+  assert.notEqual(am(stand(3, 20, "2026-12-09")), null);
+  assert.equal(am(stand(3, 20, "2025-11-09")), null);
+  assert.equal(am(stand(20, 20)), null);
+  assert.equal(karteikartenStand(speicher({}), "s1", "2026-12-10"), null);
+  assert.equal(karteikartenStand(() => "{kaputt", "s1", "2026-12-10"), null);
 });
-
-import { karteikartenStand, weitermachenFeld } from "../src/core/weitermachen.js";
 
 const k = (id, abschnitt) => ({ id, abschnitt });
 const stapelKarten = [k("a", "s1"), k("b", "s1"), k("c", "s2"), k("d", "s2")];

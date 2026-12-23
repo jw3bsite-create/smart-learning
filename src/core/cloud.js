@@ -639,11 +639,6 @@ export async function letzterAbgleich() {
   return Number(await db.getSetting("wolkeZuletzt", 0)) || 0;
 }
 
-/** Zu welchem Konto die Daten dieses Geräts gehören (oder null). */
-export async function kontoGebunden() {
-  return db.getSetting(KONTO_SCHLUESSEL, null);
-}
-
 /** Die Daten gehören dem angemeldeten Konto (Antwort auf die einmalige Frage). */
 export async function kontoBinden(aktuell) {
   await db.setSetting(KONTO_SCHLUESSEL, { id: aktuell.id, email: aktuell.email || null });

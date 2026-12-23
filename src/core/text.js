@@ -236,12 +236,6 @@ export function normalisiereFormel(text) {
     .replace(/[{}]/g, "");
 }
 
-export function formelStimmt(eingabe, erwartet) {
-  const a = normalisiereFormel(eingabe);
-  const b = normalisiereFormel(erwartet);
-  return Boolean(a) && a === b;
-}
-
 /* ===================================================================== */
 /*  Rechnungen erkennen und streng vergleichen                           */
 /* ===================================================================== */

@@ -6,7 +6,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  sanfterRahmen, ueberfaellig, imRueckstau, portionHeute, heuteAbgerufen, rundenFazit, fazitInWorten,
+  sanfterRahmen, ueberfaellig, imRueckstau, portionHeute, heuteAbgerufen,
   RUECKSTAU_AB,
 } from "../src/core/flow.js";
 import { baueSitzung, heuteAnstehend } from "../src/core/warteschlange.js";
@@ -83,22 +83,6 @@ test("Rückstau: neue Karten pausieren im betroffenen Fach — in Sitzung und Z�
   const h = heuteAnstehend({ ...grund });
   assert.equal(h.rueckstau, true);
   assert.equal(h.ueberfaellig, RUECKSTAU_AB);
-});
-
-test("Fazit in Tagen: je Karte der letzte Stand", () => {
-  const t0 = 1e12;
-  const v = (tage) => ({ review: { zeit: t0 }, zustand: { due: t0 + tage * TAG } });
-  const f = rundenFazit([
-    { schluessel: "a", note: 3, verbucht: v(30) },
-    { schluessel: "b", note: 1, verbucht: v(0.01) },
-    { schluessel: "b", note: 3, verbucht: v(2) },
-    { schluessel: "c", note: 3, verbucht: v(12) },
-  ]);
-  assert.deepEqual(f, { lange: 1, woche: 1, zurueck: 1, karten: 3 });
-  assert.equal(fazitInWorten(f),
-    "1 Karte hält jetzt mindestens drei Wochen, 1 kommt in den nächsten sieben Tagen wieder und 1 kam in dieser Runde zurück.");
-  assert.equal(fazitInWorten({ lange: 0, woche: 0, zurueck: 0, karten: 2 }), "2 Karten sitzen jetzt länger.");
-  assert.equal(fazitInWorten(rundenFazit([])), "");
 });
 
 test("die neuen Maßnahmen haben Schalter und sind vorgegeben an", () => {

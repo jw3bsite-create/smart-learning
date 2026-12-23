@@ -15,7 +15,7 @@ import { fsrs, createEmptyCard, generatorParameters, State } from "ts-fsrs";
 import {
   neuerZustand, bewerteKarte, istFaellig, istNeu, vorschau, stufe, LEECH_AB,
   freigeben, nachAlterRegelGesperrt,
-  behaltenswahrscheinlichkeit, abstandLang, NOTEN, KONFIDENZ, AUFSCHLAG_MIN,
+  behaltenswahrscheinlichkeit, NOTEN, KONFIDENZ, AUFSCHLAG_MIN,
 } from "../src/core/fsrs.js";
 import {
   kalibrierung, aufschlagFuer, istPlausibel, PLAUSIBEL_AB_MS, gewusst,
@@ -191,14 +191,6 @@ test("Behaltenswahrscheinlichkeit fällt mit der Zeit", () => {
   const spaeter = behaltenswahrscheinlichkeit(z, START + 60 * TAG);
   assert.ok(gleich > spaeter, "je länger her, desto unwahrscheinlicher der Abruf");
   assert.ok(spaeter >= 0 && gleich <= 1);
-});
-
-test("Abstände werden lesbar ausgegeben", () => {
-  assert.equal(abstandLang(30 * 1000), "gleich");
-  assert.equal(abstandLang(10 * 60000), "in 10 min");
-  assert.equal(abstandLang(3 * TAG), "in 3 Tagen");
-  assert.equal(abstandLang(TAG), "in 1 Tag");
-  assert.match(abstandLang(400 * TAG), /Jahren/);
 });
 
 /* ============================= Kalibrierung ============================== */

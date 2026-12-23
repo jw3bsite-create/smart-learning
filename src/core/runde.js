@@ -22,7 +22,6 @@
 
 import { istRelevant } from "./model.js";
 import { tagesSchluessel } from "./util.js";
-import { fortschrittAnteil } from "./fortschritt.js";
 import { standGilt } from "./weitermachen.js";
 
 export const RUNDE_FASSUNG = 1;
@@ -132,16 +131,6 @@ export function rundeWiederherstellen(s, { karten, zustaende, stapelVon }) {
     aufgaben, wv, stelle, aktuelleFehlt: !alle[s.stelle],
     ...(s.zusatz ? { zusatz: s.zusatz } : {}),
     faellig: s.faellig ?? 0, neu: s.neu ?? 0,
-  };
-}
-
-/** Für die Leiste „Fortsetzen“: wo man steht und wie voll der Balken ist. */
-export function rundeStand(s) {
-  const verschieden = new Set(s.aufgaben.map((a) => a.s)).size;
-  return {
-    stelle: s.stelle, gesamt: s.aufgaben.length,
-    anteil: fortschrittAnteil((s.ergebnisse || []).map((e) => ({ schluessel: e.schluessel, richtig: e.note !== 1 })),
-      verschieden),
   };
 }
 

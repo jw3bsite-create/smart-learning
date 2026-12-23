@@ -13,7 +13,7 @@ import {
   markdownBausteine, htmlBausteine, pdfBausteine, ausBausteinen, entschluesseln, stapelNameAus,
   wegVorschlagen,
 } from "../src/core/dateitext.js";
-import { zerlege, rateTrenner } from "../src/core/importer.js";
+import { zerlege } from "../src/core/importer.js";
 import { inHaeppchen } from "../src/core/generator.js";
 
 pdfjs.GlobalWorkerOptions.workerSrc = pathToFileURL(
@@ -142,7 +142,7 @@ test("Excel: Zeilen mit Tabulator, gemeinsame Texte, Lücken in Spalten", async 
     "xl/worksheets/sheet1.xml": blatt,
   }), "Vokabeln.xlsx"));
   assert.equal(e.art, "xlsx");
-  const paare = zerlege(e.text, { spalte: rateTrenner(e.text) }).paare;
+  const paare = zerlege(e.text, { spalte: "tab" }).paare;
   assert.deepEqual(paare[0], { term: "el perro", definition: "der Hund" });
 });
 

@@ -28,16 +28,6 @@ export function bilderDerKarte(karte) {
   return [karte.termImage, karte.defImage, karte.termImageOriginal, karte.defImageOriginal].filter(Boolean);
 }
 
-/**
- * Die Änderung an der Karte, wenn eine Seite verpixelt wurde. Das Original
- * ist das erste Bild vor jedem Verpixeln: Wer zweimal verpixelt, behält das
- * ursprüngliche, nicht das einmal verpixelte.
- */
-export function verpixeltSetzen(karte, seite, neueKennung) {
-  const feld = BILDFELDER[seite], orig = ORIGINALFELDER[seite];
-  return { [feld]: neueKennung, [orig]: karte[orig] || karte[feld] || null };
-}
-
 /** Das Original zurückholen; `null`, wenn es keins gibt. */
 export function originalZurueck(karte, seite) {
   const feld = BILDFELDER[seite], orig = ORIGINALFELDER[seite];
@@ -47,14 +37,4 @@ export function originalZurueck(karte, seite) {
 /** Ein neues Bild oder keins: Das Original des alten gilt nicht mehr. */
 export function bildErsetzen(seite, kennung) {
   return { [BILDFELDER[seite]]: kennung || null, [ORIGINALFELDER[seite]]: null };
-}
-
-/**
- * Wie grob verpixelt wird: Kantenlänge eines Klötzchens in Bildpunkten, an
- * der Bildgröße gemessen, damit es auf großen und kleinen Bildern gleich
- * unkenntlich wirkt.
- */
-export function kloetzchen(breite, hoehe, stufe = "mittel") {
-  const teiler = { fein: 70, mittel: 45, grob: 25 }[stufe] || 45;
-  return Math.max(4, Math.round(Math.max(breite, hoehe) / teiler));
 }

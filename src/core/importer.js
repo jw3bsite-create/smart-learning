@@ -28,19 +28,6 @@ function zeichenFuer(liste, schluessel, eigen) {
   return treffer ? treffer[2] : "\t";
 }
 
-/** Rät, womit die Vorderseite von der Rückseite getrennt ist. */
-export function rateTrenner(text) {
-  const zeilen = text.split(/\r?\n/).filter((z) => z.trim()).slice(0, 40);
-  if (!zeilen.length) return "tab";
-  const treffer = (zeichen) => zeilen.filter((z) => z.includes(zeichen)).length / zeilen.length;
-  if (treffer("\t") > 0.6) return "tab";
-  if (treffer(" - ") > 0.6 || treffer(" – ") > 0.6) return "strich";
-  if (treffer(";") > 0.6) return "semikolon";
-  if (treffer(":") > 0.6) return "doppelpunkt";
-  if (treffer(",") > 0.6) return "komma";
-  return "tab";
-}
-
 /**
  * Zerlegt einen Textblock in Kartenpaare.
  * Gibt `{ paare, uebrig }` zurück — `uebrig` sind Zeilen ohne erkennbare Rückseite.

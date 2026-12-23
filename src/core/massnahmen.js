@@ -87,13 +87,5 @@ export function empfohleneRetention(name) {
   return null;
 }
 
-/** Welche Fächer eine andere Zielbehaltung bekämen: [{ fach, bisher, neu }]. */
-export function retentionVorschlaege(faecher) {
-  return (faecher || [])
-    .filter((f) => f && !f.deleted)
-    .map((f) => ({ fach: f, bisher: Number(f.zielRetention) || 0.9, neu: empfohleneRetention(f.name) }))
-    .filter((x) => x.neu !== null && Math.abs(x.neu - x.bisher) > 0.001);
-}
-
 export const RETENTION_MIN = 0.7;
 export const RETENTION_MAX = 0.99;

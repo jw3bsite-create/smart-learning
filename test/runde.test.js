@@ -6,7 +6,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { rundeSchnappschuss, rundeGilt, rundeOffen, offeneKarte, rundeWiederherstellen, rundeStand } from "../src/core/runde.js";
+import { rundeSchnappschuss, rundeGilt, rundeOffen, offeneKarte, rundeWiederherstellen } from "../src/core/runde.js";
 
 const JETZT = new Date(2026, 10, 27, 15).getTime();
 const stapel = { id: "s1", subjectId: "de", title: "Deutsch" };
@@ -72,14 +72,6 @@ test("am nächsten Tag: offen, aber neuer Plan; zuerst die offene Karte", () => 
   assert.deepEqual(offeneKarte(s, {}), { schluessel: "c:td", eingabe: "halb getippt" });
   assert.equal(offeneKarte(s, { "c:td": { last_review: JETZT + 1 } }), null, "am anderen Gerät beantwortet");
   assert.equal(offeneKarte(schnapp({ phase: "aufgedeckt" }), {}).eingabe, "", "die Lösung war zu sehen: von vorn");
-});
-
-test("die Leiste kennt Stelle und Balken", () => {
-  const stand = rundeStand(schnapp());
-  assert.equal(stand.stelle, 2);
-  assert.equal(stand.gesamt, 4);
-  /* drei verschiedene Karten: a falsch (halb), b richtig (ganz) = 1,5 / 3 */
-  assert.equal(stand.anteil, 0.5);
 });
 
 test("Brücke und Kernpunkte überstehen das Neuladen (1.12.2026)", () => {

@@ -71,22 +71,6 @@ export function sortiereKarten(karten) {
   return [...karten].sort((a, b) => (a.order - b.order) || a.id.localeCompare(b.id));
 }
 
-/** Baut den Ordnerbaum. Verwaiste Ordner hängen an der Wurzel. */
-export function baueBaum(ordner) {
-  const nachEltern = new Map();
-  const bekannt = new Set(ordner.map((o) => o.id));
-  for (const o of ordner) {
-    const eltern = o.parentId && bekannt.has(o.parentId) ? o.parentId : "__wurzel__";
-    if (!nachEltern.has(eltern)) nachEltern.set(eltern, []);
-    nachEltern.get(eltern).push(o);
-  }
-  const bauen = (schluessel) =>
-    (nachEltern.get(schluessel) || [])
-      .sort((a, b) => a.name.localeCompare(b.name, "de"))
-      .map((o) => ({ ...o, kinder: bauen(o.id) }));
-  return bauen("__wurzel__");
-}
-
 /** Alle Ordnerkennungen unterhalb (und einschließlich) eines Ordners. */
 export function ordnerZweig(ordner, wurzelId) {
   const ergebnis = new Set([wurzelId]);
@@ -99,20 +83,6 @@ export function ordnerZweig(ordner, wurzelId) {
       }
   }
   return ergebnis;
-}
-
-/**
- * Verteilt Karten auf die vier Übungsstufen — für den Balken in den
- * Übungsmodi. Gewertet wird die schwächere der beiden Richtungen.
- */
-export function uebungsAnteile(karten, staende) {
-  const anteile = [0, 0, 0, 0];
-  for (const k of karten) {
-    const stand = staende[k.id];
-    const s = Math.min(uebungsStufe(stand, "td"), uebungsStufe(stand, "dt"));
-    anteile[s] += 1;
-  }
-  return anteile;
 }
 
 /* ===================================================================== */
@@ -370,10 +340,6 @@ export const HERKUNFT = {
   einfuhr: "aus einer Liste übernommen",
 };
 
-export function herkunftVon(karte) {
-  return karte?.created_by && HERKUNFT[karte.created_by] ? karte.created_by : "selbst";
-}
-
 /**
  * Ein Kartenentwurf.
  *
@@ -442,38 +408,9 @@ export function mitFassung(erklaerung, text, luecken) {
   };
 }
 
-/** Wie viele Wörter die jüngste Fassung hat — ein grober Wachstumsmesser. */
-export function umfangDerErklaerung(erklaerung) {
-  const letzte = erklaerung?.fassungen?.[erklaerung.fassungen.length - 1];
-  if (!letzte) return 0;
-  return letzte.text.trim().split(/\s+/).filter(Boolean).length;
-}
-
 /* ===================================================================== */
 /*  Fassung 5 — Prüfungssimulationen                                     */
 /* ===================================================================== */
-
-/**
- * Die Formate der schriftlichen Abiturprüfung.
- *
- * **Die Zeiten sind Platzhalter.** Der Agent kennt die gültigen Vorgaben für
- * den Jahrgang 2027 nicht und rät sie nicht. Der Nutzer trägt sie ein, sobald
- * er sie hat — bis dahin steht in der Oberfläche ein Hinweis darauf.
- */
-export function neuesFormat(name, minuten = 0) {
-  return { id: id("fm"), name, minuten, hilfsmittelfrei: false, geprueft: false };
-}
-
-export const FORMAT_VORLAGEN = [
-  { fach: "Mathematik", teile: [
-    { name: "Pflichtteil (hilfsmittelfrei)", minuten: 0, hilfsmittelfrei: true },
-    { name: "Wahlteil", minuten: 0, hilfsmittelfrei: false }] },
-  { fach: "Deutsch", teile: [{ name: "nach Aufgabenart", minuten: 0 }] },
-  { fach: "GMT", teile: [{ name: "Profilprüfung", minuten: 0 }] },
-  { fach: "Chemie", teile: [{ name: "schriftlich", minuten: 0 }] },
-  { fach: "Informatik", teile: [{ name: "schriftlich", minuten: 0 }] },
-  { fach: "Gemeinschaftskunde", teile: [{ name: "schriftlich", minuten: 0 }] },
-];
 
 /**
  * Eine Prüfungssimulation.

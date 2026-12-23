@@ -172,17 +172,3 @@ export function behaltenGesamt(reviews) {
   if (!echte.length) return null;
   return echte.filter((r) => gewusst(r.bewertung)).length / echte.length;
 }
-
-/** Dieselbe Rechnung je Fach — für den Vergleich der Fächer untereinander. */
-export function behaltenJeFach(reviews) {
-  const nach = new Map();
-  for (const r of reviews) {
-    if (!r.subjectId || r.flag !== "normal") continue;
-    if (!nach.has(r.subjectId)) nach.set(r.subjectId, []);
-    nach.get(r.subjectId).push(r);
-  }
-  const ergebnis = {};
-  for (const [fach, liste] of nach)
-    ergebnis[fach] = { gesamt: behaltenGesamt(liste), kurve: behaltenskurve(liste) };
-  return ergebnis;
-}

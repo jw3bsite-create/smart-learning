@@ -54,25 +54,6 @@ export function teile(text) {
 export const hatFormel = (text) => teile(text).some((t) => t.formel);
 
 /* ===================================================================== */
-/*  Brüche                                                               */
-/* ===================================================================== */
-
-/*
- * Schützt, was KaTeX sonst als Befehl läse: geschweifte Klammern und das
- * Dollarzeichen. Alles andere (x+1, 2·π, x²) darf so hinein.
- */
-function schuetze(teil) {
-  return String(teil ?? "").trim()
-    .replace(/\\/g, "\\backslash ")
-    .replace(/([{}$%#&_])/g, "\\$1");
-}
-
-/** Ein Bruch als Formel: `$\frac{Zähler}{Nenner}$`. */
-export function bruch(zaehler, nenner) {
-  return "$\\frac{" + schuetze(zaehler) + "}{" + schuetze(nenner) + "}$";
-}
-
-/* ===================================================================== */
 /*  Hoch und tief                                                        */
 /* ===================================================================== */
 

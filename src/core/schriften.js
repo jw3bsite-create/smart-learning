@@ -108,12 +108,6 @@ export function schriftenZurWahl() {
   return gruppen;
 }
 
-/** Der erste Name eines Stapels, ohne Anfuehrungszeichen. */
-export function ersteFamilie(stapel) {
-  const erster = String(stapel || "").split(",")[0].trim();
-  return erster.replace(/^["']|["']$/g, "");
-}
-
 /*
  * Ist die Schrift auf diesem Gerät vorhanden?
  *

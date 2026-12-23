@@ -115,8 +115,7 @@ und `ui/abrufen/*` zeichnen. Prüfungen: `abruflauf`, `ablauf`, `runde`,
 - **(146)** Am Ende startet Enter „Noch eine Runde“, 1 bis 4 wählen die Größe; Tasten erst
   nach kurzer Sperre und nie aus `e.repeat`, denn die letzte Bewertung kam oft per Enter.
 - **(190)** Die Runde beginnt sofort in der gemerkten Größe. „Genug für heute“ heißt es
-  nach einer Runde dieser Größe; ist mehr fällig, steht es dabei. Fazit in Tagen:
-  `rundenFazit`, `fazitInWorten`.
+  nach einer Runde dieser Größe; ist mehr fällig, steht es dabei.
 - **(211)** Das Kreuz verlässt ohne Nachfrage, die Runde bleibt offen. Erst das Kreuz an
   „Fortsetzen“ fragt nach.
 

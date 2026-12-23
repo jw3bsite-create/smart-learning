@@ -19,13 +19,13 @@ import {
   alsAnkiText, ankiLesen, alsCsvMitPlan, csvLesen,
 } from "../src/core/importer.js";
 import {
-  neuerEntwurf, karteAusEntwurf, herkunftVon, HERKUNFT,
-  neueErklaerung, mitFassung, umfangDerErklaerung, neuePruefung, pruefungsStand,
+  neuerEntwurf, karteAusEntwurf,
+  neueErklaerung, mitFassung, neuePruefung, pruefungsStand,
   neueMehrschrittKarte, schritteVon, schrittBilanz,
 } from "../src/core/model.js";
 import { zerlege, fuelle } from "../prompts/zerlege.js";
 import { behaltenskurve, behaltenGesamt } from "../src/core/kalibrierung.js";
-import { formelStimmt } from "../src/core/text.js";
+import { normalisiereFormel } from "../src/core/text.js";
 
 const HIER = dirname(fileURLToPath(import.meta.url));
 
@@ -106,13 +106,6 @@ test("aus einem Entwurf wird eine Karte mit vermerkter Herkunft", () => {
   assert.equal(eigene.setId, "s1");
 });
 
-test("Herkunft wird auch für alte Karten beantwortet", () => {
-  assert.equal(herkunftVon({ term: "x" }), "selbst");
-  assert.equal(herkunftVon({ created_by: "ki_uebernommen" }), "ki_uebernommen");
-  assert.equal(herkunftVon({ created_by: "unfug" }), "selbst");
-  assert.ok(HERKUNFT.ki_uebernommen);
-});
-
 test("die Eigenleistung wird ausgezählt", () => {
   const e = eigenleistung([
     { created_by: "selbst" }, { created_by: "selbst" },
@@ -138,7 +131,6 @@ test("lange Vorlagen werden an Absatzgrenzen geteilt", () => {
   assert.equal(stuecke.join(" ").replace(/\s+/g, " ").trim(),
     text.replace(/\s+/g, " ").trim(), "nichts geht verloren");
 });
-
 
 test("ein einzelner überlanger Absatz wird hart geschnitten, ohne Verlust", () => {
   const text = "x".repeat(1000);
@@ -259,7 +251,6 @@ test("eine Erklärung beginnt leer und ohne Runden", () => {
   assert.deepEqual(x.fassungen, []);
   assert.equal(x.runden, 0);
   assert.equal(x.erledigt, false);
-  assert.equal(umfangDerErklaerung(x), 0);
 });
 
 test("jede Überarbeitung wird angehängt, nichts überschrieben", () => {
@@ -271,7 +262,6 @@ test("jede Überarbeitung wird angehängt, nichts überschrieben", () => {
   assert.equal(x.fassungen[0].lueckenZahl, 1);
   assert.equal(x.runden, 2);
   assert.equal(x.erledigt, true, "leere Lückenliste heißt fertig");
-  assert.equal(umfangDerErklaerung(x), 7);
 });
 
 test("ohne Rückmeldung gilt die Erklärung nicht als fertig", () => {
@@ -390,17 +380,16 @@ test("ohne Daten bleibt die Kurve leer statt zu raten", () => {
 /* ====================== Fachmodul Mathematik =========================== */
 
 test("Schreibweisen einer Formel werden vereinheitlicht", () => {
-  assert.equal(formelStimmt("f´(x)=2·x", "f'(x) = 2x"), true);
-  assert.equal(formelStimmt("x**2", "x^2"), true);
-  assert.equal(formelStimmt("0,5", "0.5"), true);
-  assert.equal(formelStimmt("a÷b", "a/b"), true);
-  assert.equal(formelStimmt("3−1", "3-1"), true);
+  assert.equal(normalisiereFormel("f´(x)=2·x"), normalisiereFormel("f'(x) = 2x"));
+  assert.equal(normalisiereFormel("x**2"), normalisiereFormel("x^2"));
+  assert.equal(normalisiereFormel("0,5"), normalisiereFormel("0.5"));
+  assert.equal(normalisiereFormel("a÷b"), normalisiereFormel("a/b"));
+  assert.equal(normalisiereFormel("3−1"), normalisiereFormel("3-1"));
 });
 
 test("gerechnet wird beim Vergleich nicht", () => {
-  assert.equal(formelStimmt("2+2", "4"), false,
+  assert.notEqual(normalisiereFormel("2+2"), normalisiereFormel("4"),
     "ob zwei Ausdrücke gleichwertig sind, entscheidet der Mensch");
-  assert.equal(formelStimmt("", "x"), false);
 });
 
 test("eine Mehrschritt-Karte führt ihre Schritte mit", () => {

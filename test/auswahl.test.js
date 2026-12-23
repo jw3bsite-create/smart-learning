@@ -4,7 +4,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { kopienVon, naechsteStelle, tonKopien } from "../src/core/auswahl.js";
+import { kopienVon, naechsteStelle } from "../src/core/auswahl.js";
 
 let n = 0;
 const neueId = () => "k_neu" + (++n);
@@ -51,13 +51,4 @@ test("die nächste freie Stelle zählt Gelöschtes nicht mit", () => {
     karte({ id: "k3", order: 3 }), karte({ id: "k4", setId: "s2", order: 50 })];
   assert.equal(naechsteStelle(liste, "s1"), 4);
   assert.equal(naechsteStelle(liste, "leer"), 0);
-});
-
-test("Tonaufnahmen wandern mit, soweit es welche gibt", () => {
-  const paare = [{ alt: "k1", neu: "k9" }, { alt: "k2", neu: "k8" }];
-  const medien = ["ton_k1_d", "ton_k1_t", "b_bild", "ton_k7_d"];
-  assert.deepEqual(tonKopien(paare, medien), [
-    { von: "ton_k1_t", nach: "ton_k9_t" },
-    { von: "ton_k1_d", nach: "ton_k9_d" },
-  ]);
 });

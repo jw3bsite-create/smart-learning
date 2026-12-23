@@ -6,7 +6,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  tonSchluessel, tonTeile, istTon, seitenFuerRichtung, waehleTyp, TYPEN,
+  tonSchluessel, tonTeile, seitenFuerRichtung, waehleTyp, TYPEN,
   dauerAnzeige, HOECHSTDAUER,
 } from "../src/core/ton.js";
 import { verwaisteMedien } from "../src/core/media.js";
@@ -15,7 +15,6 @@ test("die Kennung trägt Karte und Seite in sich", () => {
   const k = tonSchluessel("k_mu1_abc", "d");
   assert.equal(k, "ton_k_mu1_abc_d");
   assert.deepEqual(tonTeile(k), { cardId: "k_mu1_abc", seite: "d" });
-  assert.ok(istTon(k));
 });
 
 /* Bilder heißen "b_…" und dürfen nicht als Aufnahme gelesen werden. */

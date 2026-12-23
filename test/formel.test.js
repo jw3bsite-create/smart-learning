@@ -8,11 +8,10 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import katex from "katex";
 import {
-  teile, hatFormel, bruch, hoch, tief, alsKlartext, alsSprache, hochAlsPotenz,
+  teile, hatFormel, hoch, tief, alsKlartext, alsSprache, hochAlsPotenz,
 } from "../src/core/formel.js";
-import { normalisiere, formelStimmt, pruefe } from "../src/core/text.js";
+import { normalisiere, normalisiereFormel, pruefe } from "../src/core/text.js";
 
 test("Text ohne Formel bleibt ein einziges Stück", () => {
   assert.deepEqual(teile("Kategorischer Imperativ"), [{ formel: false, inhalt: "Kategorischer Imperativ" }]);
@@ -33,22 +32,6 @@ test("ein einzelnes Dollarzeichen bleibt Text, \\$ ist ein echtes", () => {
   assert.deepEqual(teile("Kostet 5 $"), [{ formel: false, inhalt: "Kostet 5 $" }]);
   assert.deepEqual(teile("von \\$3 auf \\$5"), [{ formel: false, inhalt: "von $3 auf $5" }]);
   assert.equal(hatFormel("$$"), false, "leere Formel ist keine");
-});
-
-test("ein Bruch wird zur Formel, die KaTeX setzen kann", () => {
-  const b = bruch("x+1", "x−1");
-  assert.equal(b, "$\\frac{x+1}{x−1}$");
-  const [stueck] = teile(b);
-  assert.doesNotThrow(() => katex.renderToString(stueck.inhalt, { throwOnError: true, strict: "ignore" }));
-  // Mit Hochzahl im Zähler
-  assert.doesNotThrow(() => katex.renderToString(teile(bruch("x²", "2"))[0].inhalt,
-    { throwOnError: true, strict: "ignore" }));
-});
-
-/* Geschweifte Klammern im Zaehler duerfen die Formel nicht zerbrechen. */
-test("Klammern und Sonderzeichen im Bruch werden geschützt", () => {
-  const b = bruch("{a}", "50 %");
-  assert.doesNotThrow(() => katex.renderToString(teile(b)[0].inhalt, { throwOnError: true, strict: "ignore" }));
 });
 
 test("Hochzahlen: beliebige Ziffern und Vorzeichen", () => {
@@ -87,7 +70,7 @@ test("hochgestellte Ziffern werden beim Vergleich zu ^", () => {
 /* Wer bei einer Karte mit Bruch „1/2" tippt, hat richtig geantwortet. */
 test("getippte Antworten treffen die Formel", () => {
   assert.equal(pruefe("1/2", "$\\frac{1}{2}$").status, "richtig");
-  assert.ok(formelStimmt("x^2", "x²"), "Hochzahl getippt oder als Zeichen");
-  assert.ok(formelStimmt("(x+1)/2", "$\\frac{x+1}{2}$"));
+  assert.equal(normalisiereFormel("x^2"), normalisiereFormel("x²"), "Hochzahl getippt oder als Zeichen");
+  assert.equal(normalisiereFormel("(x+1)/2"), normalisiereFormel("$\\frac{x+1}{2}$"));
   assert.equal(normalisiere("Haus"), normalisiere("Haus"), "gewöhnlicher Text unverändert");
 });

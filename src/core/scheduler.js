@@ -18,18 +18,6 @@ const TAG = 24 * 3600 * 1000;
 export const ABSTAENDE = [0, 10 / 1440, 1, 3, 7, 16, 35, 90];
 export const HOECHSTES_FACH = 7;
 
-/** Fach → Art der Abfrage im Lernmodus. */
-export function frageArt(box, erlaubt = { auswahl: true, schreiben: true, wahrFalsch: false }) {
-  const moeglich = [];
-  if (erlaubt.auswahl) moeglich.push("auswahl");
-  if (erlaubt.schreiben) moeglich.push("schreiben");
-  if (erlaubt.wahrFalsch) moeglich.push("wahrFalsch");
-  if (!moeglich.length) return "auswahl";
-  if (box <= 1) return moeglich.includes("auswahl") ? "auswahl" : moeglich[0];
-  if (box === 2 && moeglich.includes("wahrFalsch")) return "wahrFalsch";
-  return moeglich.includes("schreiben") ? "schreiben" : moeglich[moeglich.length - 1];
-}
-
 /**
  * Verbucht eine Antwort und gibt den neuen Stand zurück (ohne den alten zu
  * verändern). `qualitaet`: 0 falsch, 1 fast richtig, 2 richtig.
@@ -67,54 +55,4 @@ export function faellig(stand, richtung, zeit = Date.now()) {
   if (!stand) return true;
   const r = stand[richtung];
   return !r || r.reps === 0 || (r.due || 0) <= zeit;
-}
-
-/** Wie dringend eine Karte drankommen sollte — größer heißt dringlicher. */
-function dringlichkeit(stand, richtung, zeit) {
-  if (!stand) return 1e9;
-  const r = stand[richtung];
-  if (!r || r.reps === 0) return 1e8;              // Neues zuerst
-  const ueberfaellig = zeit - (r.due || 0);
-  if (ueberfaellig < 0) return -1 / (1 - ueberfaellig / TAG);
-  return ueberfaellig / TAG + (HOECHSTES_FACH - r.box) * 0.5 + r.lapses * 0.3;
-}
-
-/**
- * Stellt die nächste Lernrunde zusammen.
- * `richtung`: "td", "dt" oder "beide" (dann wird je Karte gewürfelt).
- */
-export function baueRunde(karten, staende, opt = {}) {
-  const {
-    groesse = 7, richtung = "td", zeit = Date.now(),
-    nurFaellige = false, nurMarkierte = false, gemischt = true,
-  } = opt;
-
-  let liste = karten.filter((k) => !k.deleted);
-  if (nurMarkierte) liste = liste.filter((k) => k.starred);
-
-  const kandidaten = [];
-  for (const k of liste) {
-    const stand = staende[k.id];
-    const richtungen = richtung === "beide" ? ["td", "dt"] : [richtung];
-    for (const r of richtungen) {
-      if (nurFaellige && !faellig(stand, r, zeit)) continue;
-      kandidaten.push({ card: k, richtung: r, rang: dringlichkeit(stand, r, zeit) });
-    }
-  }
-
-  kandidaten.sort((a, b) => b.rang - a.rang);
-  const gewaehlt = kandidaten.slice(0, groesse);
-  return gemischt ? gewaehlt.sort(() => Math.random() - 0.5) : gewaehlt;
-}
-
-/** Zählt, was heute ansteht. */
-export function faelligZaehlen(karten, staende, zeit = Date.now()) {
-  let neu = 0, faellige = 0, beherrscht = 0;
-  for (const k of karten) {
-    const s = staende[k.id];
-    if (!s || (!s.td.reps && !s.dt.reps)) { neu++; continue; }
-    if (s.td.box >= 5 && s.dt.box >= 5) { beherrscht++; continue; }
-    if (faellig(s, "td", zeit) || faellig(s, "dt", zeit)) faellige++;
-  }
-  return { neu, faellige, beherrscht, gesamt: karten.length };
 }

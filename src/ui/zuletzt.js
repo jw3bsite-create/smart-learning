@@ -46,8 +46,5 @@ export function stapelStelle(setId, angaben = {}, zeit = Date.now()) {
   try { window.dispatchEvent(new Event(EREIGNIS)); } catch (e) { /* ohne Fenster */ }
 }
 
-/** Die Liste, stets aktuell (React). */
-export const ZULETZT_EREIGNIS = EREIGNIS;
-
 /** Modi, deren Antworten kein bewusstes Öffnen eines Stapels bedeuten. */
 export const NICHT_GEOEFFNET = new Set(["abrufen", "endspurt", "fragen", "pretest"]);

@@ -74,11 +74,6 @@ export function folgeVon(liste) {
   return liste.map((e) => (e.art === "karte" ? e.karte.id : abschnittKennung(e.abschnitt.id)));
 }
 
-/** Nur die Karten, in der Reihenfolge der Anzeige. */
-export function kartenInFolge(karten, abschnitte) {
-  return gliederung(karten, abschnitte).filter((e) => e.art === "karte").map((e) => e.karte);
-}
-
 /**
  * Aus einer Folge von Kennungen (nach dem Ziehen): Reihenfolge der Karten,
  * zu welchem Abschnitt jede gehört — dem letzten, der vor ihr steht — und

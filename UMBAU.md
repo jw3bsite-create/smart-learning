@@ -13,7 +13,7 @@ seit dem 23.12.2026, nach dem Ja des Nutzers.
 Chat berichtet und kommen erst nach der Behebung in eine Datei.
 
 **Reihenfolge danach:** alles gebaut. Offen: Fassung 8 von `wolke.sql` beim Nutzer (Klickliste in
-`notizen/Aufgaben`), ungenutzter Code (Liste unten, erst nach Rückfrage).
+`notizen/Aufgaben`).
 **Je Schritt:** Verhalten vorher in Prüfungen festhalten, umbauen, Lint, `npm test`, Oberflächentest,
 Bilder neben die Vorlage legen. Nur erfundene Konten und Beispieldaten.
 **Wechsel geprüft (23.12.2026):** die Online-Fassung mit vollem Beispielbestand geöffnet, dann auf den
@@ -212,18 +212,13 @@ Zufallsläufe mit drei Geräten, `SAATEN=1,2,3` wählt andere). Einzelheiten: CL
 - **Veröffentlicht** am 22.12.2026 nach dem Go des Nutzers; `/alt/` ist damit entfallen.
   Ein Zurück auf den Stand davor ginge nur mit der Kopie oder einer Sicherungsdatei.
 
-## Nicht mehr gebraucht (Kandidaten, nichts entfernt)
+## Nicht mehr gebraucht: entfernt
 
-Alles im Kern, von der App nirgends aufgerufen, am 23.12.2026 geprüft. Manche haben noch eigene
-Prüfungen, die mit wegfielen. An den gespeicherten Daten ändert das Entfernen nichts.
+Die 42 Teile im Kern, die die App nirgends mehr aufrief, sind seit dem 23.12.2026 weg, nach dem Ja des
+Nutzers. Neunzehn Prüfungen, die nur ihnen galten, fielen mit weg; wo eine nebenbei noch Gebrauchtes
+prüfte, wurde sie umgeschrieben. Stand davor: Commit `a6e1fd6`.
 
-- Alter Fächerplan: `baueRunde`, `frageArt`, `faelligZaehlen`, `rundeStand`, `bekannteFaecher`, `punkteZuLernfach`.
-- Alte Anzeigen: `rundenFazit`, `fazitInWorten`, `zeitraeume`, `dauerKurz`, `abstandLang`, `LEERLAUF_TEXT`,
-  `KONFIDENZ_NAMEN`, `ZUSTAENDE`, `PUNKT`, `noteText`, `punkteStufe`, `behaltenJeFach`, `kartenInFolge`,
-  `uebungsAnteile`, `herkunftVon`, `umfangDerErklaerung`, `retentionVorschlaege`, `offeneKarteikarten`, `ZULETZT_EREIGNIS`.
-- Bilder und Ton: `bildAblegen`, `bildBlob`, `alleBilder`, `verpixeltSetzen`, `kloetzchen`, `istTon`, `tonKopien`.
-- Sonstiges: `zuUebernehmen`, `notenGeaendert`, `kontoGebunden`, `bruch`, `rateTrenner`, `baueBaum`,
-  `neuesFormat`, `FORMAT_VORLAGEN`, `ersteFamilie`, `formelStimmt`.
+Durch das Entfernen ebenfalls ohne Aufrufer, nicht angefasst: `uebungsStufe`, `behaltenGesamt`.
 
 ## Entscheidungen (Nutzer, 22.12.2026: „Plan wie empfohlen“)
 

@@ -6,8 +6,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  Stoppuhr, taetigkeitFuer, LEERLAUF, MINDEST, summe, zeitraeume, verlauf, jeFach, GELOESCHT,
-  dauerText, dauerKurz, wochenBeginn, kalenderwoche,
+  Stoppuhr, taetigkeitFuer, LEERLAUF, MINDEST, summe, verlauf, jeFach, GELOESCHT,
+  dauerText, wochenBeginn, kalenderwoche,
 } from "../src/core/lernzeit.js";
 
 const SEK = 1000;
@@ -141,7 +141,7 @@ test("die Woche beginnt am Montag", () => {
   assert.equal(kalenderwoche(new Date(2027, 0, 1).getTime()), 53);
 });
 
-test("heute, Woche, Monat, Jahr und insgesamt", () => {
+test("Summen: heute, diese Woche, insgesamt; Gelöschtes zählt nicht", () => {
   const bloecke = [
     block(tag(16), 600), block(tag(16), 300, "erstellen"),
     block(tag(14), 1200),                  // Montag dieser Woche
@@ -151,12 +151,9 @@ test("heute, Woche, Monat, Jahr und insgesamt", () => {
     block(new Date(2025, 11, 31).getTime(), 5000),
     block(tag(16), 999, "lernen", { deleted: true }),
   ];
-  const r = zeitraeume(bloecke, jetzt);
-  assert.deepEqual(r.heute, { lernen: 600, erstellen: 300 });
-  assert.deepEqual(r.woche, { lernen: 1800, erstellen: 300 });
-  assert.deepEqual(r.monat, { lernen: 2760, erstellen: 300 });
-  assert.deepEqual(r.jahr, { lernen: 2860, erstellen: 300 });
-  assert.deepEqual(r.gesamt, { lernen: 7860, erstellen: 300 });
+  assert.deepEqual(summe(bloecke, tag(16, 4)), { lernen: 600, erstellen: 300 });
+  assert.deepEqual(summe(bloecke, wochenBeginn(jetzt)), { lernen: 1800, erstellen: 300 });
+  assert.deepEqual(summe(bloecke), { lernen: 7860, erstellen: 300 });
 });
 
 test("der Verlauf hat die richtige Länge und endet heute", () => {
@@ -212,7 +209,4 @@ test("Dauern lesen sich natürlich", () => {
   assert.equal(dauerText(3600), "1 Std.");
   assert.equal(dauerText(3900), "1 Std. 5 Min.");
   assert.equal(dauerText(12 * 3600 + 600), "12 Std.");
-  assert.equal(dauerKurz(1800), "30 m");
-  assert.equal(dauerKurz(5400), "1,5 h");
-  assert.equal(dauerKurz(15 * 3600), "15 h");
 });

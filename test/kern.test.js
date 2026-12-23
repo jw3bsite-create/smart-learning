@@ -7,11 +7,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { pruefe, normalisiere, antwortVarianten, schablone } from "../src/core/text.js";
-import { bewerte, faellig, baueRunde, frageArt, faelligZaehlen } from "../src/core/scheduler.js";
-import { neuerStand, baueBaum, ordnerZweig, uebungsAnteile, neueKarte } from "../src/core/model.js";
-import { zerlege, csvLesen, rateTrenner, alsCsv } from "../src/core/importer.js";
+import { bewerte, faellig } from "../src/core/scheduler.js";
+import { neuerStand, ordnerZweig } from "../src/core/model.js";
+import { zerlege, csvLesen, alsCsv } from "../src/core/importer.js";
 import { zuKarten } from "../src/core/ocr.js";
-import { tagesSchluessel, mische } from "../src/core/util.js";
+import { mische } from "../src/core/util.js";
 
 /* ------------------------------ Antworten ------------------------------ */
 
@@ -100,37 +100,6 @@ test("frische Karten sind fällig, eben gelernte nicht", () => {
   assert.equal(faellig(gelernt, "td"), false);
 });
 
-test("die Runde nimmt zuerst, was neu oder überfällig ist", () => {
-  const karten = Array.from({ length: 10 }, (_, i) => neueKarte("s1", "v" + i, "r" + i, i));
-  const staende = {};
-  // Fünf Karten sind schon gelernt und noch nicht wieder fällig.
-  for (let i = 0; i < 5; i++)
-    staende[karten[i].id] = bewerte(bewerte(neuerStand(karten[i].id, "s1"), "td", 2), "td", 2);
-  const runde = baueRunde(karten, staende, { groesse: 5, richtung: "td" });
-  assert.equal(runde.length, 5);
-  for (const eintrag of runde)
-    assert.ok(!staende[eintrag.card.id], "nur ungelernte Karten in der ersten Runde");
-});
-
-test("Fragenart richtet sich nach dem Fach", () => {
-  assert.equal(frageArt(0), "auswahl");
-  assert.equal(frageArt(1), "auswahl");
-  assert.equal(frageArt(3), "schreiben");
-  assert.equal(frageArt(3, { auswahl: true, schreiben: false }), "auswahl");
-});
-
-test("Zählung trennt neu, fällig und beherrscht", () => {
-  const karten = [neueKarte("s1", "a", "b", 0), neueKarte("s1", "c", "d", 1)];
-  const staende = {};
-  let stand = neuerStand(karten[0].id, "s1");
-  for (let i = 0; i < 6; i++) { stand = bewerte(stand, "td", 2); stand = bewerte(stand, "dt", 2); }
-  staende[karten[0].id] = stand;
-  const z = faelligZaehlen(karten, staende);
-  assert.equal(z.neu, 1);
-  assert.equal(z.beherrscht, 1);
-  assert.equal(z.gesamt, 2);
-});
-
 /* ------------------------------- Einfuhr ------------------------------- */
 
 test("Text mit Tabulator wird zerlegt", () => {
@@ -159,11 +128,6 @@ test("Gedankenstrich als Trennung, auch als Halbgeviertstrich", () => {
 test("Seiten lassen sich beim Einlesen tauschen", () => {
   const { paare } = zerlege("Haus\tmaison", { spalte: "tab", tauschen: true });
   assert.deepEqual(paare, [{ term: "maison", definition: "Haus" }]);
-});
-
-test("das Trennzeichen wird geraten", () => {
-  assert.equal(rateTrenner("a\tb\nc\td"), "tab");
-  assert.equal(rateTrenner("a - b\nc - d"), "strich");
 });
 
 test("CSV mit Anführungszeichen", () => {
@@ -213,21 +177,6 @@ test("abwechselnde Zeilen", () => {
   ]);
 });
 
-/* ------------------------------- Ordnung ------------------------------- */
-
-test("Ordnerbaum entsteht aus flacher Liste", () => {
-  const ordner = [
-    { id: "a", name: "Deutsch", parentId: null },
-    { id: "b", name: "Lyrik", parentId: "a" },
-    { id: "c", name: "Verwaist", parentId: "gibtesnicht" },
-  ];
-  const baum = baueBaum(ordner);
-  assert.equal(baum.length, 2);
-  const deutsch = baum.find((o) => o.id === "a");
-  assert.equal(deutsch.kinder.length, 1);
-  assert.equal(deutsch.kinder[0].id, "b");
-});
-
 test("der Zweig eines Ordners umfasst alles darunter", () => {
   const ordner = [
     { id: "a", parentId: null }, { id: "b", parentId: "a" },
@@ -235,14 +184,6 @@ test("der Zweig eines Ordners umfasst alles darunter", () => {
   ];
   const zweig = ordnerZweig(ordner, "a");
   assert.deepEqual([...zweig].sort(), ["a", "b", "c"]);
-});
-
-test("Anteile nach Stufe zählen die schwächere Richtung", () => {
-  const karte = neueKarte("s1", "a", "b", 0);
-  let stand = neuerStand(karte.id, "s1");
-  for (let i = 0; i < 3; i++) stand = bewerte(stand, "td", 2);
-  const anteile = uebungsAnteile([karte], { [karte.id]: stand });
-  assert.deepEqual(anteile, [1, 0, 0, 0]); // dt ist noch unberührt
 });
 
 /* -------------------------------- Kleines ------------------------------ */
