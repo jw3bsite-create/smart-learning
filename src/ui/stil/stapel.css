@@ -102,7 +102,7 @@
 .kz-antwort ol { margin: 0 0 8px; padding-left: 1.3em; color: var(--neben); }
 .kz-antwort li > span { display: block; }
 .kz-antwort > .neben { margin-top: 8px; }
-.kz-tun { display: flex; align-items: center; gap: clamp(14px, 5.6vw, 22px); padding: 6px 0 12px; }
+.kz-tun { display: flex; align-items: center; gap: clamp(10px, 4.4vw, 22px); padding: 6px 0 12px; }
 .kz-tun > button:not(.symbolknopf) { min-height: 44px; white-space: nowrap; font-size: var(--s16); color: var(--neben); }
 .kz-tun .symbolknopf { width: 44px; height: 44px; margin: 0 -10px 0 auto; color: var(--neben); }
 .kz-wahl { position: absolute; left: 0; top: 18px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center;
