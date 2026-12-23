@@ -5,6 +5,9 @@
  * Wahl, was Vorder- von Rückseite trennt und was eine Karte von der nächsten.
  */
 
+import { seitenFuer } from "./kartenseiten.js";
+import { kartenArt } from "./model.js";
+
 export const SPALTEN_TRENNER = [
   ["tab", "Tabulator", "\t"],
   ["komma", "Komma", ","],
@@ -82,10 +85,13 @@ export function csvLesen(text) {
   return zeilen.filter((z) => z.some((f) => f.trim()));
 }
 
+/* Ein Rechenweg trägt seine Antwort in den Schritten; ohne sie ginge er halb verloren. */
+const rueckseite = (k) => (kartenArt(k) === "mehrschritt" ? [seitenFuer(k, "td").antwort, k.definition].filter((t, i, a) => t && a.indexOf(t) === i).join("\n") : k.definition);
+
 /** Karten als CSV, tauglich für Tabellenkalkulation und für Quizlet selbst. */
 export function alsCsv(karten) {
   const feld = (t) => '"' + String(t || "").replace(/"/g, '""') + '"';
-  return karten.map((k) => feld(k.term) + "," + feld(k.definition)).join("\n");
+  return karten.map((k) => feld(k.term) + "," + feld(rueckseite(k))).join("\n");
 }
 
 /** Karten als schlichter Text mit Tabulator — das Format, das Quizlet erwartet. */
@@ -106,7 +112,13 @@ export function alsText(karten) {
  * seinen Bestand mitnehmen können.
  */
 export function alsAnkiText(karten, { stapelName = "Anchor" } = {}) {
-  const sauber = (t) => String(t || "").replace(/\t/g, " ").replace(/\r?\n/g, "<br>");
+  /* Die Datei gilt als HTML: „a < b“ verschwände sonst als unbekannte Auszeichnung.
+     Ein Feld mit Anführungszeichen oder Raute vorn steht in Anführungszeichen,
+     sonst läse Anki es als Feldgrenze oder überginge die Zeile. */
+  const sauber = (t) => {
+    const feld = String(t || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/\t/g, " ").replace(/\r?\n/g, "<br>");
+    return /^#|"/.test(feld) ? '"' + feld.replace(/"/g, '""') + '"' : feld;
+  };
   const kopf = [
     "#separator:tab",
     "#html:true",
@@ -114,7 +126,7 @@ export function alsAnkiText(karten, { stapelName = "Anchor" } = {}) {
     "#columns:Vorderseite\tRückseite\tHinweis\tMarkierung",
   ];
   const zeilen = karten.map((k) => [
-    sauber(k.term), sauber(k.definition), sauber(k.hint),
+    sauber(k.term), sauber(rueckseite(k)), sauber(k.hint),
     k.starred ? "markiert" : "",
   ].join("\t"));
   return [...kopf, ...zeilen].join("\n");
@@ -130,14 +142,18 @@ export function alsCsvMitPlan(karten, zustaende = {}, { stapelVon, fachVon } = {
     "stapel", "fach", "herkunft", "faellig", "stabilitaet", "schwierigkeit",
     "wiederholungen", "rueckfaelle", "zustand"];
   const zeilen = [];
+  const jeKarte = new Map();
+  for (const z of Object.values(zustaende)) {
+    if (!jeKarte.has(z.cardId)) jeKarte.set(z.cardId, []);
+    jeKarte.get(z.cardId).push(z);
+  }
   for (const k of karten) {
     const stapel = stapelVon ? stapelVon(k.setId) : null;
     const fach = fachVon && stapel?.subjectId ? fachVon(stapel.subjectId) : null;
-    const passende = Object.values(zustaende).filter((z) => z.cardId === k.id);
-    const liste = passende.length ? passende : [null];
+    const liste = jeKarte.get(k.id) || [null];
     for (const z of liste) {
       zeilen.push([
-        k.id, z?.richtung || "td", k.term, k.definition, k.hint || "",
+        k.id, z?.richtung || "td", k.term, rueckseite(k), k.hint || "",
         stapel?.title || "", fach?.name || "", k.created_by || "selbst",
         z?.due ? new Date(z.due).toISOString() : "",
         z?.stability ?? "", z?.difficulty ?? "", z?.reps ?? 0, z?.lapses ?? 0,
@@ -148,43 +164,60 @@ export function alsCsvMitPlan(karten, zustaende = {}, { stapelVon, fachVon } = {
   return [kopf.map(feld).join(","), ...zeilen].join("\n");
 }
 
+/* Die Felder einer Zeile. In Anführungszeichen steht eines nur, wenn sie das ganze Feld umschließen. */
+function ankiZeilen(text, trenner) {
+  const zeilen = [];
+  let zeile = [], i = 0;
+  const ende = (j) => j >= text.length || text[j] === "\n" || text.startsWith(trenner, j);
+  while (i <= text.length) {
+    let j = i, feld = null;
+    if (text[i] === '"') {
+      for (j = i + 1; j < text.length; j++) {
+        if (text[j] !== '"') continue;
+        if (text[j + 1] === '"') { j++; continue; }
+        if (ende(j + 1)) { feld = text.slice(i + 1, j).replace(/""/g, '"'); j++; }
+        break;
+      }
+    }
+    if (feld === null) {
+      j = i;
+      while (!ende(j)) j++;
+      feld = text.slice(i, j);
+    }
+    zeile.push(feld);
+    if (j < text.length && text[j] !== "\n") { i = j + trenner.length; continue; }
+    zeilen.push(zeile);
+    zeile = [];
+    i = j + 1;
+  }
+  return zeilen;
+}
+
 /**
  * Liest eine Anki-Textausfuhr.
  * Erkennt die Kopfzeilen mit Rautezeichen und das dort genannte Trennzeichen.
  */
 export function ankiLesen(text) {
-  const roh = String(text || "").replace(/\r\n/g, "\n");
+  const zeilen = String(text || "").replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n").split("\n");
   let trenner = "\t";
-  const zeilen = [];
-  for (const zeile of roh.split("\n")) {
-    if (zeile.startsWith("#")) {
-      const treffer = zeile.match(/^#separator:\s*(.+)$/i);
-      if (treffer) {
-        const name = treffer[1].trim().toLowerCase();
-        trenner = name === "tab" ? "\t" : name === "comma" ? ","
-          : name === "semicolon" ? ";" : name === "pipe" ? "|" : name;
-      }
-      continue;
-    }
-    if (!zeile.trim()) continue;
-    zeilen.push(zeile);
-  }
-
-  return zeilen.map((zeile) => {
-    const felder = zeile.split(trenner);
-    const entkleiden = (t) => String(t || "")
-      .replace(/<br\s*\/?>/gi, "\n")
-      .replace(/<[^>]+>/g, "")
-      .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&")
-      .replace(/&lt;/g, "<").replace(/&gt;/g, ">")
-      .trim();
-    return {
-      term: entkleiden(felder[0]),
-      definition: entkleiden(felder[1]),
-      hint: entkleiden(felder[2]),
-      starred: /markiert|marked|starred/i.test(felder[3] || ""),
-    };
-  }).filter((k) => k.term || k.definition);
+  /* Nur die Zeilen mit einer Raute sind Angaben oder Anmerkungen; ein Feld, das mit einer beginnt, steht in Anführungszeichen. */
+  const rest = zeilen.filter((zeile) => {
+    if (!zeile.startsWith("#")) return true;
+    const name = zeile.match(/^#separator:\s*(.+)$/i)?.[1].trim().toLowerCase();
+    if (name) trenner = { tab: "\t", comma: ",", semicolon: ";", pipe: "|", colon: ":", space: " " }[name] || name;
+    return false;
+  });
+  const entkleiden = (t) => String(t || "")
+    .replace(/<br\s*\/?>|<\/(div|p|li)>/gi, "\n")
+    .replace(/<\/?[a-z][^>]*>/gi, "")
+    .replace(/&nbsp;/g, " ").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&")
+    .trim();
+  return ankiZeilen(rest.join("\n"), trenner).map((felder) => ({
+    term: entkleiden(felder[0]),
+    definition: entkleiden(felder[1]),
+    hint: entkleiden(felder[2]),
+    starred: /markiert|marked|starred/i.test(felder[3] || ""),
+  })).filter((k) => k.term || k.definition);
 }
 
 /* ===================================================================== */

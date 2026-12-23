@@ -28,7 +28,7 @@ export default function KarteBearbeiten({ karte, aufSchliessen, aufGespeichert, 
   const [pflicht, setPflicht] = useState(karte.pflicht || "");
   const [schritte, setSchritte] = useState(schritteAlsText(karte.schritte));
   const aenderung = echteAenderung({ term: "", definition: "", ...karte },
-    { term, hint, pflicht, ...(wege ? { schritte: textAlsSchritte(schritte) } : { definition }) });
+    { term, hint, pflicht, ...(wege ? { schritte: textAlsSchritte(schritte, karte.schritte) } : { definition }) });
 
   const speichern = async () => {
     if (aenderung) { await karteAendern(karte.id, aenderung); aufGespeichert?.({ ...karte, ...aenderung }); }

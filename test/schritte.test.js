@@ -16,3 +16,15 @@ test("hin und zurück bleibt alles, leere Zeilen fallen weg", () => {
   const s = [{ frage: "Äußere Ableitung", antwort: "$3(2x+1)^2$" }, { frage: "", antwort: "$6(2x+1)^2$" }];
   assert.deepEqual(textAlsSchritte(schritteAlsText(s) + "\n\n"), s);
 });
+
+test("Schritte: was unverändert bleibt, bleibt derselbe Schritt", () => {
+  const s = [
+    { frage: "Ableitung von $x^2$", antwort: "2x" },
+    { frage: "", antwort: "Ergebnis: 5" },
+    { antwort: "erste Zeile\nzweite Zeile", frage: "umformen" },
+    { frage: "", antwort: "" },
+  ];
+  assert.equal(JSON.stringify(textAlsSchritte(schritteAlsText(s), s)), JSON.stringify(s.slice(0, 3)));
+  assert.deepEqual(textAlsSchritte(schritteAlsText(s) + "\nprüfen: stimmt", s).at(-1), { frage: "prüfen", antwort: "stimmt" });
+  assert.deepEqual(textAlsSchritte("Ableitung von f(x): 2x\n3 : 4"), [{ frage: "Ableitung von f(x)", antwort: "2x" }, { frage: "", antwort: "3 : 4" }]);
+});

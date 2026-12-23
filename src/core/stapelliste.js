@@ -7,7 +7,7 @@
 import { heuteAnstehend } from "./warteschlange.js";
 import { klausurJeStapel, stapelSortieren, SORTIERUNGEN, FLACH, tageBis, tageText, KLAUSUR_VORLAUF_TAGE } from "./klausuren.js";
 import { allgemeineOrdner } from "./fachordner.js";
-import { ordnerZweig, ruht } from "./model.js";
+import { ordnerZweig, ruht, schritteVon } from "./model.js";
 import { alsKlartext } from "./formel.js";
 import { datumKurz } from "./util.js";
 
@@ -127,8 +127,9 @@ export function ordnerPfad(ordner, id) {
 const klein = (text) => String(text || "").toLocaleLowerCase("de");
 /** Der Text zum Suchen, einmal je Karte: roh und mit gelesenen Formeln. */
 export function suchtext(karte) {
-  const roh = klein(karte.term) + "\n" + klein(karte.definition);
-  return roh.includes("$") ? roh + "\n" + klein(alsKlartext(karte.term)) + "\n" + klein(alsKlartext(karte.definition)) : roh;
+  const teile = [karte.term, karte.definition, ...schritteVon(karte).flatMap((s) => [s.frage, s.antwort])];
+  const roh = teile.map(klein).join("\n");
+  return roh.includes("$") ? roh + "\n" + teile.map((t) => klein(alsKlartext(t))).join("\n") : roh;
 }
 
 /** Findet, was alle Wörter enthält: Fächer, Ordner, Stapel, Karten. */

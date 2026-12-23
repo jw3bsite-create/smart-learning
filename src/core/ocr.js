@@ -16,8 +16,10 @@
 
 let werkzeug = null;
 let geladeneSprache = "";
+/* Wer gerade wissen will, wie weit es ist: Das Werkzeug lebt länger als ein Foto. */
+let melder = null;
 
-async function hole(sprache, aufFortschritt) {
+async function hole(sprache) {
   if (werkzeug && geladeneSprache === sprache) return werkzeug;
   const { createWorker } = await import("tesseract.js");
   if (werkzeug) { try { await werkzeug.terminate(); } catch (e) {} werkzeug = null; }
@@ -28,9 +30,9 @@ async function hole(sprache, aufFortschritt) {
   werkzeug = await createWorker(sprache, 1, {
     workerPath: eigene + "worker.min.js", corePath: eigene.slice(0, -1), workerBlobURL: false,
     logger: (m) => {
-      if (!aufFortschritt) return;
-      if (m.status === "recognizing text") aufFortschritt(0.3 + 0.7 * m.progress, "Lese Text");
-      else aufFortschritt(0.3 * (m.progress || 0), "Bereite vor");
+      if (!melder) return;
+      if (m.status === "recognizing text") melder(0.3 + 0.7 * m.progress, "Lese Text");
+      else melder(0.3 * (m.progress || 0), "Bereite vor");
     },
   });
   geladeneSprache = sprache;
@@ -42,7 +44,8 @@ async function hole(sprache, aufFortschritt) {
  * Zurück kommen der Rohtext und die Zeilen samt Lage der einzelnen Wörter.
  */
 export async function erkenne(bild, sprache = "deu+eng", aufFortschritt = null) {
-  const w = await hole(sprache, aufFortschritt);
+  melder = aufFortschritt;
+  const w = await hole(sprache);
   const { data } = await w.recognize(bild, {}, { text: true, blocks: true });
   aufFortschritt?.(1, "Fertig");
 
@@ -124,8 +127,9 @@ export function nachZeichen(zeilen) {
 /** Zeile eins ist die Vorderseite, Zeile zwei die Rückseite. */
 function wechselnd(zeilen) {
   const paare = [];
-  for (let i = 0; i + 1 < zeilen.length; i += 2)
-    paare.push({ term: zeilen[i].text, definition: zeilen[i + 1].text });
+  /* Bleibt am Ende eine Zeile übrig, wird sie eine Karte ohne Rückseite; die Durchsicht zeigt sie. */
+  for (let i = 0; i < zeilen.length; i += 2)
+    paare.push({ term: zeilen[i].text, definition: zeilen[i + 1]?.text ?? "" });
   return paare;
 }
 

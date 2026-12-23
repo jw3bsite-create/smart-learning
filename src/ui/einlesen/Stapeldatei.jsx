@@ -89,13 +89,13 @@ export default function Stapeldatei({ fachId = null, ordnerId = null, anfang = n
   const anlegen = async () => {
     setLaeuft(true);
     try {
-      const neueFaecher = new Map();                  // Name → Kennung: ein neues Fach nur einmal
+      const neueFaecher = new Map();                  // Name → Fach: jedes neue nur einmal, mit eigener Farbe
       const angelegt = [];
       for (const e of gut) {
         let subjectId = e.fach || null;
         if (e.fach === NEU) {
-          if (!neueFaecher.has(e.stapel.fach)) neueFaecher.set(e.stapel.fach, (await fachAnlegen(e.stapel.fach, freieFarbe(faecher))).id);
-          subjectId = neueFaecher.get(e.stapel.fach);
+          if (!neueFaecher.has(e.stapel.fach)) neueFaecher.set(e.stapel.fach, await fachAnlegen(e.stapel.fach, freieFarbe([...faecher, ...neueFaecher.values()])));
+          subjectId = neueFaecher.get(e.stapel.fach).id;
         }
         const s = await stapelAnlegen(e.name.trim() || e.stapel.titel, ordnerId);
         const { abschnitte, idVon } = abschnitteAusNamen(e.stapel.karten.map((k) => k.abschnitt), () => neueKennung("a"));

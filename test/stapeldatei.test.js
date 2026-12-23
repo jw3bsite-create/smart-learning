@@ -5,7 +5,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  stapeldateiLesen, alsStapeldatei, passendesFach, artenZaehlen, artenSatz, istStapelDateiname, FORMAT,
+  ohneStapeldatei, stapeldateiLesen, alsStapeldatei, passendesFach, artenZaehlen, artenSatz, istStapelDateiname, FORMAT,
 } from "../src/core/stapeldatei.js";
 
 const beispiel = {
@@ -106,4 +106,19 @@ test("Was eine Datei bringt, steht in einem Satz", () => {
   const k = (art) => ({ art });
   assert.equal(artenSatz([k("frei")]), "1 Karte");
   assert.equal(artenSatz([k("frei"), k("cloze"), k("cloze"), k("mehrschritt")]), "4 Karten, davon 2 Lückentexte und 1 Rechenweg");
+});
+
+test("Eine unfertige Karte macht die gesicherte Datei nicht unlesbar", () => {
+  const karten = [
+    { id: "1", term: "Haus", definition: "house" }, { id: "2", term: "ohne Antwort", definition: "" },
+    { id: "3", art: "bild", term: "", definition: "", termImage: "b" }, { id: "4", art: "mehrschritt", term: "Weg", definition: "", schritte: [] },
+  ];
+  const zurueck = stapeldateiLesen(alsStapeldatei({ title: "T" }, karten));
+  assert.deepEqual(zurueck.fehler, []);
+  assert.deepEqual(zurueck.stapel.karten.map((k) => k.term), ["Haus"]);
+  assert.equal(ohneStapeldatei(karten), 3);
+});
+
+test("Eine Tabelle nur aus Trennzeichen wird gemeldet, nicht geworfen", () => {
+  assert.deepEqual(stapeldateiLesen(";;\n;;").fehler, ["In der Tabelle steht keine Karte."]);
 });

@@ -22,6 +22,7 @@
 import * as db from "./db.js";
 import { anweisung, tutorAnweisung } from "../../prompts/index.js";
 import { id } from "./model.js";
+import { tagesSchluessel } from "./util.js";
 
 export const ANBIETER = {
   lmstudio: {
@@ -95,7 +96,7 @@ export async function erreichbar(zugang) {
 
 /* ------------------------------ Protokoll ------------------------------- */
 
-const heute = () => new Date().toISOString().slice(0, 10);
+const heute = () => tagesSchluessel();
 
 export async function verbrauchHeute() {
   const alle = await db.all("kilog", { mitGeloeschten: true });
@@ -154,7 +155,7 @@ export async function frage({
   let ergebnis = "";
   try {
     ergebnis = zugang.anbieter === "anthropic"
-      ? await frageAnthropic(zugang, a.text, nutzerText, bild, hoechstensZeichen, temperatur)
+      ? await frageAnthropic(zugang, a.text, nutzerText, bild, hoechstensZeichen)
       : await frageOffen(zugang, a.text, nutzerText, bild, hoechstensZeichen, temperatur);
   } catch (fehler) {
     await protokolliere({ prompt: a.name, fassung: a.fassung, zweck,
@@ -224,7 +225,8 @@ async function frageOffen(zugang, systemText, nutzerText, bild, hoechstens, temp
   return daten?.choices?.[0]?.message?.content || "";
 }
 
-async function frageAnthropic(zugang, systemText, nutzerText, bild, hoechstens, temperatur) {
+/* Ohne `temperature`: Neuere Modelle von Anthropic lehnen die Angabe ab. */
+async function frageAnthropic(zugang, systemText, nutzerText, bild, hoechstens) {
   const inhalt = bild
     ? [{ type: "image", source: { type: "base64",
          media_type: bild.slice(5, bild.indexOf(";")), data: bild.slice(bild.indexOf(",") + 1) } },
@@ -244,7 +246,6 @@ async function frageAnthropic(zugang, systemText, nutzerText, bild, hoechstens, 
       system: systemText,
       messages: [{ role: "user", content: inhalt }],
       max_tokens: Math.ceil(hoechstens / 3),
-      temperature: temperatur,
     }),
   });
   if (!antwort.ok) {
@@ -348,7 +349,6 @@ async function gespraechAnthropic(zugang, systemText, verlauf, hoechstens) {
       system: systemText,
       messages: alsNachrichten(verlauf),
       max_tokens: Math.ceil(hoechstens / 3),
-      temperature: 0.4,
     }),
   });
   if (!antwort.ok) {

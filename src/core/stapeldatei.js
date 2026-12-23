@@ -184,8 +184,8 @@ export function tabelleLesen(inhalt, { dateiname = "" } = {}) {
     return { stapel: null, ...meldungen };
   }
   let zeilen = zeilenLesen(inhalt, trenner);
-  if (zeilen.length > KARTEN_MAX + 1) {
-    meldungen.fehler.push(ZU_VIELE);
+  if (zeilen.length > KARTEN_MAX + 1 || !zeilen.length) {
+    meldungen.fehler.push(zeilen.length ? ZU_VIELE : "In der Tabelle steht keine Karte.");
     return { stapel: null, ...meldungen };
   }
   const kopf = zeilen[0].map(flach);
@@ -344,25 +344,36 @@ export function alsStapeldatei(stapel, karten, fach = null) {
     titel: stapel?.title || "",
     ...(fach?.name ? { fach: fach.name } : {}),
     ...(stapel?.description ? { beschreibung: stapel.description } : {}),
-    karten: karten.filter((k) => !k.deleted).map((k) => {
-      // Bilder reisen nicht mit; eine Bildkarte wird so zur gewöhnlichen.
-      const art = k.art && KARTENARTEN[k.art] && k.art !== "bild" ? k.art : "frei";
-      const karte = { ...(art !== "frei" ? { art } : {}), vorderseite: k.term || "" };
-      if (k.definition) karte.rueckseite = k.definition;
-      if (art === "mehrschritt")
-        karte.schritte = (k.schritte || []).map((s) => ({ frage: s.frage || "", antwort: s.antwort || "" }));
-      if (k.hint) karte.hinweis = k.hint;
-      if (k.pflicht) karte.pflichtbegriffe = k.pflicht;
-      if (art === "aufgabe") {
-        if (k.operator) karte.operator = k.operator;
-        if (k.minuten) karte.minuten = k.minuten;
-      }
-      if (k.abschnitt && abschnittName.get(k.abschnitt)) karte.abschnitt = abschnittName.get(k.abschnitt);
-      return karte;
-    }),
+    karten: karten.filter((k) => !k.deleted).map((k) => alsEintrag(k, abschnittName)).filter(lesbar),
   };
   return JSON.stringify(aus, null, 2);
 }
+
+/** Eine Karte, wie sie in der Stapeldatei steht. */
+function alsEintrag(k, abschnittName = new Map()) {
+  // Bilder reisen nicht mit; eine Bildkarte wird so zur gewöhnlichen.
+  const art = k.art && KARTENARTEN[k.art] && k.art !== "bild" ? k.art : "frei";
+  const karte = { ...(art !== "frei" ? { art } : {}), vorderseite: k.term || "" };
+  if (k.definition) karte.rueckseite = k.definition;
+  if (art === "mehrschritt")
+    karte.schritte = (k.schritte || []).map((s) => ({ frage: s.frage || "", antwort: s.antwort || "" }));
+  if (k.hint) karte.hinweis = k.hint;
+  if (k.pflicht) karte.pflichtbegriffe = k.pflicht;
+  if (art === "aufgabe") {
+    if (k.operator) karte.operator = k.operator;
+    if (k.minuten) karte.minuten = k.minuten;
+  }
+  if (k.abschnitt && abschnittName.get(k.abschnitt)) karte.abschnitt = abschnittName.get(k.abschnitt);
+  return karte;
+}
+
+/* Eine einzige unlesbare Karte, etwa ohne Antwort oder nur mit Bild, machte
+   die ganze Datei beim Einlesen ungültig. Sie bleibt darum draußen, und das
+   Blatt „Sichern als“ sagt es (`ohneStapeldatei`). */
+const lesbar = (eintrag) => karteLesen(eintrag, 1, { fehler: [], hinweise: [] }) !== null;
+
+/** Wie viele Karten in einer Stapeldatei keinen Platz haben. */
+export const ohneStapeldatei = (karten) => karten.filter((k) => !k.deleted && !lesbar(alsEintrag(k))).length;
 
 /**
  * Kommt eine Datei als Stapeldatei in Frage? Gesammelt wird beim Ablegen eines

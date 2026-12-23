@@ -16,7 +16,7 @@ import {
   pruefeVorschlaege, alsEntwuerfe, inHaeppchen, eigenleistung, FRAGE_HOECHSTENS,
 } from "../src/core/generator.js";
 import {
-  alsAnkiText, ankiLesen, alsCsvMitPlan, csvLesen,
+  alsAnkiText, ankiLesen, alsCsv, alsCsvMitPlan, csvLesen,
 } from "../src/core/importer.js";
 import {
   neuerEntwurf, karteAusEntwurf,
@@ -424,4 +424,17 @@ test("die Bilanz nennt die erste Stelle, an der es kippt", () => {
   const gut = schrittBilanz([true, true]);
   assert.equal(gut.alleRichtig, true);
   assert.equal(gut.erstesFalsch, null);
+});
+
+test("Anki: Zeichen, die dort etwas anderes heißen, überstehen den Weg hin und zurück", () => {
+  const karten = [["#Raute vorn", "a < b und c > d"], ["\"Zitat\" am Anfang", "x & y, &lt; bleibt"], ["Weg", "sagte \"ja\"\nund ging"]]
+    .map(([term, definition]) => ({ term, definition, hint: "", starred: false }));
+  assert.deepEqual(ankiLesen(alsAnkiText(karten)), karten);
+  assert.equal(ankiLesen("#separator:tab\n\"<div class=\"\"x\"\">der Hund</div>\"\tthe dog")[0].term, "der Hund", "so schreibt Anki selbst");
+  assert.equal(ankiLesen("#separator:tab\n\"Haus\" und Hof\tx")[0].term, "\"Haus\" und Hof", "nur ein ganz umschlossenes Feld");
+});
+
+test("Rechenwege behalten in Tabelle und Anki ihre Schritte", () => {
+  const weg = { id: "w", setId: "s", art: "mehrschritt", term: "Leite ab", definition: "", schritte: [{ frage: "umformen", antwort: "2x" }, { frage: "", antwort: "fertig" }] };
+  for (const text of [alsCsv([weg]), alsAnkiText([weg]), alsCsvMitPlan([weg])]) assert.match(text, /umformen: 2x[^]*fertig/);
 });

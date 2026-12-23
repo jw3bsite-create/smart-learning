@@ -77,12 +77,14 @@ test("Ordner: Fachordner fehlen oben, Unterordner zählen mit", () => {
 });
 
 test("Suche: alle Wörter, egal wo sie stehen, auch in Formeln", () => {
-  const mehr = [...karten, karte("f", "a", { term: "Ableitung von $\\frac{1}{x}$", definition: "minus eins durch x Quadrat" })];
+  const mehr = [...karten, karte("f", "a", { term: "Ableitung von $\\frac{1}{x}$", definition: "minus eins durch x Quadrat" }),
+    karte("w", "a", { term: "Tangente aufstellen", definition: "", art: "mehrschritt", schritte: [{ frage: "Steigung", antwort: "$f'(2)$ berechnen" }] })];
   const s = (b) => suche(b, { stapel, karten: mehr, faecher, ordner });
   assert.equal(s("   "), null);
   assert.deepEqual(s("ableitung").stapel.map((x) => x.id), ["a"]);
   assert.deepEqual(s("quadrat ableitung").karten.map((k) => k.id), ["f"]);
   assert.deepEqual(s("1/x").karten.map((k) => k.id), ["f"], "die Formel wird gelesen");
+  assert.deepEqual(s("steigung berechnen").karten.map((k) => k.id), ["w"], "auch die Schritte eines Rechenwegs");
   assert.deepEqual(s("mathe").faecher.map((f) => f.id), ["m"]);
   assert.deepEqual(s("analysis").ordner.map((o) => o.id), ["fo"]);
 });

@@ -20,6 +20,8 @@ import { DateiKnopf } from "./Blatt.jsx";
 
 const MENGEN = [5, 10, 20, 40].map((n) => ({ wert: n, name: String(n) }));
 const HAPPEN = 3000;
+/* So viel Platz braucht ein Vorschlag mit Antwort und Quelle; reicht er nicht, bricht das JSON mitten ab. */
+const JE_VORSCHLAG = 600;
 
 function WasHinausgeht({ vorschau, aufSchliessen }) {
   return (
@@ -58,11 +60,11 @@ export default function Modell({ setId = null, anfang = "", name = "Neuer Stapel
     dazu(e.text);
   });
   const fragen = () => mitLauf("Das Sprachmodell liest …", async () => {
-    const alle = [];
+    const alle = [], jeHappen = Math.max(1, Math.ceil(menge / happen.length));
     for (let i = 0; i < happen.length; i++) {
       if (happen.length > 1) setLauf("Teil " + (i + 1) + " von " + happen.length);
-      const teil = await ki.frageJson({ prompt: "kartengenerator", werte: { ANZAHL: Math.max(1, Math.ceil(menge / happen.length)) },
-        nutzerText: happen[i], zweck: "Kartenvorschläge", hoechstensZeichen: 4000 });
+      const teil = await ki.frageJson({ prompt: "kartengenerator", werte: { ANZAHL: jeHappen },
+        nutzerText: happen[i], zweck: "Kartenvorschläge", hoechstensZeichen: Math.max(4000, jeHappen * JE_VORSCHLAG) });
       if (Array.isArray(teil)) alle.push(...teil);
     }
     setOhne(new Set()); setBericht(pruefeVorschlaege(alle, setId ? kartenVon(setId) : []));

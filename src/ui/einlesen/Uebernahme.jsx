@@ -33,9 +33,11 @@ export default function Uebernahme({ daten }) {
   const brauchbar = mitInhalt(paare);
   const uebernehmen = async () => {
     setLaeuft(true);
-    const id = ziel || (await stapelAnlegen(name.trim() || "Aus Quizlet")).id;
-    await kartenAnlegenViele(id, brauchbar, { woher: "quizlet" });
-    ersetze("/stapel/" + id);
+    try {
+      const id = ziel || (await stapelAnlegen(name.trim() || "Aus Quizlet")).id;
+      await kartenAnlegenViele(id, brauchbar, { woher: "quizlet" });
+      ersetze("/stapel/" + id);
+    } finally { setLaeuft(false); }
   };
   return (
     <Seite titel="Aus Quizlet" ueberschrift="Stimmt alles?">
