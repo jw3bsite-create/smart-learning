@@ -7,11 +7,13 @@
  * Probe rechnet wie immer, speichert aber nichts (ui/KorbLauf.jsx).
  */
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useDaten } from "../core/store.jsx";
 import { stapelImKorb, ordnerImKorb, korbListe } from "../core/papierkorb.js";
 import { fachStil } from "../core/aussehen.js";
 import { modiFuer } from "../modes/modi.js";
+
+import { useGleiten } from "./gleiten.js";
 import { zurueck as zurueckNach, gehe, ersetze } from "./wege.js";
 import { bestaetigen } from "./Rueckfragen.jsx";
 import { useKurzmeldung } from "./Kurzmeldung.jsx";
@@ -74,6 +76,8 @@ function Uebersicht({ liste, neuLesen }) {
   const [geht, setGeht] = useState(null);
   const [alle, setAlle] = useState(false);
   const [melden, meldung] = useKurzmeldung();
+  const zeilen = useRef(null);
+  useGleiten(zeilen, offen + "|" + geht);
 
   const tun = (was, z) => {
     if (was === "oeffnen") { setOffen(offen === z.id ? null : z.id); setFragt(null); return; }
@@ -102,8 +106,8 @@ function Uebersicht({ liste, neuLesen }) {
       {liste.length === 0 ? <Leer titel="Nichts gelöscht" text="Was du löschst, bleibt 60 Tage hier und lässt sich zurückholen." /> : (
         <>
           <p className="neben korb-satz">Alles bleibt 60 Tage hier. Je kürzer die Linie, desto weniger Zeit ist übrig.</p>
-          {(alle ? liste : liste.slice(0, ERST)).map((z) => (
-            <KorbZeile key={z.id} z={z} farbe={farbe(z)} offen={offen === z.id} fragt={fragt === z.id} geht={geht === z.id} tun={tun} />))}
+          <div ref={zeilen}>{(alle ? liste : liste.slice(0, ERST)).map((z) => (
+            <KorbZeile key={z.id} z={z} farbe={farbe(z)} offen={offen === z.id} fragt={fragt === z.id} geht={geht === z.id} tun={tun} />))}</div>
           {liste.length > ERST && !alle && <button type="button" className="textknopf mehr-zeigen" onClick={() => setAlle(true)}>Alle {liste.length} zeigen</button>}
           <button type="button" className="textknopf ruhig korb-leeren" onClick={leeren}>Papierkorb leeren</button>
         </>
@@ -148,6 +152,8 @@ function StapelAnsicht({ inhalt, liste, kennung }) {
   const [probe, setProbe] = useState(false);
   const [offen, setOffen] = useState(null);
   const [alle, setAlle] = useState(false);
+  const zeilen = useRef(null);
+  useGleiten(zeilen, offen);
   if (!gefunden) return <Verschwunden />;
   const { stapel, karten } = gefunden, fach = fachVon(stapel.subjectId);
   const eintrag = liste.find((z) => z.id === kennung);
@@ -160,7 +166,7 @@ function StapelAnsicht({ inhalt, liste, kennung }) {
         <Knopf art="voll breit" onClick={zurueckholen}>Zurückholen</Knopf>
         {karten.length > 0 && <Knopf art="breit" onClick={() => setProbe(true)}>Nur ausprobieren</Knopf>}
       </div>
-      <div className="fach korb-karten" style={fachStil(fach?.farbe)}>
+      <div ref={zeilen} className="fach korb-karten" style={fachStil(fach?.farbe)}>
         {(alle ? karten : karten.slice(0, ERST)).map((k) => (
           <div key={k.id} className="karte-zeile korb-zeile">
             <div className="kz-huelle">

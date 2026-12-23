@@ -14,6 +14,8 @@
  * umwirft. Um jede einzelne Seite liegt eine zweite mit `bereich`: Stürzt nur
  * die Statistik ab, bleiben Menü und Kopfzeile stehen, und ein Klick auf eine
  * andere Seite genügt: Kommt man zurück, beginnt sie frisch (Buehne.jsx).
+ * `meldung` steht mit auf der Absturzseite und sagt der Bühne Bescheid;
+ * `componentDidCatch` läuft nicht, solange eine Seite verborgen ist.
  */
 
 import React from "react";
@@ -30,7 +32,6 @@ export default class Auffanglinie extends React.Component {
 
   componentDidCatch(fehler, angaben) {
     this.setState({ stelle: angaben?.componentStack || "" });
-    this.props.aufFehler?.();
     console.error("Abgefangen:", fehler, angaben);
   }
 
@@ -70,6 +71,7 @@ export default class Auffanglinie extends React.Component {
           <button type="button" className="knopf leer breit" onClick={() => this.sicherungZiehen()}>Sicherung herunterladen</button>
         </div>
         {this.fehlertext()}
+        {this.props.meldung}
       </main>
     );
   }

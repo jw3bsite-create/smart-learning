@@ -4,13 +4,14 @@
  * Lösung auf. Geübt wird von hier als Übung — die Termine bleiben beim Plan.
  */
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import { useDaten } from "../core/store.jsx";
 import { heftLage, heftListe, ausHeftNehmen, ZEITRAEUME } from "../core/fehler.js";
 import { fachStil } from "../core/aussehen.js";
 import { seitenFuer } from "../core/kartenseiten.js";
 import { anzahl, datumKurz } from "../core/util.js";
 import { gehe, zurueck } from "./wege.js";
+import { useGleiten } from "./gleiten.js";
 import { useKurzmeldung } from "./Kurzmeldung.jsx";
 import { Bild, Knopf, Leer, Pillen, SymbolKnopf, WahlBlatt, useMerker } from "./basis.jsx";
 import Formel, { Vorderseite } from "./Formel.jsx";
@@ -58,7 +59,7 @@ function Teil({ titel, text = null, liste, bauen }) {
   const [alle, setAlle] = useState(false);
   if (!liste.length) return null;
   return (
-    <section className="heft-teil">
+    <section className="heft-teil" data-gleitet="">
       <h2>{titel}</h2>
       {text && <p className="neben">{text}</p>}
       {(alle ? liste : liste.slice(0, ERST)).map(bauen)}
@@ -77,6 +78,8 @@ export default function Fehlerheft({ fachId = null }) {
   const [geht, setGeht] = useState(null);
   const [melden, meldung] = useKurzmeldung();
   const weg = einstellungen.heftWeg || null;
+  const teile = useRef(null);
+  useGleiten(teile, offen + "|" + geht);
 
   const lage = useMemo(() => heftLage({ reviews, karten, zustaende, stapelVon, zeitraum, weg, fach }),
     [reviews, karten, zustaende, stapelVon, zeitraum, weg, fach]);
@@ -118,11 +121,11 @@ export default function Fehlerheft({ fachId = null }) {
           {auchFrueher ? <Knopf onClick={() => setZeitraum("alles")}>Alle Fehler ansehen</Knopf> : <Knopf onClick={() => gehe("/abrufen/alle")}>Abrufen</Knopf>}
         </Leer>
       ) : (
-        <>
+        <div ref={teile}>
           <Teil key={"s" + zeitraum + fach} titel="Da warst du dir sicher" liste={lage.sicher} bauen={bauen} />
           <Teil key={"h" + fach} titel="Bleibt nicht hängen" text="Diese Karten pausieren, bis du sie änderst. Oft steckt zu viel in einer." liste={lage.haengend} bauen={bauen} />
           <Teil key={"a" + zeitraum + fach} titel={lage.sicher.length || lage.haengend.length ? "Auch falsch" : "Falsch"} liste={lage.sonst} bauen={bauen} />
-        </>
+        </div>
       )}
       {blatt && <WahlBlatt titel="Fach" wahl={[{ wert: null, name: "Alle Fächer" }, ...faecher.map((f) => ({ wert: f.id, name: f.name }))]}
         wert={fach} setzen={setFach} aufSchliessen={() => setBlatt(false)} />}

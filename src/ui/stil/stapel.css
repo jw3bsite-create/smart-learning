@@ -82,7 +82,7 @@
 .karten-markierte { margin: 4px -6px 8px; }
 
 /* Auf und zu klappt es sofort, das Übrige gleitet an seinen Platz (ui/gleiten.js). */
-.karte-zeile { background: var(--grund); }
+.karte-zeile { background: var(--grund); content-visibility: auto; contain-intrinsic-size: auto 86px; }
 .karte-zeile.geht { height: 0; overflow: hidden; }
 .kz-huelle { min-width: 0; min-height: 0; overflow: hidden; }
 .kz-frage { position: relative; display: flex; align-items: flex-start; gap: 12px; width: 100%; min-height: 62px; padding: 19px 0 17px 36px;
@@ -182,7 +182,7 @@
 .zwei-rechts > .stapel-knoepfe { margin: 14px 0 0; max-width: 420px; }
 .zwei-rechts > .knopf.breit { max-width: 420px; }
 
-.zwei-rechts .karte-zeile { background: none; border-bottom: 1px solid var(--linie); transition: background calc(0.3s * var(--wechsel)); content-visibility: auto; contain-intrinsic-size: auto 58px; }
+.zwei-rechts .karte-zeile { background: none; border-bottom: 1px solid var(--linie); transition: background calc(0.3s * var(--wechsel)); contain-intrinsic-size: auto 58px; }
 .zwei-rechts .karte-zeile[data-gezeigt] { background: var(--flaeche); }
 .zwei-rechts .kz-frage { display: grid; grid-template-columns: minmax(0, 1fr) auto auto minmax(0, 1fr); gap: 0; min-height: 58px; padding: 17px 10px 15px 40px; line-height: 1.35; }
 .zwei-rechts .kz-text { grid-column: 1; padding-right: 10px; }

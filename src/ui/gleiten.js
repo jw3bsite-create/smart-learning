@@ -13,7 +13,13 @@ export const GLEITEN = { duration: 340, easing: "cubic-bezier(0.3, 0, 0.1, 1)" }
 /** Die Kinder von `el` und alles, was auf der Seite darunter folgt, soweit es im Bild steht. */
 function stellen(el) {
   const map = new Map(), hoch = window.innerHeight;
-  const lesen = (k) => { const { top, height } = k.getBoundingClientRect(); if (height && top < hoch * 1.6 && top + height > -hoch) map.set(k, top); return top < hoch * 1.6; };
+  /* Teile mit `data-gleitet` sind nur ein Rahmen: Darin gleitet jede Zeile für sich. */
+  const lesen = (k) => {
+    if (k.dataset.gleitet !== undefined) { for (let z = k.firstElementChild; z; z = z.nextElementSibling) if (!lesen(z)) return false; return true; }
+    const { top, height } = k.getBoundingClientRect();
+    if (height && top < hoch * 1.6 && top + height > -hoch) map.set(k, top);
+    return top < hoch * 1.6;
+  };
   for (let k = el.firstElementChild; k; k = k.nextElementSibling) if (!lesen(k)) return map;
   for (let e = el; e && !e.matches(".mitte, .zwei-rechts, .dialog, main, body"); e = e.parentElement)
     for (let k = e.nextElementSibling; k; k = k.nextElementSibling) if (!lesen(k)) return map;

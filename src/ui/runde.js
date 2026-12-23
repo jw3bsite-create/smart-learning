@@ -10,7 +10,7 @@
  * vorn); der alte Einzelplatz `kk:abrufRunde` wird beim Lesen übernommen.
  */
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { gleicheStelle } from "../core/stellen.js";
 import { stelleMerken, STELLEN_EREIGNIS } from "./stellen.js";
 import { rundenEinfuegen, rundenOhne, rundeAusListe } from "../core/runde.js";
@@ -64,17 +64,19 @@ export function rundeLoeschen(id = null) {
   stelleMerken("runde:" + ziel, null);
 }
 
-/** Die jüngste offene Runde, stets aktuell. */
-export function useRunde() {
-  const [runde, setRunde] = useState(() => rundeLaden());
-  useEffect(() => {
-    const neu = () => setRunde(rundeLaden());
-    window.addEventListener(EREIGNIS, neu);
-    window.addEventListener(STELLEN_EREIGNIS, neu);
-    return () => {
-      window.removeEventListener(EREIGNIS, neu);
-      window.removeEventListener(STELLEN_EREIGNIS, neu);
-    };
-  }, []);
-  return runde;
+/* Gleicher Text im Speicher, dieselbe Runde: Sonst zeichnete die Leiste mit jedem Blick neu. */
+let gelesen = { roh: undefined, liste: [] };
+function juengste() {
+  let roh = null;
+  try { roh = localStorage.getItem(SCHLUESSEL) ?? localStorage.getItem(ALT); } catch (e) { /* gesperrt */ }
+  if (gelesen.roh !== roh) gelesen = { roh, liste: rundenLaden() };
+  return rundeAusListe(gelesen.liste);
 }
+const hoeren = (fn) => {
+  window.addEventListener(EREIGNIS, fn);
+  window.addEventListener(STELLEN_EREIGNIS, fn);
+  return () => { window.removeEventListener(EREIGNIS, fn); window.removeEventListener(STELLEN_EREIGNIS, fn); };
+};
+
+/** Die jüngste offene Runde, stets aktuell, auch auf einer Seite, die verborgen im Speicher lag. */
+export const useRunde = () => useSyncExternalStore(hoeren, juengste);

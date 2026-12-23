@@ -9,6 +9,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  alsTextteile,
   FASSUNG, ERINNERUNG_TAGE, dateiname, inhaltsangabe, angabeText, groesseText,
   pruefeSicherung, tageSeit, sicherungFaellig, letzteText,
 } from "../src/core/sicherung.js";
@@ -108,4 +109,14 @@ test("ohne Sicherung ist sofort eine fällig", () => {
   assert.equal(sicherungFaellig(jetzt - TAG, jetzt), false);
   assert.equal(sicherungFaellig(jetzt - (ERINNERUNG_TAGE - 1) * TAG, jetzt), false);
   assert.equal(sicherungFaellig(jetzt - ERINNERUNG_TAGE * TAG, jetzt), true);
+});
+
+test("in Stücken geschrieben ergibt dieselbe Datei wie am Stück", async () => {
+  const daten = { fassung: 8, leer: [], fehlt: undefined, nichts: null, einstellungen: { a: "„x“", b: [1] },
+    karten: Array.from({ length: 7 }, (_, i) => ({ id: "k" + i, term: "Zeile\n" + i, fort: undefined })), ohneMedien: true };
+  let pausen = 0;
+  const teile = await alsTextteile(daten, { stueck: 3, luft: async () => { pausen += 1; } });
+  assert.equal(teile.join(""), JSON.stringify(daten));
+  assert.equal(pausen, 3);
+  assert.equal((await alsTextteile({})).join(""), "{}");
 });

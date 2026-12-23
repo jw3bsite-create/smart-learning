@@ -155,6 +155,28 @@ export function letzteText(letzte, jetzt = Date.now()) {
 /* ===================================================================== */
 
 /** Ein Eintrag, der sich ablegen lässt: ein Objekt mit Kennung. */
+/**
+ * Wie `JSON.stringify`, nur in Stücken mit Luft dazwischen: Die Sicherung
+ * eines ganzen Bestands am Stück hielte jede Berührung so lange auf.
+ * → Teile, die aneinandergehängt den Text der Datei ergeben.
+ */
+export async function alsTextteile(daten, { stueck = 250, luft = () => new Promise((r) => { setTimeout(r, 0); }) } = {}) {
+  const teile = [];
+  for (const [feld, wert] of Object.entries(daten)) {
+    if (wert === undefined) continue;
+    const kopf = (teile.length ? "," : "{") + JSON.stringify(feld) + ":";
+    if (!Array.isArray(wert)) { teile.push(kopf + JSON.stringify(wert)); continue; }
+    teile.push(kopf + "[");
+    for (let i = 0; i < wert.length; i += stueck) {
+      teile.push((i ? "," : "") + JSON.stringify(wert.slice(i, i + stueck)).slice(1, -1));
+      await luft();
+    }
+    teile.push("]");
+  }
+  teile.push(teile.length ? "}" : "{}");
+  return teile;
+}
+
 export const istEintrag = (r) => Boolean(r) && typeof r === "object" && !Array.isArray(r)
   && typeof r.id === "string" && r.id.length > 0;
 

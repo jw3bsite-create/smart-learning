@@ -19,6 +19,7 @@
 import * as db from "./db.js";
 import { verbinde } from "./cloud.js";
 import { tagesSchluessel } from "./util.js";
+import { alsTextteile } from "./sicherung.js";
 
 export const WOLKE_TAGE = 14;
 const EIMER = "bilder";
@@ -29,10 +30,13 @@ const ORDNER = "sicherungen";
 /** Legt die heutige Kopie im Browser an, falls es sie noch nicht gibt. */
 export async function lokalSichern(jetzt = Date.now()) {
   const heute = tagesSchluessel(jetzt);
+  /* Erst der Vermerk: Die Kopien selbst zu öffnen hieße, sieben ganze Bestände zu lesen. */
+  if ((await db.getSetting("browserSicherungTag", "")) === heute) return false;
   const liste = await db.sicherungen();
-  if (liste.some((k) => k.grund === "taeglich" && tagesSchluessel(k.zeit) === heute)) return false;
-  await db.sicherungAnlegen("taeglich");
-  return true;
+  const da = liste.some((k) => k.grund === "taeglich" && tagesSchluessel(k.zeit) === heute);
+  if (!da) await db.sicherungAnlegen("taeglich");
+  await db.setSetting("browserSicherungTag", heute);
+  return !da;
 }
 
 /* ------------------------------- In der Wolke --------------------------- */
@@ -60,7 +64,7 @@ export async function wolkeSichern(alsSicherung, jetzt = Date.now()) {
   const z = await zugang();
   if (!z) return false;
   const daten = await alsSicherung({ mitMedien: false });
-  const blob = new Blob([JSON.stringify(daten)], { type: "application/json" });
+  const blob = new Blob(await alsTextteile(daten), { type: "application/json" });
   const pfad = z.uid + "/" + ORDNER + "/" + heute + ".json";
   const { error } = await z.k.storage.from(EIMER).upload(pfad, blob,
     { upsert: true, contentType: "application/json" });

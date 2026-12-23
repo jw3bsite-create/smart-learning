@@ -60,7 +60,7 @@ export async function oeffnen({ pc = false, dsf = 1, breite = null, hoehe = null
   const seite = await kontext.newPage();
   seite.setDefaultTimeout(5000);
   /* Hauptseiten bleiben verborgen im Dokument (ui/Buehne.jsx). Gesucht wird nur auf der, die zu sehen ist. */
-  const zuSehen = seite.locator(':not(.buehne[style*="display: none"] *)');
+  const zuSehen = seite.locator(':not(main[style*="display: none"], main[style*="display: none"] *)');
   for (const art of ["locator", "getByText", "getByLabel", "getByPlaceholder"]) {
     const suchen = seite[art].bind(seite);
     seite[art] = (...a) => suchen(...a).and(zuSehen);

@@ -43,8 +43,8 @@ if (typeof window !== "undefined") {
 }
 
 /** Meldet, sobald die Seite darüber fertig im Dokument steht, auch im Verborgenen (dort laufen andere Effekte nicht). */
-function Steht({ melden, ort, weg, stand }) {
-  useInsertionEffect(() => { melden(ort, weg, stand); }, [ort, weg, stand]);
+function Steht({ melden, ort, weg, stand, fehler = false }) {
+  useInsertionEffect(() => { melden(ort, weg, stand, fehler); }, [ort, weg, stand]);
   return null;
 }
 
@@ -55,7 +55,7 @@ const Platz = React.memo(function Platz({ ort, weg, sichtbar, bild, zwei, melden
     <Activity mode={sichtbar ? "visible" : "hidden"}>
       <DatenVon wert={bild.daten}>
         <Geraetestand.Provider value={bild.geraet}>
-          <Auffanglinie bereich aufFehler={() => melden(ort, weg, bild.stand, true)}>
+          <Auffanglinie bereich meldung={<Steht melden={melden} ort={ort} weg={weg} stand={bild.stand} fehler />}>
             <Suspense fallback={<Startbild />}>
               {/* Manche Seiten rechnen mit der ganzen Historie und warten, bis sie da ist (core/bestand.js). */}
               {!bild.daten.verlaufDa && !kommtOhneAus(teileVon(weg), zwei) ? <Startbild />
@@ -150,6 +150,7 @@ export default function Buehne({ lage, setLage, wechsel, abgleichen }) {
       if (anzahlOffen() || kaputt.has(vorn)) vonVorn(vorn);
       uebergehen(art, () => flushSync(() => setLage({ weg: neu, kommt: null })));
     };
+    if (kaputt.has(ort)) vonVorn(ort);             // im Verborgenen abgestürzt: ein neuer Versuch
     const f = fertig.get(ort);
     if (f?.weg === neu && f.stand === daten.stand + ":" + geraeteStand() + ":" + tag) { tauschen(); return; }
     q.wartet = { ort, weg: neu, tauschen, uhr: setTimeout(tauschen, LAENGSTENS) };

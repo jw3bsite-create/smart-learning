@@ -7,7 +7,7 @@
  * verlieren ihren Zustand.
  */
 
-import React, { useEffect, useRef, useState, useCallback, useId, useContext, useLayoutEffect } from "react";
+import React, { useEffect, useRef, useState, useCallback, useId, useContext, useLayoutEffect, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { NurAnsehen, nurImKopf } from "./korbprobe.js";
 import { bildUrl } from "../core/media.js";
@@ -664,50 +664,45 @@ export function useTastatur(karte, aktiv = true) {
   }, [aktiv]);
 }
 
-/** Merkt sich einen Wert im Browser (für Kleinigkeiten wie zuletzt genutzte Modi). */
 /*
- * Mehrere Stellen mit demselben Schlüssel bleiben gleich: Ändert eine ihn,
- * erfahren es die anderen sofort (etwa die Seitenleiste, wenn im Fehlerheft
- * der Zeitraum wechselt — sonst zeigte sie die Zahl des alten Zeitraums).
+ * Merkt sich einen Wert im Browser, für Kleinigkeiten wie zuletzt genutzte
+ * Modi. Je Schlüssel gibt es genau einen Wert, den alle Stellen lesen: Ändert
+ * eine ihn, sehen es die anderen sofort, und eine Seite, die verborgen im
+ * Speicher lag, zeigt beim Wiederkommen den heutigen (Regel 244).
  */
-const MERKER_EREIGNIS = "kk-merker";
-let merkerNummer = 0;
+const merker = new Map();              // Schlüssel → { roh, wert, nurHier }
+const merkerHorcher = new Map();
+
+function merkerLesen(schluessel) {
+  const da = merker.get(schluessel);
+  if (da?.nurHier) return da;          // der Browser nahm es nicht an, etwa weil der Speicher voll ist
+  let roh = null, wert;
+  try { roh = localStorage.getItem("kk:" + schluessel); } catch (e) { /* gesperrt */ }
+  if (da && da.roh === roh) return da;
+  try { wert = roh === null ? undefined : JSON.parse(roh); } catch (e) { /* unlesbar: die Vorgabe */ }
+  const neu = { roh, wert };
+  merker.set(schluessel, neu);
+  return neu;
+}
 
 export function useMerker(schluessel, standard) {
-  const [wert, setWert] = useState(() => {
-    try {
-      const roh = nurImKopf(schluessel) ? null : localStorage.getItem("kk:" + schluessel);
-      return roh === null ? standard : JSON.parse(roh);
-    } catch (e) { return standard; }
-  });
-  const ich = useRef(null);
-  if (ich.current === null) ich.current = ++merkerNummer;
-  const vonAussen = useRef(false);
-  const erster = useRef(true);
-  useEffect(() => {
-    const hoeren = (e) => {
-      if (e.detail?.schluessel !== schluessel || e.detail.von === ich.current) return;
-      vonAussen.current = true;
-      setWert(e.detail.wert);
-    };
-    window.addEventListener(MERKER_EREIGNIS, hoeren);
-    return () => window.removeEventListener(MERKER_EREIGNIS, hoeren);
+  const vorgabe = useRef(standard).current;
+  const [imKopf, setImKopf] = useState(standard);
+  const hoeren = useCallback((fn) => {
+    const alle = merkerHorcher.get(schluessel) || new Set();
+    merkerHorcher.set(schluessel, alle.add(fn));
+    return () => alle.delete(fn);
   }, [schluessel]);
-  useEffect(() => {
-    /* Nicht beim ersten Zeichnen (alle lesen denselben Speicher) und nicht,
-       was gerade von außen kam — sonst redeten die Stellen im Kreis. */
-    if (erster.current) { erster.current = false; return; }
-    if (vonAussen.current) { vonAussen.current = false; return; }
-    window.dispatchEvent(new CustomEvent(MERKER_EREIGNIS, { detail: { schluessel, wert, von: ich.current } }));
-  }, [wert]);
+  const satz = useSyncExternalStore(hoeren, () => merkerLesen(schluessel));
   const setzen = useCallback((neu) => {
-    setWert((alt) => {
-      const w = typeof neu === "function" ? neu(alt) : neu;
-      try {
-        if (!nurImKopf(schluessel)) localStorage.setItem("kk:" + schluessel, JSON.stringify(w));
-      } catch (e) {}
-      return w;
-    });
+    if (nurImKopf(schluessel)) { setImKopf(neu); return; }
+    const alt = merkerLesen(schluessel).wert;
+    const wert = typeof neu === "function" ? neu(alt === undefined ? vorgabe : alt) : neu;
+    const roh = JSON.stringify(wert);
+    let nurHier = false;
+    try { localStorage.setItem("kk:" + schluessel, roh); } catch (e) { nurHier = true; }
+    merker.set(schluessel, { roh, wert, nurHier });
+    for (const fn of [...(merkerHorcher.get(schluessel) || [])]) fn();
   }, [schluessel]);
-  return [wert, setzen];
+  return [nurImKopf(schluessel) ? imKopf : satz.wert === undefined ? vorgabe : satz.wert, setzen];
 }

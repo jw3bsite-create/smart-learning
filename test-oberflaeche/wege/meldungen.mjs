@@ -31,12 +31,12 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, weg, knopf, a
   });
   await schritt("Eine abgestürzte Seite: die Leiste bleibt, ein neuer Versuch genügt", async () => {
     await seite.evaluate(() => { window.location.hash = "/start"; }); await warte(500);
-    await seite.evaluate(() => { window.echt = Math.max; Math.max = (...a) => { if (window.location.hash === "#/mehr") throw new Error("Probe: Absturz"); return window.echt(...a); }; window.location.hash = "/mehr"; });
+    await seite.evaluate(() => { window.echt = Math.max; Math.max = (...a) => { if (window.location.hash === "#/stapel/s0_0") throw new Error("Probe: Absturz"); return window.echt(...a); }; window.location.hash = "/stapel/s0_0"; });
     await warte(700);
     soll(await seite.getByText("Diese Seite ist hängen geblieben").count() === 1, "die Absturzseite fehlt");
     soll(await seite.locator(".hauptleiste").count() === 1, "die Leiste ist mit weg");
     await seite.evaluate(() => { Math.max = window.echt; });
     await knopf("Noch einmal versuchen").click(); await warte(500);
-    soll(await weg() === "/mehr" && await seite.getByText("Wo du stehst").count() === 1, "die Seite kommt nicht zurück");
+    soll(await weg() === "/stapel/s0_0" && await seite.locator(".stapel-seite h1").count() === 1, "die Seite kommt nicht zurück");
   });
 }

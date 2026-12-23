@@ -503,12 +503,13 @@ export async function ausgangAbhaken(angenommen, { behalten = 24 * 3600 * 1000, 
 /** Alles hier Vorhandene vormerken, was `fehlt(ablage, satz)` bejaht. */
 export async function ausgangFuellen(fehlt) {
   const alles = await lesenMehrere(SYNCED, { mitGeloeschten: true });
-  let zahl = 0;
-  await tx("ausgang", "readwrite", (s) => {
-    for (const [ablage, liste] of Object.entries(alles))
-      for (const r of liste) if (fehlt(ablage, r)) { vormerken(s, ablage, r.id); zahl += 1; }
-  });
-  return zahl;
+  const offen = [];
+  for (const [ablage, liste] of Object.entries(alles)) for (const r of liste) if (fehlt(ablage, r)) offen.push([ablage, r.id]);
+  /* In Stücken: Beim ersten Mal sind es Tausende, und so lange reagierte sonst
+     nichts. Bricht es ab, beginnt die Inventur beim nächsten Mal von vorn. */
+  for (let i = 0; i < offen.length; i += 200)
+    await tx("ausgang", "readwrite", (s) => { for (const [ablage, id] of offen.slice(i, i + 200)) vormerken(s, ablage, id); });
+  return offen.length;
 }
 
 /**
