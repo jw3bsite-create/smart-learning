@@ -72,6 +72,8 @@ Regeln, die man dem Aussehen nicht ansieht.
   zieht nichts zu. Ist in einem Blatt etwas eingegeben, geht es nur noch am Kopf, sonst wäre der
   Text mit einem Versehen weg. Der Schwung wird über die Zeit gemittelt, nicht je Meldung: Im
   Stromsparmodus des iPhones kommen nur halb so viele.
+  Nach dem Landen bleibt keine Bewegung stehen (kein `fill: "forwards"` ohne Abbruch): Am
+  23.12.2026 schienen sonst im nächsten Fach die übrigen Karten durch den Inhalt.
 - **(247)** Auf- und Zugeklapptes springt an seinen Platz, und was darunter liegt, gleitet nach
   (`ui/gleiten.js`). Höhen werden nie bewegt, jedes Bild davon ordnete die ganze Seite neu.
 

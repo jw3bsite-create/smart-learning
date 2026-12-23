@@ -28,6 +28,25 @@ export async function pruefen({ seite, kontext, schritt, soll, warte, gehe, weg,
     soll(await weg() === "/faecher", "Weg: " + await weg());
     soll(await seite.locator(".fach-karte.ist-zu").count() === 6 && await rest() === 0, "es bleibt etwas übrig: " + await rest());
   });
+  /* 23.12.2026: Nach dem ersten Zuziehen blieben die übrigen Karten für immer eingeblendet. */
+  const durchscheinend = () => seite.locator(".fach-karte:not(.ist-offen, .rueckwand *)").evaluateAll((k) => k.filter((el) => getComputedStyle(el).opacity !== "0").map((el) => el.innerText.split("\n")[0]).join(", "));
+  await schritt("Fach: nach dem Zuziehen scheint im nächsten Fach keine Karte durch", async () => {
+    for (const nr of [0, 2, 1]) {
+      await seite.locator(".fk-tipp").nth(nr).click(); await warte(900);
+      soll(await durchscheinend() === "", "Fach " + nr + ": " + await durchscheinend());
+      await ziehe(HIER, 160); await f.los(); await warte(900);
+      soll(await weg() === "/faecher", "Weg: " + await weg());
+    }
+  });
+  await schritt("Fach: noch im Landen das nächste antippen", async () => {
+    await seite.locator(".fk-tipp").first().click(); await warte(900);
+    await ziehe(HIER, 160); await f.los(); await warte(120);
+    await seite.locator(".hauptleiste").waitFor(); await seite.evaluate(() => document.querySelector('.fach-karte [data-fach="f3"]').click()); await warte(1000);
+    soll(await weg() === "/fach/f3" && await rest() === 0 && await durchscheinend() === "", await weg() + ", übrig " + await rest() + ", " + await durchscheinend());
+    soll(await seite.locator(".ist-offen").evaluate((el) => !el.getAnimations().length && el.getBoundingClientRect().left === 0), "die Karte liegt nicht richtig");
+    await ziehe(HIER, 160); await f.los(); await warte(900);
+    soll(await weg() === "/faecher" && await rest() === 0, "danach: " + await weg());
+  });
   await schritt("Fach: ein kurzer Schwung reicht", async () => {
     await seite.locator(".fk-tipp").first().click(); await warte(900);
     await ziehe(HIER, 84, 2, 0); await f.los(); await warte(900);

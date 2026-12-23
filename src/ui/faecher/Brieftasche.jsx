@@ -161,7 +161,8 @@ export default function Faecher({ fachId = null }) {
     vorher.current = fachId;
     const alt = window.scrollY;
     rolleSetzen();
-    if (gelandet.current) { landen(gelandet.current); return; }
+    if (gelandet.current && !fachId) { landen(gelandet.current); return; }
+    gelandet.current?.fertig?.();                    // noch im Landen das nächste angetippt
     const weit = Math.max(-360, Math.min(360, window.scrollY - alt));
     if (weit && bewegt()) stapelung.current?.animate?.([{ transform: `translateY(${weit}px)` }, { transform: "none" }], BEWEGUNG);
     griff.current = null;
@@ -211,20 +212,31 @@ export default function Faecher({ fachId = null }) {
       zurueckZu("/faecher");
     },
   });
-  const landen = ({ weg, geist, karte, hoch, breit }) => {
-    const wand = huelle.current.querySelector(".rueckwand"), ab = weg + window.scrollY, grund = karte.firstChild;
-    const fertig = () => { delete karte.dataset.landet; gelandet.current = null; geist.remove(); aufraeumen(); };
+  const landen = (l) => {
+    const { weg, geist, karte, hoch, breit } = l;
+    const wand = huelle.current.querySelector(".rueckwand"), ab = weg + window.scrollY, grund = karte.firstChild, laeufe = [];
+    /* Nichts davon darf bleiben: Eine stehen gebliebene Deckkraft ließe die Karten im nächsten Fach durchscheinen. */
+    l.fertig = () => {
+      if (gelandet.current !== l) return;
+      gelandet.current = null;
+      laeufe.forEach((x) => x.cancel());
+      delete karte.dataset.landet;
+      geist.remove();
+      aufraeumen();
+    };
     blattzug.current.lassen();
-    if (!bewegt() || !karte.isConnected) { fertig(); return; }
+    if (!bewegt() || !karte.isConnected) { l.fertig(); return; }
     wand.firstChild.style.transform = "";
     wand.append(geist);
-    const ausblenden = { duration: 260, easing: "ease-out", fill: "forwards" }, versatz = `translateY(${ab}px)`;
-    for (const el of [geist, wand.children[1]]) el.animate([{ transform: versatz, opacity: 1 }, { transform: versatz, opacity: 0 }], ausblenden);
+    const blende = { duration: 260, easing: "ease-out" }, versatz = `translateY(${ab}px)`;
+    for (const el of [geist, wand.children[1]]) laeufe.push(el.animate([{ transform: versatz, opacity: 1 }, { transform: versatz, opacity: 0 }], { ...blende, fill: "forwards" }));
     /* Was über der Karte liegt, legt sich wieder darüber. */
-    for (let k = karte.nextElementSibling; k; k = k.nextElementSibling) k.animate([{ opacity: 0 }, { opacity: 1 }], ausblenden);
-    for (const l of grund.getAnimations()) l.cancel();
-    grund.animate([{ transform: `scale(${breit / grund.offsetWidth}, ${hoch / grund.offsetHeight})` }, { transform: "none" }], BEWEGUNG);
-    karte.animate([{ transform: versatz }, { transform: getComputedStyle(karte).transform }], BEWEGUNG).finished.then(fertig, fertig);
+    for (let k = karte.nextElementSibling; k; k = k.nextElementSibling) laeufe.push(k.animate([{ opacity: 0 }, { opacity: 1 }], blende));
+    for (const x of grund.getAnimations()) x.cancel();
+    laeufe.push(grund.animate([{ transform: `scale(${breit / grund.offsetWidth}, ${hoch / grund.offsetHeight})` }, { transform: "none" }], BEWEGUNG));
+    const lauf = karte.animate([{ transform: versatz }, { transform: getComputedStyle(karte).transform }], BEWEGUNG);
+    laeufe.push(lauf);
+    lauf.finished.then(l.fertig, l.fertig);
   };
 
   /* ----------------------------- Herausziehen ---------------------------- */
