@@ -27,6 +27,8 @@
  * nichts und sagt das, statt Falsches zu liefern.
  */
 
+import { paareBegrenzen } from "./grenzen.js";
+
 /* eslint-disable no-var */
 /* `seite`: ein anderes Dokument als das offene — etwa eine als Datei
    gesicherte Quizlet-Seite (core/quizletdatei.js). Dann nur lesen. */
@@ -180,6 +182,6 @@ export function uebergabeLesen(roh) {
     const paare = (Array.isArray(d?.k) ? d.k : [])
       .filter((p) => Array.isArray(p) && (p[0] || p[1]))
       .map(([term, definition]) => ({ term: String(term || ""), definition: String(definition || "") }));
-    return paare.length ? { titel: String(d.t || "").slice(0, 120), paare } : null;
+    return paare.length ? { titel: String(d.t || "").slice(0, 120), paare: paareBegrenzen(paare) } : null;
   } catch (f) { return null; }
 }

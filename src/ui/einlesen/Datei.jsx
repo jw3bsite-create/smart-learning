@@ -15,6 +15,7 @@ import React, { useMemo, useState } from "react";
 import { useDaten } from "../../core/store.jsx";
 import { DATEI_ANNAHME, stapelNameAus, textAusDatei, wegVorschlagen } from "../../core/dateitext.js";
 import { gelesenSatz, listeLesen } from "../../core/einlesen.js";
+import { fehlerSatz } from "../../core/grenzen.js";
 import { neuerEntwurf } from "../../core/model.js";
 import { anzahl } from "../../core/util.js";
 import { HakenZeile, Knopf, Pillen } from "../basis.jsx";
@@ -55,7 +56,7 @@ export default function Datei({ neu, holen, aufAnlegen, aufStapeldatei, aufFerti
       const text = ohnePunkte(e.text);
       setWahl({}); setOhne(new Set()); setDatei(e);
       setWeg(wegVorschlagen(listeLesen(text).paare.length, text.split("\n").filter((z) => z.trim()).length, e.abschnitte.length));
-    } catch { setHinweis("Diese Datei lässt sich nicht lesen. Ist sie vielleicht mit einem Passwort geschützt?"); } finally { setLiest(false); }
+    } catch (e) { setHinweis(fehlerSatz(e, "Diese Datei lässt sich nicht lesen. Ist sie vielleicht mit einem Passwort geschützt?")); } finally { setLiest(false); }
   };
 
   const entwerfen = async () => {

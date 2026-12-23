@@ -12,6 +12,7 @@ import {
   dateiname, inhaltsangabe, angabeText, groesseText, pruefeSicherung, letzteText, sicherungFaellig,
 } from "../../core/sicherung.js";
 import { alsCsvMitPlan } from "../../core/importer.js";
+import { SICHERUNG_MAX, dateiPruefen, fehlerSatz } from "../../core/grenzen.js";
 import { herunterladen } from "../../core/datei.js";
 import { bestaetigen } from "../Rueckfragen.jsx";
 import { Dialog, Knopf, Zeile } from "../basis.jsx";
@@ -54,8 +55,8 @@ export default function Daten({ aufAbgleich }) {
   const gewaehlt = async (f) => {
     if (!f) return;
     setMeldung(null);
-    try { const daten = JSON.parse(await f.text()); setEinlesen({ daten, pruefung: pruefeSicherung(daten) }); }
-    catch { setMeldung({ gut: false, text: "Diese Datei lässt sich nicht lesen. Ist es eine Sicherung von Anchor?" }); }
+    try { const daten = JSON.parse(await dateiPruefen(f, SICHERUNG_MAX).text()); setEinlesen({ daten, pruefung: pruefeSicherung(daten) }); }
+    catch (e) { setMeldung({ gut: false, text: fehlerSatz(e, "Diese Datei lässt sich nicht lesen. Ist es eine Sicherung von Anchor?") }); }
     datei.current.value = "";
   };
 

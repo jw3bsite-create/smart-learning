@@ -11,6 +11,7 @@ import { useDaten } from "../../core/store.jsx";
 import * as ki from "../../core/ki.js";
 import { alsEntwuerfe, inHaeppchen, pruefeVorschlaege } from "../../core/generator.js";
 import { DATEI_ANNAHME, textAusDatei } from "../../core/dateitext.js";
+import { dateiPruefen } from "../../core/grenzen.js";
 import { erkenne } from "../../core/ocr.js";
 import { anzahl } from "../../core/util.js";
 import { Dialog, HakenZeile, Knopf, Pillen } from "../basis.jsx";
@@ -51,7 +52,7 @@ export default function Modell({ setId = null, anfang = "", name = "Neuer Stapel
   };
   const dazu = (neuer) => setText((alt) => (alt.trim() ? alt.trim() + "\n\n" : "") + neuer);
   const lesen = (f) => mitLauf("Wird gelesen …", async () => {
-    if (f.type.startsWith("image/")) { dazu((await erkenne(f, einstellungen.ocrSprache || "deu+eng")).text); return; }
+    if (f.type.startsWith("image/")) { dazu((await erkenne(dateiPruefen(f), einstellungen.ocrSprache || "deu+eng")).text); return; }
     const e = await textAusDatei(f);
     if (e.hinweis || !e.text) throw new Error(e.hinweis || "In dieser Datei steht kein Text.");
     dazu(e.text);

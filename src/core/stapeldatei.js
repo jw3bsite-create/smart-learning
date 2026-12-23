@@ -39,6 +39,7 @@
 
 import { KARTENARTEN, clozeAnzahl, artBeimEinlesen, nurLueckenLoesungen } from "./model.js";
 import { anzahl } from "./util.js";
+import { FELD_MAX, KARTEN_MAX } from "./grenzen.js";
 
 export const FORMAT = "anchor-stapel";
 /* Dateien aus der Zeit, als die App Smart Learning hieß, werden weiter
@@ -47,7 +48,7 @@ export const FORMAT_FRUEHER = ["smart-learning-stapel", "deep-learning-stapel",
   "deep-dive-stapel"];
 export const FASSUNG = 1;
 
-const text = (w) => (w === undefined || w === null ? "" : String(w)).trim();
+const text = (w) => (w === undefined || w === null ? "" : String(w)).trim().slice(0, FELD_MAX);
 
 /** Eine Karte der Datei prüfen und in die Form der App bringen. */
 function karteLesen(roh, nr, meldungen) {
@@ -69,6 +70,8 @@ function karteLesen(roh, nr, meldungen) {
   const vorderseite = text(roh.vorderseite ?? roh.term);
   const rueckseite = text(roh.rueckseite ?? roh.definition);
   const hinweis = text(roh.hinweis ?? roh.hint);
+  if (vorderseite.length === FELD_MAX || rueckseite.length === FELD_MAX)
+    meldungen.hinweise.push(wo + " war länger als " + FELD_MAX + " Zeichen und wurde gekürzt.");
   /* Pflichtbegriffe: Text mit Kommas oder eine Liste (core/text.js). */
   const pflichtRoh = roh.pflichtbegriffe ?? roh.pflicht;
   const pflicht = Array.isArray(pflichtRoh) ? pflichtRoh.map(text).filter(Boolean).join(", ") : text(pflichtRoh);
@@ -90,7 +93,7 @@ function karteLesen(roh, nr, meldungen) {
   }
 
   if (art === "mehrschritt") {
-    const liste = Array.isArray(roh.schritte) ? roh.schritte : [];
+    const liste = Array.isArray(roh.schritte) ? roh.schritte.slice(0, 100) : [];
     const schritte = liste
       .map((s) => (typeof s === "string" ? { frage: "", antwort: text(s) }
         : { frage: text(s?.frage), antwort: text(s?.antwort) }))
@@ -121,6 +124,8 @@ function karteLesen(roh, nr, meldungen) {
 }
 
 /* ------------------------------------------------------------ Tabellen */
+
+const ZU_VIELE = "Mehr als " + KARTEN_MAX + " Karten liest Anchor nicht auf einmal. Teil die Datei auf.";
 
 /* Welche Kopfzeile welche Spalte meint (klein, ohne Umlaute verglichen). */
 const KOPF = {
@@ -179,6 +184,10 @@ export function tabelleLesen(inhalt, { dateiname = "" } = {}) {
     return { stapel: null, ...meldungen };
   }
   let zeilen = zeilenLesen(inhalt, trenner);
+  if (zeilen.length > KARTEN_MAX + 1) {
+    meldungen.fehler.push(ZU_VIELE);
+    return { stapel: null, ...meldungen };
+  }
   const kopf = zeilen[0].map(flach);
   const spalteVon = {};
   for (const [feld, namen] of Object.entries(KOPF)) {
@@ -196,7 +205,7 @@ export function tabelleLesen(inhalt, { dateiname = "" } = {}) {
     const frei = kopf.map((_, i) => i).filter((i) => i !== spalteVon.abschnitt);
     spalteVon.vorderseite = frei[0]; spalteVon.rueckseite = frei[1];
   } else {
-    const breite = Math.max(...zeilen.map((z) => z.length));
+    const breite = zeilen.reduce((n, z) => Math.max(n, z.length), 0);
     if (breite >= 3) { spalteVon.abschnitt = 0; spalteVon.vorderseite = 1; spalteVon.rueckseite = 2; }
     else { spalteVon.vorderseite = 0; spalteVon.rueckseite = 1; }
     if (breite >= 3) meldungen.hinweise.push("Drei Spalten ohne Kopfzeile: Die erste gilt als Thema (Abschnitt).");
@@ -279,6 +288,11 @@ export function stapeldateiLesen(inhalt, { dateiname = "" } = {}) {
   }
   if (!Array.isArray(daten.karten) || daten.karten.length === 0) {
     meldungen.fehler.push("Die Datei enthält keine Karten.");
+    return aus();
+  }
+
+  if (daten.karten.length > KARTEN_MAX) {
+    meldungen.fehler.push(ZU_VIELE);
     return aus();
   }
 

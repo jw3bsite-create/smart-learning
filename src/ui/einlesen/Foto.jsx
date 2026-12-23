@@ -5,6 +5,7 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import { useDaten } from "../../core/store.jsx";
+import { dateiPruefen, fehlerSatz } from "../../core/grenzen.js";
 import { ausText, erkenne, OCR_SPRACHEN, zuKarten } from "../../core/ocr.js";
 import { Knopf, Pillen, WahlBlatt } from "../basis.jsx";
 import { Auskunft } from "../einstellungen/teile.jsx";
@@ -42,14 +43,14 @@ export default function Foto({ neu, aufAnlegen, aufSchliessen }) {
       for (let i = 0; i < bilder.length; i++) {
         const welches = bilder.length > 1 ? "Foto " + (i + 1) + " von " + bilder.length : "Foto wird gelesen";
         setLauf({ anteil: i / bilder.length, text: welches });
-        const e = await erkenne(bilder[i], sprache, (a) => setLauf({ anteil: (i + a) / bilder.length, text: welches }));
+        const e = await erkenne(dateiPruefen(bilder[i]), sprache, (a) => setLauf({ anteil: (i + a) / bilder.length, text: welches }));
         alles.text += (alles.text ? "\n" : "") + e.text;
         alles.zeilen.push(...e.zeilen);
       }
       setRoh(null); setErkannt(alles);
       if (!alles.text.trim()) { setErkannt(null); setFehler("Auf dem Foto ist kein Text zu erkennen. Fotografier das Blatt gerade und bei gutem Licht."); }
-    } catch {
-      setFehler("Das Foto ließ sich nicht lesen. Beim ersten Mal lädt Anchor dafür die Sprache und braucht eine Verbindung.");
+    } catch (e) {
+      setFehler(fehlerSatz(e, "Das Foto ließ sich nicht lesen. Beim ersten Mal lädt Anchor dafür die Sprache und braucht eine Verbindung."));
     } finally { setLauf(null); }
   };
 

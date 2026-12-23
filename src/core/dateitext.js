@@ -30,6 +30,8 @@
 
 import { artErkennen, webarchivHtml, mhtmlHtml, pdfStuecke, zeilenBilden, pdfjsLaden } from "./quizletdatei.js";
 import { FORMAT, FORMAT_FRUEHER } from "./stapeldatei.js";
+import { elemente, elementeErsetzen, innen, kopfVon, ohneKommentare, ohneMarken } from "./auszeichnung.js";
+import { ENTPACKT_MAX, SEITEN_MAX, begrenztLesen, dateiPruefen } from "./grenzen.js";
 
 export const ART_NAME = {
   pdf: "PDF", docx: "Word", pptx: "PowerPoint", xlsx: "Excel", odt: "OpenDocument-Text",
@@ -80,7 +82,10 @@ export function zipVerzeichnis(b) {
   return verzeichnis;
 }
 
-/** Eine Datei aus dem Archiv, entpackt, als Text (UTF-8). */
+/**
+ * Eine Datei aus dem Archiv, entpackt, als Text (UTF-8). Alle zusammen dürfen
+ * höchstens `ENTPACKT_MAX` groß werden; der Rest steht am Verzeichnis.
+ */
 export async function zipText(b, verzeichnis, name) {
   const e = verzeichnis.get(name);
   if (!e) return null;
@@ -94,8 +99,9 @@ export async function zipText(b, verzeichnis, name) {
       throw new Error("Dieser Browser kann die Datei nicht entpacken. Speichere sie als PDF und versuch es damit.");
     }
     const strom = new Blob([roh]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
-    daten = new Uint8Array(await new Response(strom).arrayBuffer());
+    daten = await begrenztLesen(strom, verzeichnis.rest ?? ENTPACKT_MAX);
   } else throw new Error("Unbekannte Packart im Archiv (" + e.methode + ").");
+  verzeichnis.rest = (verzeichnis.rest ?? ENTPACKT_MAX) - daten.length;
   return new TextDecoder("utf-8").decode(daten);
 }
 
@@ -171,9 +177,9 @@ export function ausBausteinen(bausteine) {
 /* ---------------------------------- Word --------------------------------- */
 
 function wordAbsatzText(p) {
-  const ohneFormat = p.replace(/<w:pPr\b[\s\S]*?<\/w:pPr>/, "").replace(/<w:delText\b[\s\S]*?<\/w:delText>/g, "");
+  const ohneFormat = elementeErsetzen(p, ["w:pPr", "w:delText"]);
   let s = "";
-  for (const m of ohneFormat.matchAll(/<w:t(?:\s[^>]*)?>([^<]*)<\/w:t>|<w:(tab|br|cr|noBreakHyphen)\b[^>]*\/>/g)) {
+  for (const m of ohneFormat.matchAll(/<w:t(?:\s[^<>]*)?>([^<]*)<\/w:t>|<w:(tab|br|cr|noBreakHyphen)\b[^<>]*\/>/g)) {
     if (m[1] !== undefined) s += entschluesseln(m[1]);
     else if (m[2] === "tab") s += "\t";
     else if (m[2] === "noBreakHyphen") s += "-";
@@ -187,10 +193,10 @@ const WORD_TITEL = /^(heading|berschrift|überschrift|title|titel)\s*(\d?)$/i;
 export function wordBausteine(xml) {
   const koerper = xml.slice(Math.max(0, xml.indexOf("<w:body")));
   const bausteine = [];
-  for (const [teil] of koerper.matchAll(/<w:tr\b[\s\S]*?<\/w:tr>|<w:p\b(?:[^>]*\/>|[^>]*>[\s\S]*?<\/w:p>)/g)) {
+  for (const teil of elemente(koerper, "w:tr", "w:p")) {
     if (teil.startsWith("<w:tr")) {
-      const zellen = [...teil.matchAll(/<w:tc\b[\s\S]*?<\/w:tc>/g)].map(([zelle]) =>
-        [...zelle.matchAll(/<w:p\b[^>]*>[\s\S]*?<\/w:p>/g)].map(([p]) => wordAbsatzText(p))
+      const zellen = elemente(teil, "w:tc").map((zelle) =>
+        elemente(zelle, "w:p").map(wordAbsatzText)
           .join(" ").replace(/\s+/g, " ").trim());
       bausteine.push({ art: "zeile", zellen });
       continue;
@@ -213,7 +219,7 @@ export function wordBausteine(xml) {
 
 function folienAbsatzText(p) {
   let s = "";
-  for (const m of p.matchAll(/<a:t>([^<]*)<\/a:t>|<a:t\s[^>]*>([^<]*)<\/a:t>|<a:br\b[^>]*\/>/g)) {
+  for (const m of p.matchAll(/<a:t>([^<]*)<\/a:t>|<a:t\s[^<>]*>([^<]*)<\/a:t>|<a:br\b[^<>]*\/>/g)) {
     if (m[1] !== undefined || m[2] !== undefined) s += entschluesseln(m[1] ?? m[2]);
     else s += " ";
   }
@@ -223,18 +229,18 @@ function folienAbsatzText(p) {
 export function folienBausteine(xml, nummer) {
   let titel = "";
   const inhalt = [];
-  for (const [teil] of xml.matchAll(/<p:sp\b[^>]*>[\s\S]*?<\/p:sp>|<a:tr\b[\s\S]*?<\/a:tr>/g)) {
+  for (const teil of elemente(xml, "p:sp", "a:tr")) {
     if (teil.startsWith("<a:tr")) {
-      const zellen = [...teil.matchAll(/<a:tc\b[\s\S]*?<\/a:tc>/g)].map(([zelle]) =>
-        [...zelle.matchAll(/<a:p\b[^>]*>[\s\S]*?<\/a:p>/g)].map(([p]) => folienAbsatzText(p))
+      const zellen = elemente(teil, "a:tc").map((zelle) =>
+        elemente(zelle, "a:p").map(folienAbsatzText)
           .join(" ").replace(/\s+/g, " ").trim());
       inhalt.push({ art: "zeile", zellen });
       continue;
     }
-    const platz = teil.match(/<p:ph\b[^>]*>/)?.[0] || "";
+    const platz = teil.match(/<p:ph\b[^<>]*>/)?.[0] || "";
     const typ = platz.match(/type="([^"]+)"/)?.[1] || (platz ? "body" : "");
     if (["sldNum", "dt", "ftr", "hdr"].includes(typ)) continue;
-    const absaetze = [...teil.matchAll(/<a:p\b[^>]*>[\s\S]*?<\/a:p>/g)].map(([p]) => ({
+    const absaetze = elemente(teil, "a:p").map((p) => ({
       text: aufraeumen(folienAbsatzText(p)),
       punkt: /<a:bu(Char|AutoNum)\b/.test(p) || (typ === "body" && !/<a:buNone\b/.test(p)),
     })).filter((a) => a.text);
@@ -256,20 +262,25 @@ const spalteVon = (ref) => {
   return n - 1;
 };
 
+/* Excel kennt 16.384 Spalten; eine Karte hat selten mehr als drei. Ohne Grenze
+   legte eine Zelle ganz rechts in jeder Zeile Tausende leere davor an. */
+const SPALTEN_MAX = 200;
+
 export function tabellenBausteine(xml, gemeinsam = []) {
   const bausteine = [];
-  for (const [zeile] of xml.matchAll(/<row\b[^>]*>[\s\S]*?<\/row>/g)) {
+  for (const zeile of elemente(xml, "row")) {
     const zellen = [];
-    for (const m of zeile.matchAll(/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
-      const attr = m[1] || "", innen = m[2] || "";
+    for (const zelle of elemente(zeile, "c")) {
+      const attr = kopfVon(zelle), inhalt = innen(zelle);
       const typ = attr.match(/\bt="([^"]+)"/)?.[1];
-      const wert = innen.match(/<v>([^<]*)<\/v>/)?.[1];
+      const wert = inhalt.match(/<v>([^<]*)<\/v>/)?.[1];
       let text = "";
       if (typ === "s") text = gemeinsam[Number(wert)] ?? "";
-      else if (typ === "inlineStr") text = [...innen.matchAll(/<t(?:\s[^>]*)?>([^<]*)<\/t>/g)].map((t) => entschluesseln(t[1])).join("");
+      else if (typ === "inlineStr") text = [...inhalt.matchAll(/<t(?:\s[^<>]*)?>([^<]*)<\/t>/g)].map((t) => entschluesseln(t[1])).join("");
       else if (wert !== undefined) text = entschluesseln(wert);
       const stelle = spalteVon(attr.match(/\br="([^"]+)"/)?.[1]);
       const i = stelle >= 0 ? stelle : zellen.length;
+      if (i >= SPALTEN_MAX) continue;
       while (zellen.length < i) zellen.push("");
       zellen[i] = text.replace(/\s+/g, " ").trim();
     }
@@ -279,31 +290,28 @@ export function tabellenBausteine(xml, gemeinsam = []) {
 }
 
 export function gemeinsameTexte(xml) {
-  return [...String(xml || "").matchAll(/<si\b[^>]*>([\s\S]*?)<\/si>/g)].map(([, si]) =>
-    [...si.matchAll(/<t(?:\s[^>]*)?>([^<]*)<\/t>/g)].map((t) => entschluesseln(t[1])).join(""));
+  return elemente(xml, "si").map((si) =>
+    [...si.matchAll(/<t(?:\s[^<>]*)?>([^<]*)<\/t>/g)].map((t) => entschluesseln(t[1])).join(""));
 }
 
 /* ------------------------------ OpenDocument ------------------------------ */
 
 function odfText(s) {
-  return entschluesseln(s
-    .replace(/<text:note\b[\s\S]*?<\/text:note>/g, "")
-    .replace(/<text:tab\b[^>]*\/>/g, "\t")
-    .replace(/<text:line-break\b[^>]*\/>/g, "\n")
-    .replace(/<text:s\b[^>]*text:c="(\d+)"[^>]*\/>/g, (_, n) => " ".repeat(Math.min(Number(n), 20)))
-    .replace(/<text:s\b[^>]*\/>/g, " ")
-    .replace(/<[^>]+>/g, ""));
+  return entschluesseln(ohneMarken(elementeErsetzen(s, ["text:note"])
+    .replace(/<text:tab\b[^<>]*\/>/g, "\t")
+    .replace(/<text:line-break\b[^<>]*\/>/g, "\n")
+    .replace(/<text:s\b[^<>]*text:c="(\d+)"[^<>]*\/>/g, (_, n) => " ".repeat(Math.min(Number(n), 20)))
+    .replace(/<text:s\b[^<>]*\/>/g, " ")));
 }
 
 export function odfBausteine(xml) {
-  const koerper = xml.slice(Math.max(0, xml.indexOf("<office:body")))
-    .replace(/<text:note\b[\s\S]*?<\/text:note>/g, "")
-    .replace(/<text:list-item\b[^>]*>\s*<text:p\b/g, "<text:p anchor-punkt=\"1\"");
+  const koerper = elementeErsetzen(xml.slice(Math.max(0, xml.indexOf("<office:body"))), ["text:note"])
+    .replace(/<text:list-item\b[^<>]*>\s*<text:p\b/g, "<text:p anchor-punkt=\"1\"");
   const bausteine = [];
-  for (const [teil] of koerper.matchAll(/<table:table-row\b[\s\S]*?<\/table:table-row>|<text:h\b[^>]*>[\s\S]*?<\/text:h>|<text:p\b(?:[^>]*\/>|[^>]*>[\s\S]*?<\/text:p>)/g)) {
+  for (const teil of elemente(koerper, "table:table-row", "text:h", "text:p")) {
     if (teil.startsWith("<table:")) {
-      const zellen = [...teil.matchAll(/<table:table-cell\b(?:[^>]*\/>|[^>]*>[\s\S]*?<\/table:table-cell>)/g)]
-        .map(([z]) => odfText(z).replace(/\s+/g, " ").trim());
+      const zellen = elemente(teil, "table:table-cell")
+        .map((z) => odfText(z).replace(/\s+/g, " ").trim());
       bausteine.push({ art: "zeile", zellen });
     } else if (teil.startsWith("<text:h")) {
       bausteine.push({ art: "titel", stufe: Number(teil.match(/text:outline-level="(\d+)"/)?.[1]) || 1, text: aufraeumen(odfText(teil)) });
@@ -317,12 +325,12 @@ export function odfBausteine(xml) {
 export function odpBausteine(xml) {
   const bausteine = [];
   let n = 0;
-  for (const [seite] of xml.matchAll(/<draw:page\b[\s\S]*?<\/draw:page>/g)) {
+  for (const seite of elemente(xml, "draw:page")) {
     n += 1;
-    const ohneNotizen = seite.replace(/<presentation:notes\b[\s\S]*?<\/presentation:notes>/g, "");
+    const ohneNotizen = elementeErsetzen(seite, ["presentation:notes"]);
     let titel = "";
     const inhalt = [];
-    for (const [rahmen] of ohneNotizen.matchAll(/<draw:frame\b[\s\S]*?<\/draw:frame>/g)) {
+    for (const rahmen of elemente(ohneNotizen, "draw:frame")) {
       const klasse = rahmen.match(/presentation:class="([^"]+)"/)?.[1] || "";
       if (["page-number", "footer", "date-time", "header"].includes(klasse)) continue;
       const absaetze = odfBausteine("<office:body>" + rahmen).filter((b) => b.art !== "absatz" || b.text);
@@ -365,21 +373,19 @@ export function markdownBausteine(text) {
 /* Eine Webseite zu Markdown-artigem Text, dann wie Markdown. Ohne DOMParser,
    damit es auch in den Prüfungen läuft. */
 export function htmlBausteine(html) {
-  const s = String(html)
-    .replace(/<(script|style|noscript|svg|head|template)\b[\s\S]*?<\/\1>/gi, "")
-    .replace(/<!--[\s\S]*?-->/g, "")
-    .replace(/<h([1-6])\b[^>]*>([\s\S]*?)<\/h\1>/gi, (_, n, t) => "\n\n" + "#".repeat(Number(n)) + " " + t.replace(/<[^>]+>|\n/g, " ") + "\n\n")
-    .replace(/<li\b[^>]*>/gi, "\n- ")
-    .replace(/<tr\b[^>]*>/gi, "\n\u0001")
-    .replace(/<\/t[dh]>\s*<t[dh]\b[^>]*>/gi, "\t")
+  const nurInhalt = ohneKommentare(elementeErsetzen(String(html), ["script", "style", "noscript", "svg", "head", "template"]));
+  const s = ohneMarken(elementeErsetzen(nurInhalt, ["h1", "h2", "h3", "h4", "h5", "h6"],
+    (t, name) => "\n\n" + "#".repeat(Number(name[1])) + " " + ohneMarken(t, " ").replace(/\n/g, " ") + "\n\n")
+    .replace(/<li\b[^<>]*>/gi, "\n- ")
+    .replace(/<tr\b[^<>]*>/gi, "\n\u0001")
+    .replace(/<\/t[dh]>\s*<t[dh]\b[^<>]*>/gi, "\t")
     .replace(/<br\s*\/?>/gi, "\n")
-    .replace(/<\/(p|div|section|article|ul|ol|table|blockquote|dd|dt)>/gi, "\n\n")
-    .replace(/<[^>]+>/g, "");
+    .replace(/<\/(p|div|section|article|ul|ol|table|blockquote|dd|dt)>/gi, "\n\n"));
   const text = entschluesseln(s).replace(/\u00a0/g, " ");
   // Tabellenzeilen tragen ein Steuerzeichen am Anfang: aus ihnen werden Zeilen.
   const bausteine = [];
   const rest = [];
-  const flush = () => { if (rest.length) bausteine.push(...markdownBausteine(rest.join("\n"))); rest.length = 0; };
+  const flush = () => { if (rest.length) for (const b of markdownBausteine(rest.join("\n"))) bausteine.push(b); rest.length = 0; };
   for (const zeile of text.split("\n")) {
     if (zeile.startsWith("\u0001")) {
       flush();
@@ -462,18 +468,18 @@ async function archivLesen(bytes) {
   const nummer = (name) => Number(name.match(/(\d+)\.xml$/)?.[1] || 0);
   if (v.has("word/document.xml")) return ergebnis("docx", wordBausteine(await zipText(bytes, v, "word/document.xml")));
   if (v.has("ppt/presentation.xml")) {
-    const folien = [...v.keys()].filter((n) => /^ppt\/slides\/slide\d+\.xml$/.test(n)).sort((a, b) => nummer(a) - nummer(b));
+    const folien = [...v.keys()].filter((n) => /^ppt\/slides\/slide\d+\.xml$/.test(n)).sort((a, b) => nummer(a) - nummer(b)).slice(0, SEITEN_MAX);
     const bausteine = [];
     for (const [i, name] of folien.entries()) bausteine.push(...folienBausteine(await zipText(bytes, v, name), i + 1));
     return ergebnis("pptx", bausteine, folien.length);
   }
   if (v.has("xl/workbook.xml")) {
     const gemeinsam = gemeinsameTexte(await zipText(bytes, v, "xl/sharedStrings.xml"));
-    const blaetter = [...v.keys()].filter((n) => /^xl\/worksheets\/sheet\d+\.xml$/.test(n)).sort((a, b) => nummer(a) - nummer(b));
+    const blaetter = [...v.keys()].filter((n) => /^xl\/worksheets\/sheet\d+\.xml$/.test(n)).sort((a, b) => nummer(a) - nummer(b)).slice(0, SEITEN_MAX);
     const bausteine = [];
     for (const [i, name] of blaetter.entries()) {
       if (blaetter.length > 1) bausteine.push({ art: "titel", stufe: 1, text: "Blatt " + (i + 1) });
-      bausteine.push(...tabellenBausteine(await zipText(bytes, v, name), gemeinsam));
+      for (const b of tabellenBausteine(await zipText(bytes, v, name), gemeinsam)) bausteine.push(b);
     }
     return ergebnis("xlsx", bausteine, blaetter.length);
   }
@@ -492,7 +498,7 @@ async function archivLesen(bytes) {
  * Bedarf geladen.
  */
 export async function textAusDatei(datei, { pdfjs = null } = {}) {
-  const bytes = new Uint8Array(await datei.arrayBuffer());
+  const bytes = new Uint8Array(await dateiPruefen(datei).arrayBuffer());
   const name = String(datei.name || "");
   if (bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04) {
     return { ...await archivLesen(bytes), dateiname: name };

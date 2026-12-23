@@ -17,6 +17,7 @@ import { gliederung, folgeVon } from "../../core/abschnitte.js";
 import { markenLage, pfeilZiel, verrueckt } from "../../core/bearbeiten.js";
 import { maskenFuer, maskenSetzen, maskenOhneBild } from "../../core/masken.js";
 import { BILDFELDER, bildErsetzen, originalZurueck } from "../../core/verpixeln.js";
+import { fehlerSatz } from "../../core/grenzen.js";
 import { gehe, zurueckZu } from "../wege.js";
 import { useBreit, useStets } from "../bedienung.js";
 import { useZiehen } from "../ziehen.js";
@@ -127,8 +128,9 @@ export default function Bearbeiten({ setId, zielKarte = null }) {
   };
   const bildSetzen = async (karte, seite, neu) => {
     const alt = karte[BILDFELDER[seite]];
-    const kennung = neu ? await bildAufnehmen(neu) : null;
-    if (neu && !kennung) { melden("Das Bild ließ sich nicht öffnen"); return; }
+    let satz = "Das Bild ließ sich nicht öffnen";
+    const kennung = neu ? await bildAufnehmen(neu).catch((e) => { satz = fehlerSatz(e, satz); return null; }) : null;
+    if (neu && !kennung) { melden(satz); return; }
     await karteAendern(karte.id, { ...bildErsetzen(seite, kennung), ...(maskenOhneBild(karte, alt) || {}) });
     /* Kopien und Karten zum selben Diagramm teilen sich ein Bild. */
     if (alt) bildWegWennFrei(alt);

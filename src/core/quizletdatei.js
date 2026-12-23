@@ -26,6 +26,7 @@
 
 import { quizletLesen, aufbereiten, nurQuizletLink, SEITEN_KOPF } from "./importer.js";
 import { quizletKnopf } from "./quizletknopf.js";
+import { SEITEN_MAX, dateiPruefen } from "./grenzen.js";
 
 /* --------------------------------- Art ---------------------------------- */
 
@@ -59,15 +60,20 @@ export function bplistLesen(b) {
   const versatz = (i) => zahl(tabelle + i * versatzGroesse, versatzGroesse);
   const ansicht = new DataView(b.buffer, b.byteOffset, b.byteLength);
 
-  /* Längen über 14 stehen in einem eigenen Zahlenobjekt dahinter. */
+  /* Längen über 14 stehen in einem eigenen Zahlenobjekt dahinter. Länger als
+     die Datei ist keine ehrliche Angabe. */
   const laenge = (o, info) => {
     if (info !== 0xF) return [info, o + 1];
-    const n = 1 << (b[o + 1] & 0xF);
-    return [zahl(o + 2, n), o + 2 + n];
+    const n = 1 << (b[o + 1] & 0xF), wie = zahl(o + 2, n);
+    if (wie > b.length) throw new Error("Beschädigte Eigenschaftsliste.");
+    return [wie, o + 2 + n];
   };
 
+  /* Listen dürfen auf dieselbe Liste zeigen: Ein paar Dutzend davon ergäben
+     ausgeschrieben Milliarden Einträge. */
+  let gelesen = 0;
   const lesen = (i, tiefe = 0) => {
-    if (tiefe > 64) throw new Error("Zu tief verschachtelt.");
+    if (tiefe > 64 || ++gelesen > 100_000) throw new Error("Zu tief verschachtelt.");
     const o = versatz(i);
     const art = b[o] >> 4;
     const info = b[o] & 0xF;
@@ -91,7 +97,7 @@ export function bplistLesen(b) {
       }
       case 0xD: {
         const [n, s] = laenge(o, info);
-        const aus = {};
+        const aus = Object.create(null);
         for (let k = 0; k < n; k++) {
           const schluessel = lesen(zahl(s + k * verweisGroesse, verweisGroesse), tiefe + 1);
           aus[schluessel] = lesen(zahl(s + (n + k) * verweisGroesse, verweisGroesse), tiefe + 1);
@@ -296,7 +302,7 @@ export async function pdfStuecke(bytes, pdfjs) {
   const laden = pdfjs.getDocument({ data: bytes, isEvalSupported: false, verbosity: 0 });
   const dokument = await laden.promise;
   const stuecke = [];
-  for (let n = 1; n <= dokument.numPages; n++) {
+  for (let n = 1; n <= Math.min(dokument.numPages, SEITEN_MAX); n++) {
     const seite = await dokument.getPage(n);
     const hoehe = seite.getViewport({ scale: 1 }).height;
     const inhalt = await seite.getTextContent();
@@ -331,7 +337,7 @@ const ART_NAME = { pdf: "PDF", webarchiv: "Webarchiv", mhtml: "Webseite", html: 
  * war — mit dem, was vermutlich fehlt.
  */
 export async function dateiLesen(datei) {
-  const bytes = new Uint8Array(await datei.arrayBuffer());
+  const bytes = new Uint8Array(await dateiPruefen(datei).arrayBuffer());
   const art = artErkennen(bytes);
   let ergebnis;
   if (art === "text") {

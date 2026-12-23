@@ -6,6 +6,7 @@
 
 import { SPALTEN_TRENNER, ankiLesen, aufbereiten, nurQuizletLink, quizletLesen, zerlege } from "./importer.js";
 import { anzahl } from "./util.js";
+import { KARTEN_MAX, paareBegrenzen } from "./grenzen.js";
 
 const TRENNUNG = {
   tab: "Tabulator", komma: "Komma", semikolon: "Semikolon", strich: "Gedankenstrich",
@@ -22,11 +23,17 @@ export const LESARTEN = [
 const LEER = { paare: [], uebrig: [], doppelte: 0, art: "leer", link: "" };
 
 /**
- * → { paare, uebrig, doppelte, art, link }
+ * → { paare, uebrig, doppelte, art, link, gekuerzt }
  * `art`: leer | link | anki | abwechselnd | einer der Trenner
  * `wahl`: { lesart, eigen, zeile, zeileEigen }; nichts gewählt = erraten
  */
 export function listeLesen(text, wahl = {}) {
+  const g = lesen(text, wahl);
+  const paare = paareBegrenzen(g.paare);
+  return { ...g, paare, gekuerzt: paare.length < g.paare.length };
+}
+
+function lesen(text, wahl) {
   const roh = String(text || "").trim();
   if (!roh) return LEER;
   if (nurQuizletLink(roh)) return { ...LEER, art: "link", link: roh.match(/https?:\/\/\S+/)?.[0] || "https://" + roh.split(/\s/)[0] };
@@ -43,13 +50,14 @@ export function listeLesen(text, wahl = {}) {
 }
 
 /** Was gelesen wurde, in einem Satz oder zwei. */
-export function gelesenSatz({ art, uebrig = [], doppelte = 0 }) {
+export function gelesenSatz({ art, uebrig = [], doppelte = 0, gekuerzt = false }) {
   const wie = art === "anki" ? "Aus Anki gelesen."
     : art === "abwechselnd" ? "Frage und Antwort stehen in abwechselnden Zeilen."
       : TRENNUNG[art] ? "Zwischen Frage und Antwort steht ein " + TRENNUNG[art] + "." : "";
   const ohne = uebrig.length ? anzahl(uebrig.length, "Zeile", "Zeilen") + " ohne Antwort " + (uebrig.length === 1 ? "fehlt" : "fehlen") + " hier." : "";
   const doppelt = doppelte ? anzahl(doppelte, "doppelte Karte ist", "doppelte Karten sind") + " schon weg." : "";
-  return [wie, ohne, doppelt].filter(Boolean).join(" ");
+  const zuViele = gekuerzt ? "Es sind mehr als " + KARTEN_MAX + " Karten, hier stehen die ersten davon." : "";
+  return [wie, ohne, doppelt, zuViele].filter(Boolean).join(" ");
 }
 
 /** Nur, was wenigstens eine Seite hat. */

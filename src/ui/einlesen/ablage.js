@@ -4,6 +4,7 @@
  */
 
 import { istStapelDateiname } from "../../core/stapeldatei.js";
+import { dateiPruefen } from "../../core/grenzen.js";
 
 async function ordnerLesen(eintrag, dateien) {
   if (eintrag.isFile) {
@@ -20,7 +21,7 @@ async function ordnerLesen(eintrag, dateien) {
   }
 }
 
-export const dateienLesen = (dateien) => Promise.all([...dateien].map(async (f) => ({ inhalt: await f.text(), dateiname: f.name || "" })));
+export const dateienLesen = (dateien) => Promise.all([...dateien].map(async (f) => ({ inhalt: await dateiPruefen(f).text(), dateiname: f.name || "" })));
 
 export async function abgelegtes(dt) {
   const stuecke = [...(dt.items || [])].filter((i) => i.kind === "file");

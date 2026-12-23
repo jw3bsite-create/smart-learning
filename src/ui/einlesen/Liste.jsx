@@ -6,6 +6,7 @@
 
 import React, { useMemo, useState } from "react";
 import { gelesenSatz, listeLesen } from "../../core/einlesen.js";
+import { fehlerSatz } from "../../core/grenzen.js";
 import { dateiLesen } from "../../core/quizletdatei.js";
 import { anzahl } from "../../core/util.js";
 import { Knopf, useMerker } from "../basis.jsx";
@@ -37,7 +38,7 @@ export default function Liste({ quizlet = false, neu, aufAnlegen, aufSchliessen 
     try {
       const e = await dateiLesen(f);
       if (e.hinweis) setHinweis(e.hinweis); else nimm(e.text, { woher: e.art === "text" ? "" : f.name, gleich: true });
-    } catch { setHinweis("Diese Datei lässt sich nicht lesen."); } finally { setLiest(false); }
+    } catch (e) { setHinweis(fehlerSatz(e, "Diese Datei lässt sich nicht lesen.")); } finally { setLiest(false); }
   };
   const einfuegen = async () => {
     try {

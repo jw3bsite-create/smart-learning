@@ -11,6 +11,7 @@ import { id } from "./model.js";
 import * as db from "./db.js";
 import { tonTeile } from "./ton.js";
 import { bilderDerKarte } from "./verpixeln.js";
+import { dateiPruefen } from "./grenzen.js";
 
 const MAX_KANTE = 1400;
 const urlZwischenspeicher = new Map();
@@ -31,10 +32,10 @@ async function verkleinern(datei) {
   return { blob: blob || datei, breite, hoehe };
 }
 
-/** Nimmt eine Datei auf und gibt die Kennung des Bildes zurück. */
+/** Nimmt eine Datei auf und gibt die Kennung des Bildes zurück; eine zu große wirft `ZuGross`. */
 export async function bildAufnehmen(datei) {
   if (!datei || !/^image\//.test(datei.type)) return null;
-  const { blob, breite, hoehe } = await verkleinern(datei);
+  const { blob, breite, hoehe } = await verkleinern(dateiPruefen(datei));
   const kennung = id("b");
   await db.put("media", { id: kennung, blob, type: blob.type || datei.type,
     breite, hoehe, updatedAt: Date.now() });

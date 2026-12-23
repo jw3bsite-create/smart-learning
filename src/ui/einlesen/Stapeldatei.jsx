@@ -10,6 +10,7 @@ import { useDaten } from "../../core/store.jsx";
 import { id as neueKennung } from "../../core/model.js";
 import { abschnitteAusNamen } from "../../core/abschnitte.js";
 import { artenSatz, passendesFach, stapeldateiLesen } from "../../core/stapeldatei.js";
+import { fehlerSatz } from "../../core/grenzen.js";
 import { anzahl } from "../../core/util.js";
 import { gehe } from "../wege.js";
 import { Dialog, Knopf, SymbolKnopf, WahlBlatt } from "../basis.jsx";
@@ -77,6 +78,9 @@ export default function Stapeldatei({ fachId = null, ordnerId = null, anfang = n
     setHinweis(liste.length ? "" : "Darin war kein Stapel. Anchor liest .json, .csv, .tsv und .txt.");
     setEintraege((alt) => [...alt, ...liste.map(eintrag)]);
   };
+  const nimm = async (liste) => {
+    try { dazu(await liste); } catch (e) { setHinweis(fehlerSatz(e, "Das ließ sich nicht lesen.")); }
+  };
   const tippen = (t) => { if (t.trim() && stapeldateiLesen(t).stapel) { dazu([{ inhalt: t }]); setText(""); } else setText(t); };
   const aendern = (key, was) => setEintraege((liste) => liste.map((e) => (e.key === key ? { ...e, ...was } : e)));
   const fachName = (e) => (e.fach === NEU ? e.stapel.fach + " (neu)" : faecher.find((f) => f.id === e.fach)?.name || "Ohne Fach");
@@ -104,14 +108,14 @@ export default function Stapeldatei({ fachId = null, ordnerId = null, anfang = n
     } finally { setLaeuft(false); }
   };
 
-  const waehlen = <DateiKnopf art={alle.length ? "" : "voll"} annahme={ANNAHME} mehrere aufWahl={async (fs) => dazu(await dateienLesen(fs))}>{alle.length ? "Weitere" : "Datei wählen"}</DateiKnopf>;
+  const waehlen = <DateiKnopf art={alle.length ? "" : "voll"} annahme={ANNAHME} mehrere aufWahl={(fs) => nimm(dateienLesen(fs))}>{alle.length ? "Weitere" : "Datei wählen"}</DateiKnopf>;
   return (
     <Dialog weit titel={gut.length ? "Stimmt alles?" : "Stapeldatei"} aufSchliessen={aufSchliessen} klasse="einlesen"
       fuss={<>{waehlen}{alle.length > 0 && <Knopf art="voll" disabled={!gut.length || laeuft} onClick={anlegen}>
         {gut.length > 1 ? gut.length + " Stapel anlegen" : "Stapel anlegen"}</Knopf>}</>}>
       <div className={"einlese-ablage" + (ueber ? " darueber" : "")}
         onDragOver={(e) => { e.preventDefault(); setUeber(true); }} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setUeber(false); }}
-        onDrop={async (e) => { e.preventDefault(); setUeber(false); dazu(await abgelegtes(e.dataTransfer)); }}>
+        onDrop={(e) => { e.preventDefault(); setUeber(false); nimm(abgelegtes(e.dataTransfer)); }}>
         {!alle.length && (
           <>
             <p className="neben unten-16">Ein ganzer Stapel als Datei, von jemandem mit Anchor oder aus dem Chat. Tabellen (.csv) gehen auch, und mehrere Dateien auf einmal.</p>
