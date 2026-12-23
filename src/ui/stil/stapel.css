@@ -9,7 +9,7 @@
 .heute-lote { position: absolute; left: 0; right: 0; top: 0; height: 92px; color: var(--f-ton); }
 .heute-text { position: absolute; left: 15px; right: 8px; bottom: 15px; display: grid; gap: 4px; font-size: var(--s15); color: var(--f-ton); }
 .heute-text strong { font-size: var(--s18); font-weight: 600; line-height: 1.2; color: var(--f-text); overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto;
-  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
+  hyphenate-limit-chars: 10 4 4; -webkit-hyphenate-limit-before: 4; -webkit-hyphenate-limit-after: 4; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
 
 .stapel-alle { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 40px; min-height: 48px; }
 .stapel-uebersicht > .seite-titel + .stapel-alle { margin-top: 0; }
@@ -20,7 +20,7 @@
 .stapel-gruppe-kopf { margin: 16px 0 10px; font-size: var(--s17); font-weight: 600; line-height: 1.3; }
 .stapel-gruppe-kopf.fach { color: var(--f-seite); }
 
-.stapel-zeile { position: relative; display: flex; align-items: center; width: 100%; min-height: 74px; padding: 12px 128px 12px 0; border-top: 1px solid var(--linie);
+.stapel-zeile { position: relative; display: flex; align-items: center; width: 100%; min-height: 74px; padding: 12px calc(var(--lote, 108px) + 20px) 12px 0; border-top: 1px solid var(--linie);
   text-align: left; color: var(--text); font-size: var(--s19); font-weight: 500; line-height: 1.25; background: var(--grund);
   -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; content-visibility: auto; contain-intrinsic-size: auto 74px; }
 .stapel-zeile-name { min-width: 0; overflow-wrap: anywhere; }
@@ -43,7 +43,7 @@
 /* ------------------------------ Stapelseite ----------------------------- */
 .stapel-seite .kopf { color: var(--f-text); background: var(--f); }
 .stapel-kopf { position: relative; padding: 4px var(--seite) 16px; border-radius: 0 0 36px 36px; background: var(--f); color: var(--f-text); box-shadow: var(--f-ring, none); }
-.stapel-kopf h1 { font-size: calc(38px * var(--gr)); line-height: 1.05; overflow-wrap: anywhere; }
+.stapel-kopf h1 { font-size: min(calc(38px * var(--gr)), 10vw); line-height: 1.05; overflow-wrap: anywhere; }
 .stapel-kopf h1.lang { font-size: calc(28px * var(--gr)); line-height: 1.1; }
 .stapel-ort { margin-top: 4px; font-size: var(--s16); line-height: 1.3; color: var(--f-ton); }
 .stapel-ort button { position: relative; font: inherit; color: inherit; text-align: left; }
@@ -151,7 +151,7 @@
 .zwei-suche::-webkit-search-cancel-button { display: none; }
 .zwei-liste .stapel-gruppe { margin-top: 14px; }
 .zwei-liste .stapel-gruppe-kopf { margin: 18px 16px 6px; font-size: var(--s16); }
-.zwei-liste .stapel-zeile { min-height: 62px; padding: 8px 124px 8px 16px; border: 0; border-radius: 20px; font-size: var(--s18); contain-intrinsic-size: auto 62px; transition: background var(--kurz); }
+.zwei-liste .stapel-zeile { min-height: 62px; padding: 8px calc(var(--lote, 100px) + 24px) 8px 16px; border: 0; border-radius: 20px; font-size: var(--s18); contain-intrinsic-size: auto 62px; transition: background var(--kurz); }
 .zwei-liste .stapel-zeile > .lote-klein { right: 12px; }
 .zwei-liste .listenzeile { padding: 8px 16px; border: 0; border-radius: 20px; font-size: var(--s18); }
 .zwei-liste :is(.stapel-zeile, .listenzeile):hover { background: var(--flaeche); }
@@ -183,7 +183,7 @@
 .zwei-rechts > .stapel-knoepfe { margin: 14px 0 0; max-width: 420px; }
 .zwei-rechts > .knopf.breit { max-width: 420px; }
 
-.zwei-rechts .karte-zeile { border-bottom: 1px solid var(--linie); transition: grid-template-rows calc(0.4s * var(--wechsel)) cubic-bezier(0.3, 0, 0.1, 1), opacity calc(0.3s * var(--wechsel)), background calc(0.3s * var(--wechsel)); content-visibility: auto; contain-intrinsic-size: auto 58px; }
+.zwei-rechts .karte-zeile { background: none; border-bottom: 1px solid var(--linie); transition: grid-template-rows calc(0.4s * var(--wechsel)) cubic-bezier(0.3, 0, 0.1, 1), opacity calc(0.3s * var(--wechsel)), background calc(0.3s * var(--wechsel)); content-visibility: auto; contain-intrinsic-size: auto 58px; }
 .zwei-rechts .karte-zeile[data-gezeigt] { background: var(--flaeche); }
 .zwei-rechts .kz-frage { display: grid; grid-template-columns: minmax(0, 1fr) auto auto minmax(0, 1fr); gap: 0; min-height: 58px; padding: 17px 10px 15px 40px; line-height: 1.35; }
 .zwei-rechts .kz-text { grid-column: 1; padding-right: 10px; }

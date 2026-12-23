@@ -6,7 +6,7 @@
 
 import React, { useMemo, useState } from "react";
 import { useDaten } from "../core/store.jsx";
-import { heftLage, ausHeftNehmen, ZEITRAEUME } from "../core/fehler.js";
+import { heftLage, heftListe, ausHeftNehmen, ZEITRAEUME } from "../core/fehler.js";
 import { fachStil } from "../core/aussehen.js";
 import { seitenFuer } from "../core/kartenseiten.js";
 import { anzahl, datumKurz } from "../core/util.js";
@@ -82,6 +82,8 @@ export default function Fehlerheft({ fachId = null }) {
     [reviews, karten, zustaende, stapelVon, zeitraum, weg, fach]);
   const nachId = useMemo(() => new Map(karten.map((k) => [k.id, k])), [karten]);
   const leer = !lage.sicher.length && !lage.haengend.length && !lage.sonst.length;
+  const auchFrueher = useMemo(() => leer && zeitraum !== "alles" && heftListe(reviews, { karten, weg, fach }).length > 0,
+    [leer, zeitraum, reviews, karten, weg, fach]);
   const dasFach = fach ? fachVon(fach) : null;
 
   /* Die Zeile klappt erst zu, dann verschwindet sie aus der Liste. */
@@ -113,7 +115,7 @@ export default function Fehlerheft({ fachId = null }) {
       {leer ? (
         <Leer titel={zeitraum === "gestern" ? "Von gestern ist nichts offen" : "Nichts im Heft"}
           text={zeitraum === "gestern" ? "Was du beim Abrufen nicht weißt, steht hier am nächsten Tag." : "Was du beim Abrufen nicht weißt, sammelt sich hier."}>
-          {zeitraum !== "alles" ? <Knopf onClick={() => setZeitraum("alles")}>Alle Fehler ansehen</Knopf> : <Knopf onClick={() => gehe("/abrufen/alle")}>Abrufen</Knopf>}
+          {auchFrueher ? <Knopf onClick={() => setZeitraum("alles")}>Alle Fehler ansehen</Knopf> : <Knopf onClick={() => gehe("/abrufen/alle")}>Abrufen</Knopf>}
         </Leer>
       ) : (
         <>

@@ -59,8 +59,12 @@ function Wirkung() {
     <section>
       <h2>Was dir hilft</h2>
       <p className="neben unten-24">Deine Abrufe mit den Lernregeln und ohne sie. Ein Urteil gibt es ab {MINDESTENS} Antworten je Seite. <HilfeLink frage="auswertung" titel="Wie verglichen wird" /></p>
-      <Quoten zeilen={a.gesamt.zeilen} />
-      <Vergleich titel="Abrufe je Tag" mit={last(a.gesamt.tag.mit)} ohne={last(a.gesamt.tag.ohne)} />
+      {a.gesamt.n.mit + a.gesamt.n.ohne > 0 ? (
+        <>
+          <Quoten zeilen={a.gesamt.zeilen} />
+          <Vergleich titel="Abrufe je Tag" mit={last(a.gesamt.tag.mit)} ohne={last(a.gesamt.tag.ohne)} />
+        </>
+      ) : <p className="unten-24">Noch keine Abrufe.</p>}
       {a.massnahmen.map((m) => <Zeile key={m.id} name={m.titel} unter={kurz(m)} onClick={() => setOffen(m)} />)}
       {offen && <Regel m={offen} aufSchliessen={() => setOffen(null)} />}
     </section>

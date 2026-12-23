@@ -191,7 +191,7 @@ export function wirkungAuswerten(reviews, einstellungen = {}, { mindestens = MIN
   const gesamt = {
     n: { mit: g.mit.length, ohne: g.ohne.length },
     zeilen: [
-      zeile("Behaltensquote bei Wiederholungen", behalten(g.mit), behalten(g.ohne), opt),
+      zeile("Beim Wiederholen noch gewusst", behalten(g.mit), behalten(g.ohne), opt),
     ],
     tag: { mit: jeTag(g.mit), ohne: jeTag(g.ohne) },
   };
@@ -208,10 +208,10 @@ export function wirkungAuswerten(reviews, einstellungen = {}, { mindestens = MIN
       aus.hinweis = "Nach dem Antworten einzuschätzen ist leichter als vorherzusagen. Dass „sicher“ dann öfter stimmt, ist erwartbar; wichtig ist, dass sicher, aber falsch seltener wird.";
     } else if (m.id === "m1") {
       aus.zusatz = { kernpunkte: kernpunktAbgleich(t.mit) };
-      aus.zeilen.push(zeile("Behaltensquote bei Wiederholungen", behalten(t.mit), behalten(t.ohne), opt));
+      aus.zeilen.push(zeile("Beim Wiederholen noch gewusst", behalten(t.mit), behalten(t.ohne), opt));
       aus.hinweis = "Bleibt die Vorbelegung fast immer stehen, ersetzt das Abhaken die eigene Bewertung. Wird sie oft nach oben korrigiert, sind die Kernpunkte zu streng formuliert.";
     } else if (m.id === "m3") {
-      aus.zeilen.push(zeile("Behaltensquote bei Wiederholungen", behalten(t.mit), behalten(t.ohne), opt));
+      aus.zeilen.push(zeile("Beim Wiederholen noch gewusst", behalten(t.mit), behalten(t.ohne), opt));
       aus.zusatz = { tag: { mit: jeTag(t.mit), ohne: jeTag(t.ohne) } };
       aus.hinweis = "Der Klausur-Takt soll die Last gleichmäßiger verteilen, ohne dass das Behalten leidet. Die Schwankung der Tageslast sollte sinken.";
     } else if (m.id === "m4") {
@@ -228,7 +228,7 @@ export function wirkungAuswerten(reviews, einstellungen = {}, { mindestens = MIN
     } else if (m.id === "m5b") {
       aus.hinweis = "Ob eine Karte umgebaut wurde, wird nicht festgehalten. Sichtbar wird die Wirkung erst daran, dass Problemkarten im Fehlerheft weniger werden.";
     } else if (m.id === "m8") {
-      aus.hinweis = "Wirkt beim Erstellen, nicht beim Abrufen. Messbar erst über die Behaltensquote der Karten, die so entstanden sind — dafür fehlt die Kennzeichnung an der Karte.";
+      aus.hinweis = "Wirkt beim Erstellen, nicht beim Abrufen. Messen ließe sie sich nur an den Karten, die so entstanden sind, und das steht an der Karte nicht.";
     }
     return aus;
   });

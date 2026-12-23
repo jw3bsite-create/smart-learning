@@ -11,7 +11,7 @@ import { loteVon } from "../../core/lote.js";
 import { gehe } from "../wege.js";
 import { aufgehen, istAufgegangen } from "../aufgehen.js";
 import { useHalten } from "../bedienung.js";
-import { LoteKlein } from "../Lote.jsx";
+import { LoteKlein, loteBreite } from "../Lote.jsx";
 
 const FEIN = typeof window !== "undefined" && window.matchMedia?.("(pointer: fine)").matches;
 
@@ -21,7 +21,7 @@ const StapelZeile = React.memo(function StapelZeile({ stapel, karten, fach, zust
   const weg = "/stapel/" + stapel.id;
   const griff = useHalten((e) => (amPC ? gehe(weg) : aufgehen(e?.currentTarget, weg)), () => aufHalten?.(stapel));
   return (
-    <button type="button" className={"stapel-zeile fach" + (hier ? " hier" : "")} style={{ ...fachStil(fach?.farbe), viewTransitionName: !amPC && istAufgegangen(weg) ? "seite" : undefined }}
+    <button type="button" className={"stapel-zeile fach" + (hier ? " hier" : "")} style={{ ...fachStil(fach?.farbe), "--lote": loteBreite(lote.length, amPC ? 100 : 108) + "px", viewTransitionName: !amPC && istAufgegangen(weg) ? "seite" : undefined }}
       aria-current={hier ? "page" : undefined}
       /* Ziehen auf einen Ordner nur mit der Maus: Am Telefon heißt Halten schon etwas. */
       draggable={FEIN} onDragStart={(e) => e.dataTransfer.setData("text/kk", stapel.id)} {...griff}>

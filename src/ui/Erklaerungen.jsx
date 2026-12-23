@@ -19,7 +19,7 @@ export default function Erklaerungen({ vorgabe = null }) {
     <Seite titel="Erklären" zurueck={weg} rechts={<SymbolKnopf symbol="plus" titel="Neues Thema" onClick={() => setNeu(true)} />}>
       {liste.length === 0 ? (
         <Leer titel="Erklär es jemandem" text="Schreib ein Thema in eigenen Worten auf, ohne nachzusehen. Wo du stockst, fehlt noch etwas.">
-          <Knopf art="voll" onClick={() => setNeu(true)}>Neues Thema</Knopf>
+          <Knopf art="voll breit" onClick={() => setNeu(true)}>Neues Thema</Knopf>
         </Leer>
       ) : liste.map((x) => (
         <Zeile key={x.id} name={x.thema} unter={[fachVon(x.subjectId)?.name, datumKurz(x.updatedAt)].filter(Boolean).join(", ")} wert={lageText(x)} onClick={() => gehe("/erklaeren/" + x.id)} />

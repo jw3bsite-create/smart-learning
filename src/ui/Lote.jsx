@@ -39,6 +39,9 @@ export const Lote = React.memo(function Lote({ lote, hoechstens = HOECHSTENS, ra
   );
 });
 
+/** So breit stehen `anzahl` kleine Linien; links davon ist Platz für den Namen. */
+export const loteBreite = (anzahl, breite = 108) => Math.min(breite, 6 + Math.max(0, Math.min(anzahl, KLEIN_HOECHSTENS) - 1) * 8);
+
 /** Klein, für eine Zeile: 108 × 50 Punkte, höchstens 26 Linien. */
 export const LoteKlein = React.memo(function LoteKlein({ lote, breite = 108, hoehe = 50 }) {
   const { faeden, enden } = useMemo(() => {

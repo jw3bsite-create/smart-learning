@@ -26,7 +26,7 @@ export default function Pruefungen({ vorgabe = null, zurueckNach = "/mehr" }) {
     <Seite titel="Prüfungen" zurueck={() => zurueck(zurueckNach)} rechts={<SymbolKnopf symbol="plus" titel="Neue Prüfung" onClick={() => setNeu(true)} />}>
       {liste.length === 0 ? (
         <Leer titel="Wie in der echten" text="Nimm eine alte Klausuraufgabe und schreib sie auf Zeit, ohne Hilfe. Ausgewertet wird erst nach der Abgabe.">
-          <Knopf art="voll" onClick={() => setNeu(true)}>Neue Prüfung</Knopf>
+          <Knopf art="voll breit" onClick={() => setNeu(true)}>Neue Prüfung</Knopf>
         </Leer>
       ) : liste.map((p) => (
         <Zeile key={p.id} name={p.titel} unter={[fachVon(p.subjectId)?.name, p.minuten ? p.minuten + " Minuten" : "", datumKurz(p.zeit)].filter(Boolean).join(", ")} wert={lage(p)} onClick={() => gehe("/pruefung/" + p.id)} />

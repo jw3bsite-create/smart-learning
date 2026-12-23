@@ -23,6 +23,7 @@ import { useDaten } from "../core/store.jsx";
 import { Dialog, MenuePunkt, Pillen } from "../ui/basis.jsx";
 import { SchalterZeile, ZahlZeile } from "../ui/einstellungen/teile.jsx";
 import { useKurzmeldung } from "../ui/Kurzmeldung.jsx";
+import { erstellenOeffnen, zurueckZu } from "../ui/wege.js";
 import UebenEnde, { aufAnhieb, dieFalschen } from "../ui/ueben/Ende.jsx";
 import Uebung, { NichtsZuUeben, Noch, Start, WahlZeile } from "../ui/ueben/Rahmen.jsx";
 import { useReihe } from "../ui/ueben/reihe.js";
@@ -78,6 +79,8 @@ export default function Fragen({ bereichArt = "alles", bereichId = null, zeitrau
   const rahmen = { titel: name, aufSchliessen, kuerzel: KUERZEL };
   if (!r.laeuft) {
     if (satz) return null;
+    if (!karten.length) return <NichtsZuUeben uebung={name} titel="Noch keine Karten." text="Gefragt wird quer durch deine Stapel."
+      knopf="Stapel anlegen" tun={() => { zurueckZu("/"); setTimeout(erstellenOeffnen, 60); }} aufSchliessen={aufSchliessen} />;
     return <Einstellen {...{ rahmen, name, faecher, stapelVon, ordner, bereich, setBereich, umfang, setUmfang, gewichten, setGewichten, haerte, setHaerte, punkteVon }}
       vorrat={ziehen(0).vorrat} los={losgehen} />;
   }
