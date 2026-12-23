@@ -67,4 +67,10 @@ Oberflächen. Der Text des Skills „apple-design“ war dabei nicht zugänglich
 - **Eher nicht:** Leiste aus Glas. Die Schrift wird schlechter lesbar.
 
 **Fazit:** Der Finger führt schon heute genau. Was fehlt, ist der Schwung nach dem Loslassen.
-Gebaut wird erst nach der Auswahl des Nutzers.
+Der Nutzer wählte Schwung, Umdrehen und nachgebende Knöpfe; das Glas gibt es als Schalter in den
+Einstellungen, von Haus aus aus.
+
+**Nach dem Bauen:** Für das Umdrehen war kein neuer Übergang nötig, es reicht, die Bewegungen des
+Browsers anzuhalten und zurückzustellen. Das Glas ist mit 66 % Tönung und weißer Schrift gut lesbar,
+der Einwand oben gilt so nicht mehr. Offen ist nur, ob Safari die Bewegungen eines Übergangs
+herausgibt; wenn nicht, springt es dort wie früher.

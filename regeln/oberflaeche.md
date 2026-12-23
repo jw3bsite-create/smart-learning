@@ -65,8 +65,8 @@ Regeln, die man dem Aussehen nicht ansieht.
   dabei ändert, hat feste Zeilen und eine feste Höhe, auch wo er leer ist: Sonst springt, was
   darunter steht. Nachgemessen wird mit `test-oberflaeche/gesten.mjs`.
 - **(258)** **Was ganz oben steht, lässt sich nach unten zuziehen** (`ui/zuziehen.js`, Rechnung in
-  `core/zuziehen.js`): Fach, Stapel und jedes Blatt, nur am Handy, nie die Abrufseite. Ab 90 Punkten
-  oder mit Schwung geht es zu, sonst federt es zurück. Der Pfeil bleibt. Dahinter liegt, wohin es
+  `core/zuziehen.js`): Fach, Stapel und jedes Blatt, nur am Handy, nie die Abrufseite. Zu geht
+  es, wenn der Finger über die Hälfte hinauswollte, sonst federt es zurück (263). Der Pfeil bleibt. Dahinter liegt, wohin es
   zurückgeht: beim Stapel die verborgene Hauptseite (245), beim Fach die nachgebaute Liste
   (`Rueckwand`), beide an ihrer Scrollstelle. Wer schon scrollt, umordnet oder eine Säule hebt,
   zieht nichts zu. Ist in einem Blatt etwas eingegeben, geht es nur noch am Kopf, sonst wäre der
@@ -74,6 +74,14 @@ Regeln, die man dem Aussehen nicht ansieht.
   Stromsparmodus des iPhones kommen nur halb so viele.
   Nach dem Landen bleibt keine Bewegung stehen (kein `fill: "forwards"` ohne Abbruch): Am
   23.12.2026 schienen sonst im nächsten Fach die übrigen Karten durch den Inhalt.
+- **(263)** **Was der Finger loslässt, behält sein Tempo; was unterwegs ist, kehrt dort um, wo es
+  ist** (`core/feder.js`, Wunsch vom 24.12.2026). Weg und Schwung zusammen entscheiden, ob es zugeht:
+  Der Schwung zählt als das, was in einer halben Sekunde noch dazukäme. Seiten schwingen nicht über
+  den Rand, darunter läge nichts; Blätter schon. Ein Übergang des Browsers lässt sich nicht
+  umdrehen, darum hält `umkehren` (`ui/uebergang.js`) seine Bewegungen an und stellt sie zurück.
+  Solange steht im Dokument schon die neue Seite. Der Tipp auf Zurück wird dabei nach seiner Stelle
+  gesucht, denn die Bilder des Übergangs verdecken den Knopf. Kennt ein Browser diese Bewegungen
+  nicht, springt es wie früher. Knöpfe geben nach, in `.abruf-unten` und `.tagesfrage` nicht.
 - **(247)** Auf- und Zugeklapptes springt an seinen Platz, und was darunter liegt, gleitet nach
   (`ui/gleiten.js`). Höhen werden nie bewegt, jedes Bild davon ordnete die ganze Seite neu.
 - **(262)** `Knopf` nimmt keinen zweiten Tipp an, solange der erste arbeitet. Dafür muss

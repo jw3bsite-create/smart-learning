@@ -176,6 +176,8 @@ export default function Aussehen() {
       <Zeile name="Andere Schrift für Fragen" wert={serifen === null ? SCHRIFTEN[a.fragenschrift].name : ""} onClick={() => setBlatt("schrift")} />
       <label className="listenzeile schalter">Bewegungen
         <input type="checkbox" checked={!a.ruhig} onChange={(e) => setzen("ruhig")(!e.target.checked)} /></label>
+      <label className="listenzeile schalter">Leiste aus Glas (am Handy)
+        <input type="checkbox" checked={a.glasleiste} onChange={(e) => setzen("glasleiste")(e.target.checked)} /></label>
       <label className="listenzeile schalter">Erklärtexte zeigen
         <input type="checkbox" checked={a.erklaerungen} onChange={(e) => setzen("erklaerungen")(e.target.checked)} /></label>
       <Uebertragen />

@@ -4,37 +4,41 @@
  */
 
 const BEGINNT_AB = 8;          // Punkte nach unten, bis es ein Zug ist
-/** Ab diesem Weg geht es zu, auch ohne Schwung. */
-export const ZU_AB = 90;
-const SCHWUNG = 0.45;          // Punkte je Millisekunde
+const HAELFTE = 240;           // weiter muss auch eine ganze Seite nicht
+const AUSLAUF = 500;           // ms: So weit trüge der Schwung noch, liefe es einfach aus
 const STILL = 90;              // ms ohne Bewegung: Der Schwung ist verflogen
 const GLATT = 25;              // ms, über die das Tempo gemittelt wird
 const RUNDUNG = 36;
 
-export const zugAuf = (x, y, zeit) => ({ x, y, letztes: y, zeit, weg: 0, tempo: 0, zieht: false });
+/** `hinauf`: Es darf auch gegen den oberen Rand gezogen werden, der dann nachgibt. */
+export const zugAuf = (x, y, zeit, hinauf = false) => ({ x, y, letztes: y, zeit, weg: 0, tempo: 0, zieht: false, hinauf });
 
-/** Der Finger ist weiter: `"wartet"`, `"zieht"` (dann gilt `z.weg`) oder `"nein"`, es ist keiner. */
+/** Der Finger ist weiter: `"wartet"`, `"zieht"` (dann gilt `z.weg`, über dem Rand unter 0) oder `"nein"`, es ist keiner. */
 export function zugFolgt(z, x, y, zeit) {
   if (!z.zieht) {
     const dx = Math.abs(x - z.x), dy = y - z.y;
-    if (dy < -4 || dx > Math.abs(dy) + 4) return "nein";
-    if (dy < BEGINNT_AB) return "wartet";
+    if ((dy < -4 && !z.hinauf) || dx > Math.abs(dy) + 4) return "nein";
+    if (Math.abs(dy) < BEGINNT_AB) return "wartet";
     z.zieht = true;
-    z.y += BEGINNT_AB;         // sonst spränge es um den Anlauf
+    z.y += Math.sign(dy) * BEGINNT_AB;         // sonst spränge es um den Anlauf
   }
   /* Geglättet über die Zeit, nicht je Meldung: Im Stromsparmodus kommen nur halb so viele. */
   const dauer = Math.max(1, zeit - z.zeit), neu = 1 - Math.exp(-dauer / GLATT);
   z.tempo += neu * ((y - z.letztes) / dauer - z.tempo);
   z.letztes = y; z.zeit = zeit;
-  z.weg = Math.max(0, y - z.y);
+  z.weg = y - z.y;
   return "zieht";
 }
 
-/** Losgelassen: Geht es zu? Weit genug oder mit Schwung, aber nicht, wenn der Finger schon wieder hochwill. */
-export function gehtZu(z, zeit) {
-  const tempo = zeit - z.zeit > STILL ? 0 : z.tempo;
-  return tempo > -SCHWUNG && (z.weg > ZU_AB || tempo > SCHWUNG);
-}
+/** So schnell war der Finger beim Loslassen. Hielt er vorher still, ist der Schwung verflogen. */
+export const tempoAmEnde = (z, zeit) => (zeit - z.zeit > STILL ? 0 : z.tempo);
+
+/**
+ * Losgelassen: Geht es zu? Es zählt, wohin der Finger wollte, nicht nur, wo er
+ * war: über die halbe Höhe hinaus oder nicht. `hoch` ist die Höhe des Ganzen.
+ */
+export const gehtZu = (z, zeit, hoch = Infinity) =>
+  z.weg > 0 && z.weg + tempoAmEnde(z, zeit) * AUSLAUF > Math.min(HAELFTE, hoch / 2);
 
 /** So rund sind die Ecken dabei. */
-export const ecken = (weg) => Math.min(RUNDUNG, weg / 2);
+export const ecken = (weg) => Math.min(RUNDUNG, Math.max(0, weg / 2));

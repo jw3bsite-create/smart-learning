@@ -1,4 +1,4 @@
-/* Fach, Stapel und Blatt mit dem Finger nach unten zuziehen (Regel 258). */
+/* Fach, Stapel und Blatt mit dem Finger nach unten zuziehen (Regel 258), mit Schwung und umkehrbar (263). */
 import { finger } from "../hilfen.mjs";
 
 export async function pruefen({ seite, kontext, schritt, soll, warte, gehe, weg, knopf, ausDb }) {
@@ -87,6 +87,32 @@ export async function pruefen({ seite, kontext, schritt, soll, warte, gehe, weg,
     soll(await weg() === "/", "Weg: " + await weg());
   });
 
+  /* Regel 263: Der zweite Tipp dreht die Bewegung um, statt sie zu überspringen. */
+  await schritt("Stapel: mitten im Aufgehen zurück dreht er um", async () => {
+    await gehe("/", 900);
+    const b = await seite.locator(".stapel-zeile").nth(1).boundingBox();
+    await f.tippen({ x: b.x + 60, y: b.y + 30 });
+    await seite.waitForFunction(() => document.documentElement.classList.contains("im-uebergang")); await warte(120);
+    const angehalten = seite.waitForFunction(() => document.getAnimations().some((a) => a.effect?.pseudoElement === "::view-transition-group(seite)" && a.playState === "paused"), null, { timeout: 2000 }).then(() => true, () => false);
+    await f.tippen({ x: 34, y: 80 });
+    soll(await angehalten, "übersprungen statt umgedreht"); await warte(900);
+    soll(await weg() === "/" && await seite.locator(".stapel-zeile").nth(1).isVisible(), "Weg: " + await weg());
+    soll(await seite.evaluate(() => !document.documentElement.classList.contains("im-uebergang") && !document.querySelector('[style*="view-transition-name: seite"]')), "vom Übergang bleibt etwas übrig");
+    await seite.locator(".stapel-zeile").nth(1).click(); await warte(1000);
+    soll((await weg()).startsWith("/stapel/"), "danach geht er nicht mehr auf: " + await weg());
+    await knopf("Zurück").click(); await warte(1000);
+    soll(await weg() === "/", "danach nicht zurück: " + await weg());
+  });
+  await schritt("Fach: mitten im Aufgehen zurück, ohne Sprung", async () => {
+    await gehe("/faecher", 900);
+    const b = await seite.locator(".fk-tipp").nth(2).boundingBox();
+    const hoehen = seite.evaluate(() => new Promise((ok) => { const r = [], ab = performance.now(); const bild = () => { r.push(document.querySelector(".brieftasche > .fach-karte:nth-child(3) > .fk-grund").getBoundingClientRect().height); if (performance.now() - ab < 1300) requestAnimationFrame(bild); else ok(r); }; bild(); }));
+    await f.tippen({ x: b.x + 60, y: b.y + 30 }); await warte(140); await f.tippen({ x: 34, y: 80 });
+    const h = await hoehen, sprung = Math.max(...h.map((x, i) => (i ? Math.abs(x - h[i - 1]) : 0)));
+    soll(await weg() === "/faecher" && Math.abs(h[0] - h.at(-1)) < 1, "nicht zurück: " + await weg());
+    soll(Math.max(...h) > h[0] + 20 && sprung < 90, "springt um " + sprung);
+  });
+
   const blatt = async () => { await gehe("/fach/f1", 900); await knopf("Mehr zum Fach").click(); await warte(600); };
   const griff = async () => { const b = await seite.locator(".dialog").last().boundingBox(); return { x: 180, y: b.y + 28 }; };
   await schritt("Blatt: federt zurück, geht zu, das Fach dahinter bleibt", async () => {
@@ -96,6 +122,18 @@ export async function pruefen({ seite, kontext, schritt, soll, warte, gehe, weg,
     soll(await seite.locator(".dialog").count() === 1 && await oben(".dialog") === vorher, "nicht zurückgefedert");
     await ziehe(await griff(), 160); await f.los(); await warte(900);
     soll(await seite.locator(".dialog").count() === 0 && await weg() === "/fach/f1", "Blatt noch da oder Fach zu: " + await weg());
+  });
+  await schritt("Blatt: gegen den oberen Rand gibt es nach und kommt zurück", async () => {
+    await blatt();
+    const vorher = await oben(".dialog");
+    await ziehe(await griff(), -150, 10); const hoch = vorher - await oben(".dialog");
+    soll(hoch > 25 && hoch < 100, "gibt um " + hoch + " nach");
+    await f.los(); await warte(900);
+    soll(await seite.locator(".dialog").count() === 1 && await oben(".dialog") === vorher, "liegt woanders");
+    await ziehe(await griff(), 100, 14, 30); await warte(150); await f.los(); await warte(700);
+    soll(await seite.locator(".dialog").count() === 1, "langsam und kurz gezogen ist es zu");
+    await ziehe(await griff(), 160); await f.los(); await warte(900);
+    soll(await seite.locator(".dialog").count() === 0, "Blatt noch da");
   });
   await schritt("Blatt: nach einer Eingabe nur noch am Kopf, damit nichts verloren geht", async () => {
     await blatt();
@@ -108,6 +146,15 @@ export async function pruefen({ seite, kontext, schritt, soll, warte, gehe, weg,
     await ziehe(await griff(), 160); await f.los(); await warte(900);
     soll(await seite.locator(".dialog").count() === 0, "am Kopf nicht zugezogen");
     soll((await ausDb("subjects")).find((x) => x.id === "f1").name === "Mathe 2", "anders als beim Kreuz: nicht gespeichert");
+  });
+  await schritt("Die Leiste lässt sich aus Glas wählen und wieder zurück", async () => {
+    await gehe("/einstellungen/aussehen", 900);
+    const glas = () => seite.locator(".hauptleiste").evaluate((el) => getComputedStyle(el).backdropFilter !== "none"), schalter = seite.getByLabel("Leiste aus Glas");
+    soll(!await glas(), "schon von Haus aus");
+    await schalter.click(); await warte(300);
+    soll(await glas(), "nicht aus Glas");
+    await schalter.click(); await warte(300);
+    soll(!await glas(), "bleibt aus Glas");
   });
   await schritt("Beim Abrufen wird nichts zugezogen", async () => {
     await gehe("/abrufen/alle", 1500);

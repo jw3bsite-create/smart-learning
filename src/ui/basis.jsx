@@ -289,16 +289,19 @@ export function Dialog({ titel, rechts = null, kinder, children, fuss, aufSchlie
     an: Boolean(aufSchliessen), wurzel: () => kasten.current,
     /* Ist schon etwas eingegeben, geht es nur noch am Kopf: Ein Versehen kostete den Text. */
     darf: (ziel) => obenauf(ich) && !zug.current?.geht && (!eingegeben.current || Boolean(ziel.closest(".dialog-kopf"))),
+    hoch: () => kasten.current.offsetHeight,
+    /* Der obere Rand gibt nach, aber nur, wo es darin nichts zu scrollen gibt. */
+    hinauf: () => { const i = kasten.current.querySelector(".dialog-inhalt"); return i.scrollHeight <= i.clientHeight + 1; },
     beginnt: () => {
       const noch = zug.current?.steht() || 0;
       zug.current?.lassen();
-      zug.current = zugAn([kasten.current], { tuch: tuch.current });
+      zug.current = zugAn([kasten.current], { tuch: tuch.current, nachgiebig: true });
       kasten.current.style.animation = "none";
       return noch;
     },
     folgen: (d) => zug.current.folgen(d),
-    zurueck: () => zug.current.federn(),
-    schliessen: () => {
+    zurueck: (tempo) => zug.current.federn(undefined, tempo),
+    schliessen: (tempo) => {
       zug.current.geht = true;
       zug.current.hinaus(() => {
         schliessen.current();
@@ -310,7 +313,7 @@ export function Dialog({ titel, rechts = null, kinder, children, fuss, aufSchlie
           zug.current.folgen(kasten.current.offsetHeight);
           zug.current.federn();
         }, 200);
-      });
+      }, tempo);
     },
   });
 

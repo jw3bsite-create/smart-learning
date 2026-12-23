@@ -16,6 +16,7 @@ import { flushSync } from "react-dom";
 import { useDaten } from "../../core/store.jsx";
 import { brieftasche, rechtsText, OEFFNET_AB, zugWeg } from "../../core/faecherseite.js";
 import { fachStil } from "../../core/aussehen.js";
+import { FEDER, federlauf, federrest } from "../../core/feder.js";
 import { gehe, zurueck, zurueckZu, rolleSetzen, stelleBei, erstellenOeffnen } from "../wege.js";
 import { anzahlOffen } from "../dialogstapel.js";
 import { useZuziehen, zugAn } from "../zuziehen.js";
@@ -35,6 +36,14 @@ const ZUG_AB = 6;
 const NAME_WEG = 46;
 
 const BEWEGUNG = { duration: 460, easing: "cubic-bezier(0.3, 0, 0.1, 1)" };
+/* Dreht es mittendrin um, dauert der Rückweg so lange, wie es bis dahin kam. Ebenso rechnet der Browser bei den Übergängen im Stilblatt. */
+const umgedreht = (lauf) => {
+  const weit = lauf?.playState === "running" ? lauf.effect.getComputedTiming().progress : null;
+  if (!weit) return BEWEGUNG;
+  const teil = lauf.effect.getTiming().duration / BEWEGUNG.duration;
+  return { ...BEWEGUNG, duration: Math.max(1, BEWEGUNG.duration * (weit * teil + 1 - teil)) };
+};
+const stehtBei = (el) => new DOMMatrix(getComputedStyle(el).transform);
 
 /**
  * Eine Karte. `stand`: "zu", "offen", "darueber" oder "darunter" (sie macht
@@ -63,7 +72,7 @@ const FachKarte = React.memo(function FachKarte({ angabe, punkte, platz, letzte,
   }, [fach.name, offen]);
   /* Die Karte springt an ihr neues Maß, ihr Grund wächst oder schrumpft
      dorthin: Nur so muss der Browser nicht in jedem Bild neu setzen. */
-  const vorher = useRef(null);
+  const vorher = useRef(null), lauf = useRef(null);
   useLayoutEffect(() => {
     /* Eine aufgezogene Karte war größer als beim letzten Zeichnen: Dann gilt ihr Maß beim Loslassen. */
     const g = grund.current, alt = offen && g.losgelassen ? { ...vorher.current, ...g.losgelassen } : vorher.current;
@@ -71,7 +80,11 @@ const FachKarte = React.memo(function FachKarte({ angabe, punkte, platz, letzte,
     const mass = { b: g.offsetWidth, h: g.offsetHeight, oben: g.offsetTop, offen };
     vorher.current = mass;
     if (!alt || alt.offen === offen || !mass.b || !bewegt()) return;
-    g.animate([{ transform: `translateY(${alt.oben - mass.oben}px) scale(${alt.b / mass.b}, ${alt.h / mass.h})` }, { transform: "none" }], BEWEGUNG);
+    /* Noch unterwegs: Es kehrt dort um, wo es gerade ist (Regel 263). */
+    const art = umgedreht(lauf.current), m = art === BEWEGUNG ? null : stehtBei(g);
+    lauf.current?.cancel();
+    const b = alt.b * (m ? m.a : 1), h = alt.h * (m ? m.d : 1), oben = alt.oben + (m ? m.f : 0);
+    lauf.current = g.animate([{ transform: `translateY(${oben - mass.oben}px) scale(${b / mass.b}, ${h / mass.h})` }, { transform: "none" }], art);
   });
   return (
     <div ref={karte} className={"fach fach-karte ist-" + stand + (letzte ? " letzte" : "") + (zug ? " " + zug : "")}
@@ -157,7 +170,7 @@ export default function Faecher({ fachId = null }) {
   }, [faecher.length > 0]);
 
   /* Auf und zu: Die Seite springt an ihre Stelle, die Karten gleiten hin. */
-  const vorher = useRef(fachId);
+  const vorher = useRef(fachId), sprung = useRef(null);
   useLayoutEffect(() => {
     if (vorher.current === fachId) return;
     vorher.current = fachId;
@@ -165,10 +178,12 @@ export default function Faecher({ fachId = null }) {
     rolleSetzen();
     if (gelandet.current && !fachId) { landen(gelandet.current); return; }
     gelandet.current?.fertig?.();                    // noch im Landen das nächste angetippt
-    const weit = Math.max(-360, Math.min(360, window.scrollY - alt));
+    const art = umgedreht(sprung.current), noch = art === BEWEGUNG ? 0 : stehtBei(stapelung.current).f;
+    sprung.current?.cancel();
+    const weit = Math.max(-360, Math.min(360, window.scrollY - alt)) + noch;
     /* Die Karte zieht unter dem Kopf hindurch; seine Farbe hat er erst, wenn sie liegt. */
     if (bewegt()) huelle.current?.querySelector(":scope > .kopf")?.animate([{ background: "transparent" }, { background: "transparent" }], BEWEGUNG);
-    if (weit && bewegt()) stapelung.current?.animate?.([{ transform: `translateY(${weit}px)` }, { transform: "none" }], BEWEGUNG);
+    if (weit && bewegt()) sprung.current = stapelung.current?.animate?.([{ transform: `translateY(${weit}px)` }, { transform: "none" }], art);
     griff.current = null;
     setZug(null);
     setzeWeg(0, -1);                                 // sonst bliebe die Überschrift verschwunden
@@ -205,20 +220,20 @@ export default function Faecher({ fachId = null }) {
       return noch;
     },
     folgen: (d) => blattzug.current.folgen(d),
-    zurueck: () => blattzug.current?.federn(aufraeumen),
+    zurueck: (tempo) => blattzug.current?.federn(aufraeumen, tempo),
     /* Erst wenn die Liste steht, landet die Karte darin (`landen`, im Wechsel oben). */
-    schliessen: () => {
+    schliessen: (tempo) => {
       const h = huelle.current, inhalt = h.querySelector(".fach-inhalt"), karte = h.querySelector(".ist-offen");
       const geist = inhalt.cloneNode(true);
       Object.assign(geist.style, { position: "absolute", top: inhalt.offsetTop + "px", left: inhalt.offsetLeft + "px", width: inhalt.offsetWidth + "px", margin: 0, animation: "none" });
-      gelandet.current = { weg: blattzug.current.steht(), geist, karte, hoch: karte.offsetHeight, breit: karte.offsetWidth };
+      gelandet.current = { tempo, weg: blattzug.current.steht(), geist, karte, hoch: karte.offsetHeight, breit: karte.offsetWidth };
       h.dataset.zu = "landet";
       karte.dataset.landet = "";
       zurueckZu("/faecher");
     },
   });
   const landen = (l) => {
-    const { weg, geist, karte, hoch, breit } = l;
+    const { tempo, weg, geist, karte, hoch, breit } = l;
     const wand = huelle.current.querySelector(".rueckwand"), ab = weg + window.scrollY, grund = karte.firstChild, laeufe = [];
     /* Nichts davon darf bleiben: Eine stehen gebliebene Deckkraft ließe die Karten im nächsten Fach durchscheinen. */
     l.fertig = () => {
@@ -238,8 +253,12 @@ export default function Faecher({ fachId = null }) {
     /* Was über der Karte liegt, legt sich wieder darüber. */
     for (let k = karte.nextElementSibling; k; k = k.nextElementSibling) laeufe.push(k.animate([{ opacity: 0 }, { opacity: 1 }], blende));
     for (const x of grund.getAnimations()) x.cancel();
-    laeufe.push(grund.animate([{ transform: `scale(${breit / grund.offsetWidth}, ${hoch / grund.offsetHeight})` }, { transform: "none" }], BEWEGUNG));
-    const lauf = karte.animate([{ transform: versatz }, { transform: getComputedStyle(karte).transform }], BEWEGUNG);
+    /* Mit dem Schwung des Fingers erst weiter und dann an den Platz; schmaler wird sie dabei gleichmäßig. */
+    const ziel = stehtBei(karte), { orte, dauer } = federlauf(ab, ziel.f, tempo, FEDER.landen);
+    const rest = federrest(FEDER.landen, orte.length);
+    const bx = breit / grund.offsetWidth - 1, hy = hoch / grund.offsetHeight - 1;
+    laeufe.push(grund.animate({ transform: orte.map((_, i) => `scale(${1 + bx * rest[i]}, ${1 + hy * rest[i]})`) }, { duration: dauer }));
+    const lauf = karte.animate({ transform: orte.map((y, i) => `translate(${ziel.e * (1 - rest[i])}px, ${y}px)`) }, { duration: dauer });
     laeufe.push(lauf);
     lauf.finished.then(l.fertig, l.fertig);
   };

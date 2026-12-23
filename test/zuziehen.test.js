@@ -22,31 +22,40 @@ test("Nach oben oder zur Seite ist es keiner", () => {
   assert.equal(ziehen(3, 5, 1).was, "zieht", "etwas schräg geht");
 });
 
-test("Zu geht es ab 90 Punkten oder mit Schwung", () => {
-  const langsam = ziehen(2, 48);                 // 88 Punkte, 0,125 je ms
-  assert.equal(gehtZu(langsam.z, langsam.zeit), false);
-  const weiter = ziehen(2, 52);
-  assert.equal(gehtZu(weiter.z, weiter.zeit), true);
+test("Es zählt, wohin der Finger wollte: über die halbe Höhe oder nicht", () => {
+  const langsam = ziehen(2, 69);                 // 130 Punkte, 0,125 je ms
+  assert.equal(gehtZu(langsam.z, langsam.zeit, 630), false, "langsam und kurz bleibt es offen");
+  assert.equal(gehtZu(langsam.z, langsam.zeit, 240), true, "ein niedriges Blatt ist da schon halb unten");
+  const weiter = ziehen(2, 130);
+  assert.equal(gehtZu(weiter.z, weiter.zeit + 200, 844), true, "250 Punkte reichen auch bei einer ganzen Seite");
   const schnell = ziehen(16, 4);
   assert.ok(schnell.z.weg < 90);
-  assert.equal(gehtZu(schnell.z, schnell.zeit), true);
-  assert.equal(gehtZu(schnell.z, schnell.zeit + 200), false, "innegehalten: kein Schwung mehr");
+  assert.equal(gehtZu(schnell.z, schnell.zeit, 844), true);
+  assert.equal(gehtZu(schnell.z, schnell.zeit + 200, 844), false, "innegehalten: kein Schwung mehr");
+});
+
+test("Gegen den oberen Rand zieht nur, wer darf, und dort geht nie etwas zu", () => {
+  const z = zugAuf(100, 200, 0, true);
+  assert.equal(zugFolgt(z, 100, 195, 16), "wartet");
+  assert.equal(zugFolgt(z, 100, 180, 32), "zieht");
+  assert.equal(z.weg, -12);
+  assert.equal(gehtZu(z, 32, 600), false);
 });
 
 test("Derselbe Schubs gilt auch bei halb so vielen Meldungen (Stromsparmodus)", () => {
   const z = zugAuf(100, 200, 0);
   zugFolgt(z, 100, 232, 33); zugFolgt(z, 100, 264, 66);
   assert.ok(z.weg < 90);
-  assert.equal(gehtZu(z, 70), true);
+  assert.equal(gehtZu(z, 70, 844), true);
 });
 
 test("Wer mit Schwung wieder hochgeht, meint es nicht", () => {
   const { z, zeit } = ziehen(4, 50);
   for (let i = 1; i <= 4; i += 1) zugFolgt(z, 100, 400 - 18 * i, zeit + 16 * i);
   assert.ok(z.weg > 90);
-  assert.equal(gehtZu(z, zeit + 64), false);
+  assert.equal(gehtZu(z, zeit + 64, 400), false);
 });
 
 test("Die Ecken werden mit dem Weg rund, höchstens 36", () => {
-  assert.deepEqual([0, 20, 72, 300].map(ecken), [0, 10, 36, 36]);
+  assert.deepEqual([-20, 0, 20, 72, 300].map(ecken), [0, 0, 10, 36, 36]);
 });

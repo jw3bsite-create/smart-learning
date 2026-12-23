@@ -86,6 +86,10 @@ Die Lerntage stehen als sieben Striche da oder, wer will, als Strichliste (`ui/L
   zeichnet sich gleich bei der Bewegung, ohne Übergang (Regel 257).
 - Fach, Stapel und Blatt lassen sich nach unten zuziehen (Regel 258). Der Griff, ein Strich von
   44 × 5 oben in der Mitte, zeigt es; ihre Ecken werden mit dem Weg rund, höchstens 36.
+- Losgelassenes läuft federnd mit dem Tempo des Fingers aus, Aufgehendes lässt sich unterwegs
+  umdrehen (Regel 263). Knöpfe werden unter dem Finger eine Spur kleiner, beim Abrufen nicht.
+- Die Leiste am Handy ist deckend; aus Glas nur auf Wunsch (`glasleiste`, `data-glas`). Ihre Schrift
+  steht dann im vollen Textton und bleibt auch über Weiß und Mint über 7 : 1.
 - Beim Lernen bewegt sich nichts im Hintergrund. Die nächste Frage blendet sanft ein und wird
   nicht größer. Die Lösung der nächsten Karte blitzt nie auf.
 - Bewegt werden nur `transform` und `opacity`. Alles andere (`left`, `height`, `top`) lässt den

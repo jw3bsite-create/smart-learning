@@ -27,7 +27,7 @@ const kopf = () => [...document.querySelectorAll(".stapel-kopf")].find(imBild);
 /** Die Karte `el` geht zur Seite `weg` auf. */
 export function aufgehen(el, weg) {
   offen = { weg, el };
-  if (el) wuenschen({ vorher: () => benennen(el), nachher: () => benennen(kopf()), vorbei });
+  if (el) wuenschen({ umkehrbar: true, vorher: () => benennen(el), nachher: () => benennen(kopf()), vorbei });
   gehe(weg);
 }
 
@@ -35,12 +35,12 @@ const karteZu = (weg, wurzel) => [...wurzel.querySelectorAll('[data-auf="' + weg
 /** Die Karte zur Seite `weg` in `wurzel`, wenn sie dort zu sehen ist. */
 export const landeplatz = (weg, wurzel) => (offen?.weg === weg && wurzel.contains(offen.el) && imBild(offen.el) ? offen.el : karteZu(weg, wurzel));
 
-/** Zurück; war die Seite aus einer Karte aufgegangen, geht sie dorthin zu. `platz`: genau in diese. */
-export function zugehen(weg, tun, platz = null) {
+/** Zurück; war die Seite aus einer Karte aufgegangen, geht sie dorthin zu. `platz`: genau in diese; `tempo()`: wie schnell der Finger sie losließ. */
+export function zugehen(weg, tun, platz = null, tempo = null) {
   if (platz) offen = { weg, el: platz };
   if (offen?.weg === weg) {
     const { el } = offen;
-    wuenschen({ vorher: () => benennen(kopf()), vorbei,
+    wuenschen({ zugehend: true, tempo, vorher: () => benennen(kopf()), vorbei,
       nachher: () => benennen(imBild(el) ? el : karteZu(weg, document)) });
   }
   tun();

@@ -37,7 +37,7 @@
 .kopf-titel.verborgen { opacity: 0; }
 /* Runde Symboltaste, 48 Punkte. */
 .symbolknopf { flex: none; width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center;
-  color: inherit; transition: background var(--kurz); }
+  color: inherit; }
 .symbolknopf:disabled { opacity: 0.4; }
 .symbolknopf.an { color: var(--akzent-text); }
 @media (hover: hover) { .symbolknopf:not(:disabled):hover { background: color-mix(in srgb, currentColor 10%, transparent); } }
@@ -61,6 +61,14 @@
 .reiter[data-unter] > .reiter-bild { transform: translateY(-2px) scale(1.1); }
 /* Die Markierung ist eine Form in einer Farbe; Umriss und Farbe setzt leistenzug.js. Darunter der ruhende Kreis um den Anker. */
 .hauptleiste { --ankerkreis: color-mix(in srgb, var(--akzent) 17%, var(--leiste)); }
+/* Aus Glas, wer es will (Einstellungen, Aussehen): Was dahinter liegt, scheint verschwommen durch. Am PC liegt nichts dahinter. */
+@media (max-width: 860px) {
+  :root[data-glas="ja"] .hauptleiste { --ankerkreis: color-mix(in srgb, var(--akzent) 22%, transparent); background: color-mix(in srgb, var(--leiste) 66%, transparent);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 13%, transparent); }
+  :root[data-glas="ja"] .hauptleiste, :root[data-glas="ja"]::view-transition-group(leiste) { -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6); border-radius: 34px; }
+  :root[data-glas="ja"] .reiter { color: var(--text); }
+  :root[data-glas="ja"] .leiste-verlauf { background: linear-gradient(transparent, color-mix(in srgb, var(--grund) 45%, transparent)); }
+}
 .leiste-form { position: absolute; inset: 0; pointer-events: none; }
 .anker-kreis { position: absolute; width: 36px; height: 36px; margin: -18px; border-radius: 50%; background: var(--ankerkreis); pointer-events: none; }
 .hauptleiste { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
@@ -97,9 +105,14 @@
 /* -------------------------------- Knopf -------------------------------- */
 .knopf { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 6px 20px;
   border-radius: 28px; background: var(--flaeche); color: var(--text); font-size: var(--s17); font-weight: 500; line-height: 1.2;
-  text-align: center; transition: background var(--kurz), color var(--kurz), opacity var(--kurz); }
+  text-align: center; }
 .knopf:disabled { opacity: 0.45; }
-.knopf:active:not(:disabled) { opacity: 0.8; }
+/* Knöpfe geben unter dem Finger nach und kommen weich zurück (263). Ohne Bewegung werden sie nur blasser. */
+.knopf, .symbolknopf { transition: background var(--kurz), color var(--kurz), opacity var(--kurz), scale calc(0.36s * var(--wechsel)) cubic-bezier(0.3, 1.6, 0.5, 1); }
+.knopf:active:not(:disabled) { opacity: calc(0.8 + 0.2 * var(--wechsel)); scale: calc(1 - 0.045 * var(--wechsel)); transition-duration: var(--kurz), var(--kurz), var(--kurz), calc(0.09s * var(--wechsel)); transition-timing-function: ease-out; }
+.symbolknopf:active:not(:disabled) { scale: calc(1 - 0.12 * var(--wechsel)); transition-duration: var(--kurz), var(--kurz), var(--kurz), calc(0.09s * var(--wechsel)); transition-timing-function: ease-out; }
+/* Beim Abrufen bewegt sich unter dem Finger nichts. */
+:is(.abruf-unten, .tagesfrage) .knopf:active:not(:disabled) { opacity: 0.8; scale: 1; }
 .knopf.voll { background: var(--akzent); color: var(--auf-akzent); font-weight: 600; }
 .knopf.weiss { background: var(--text); color: var(--grund); font-weight: 600; }
 .knopf.leer { background: none; color: var(--akzent-text); }
@@ -231,6 +244,8 @@ h1, .dialog-kopf h2, .zeile-name, .stapel-zeile-name { -webkit-hyphens: auto; hy
   .kopf.zieht::after { top: calc(var(--kopf-oben) - 3px); transition: opacity var(--kurz); }
   .kopf.zieht:not(:has(> .verborgen))::after { opacity: 0; }
 }
+/* Gegen den oberen Rand gezogen gibt das Blatt nach; darunter geht es weiter. */
+@media (max-width: 860px) { .dialog { box-shadow: 0 90px 0 var(--leiste), 0 180px 0 var(--leiste); } }
 /* Eine Seite am Finger, dahinter die, zu der es zurückgeht. */
 main[data-zu] { position: relative; z-index: 1; overflow: clip; background: var(--grund); will-change: transform; }
 main[data-hinten] { position: fixed; inset: 0; z-index: 0; overflow: hidden; }
@@ -341,7 +356,7 @@ html.zieht, html.zieht * { user-select: none; -webkit-user-select: none; cursor:
 .wird-gezogen { position: relative; z-index: 5; opacity: 0.92; background: var(--gewaehlt); }
 .zieh-ziel { outline: 2px solid var(--akzent-text); outline-offset: 2px; }
 /* Finger weggezogen: Der Tipp gilt nicht (main.jsx). */
-.druck-weg { opacity: 1 !important; }
+.druck-weg { opacity: 1 !important; scale: 1 !important; }
 @media (pointer: coarse) { .knopf, .listenzeile, .reiter, .symbolknopf, .pille, .marke-wahl { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; } }
 @media print { .hauptleiste, .leiste-verlauf, .fortsetzen, .kopf, .knopf { display: none; } body { background: #fff; color: #000; } }
 .mengen { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; padding-bottom: 6px; }

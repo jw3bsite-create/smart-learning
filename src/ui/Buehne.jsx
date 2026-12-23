@@ -18,7 +18,7 @@ import { flushSync } from "react-dom";
 import { useDaten, DatenVon } from "../core/store.jsx";
 import { tagesSchluessel } from "../core/util.js";
 import { jetzigerWeg, reiterVonVorn, rolleSetzen, stelleFest } from "./wege.js";
-import { uebergehen, wunschNehmen } from "./uebergang.js";
+import { uebergehen, umkehren, wunschNehmen } from "./uebergang.js";
 import { geraeteStand, Geraetestand } from "./stellen.js";
 import { anzahlOffen } from "./dialogstapel.js";
 import { inRuhe, vorladen } from "./spaeter.js";
@@ -143,12 +143,14 @@ export default function Buehne({ lage, setLage, wechsel, abgleichen }) {
     const ort = ortVon(teileVon(neu), zwei);
     /* Dieselbe Seite mit anderem Inhalt, etwa ein Fach in der Fächerliste: Sie bewegt sich selbst. */
     if (ort === vorn) { setLage({ weg: neu, kommt: null }); return; }
+    const landen = art?.zugehend ? umkehren(neu) : null;
     const tauschen = () => {
       clearTimeout(q.wartet?.uhr);
       q.wartet = null;
       /* Ein offenes Blatt oder ein Absturz soll beim Wiederkommen nicht mehr da sein. */
       if (anzahlOffen() || kaputt.has(vorn)) vonVorn(vorn);
-      uebergehen(art, () => flushSync(() => setLage({ weg: neu, kommt: null })));
+      const setzen = () => flushSync(() => setLage({ weg: neu, kommt: null }));
+      if (landen) landen(setzen); else uebergehen(art, setzen, lage.weg);
     };
     if (kaputt.has(ort)) vonVorn(ort);             // im Verborgenen abgestürzt: ein neuer Versuch
     const f = fertig.get(ort);

@@ -63,6 +63,7 @@ export const STANDARD_AUSSEHEN = {
   abrufzeichen: "anker",         // anker | blitz
   lerntage: "striche",           // striche (eine Woche) | strichliste (die ganze Reihe)
   ruhig: false,                  // keine Bewegung
+  glasleiste: false,             // die Leiste am Handy aus Glas
   erklaerungen: false,           // Erklärtexte zeigen
 };
 
@@ -84,6 +85,7 @@ export const AUSSEHEN_FORM = {
   abrufzeichen: aus({ anker: 1, blitz: 1 }, V.abrufzeichen),
   lerntage: aus({ striche: 1, strichliste: 1 }, V.lerntage),
   ruhig: Boolean,
+  glasleiste: Boolean,
   erklaerungen: Boolean,
 };
 
@@ -195,6 +197,7 @@ export function anwenden(el, einstellungen = {}) {
   el.dataset.flaechen = a.fachflaechen ? "farbig" : "schrift";
   el.dataset.erklaerungen = a.erklaerungen ? "an" : "aus";
   el.dataset.ruhig = a.ruhig ? "ja" : "nein";
+  el.dataset.glas = a.glasleiste ? "ja" : "nein";
   if (typeof document !== "undefined") {
     document.querySelector?.('meta[name="theme-color"]')?.setAttribute("content", f.grund);
     try { localStorage.setItem(VORRAT, JSON.stringify(a)); } catch { /* gesperrt: dann ohne */ }
