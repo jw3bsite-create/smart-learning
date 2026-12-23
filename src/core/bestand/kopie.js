@@ -1,0 +1,138 @@
+/*
+ * Der ganze Bestand auf einmal: als Datei sichern, aus einer Datei
+ * einlesen, für ein anderes Konto leeren.
+ */
+
+import * as dbStandard from "../db.js";
+import { blobAusDatenUrl } from "../datenurl.js";
+import { pruefeUndRechne } from "../lernstand.js";
+import { parameterSetzen } from "../fsrs.js";
+import { FASSUNG, planDazulegen, planErsetzen, bilderZusammen, istEintrag } from "../sicherung.js";
+import { inForm, einstellungenInForm } from "../form.js";
+import { STANDARD_EINSTELLUNGEN } from "./vorgaben.js";
+
+export function kopie(kern) {
+  const { lesen, setze, melde, jetzt, db, neuLaden, einlesen } = kern;
+
+  /* --------------------------- Kontowechsel --------------------------- */
+
+  /*
+   * Für ein anderes Konto neu beginnen (core/konto.js, 2.12.2026): erst eine
+   * Kopie in die Sicherungsdatenbank, dann alle Daten des Geräts leeren, die
+   * zur Person gehören (auch Bilder, Aufnahmen, Sitzungen). Die Einstellungen
+   * des Geräts bleiben. Die Datei zum Herunterladen erstellt die Oberfläche
+   * vorher über `alsSicherung`.
+   */
+  async function datenFuerKontowechselLeeren() {
+    if (kern.verlauf()) await kern.verlauf();
+    await db.sicherungAnlegen("kontowechsel");
+    await db.ersetzeUndSchreibe({ leeren: [...db.SYNCED, "media", "sessions", "ausgang", "ueberholt"] });
+    setze(await einlesen());
+  }
+
+  /* ------------------------- Sicherung als Datei ---------------------- */
+
+  /*
+   * Die Sicherung, auf Wunsch ohne Medien. Gelesen wird in einem Zug, damit
+   * die Datei einen Stand zeigt, der zusammenpasst.
+   */
+  async function alsSicherung({ mitMedien = true } = {}) {
+    const felder = Object.entries(dbStandard.SICHERUNG_FELDER);
+    const roh = await db.lesenMehrere(felder.map(([a]) => a), { mitGeloeschten: true });
+    const eintraege = Object.fromEntries(felder.map(([ablage, feld]) => [feld, roh[ablage] || []]));
+    const medien = mitMedien ? await db.all("media", { mitGeloeschten: true }) : [];
+    const eingepackt = await Promise.all(medien.filter((m) => m.blob).map(async ({ blob, ...rest }) => ({
+      ...rest,
+      daten: await new Promise((fertig) => {
+        const leser = new FileReader();
+        leser.onload = () => fertig(leser.result);
+        leser.onerror = () => fertig(null);
+        leser.readAsDataURL(blob);
+      }),
+    })));
+    return {
+      fassung: FASSUNG, erzeugt: jetzt(), ...eintraege,
+      bilder: eingepackt.filter((b) => b.daten), einstellungen: lesen().einstellungen,
+      ohneMedien: !mitMedien,
+    };
+  }
+
+  /**
+   * Liest eine Sicherung ein — `ersetzen` oder dazulegen.
+   *
+   * Vorher liegt immer eine Kopie des jetzigen Stands in der zweiten
+   * Datenbank. Geschrieben wird in einem Zug: Bricht es ab, ist nichts
+   * verändert. → Bericht { geschrieben, aelter, ungueltig, medien }
+   */
+  async function ausSicherung(daten, ersetzen = false) {
+    if (!daten || !Array.isArray(daten.stapel)) throw new Error("Unbekanntes Format");
+    const zeit = jetzt();
+
+    // Die Bilder erst auspacken — das geht nicht innerhalb eines Zugs.
+    const medien = [];
+    let kaputt = 0;
+    for (const b of daten.bilder || []) {
+      if (!istEintrag(b) || typeof b.daten !== "string") continue;
+      const blob = blobAusDatenUrl(b.daten);
+      if (!blob) { kaputt += 1; continue; }
+      const rest = { ...b };
+      delete rest.daten;
+      medien.push({ ...rest, blob, type: blob.type, updatedAt: b.updatedAt || zeit });
+    }
+
+    await db.sicherungAnlegen(ersetzen ? "vor-ersetzen" : "vor-dazulegen");
+
+    const felder = Object.entries(dbStandard.SICHERUNG_FELDER);
+    const vorhanden = await db.lesenMehrere(felder.map(([a]) => a), { mitGeloeschten: true });
+    const schreiben = {};
+    const bericht = { geschrieben: 0, aelter: 0, ungueltig: 0, medien: 0, medienKaputt: kaputt };
+    for (const [ablage, feld] of felder) {
+      // Fehlt ein Feld (ältere Datei), bleibt die Ablage, wie sie ist —
+      // auch beim Ersetzen. Sonst verschwänden etwa alle Lernzeiten, nur
+      // weil die Datei älter ist als diese Ablage.
+      if (!Array.isArray(daten[feld])) continue;
+      const ausDatei = daten[feld].map((r) => inForm(ablage, r));
+      const plan = ersetzen
+        ? planErsetzen(vorhanden[ablage], ausDatei, zeit)
+        : planDazulegen(vorhanden[ablage], ausDatei);
+      schreiben[ablage] = plan.schreiben;
+      bericht.geschrieben += plan.schreiben.length;
+      bericht.aelter += plan.aelter || 0;
+      bericht.ungueltig += plan.ungueltig || 0;
+    }
+
+    let leeren = [];
+    /* Die Bilder hier weichen nur, wenn die aus der Datei vollständig da sind. */
+    if (ersetzen && !daten.ohneMedien && !kaputt) {
+      leeren = ["media"];
+      schreiben.media = medien;
+    } else if (medien.length) {
+      const da = new Set((await db.all("media", { mitGeloeschten: true })).map((m) => m.id));
+      schreiben.media = medien.filter((m) => !da.has(m.id));
+    }
+    bericht.medien = (schreiben.media || []).length;
+
+    const aus = einstellungenInForm(daten.einstellungen, STANDARD_EINSTELLUNGEN);
+    const einstellungen = ersetzen
+      ? { ...STANDARD_EINSTELLUNGEN, ...aus, letzteSicherung: lesen().einstellungen.letzteSicherung }
+      : { ...lesen().einstellungen,
+        eigeneErscheinungsbilder: bilderZusammen(lesen().einstellungen.eigeneErscheinungsbilder,
+          aus.eigeneErscheinungsbilder) };
+    schreiben.settings = [{ key: "einstellungen", value: einstellungen }];
+
+    await db.ersetzeUndSchreibe({ leeren, schreiben });
+    parameterSetzen(einstellungen.planerParameter?.w || null);
+    /* Kamen Antworten dazu, die der Lernstand hier noch nicht kennt? */
+    const beruehrt = new Set((schreiben.reviews || []).map((r) => r.cardId + ":" + (r.richtung || "td")));
+    await db.lernstaendeUmrechnen([...beruehrt], (x) => pruefeUndRechne({ ...x, einstellungen,
+      fachVon: (id) => lesen().faecher.find((f) => f.id === id) || null }));
+    setze({ einstellungen });
+    await neuLaden();
+    melde();
+    return bericht;
+  }
+
+  return {
+    datenFuerKontowechselLeeren, alsSicherung, ausSicherung,
+  };
+}

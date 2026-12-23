@@ -113,6 +113,7 @@ prüfbar. `src/ui` und `src/modes` zeichnen. Dazwischen steht je Bereich ein Hoo
 ```
 src/core/
   bestand.js, store.jsx, db.js, migrationen.js   alle Daten und jede Änderung daran; Brücke zu React
+  bestand/                                       die Befehle je Bereich: Ordnung, Karten, Antworten, Papierkorb …
   model.js, form.js, grenzen.js                  Datenmodell, Türsteher für Fremdes, Obergrenzen
   fsrs.js, lernstand.js, warteschlange.js        Termine; was drankommt; Tageslimits
   rundenbau.js, abruflauf.js, ablauf.js, runde.js, wiedervorlage.js   eine Runde Abrufen
