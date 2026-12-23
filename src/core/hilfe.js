@@ -46,6 +46,7 @@ export const FRAGEN = [
       "Schwer: gewusst, aber mit Mühe. Der nächste Abstand wächst nur wenig.",
       "Gut: gewusst. Der Normalfall.",
       "Leicht: sofort und mühelos. Der Abstand wächst deutlich.",
+      "Vorausgewählt ist nie etwas. Es zählt die Antwort, über der du loslässt; ziehst du den Finger weg, zählt keine.",
       "Vertippt? Unten steht kurz „Rückgängig“. Später geht es bis zum Ende der Runde über die drei Punkte, „Bewertungen dieser Runde“.",
     ],
   },
