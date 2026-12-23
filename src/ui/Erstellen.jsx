@@ -7,22 +7,25 @@
  * Karten für diesen Stapel. Im Editor (`imEditor`) bleibt man nach dem Einlesen
  * dort.
  *
- * Aus einer Datei entsteht der Stapel erst beim Anlegen und heißt wie sie;
- * eine Stapeldatei geht weiter an ihren eigenen Dialog.
+ * Beim Einlesen entsteht der Stapel erst mit den Karten; wer abbricht, hinterlässt
+ * keinen leeren.
  */
 
 import React, { lazy, Suspense, useState } from "react";
 import { useDaten } from "../core/store.jsx";
 import { gehe } from "./wege.js";
 import { Dialog, HakenZeile, Symbol, Knopf } from "./basis.jsx";
-import { TextEinfuhr, BildEinfuhr, QuizletEinfuhr } from "./Einfuhr.jsx";
-import StapeldateiEinfuhr from "./Stapeldatei.jsx";
+import { useSprachmodell } from "./sprachmodell.js";
 import NeuesFach from "./faecher/NeuesFach.jsx";
 import { KlausurDialog, klausurSpeichern } from "./faecher/Klausuren.jsx";
 
-/* Erst bei Bedarf: Diese Dialoge bringen viel mit. */
-const DateiEinfuhr = lazy(() => import("./DateiEinfuhr.jsx"));
-const DiagrammDialog = lazy(() => import("./Diagramm.jsx"));
+/* Erst bei Bedarf: Diese Blätter bringen viel mit. */
+const Datei = lazy(() => import("./einlesen/Datei.jsx"));
+const Diagramm = lazy(() => import("./Diagramm.jsx"));
+const Foto = lazy(() => import("./einlesen/Foto.jsx"));
+const Liste = lazy(() => import("./einlesen/Liste.jsx"));
+const Modell = lazy(() => import("./einlesen/Modell.jsx"));
+const Stapeldatei = lazy(() => import("./einlesen/Stapeldatei.jsx"));
 
 function Weg({ symbol, name, zusatz, tun }) {
   return (
@@ -32,12 +35,13 @@ function Weg({ symbol, name, zusatz, tun }) {
 }
 
 export default function ErstellenBlatt({ fachId = null, ordnerId = null, setId = null, imEditor = false, aufSchliessen }) {
-  const { faecher, fachVon, stapelAnlegen, stapelAendern, fachAendern, ordnerAnlegen, karteAnlegen } = useDaten();
+  const { faecher, fachVon, stapelAnlegen, stapelAendern, fachAendern, ordnerAnlegen, karteAnlegen, kartenAnlegenViele } = useDaten();
+  const mitKi = useSprachmodell();
   const fach = fachId ? fachVon(fachId) : null;
   const [schritt, setSchritt] = useState(setId ? "karten" : null);   // null | "stapel" | "karten" | "ordner" | "klausur" | "fach"
   const [ordnerName, setOrdnerName] = useState("");
   const [ordnerFach, setOrdnerFach] = useState(fachId);
-  const [einfuhr, setEinfuhr] = useState(null);   // { art, setId }
+  const [einfuhr, setEinfuhr] = useState(null);   // { art, anfang }
   const [klausurFach, setKlausurFach] = useState(null);
 
   const neuerStapel = async (name = "Neuer Stapel") => {
@@ -51,20 +55,24 @@ export default function ErstellenBlatt({ fachId = null, ordnerId = null, setId =
     const s = await neuerStapel();
     zu("/stapel/" + s.id + "/bearbeiten");
   };
-  const aus = (art) => async () => setEinfuhr({ art, setId: setId || (art === "datei" ? null : (await neuerStapel()).id) });
+  const aus = (art) => () => setEinfuhr({ art });
 
-  if (einfuhr?.art === "datei") {
+  if (einfuhr) {
+    /* Der Stapel entsteht erst, wenn wirklich Karten hineinkommen. */
+    const holen = async (name) => (setId ? { id: setId } : neuerStapel(name));
+    const fertig = (id, weg) => (imEditor && !weg ? aufSchliessen() : zu(weg || "/stapel/" + id));
+    const rest = { neu: !setId, setId, holen, aufSchliessen, aufFertig: fertig,
+      aufAnlegen: async (paare, name) => { const s = await holen(name); await kartenAnlegenViele(s.id, paare); fertig(s.id); } };
+    const { art } = einfuhr;
     return (
       <Suspense fallback={null}>
-        <DateiEinfuhr neuerStapel={setId ? async () => ({ id: setId }) : neuerStapel} aufSchliessen={aufSchliessen}
-          aufStapeldatei={(anfang) => setEinfuhr({ art: "stapeldatei", anfang })}
-          aufFertig={(id, weg) => (imEditor && !weg ? aufSchliessen() : zu(weg || "/stapel/" + id))} />
+        {art === "stapeldatei" ? <Stapeldatei fachId={fachId} ordnerId={ordnerId} anfang={einfuhr.anfang} aufSchliessen={aufSchliessen} />
+          : art === "datei" ? <Datei {...rest} aufStapeldatei={(anfang) => setEinfuhr({ art: "stapeldatei", anfang })} />
+            : art === "foto" ? <Foto {...rest} />
+              : art === "modell" ? <Modell {...rest} />
+                : art === "diagramm" ? <Diagramm setId={setId} aufSchliessen={() => (imEditor ? aufSchliessen() : zu("/stapel/" + setId))} />
+                  : <Liste {...rest} key={art} quizlet={art === "quizlet"} />}
       </Suspense>);
-  }
-  if (einfuhr?.art === "stapeldatei") return <StapeldateiEinfuhr fachId={fachId} ordnerId={ordnerId} anfang={einfuhr.anfang} aufSchliessen={aufSchliessen} />;
-  if (einfuhr) {
-    const Teil = { text: TextEinfuhr, bild: BildEinfuhr, quizlet: QuizletEinfuhr, diagramm: DiagrammDialog }[einfuhr.art];
-    return <Suspense fallback={null}><Teil setId={einfuhr.setId} aufSchliessen={() => (imEditor ? aufSchliessen() : zu("/stapel/" + einfuhr.setId))} /></Suspense>;
   }
   if (schritt === "fach") return <NeuesFach aufSchliessen={aufSchliessen} />;
   if (klausurFach) {
@@ -102,11 +110,12 @@ export default function ErstellenBlatt({ fachId = null, ordnerId = null, setId =
         <div className="blatt-zeilen">
           <Weg symbol="stift" name="Selbst schreiben" tun={schreiben} />
           <Weg symbol="papier" name="Aus einer Datei" zusatz="PDF, Word, PowerPoint, Excel, Text" tun={aus("datei")} />
-          <Weg symbol="kamera" name="Aus einem Foto" tun={aus("bild")} />
+          <Weg symbol="kamera" name="Aus einem Foto" tun={aus("foto")} />
           <Weg symbol="hinauf" name="Aus Text oder Liste" tun={aus("text")} />
           <Weg symbol="stapel" name="Aus Quizlet" tun={aus("quizlet")} />
+          {mitKi && <Weg symbol="sprechblase" name="Vorschläge vom Sprachmodell" zusatz="Fragen aus deinem Text, die Antwort schreibst du" tun={aus("modell")} />}
           {setId && <Weg symbol="ziel" name="Ein Bild beschriften" zusatz="Jede Beschriftung wird eine Karte" tun={aus("diagramm")} />}
-          {!setId && <Weg symbol="herunter" name="Stapeldatei" zusatz="Von jemandem, der Anchor nutzt, oder aus dem Chat" tun={async () => setEinfuhr({ art: "stapeldatei" })} />}
+          {!setId && <Weg symbol="herunter" name="Stapeldatei" zusatz="Von jemandem, der Anchor nutzt, oder aus dem Chat" tun={aus("stapeldatei")} />}
         </div>
       </Dialog>);
   }

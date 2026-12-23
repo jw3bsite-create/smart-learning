@@ -1,5 +1,5 @@
 /*
- * Griffe für die Durchsicht eingelesener Karten (ui/Einfuhr.jsx, 01.12.2026).
+ * Griffe für die Durchsicht eingelesener Karten (ui/einlesen/Durchsicht.jsx).
  *
  * Beim Lesen aus Quizlet, Text oder Foto geht immer wieder dasselbe schief:
  * Vorder- und Rückseite vertauscht, eine lange Definition in zwei Karten
@@ -18,6 +18,9 @@ export const halbleer = (p) => !t(p.term) !== !t(p.definition);
 export function seitenTauschen(paare, i) {
   return paare.map((p, j) => (j === i ? { ...p, term: p.definition, definition: p.term } : p));
 }
+
+/** Bei allen Zeilen tauschen. */
+export const alleTauschen = (paare) => paare.map((p) => ({ ...p, term: p.definition, definition: p.term }));
 
 /** Die ganze Zeile an die Rückseite der Karte darüber hängen. */
 export function anVorigeHaengen(paare, i) {

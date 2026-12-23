@@ -3,7 +3,7 @@
  *
  * Holt den Text aus einer Datei, damit daraus Karten oder Entwürfe werden
  * können. Was daraus wird, entscheidet der Mensch in der Durchsicht
- * (`ui/DateiEinfuhr.jsx`); hier wird nur gelesen.
+ * (`ui/einlesen/Datei.jsx`); hier wird nur gelesen.
  *
  *   PDF         Text mit seiner Lage (pdf.js, wie bei Quizlet-Dateien).
  *               Größere Schrift ergibt Überschriften, zwei Spalten einen
@@ -528,7 +528,7 @@ export async function textAusDatei(datei, { pdfjs = null } = {}) {
 
 /** Welche Lesart passt? Eine Liste, wenn die meisten Zeilen Paare sind. */
 export function wegVorschlagen(paare, zeilen, abschnitte) {
-  if (paare >= 3 && paare >= 0.6 * zeilen) return "liste";
+  if ((paare >= 3 && paare >= 0.6 * zeilen) || (paare >= 2 && paare === zeilen)) return "liste";
   if (abschnitte >= 2) return "abschnitte";
   if (paare >= 3) return "liste";
   return abschnitte ? "abschnitte" : "ki";

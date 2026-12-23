@@ -237,10 +237,14 @@ export function nurQuizletLink(text) {
 /* Doppelte fallen weg, Felder werden gesäubert — für jede Lesart gleich. */
 export function aufbereiten(rohPaare) {
   const gesehen = new Set();
+  /* „1. la casa, 2. el perro“ ist eine Nummerierung, „1. Weltkrieg“ gehört
+     zur Frage: Weg darf die Zahl nur, wenn alle Zeilen der Reihe nach zählen. */
+  const nummern = rohPaare.map((p) => Number(String(p.term || "").match(NUMMER)?.[1]));
+  const nummeriert = nummern.length > 1 && nummern.every((n, i) => n === nummern[0] + i);
   const paare = [];
   let doppelte = 0;
   for (const paar of rohPaare) {
-    const term = saeubereFeld(paar.term);
+    const term = saeubereFeld(nummeriert ? String(paar.term).replace(NUMMER, "") : paar.term);
     const definition = saeubereFeld(paar.definition);
     if (!term && !definition) continue;
     const schluessel = term.toLowerCase() + "\u0001" + definition.toLowerCase();
@@ -275,11 +279,10 @@ function abwechselndLesen(text) {
 const KOPFZEILE = /^\s*(begriff|term|vorderseite|front|frage)\s*[\t;,|-]+\s*(definition|erkl\u00e4rung|erklaerung|r\u00fcckseite|rueckseite|back|antwort)\s*$/i;
 
 /** Nummerierung am Zeilenanfang: „1. ", „12) " */
-const NUMMER = /^\s*\d{1,3}\s*[.)]\s+/;
+const NUMMER = /^\s*(\d{1,3})\s*[.)]\s+/;
 
 function saeubereFeld(text) {
   let s = String(text || "").trim();
-  s = s.replace(NUMMER, "");
   // Anfuehrungszeichen, wie CSV sie um Felder legt
   if (/^".*"$/s.test(s)) s = s.slice(1, -1).replace(/""/g, '"');
   return s.replace(/\s*\n\s*/g, " ").replace(/[ \t]{2,}/g, " ").trim();

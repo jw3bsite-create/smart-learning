@@ -24,6 +24,7 @@ import "./ui/stil/einstellungen.css";
 import "./ui/stil/rueckblick.css";
 import "./ui/stil/ueben.css";
 import "./ui/stil/bearbeiten.css";
+import "./ui/stil/einlesen.css";
 import "./ui/stil/pc.css";
 // Früh zuhören: Der Browser meldet „installierbar“ oft vor dem ersten Zeichnen.
 import "./ui/installieren.js";

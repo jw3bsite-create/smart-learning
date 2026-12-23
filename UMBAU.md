@@ -96,7 +96,7 @@ Aus dem heutigen Code zusammengestellt. ✓ heißt: im neuen Aussehen gebaut und
 - [x] Abschnitte, nur einen Abschnitt üben → Kartenliste
 - [x] Karte ansehen, bearbeiten, Stern, vorlesen, abhaken, löschen mit Rückgängig → Zeile aufklappen
 - [x] Bearbeiten: Zeilen, Kernpunkt, Lückenhilfe, Formeln, Bilder, Masken, Diagramm, Ton, Hinweis, Pflichtbegriffe, Arten, Richtung, Ziehen, Überschriften → Bearbeiten
-- [ ] Einlesen: Text, Quizlet, Datei, Bild, Stapeldatei, Sprachmodell, Durchsicht → Erstellen
+- [x] Einlesen: Text, Quizlet, Datei, Bild, Stapeldatei, Sprachmodell, Durchsicht → Erstellen
 - [x] Herkunft Fach, Ordner → Stapelkopf
 
 **Fächer und Prüfungen**

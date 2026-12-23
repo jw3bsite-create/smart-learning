@@ -30,7 +30,7 @@ import { useZweiSpalten } from "./bedienung.js";
  * genauso schnell.
  */
 const Bearbeiten = lazy(() => import("./bearbeiten/Bearbeiten.jsx"));
-const QuizletUebernahme = lazy(() => import("./Einfuhr.jsx").then((m) => ({ default: m.QuizletUebernahme })));
+const Uebernahme = lazy(() => import("./einlesen/Uebernahme.jsx"));
 const Einstellungen = lazy(() => import("./Einstellungen.jsx"));
 const Fortschritt = lazy(() => import("./rueckblick/Fortschritt.jsx"));
 const Papierkorb = lazy(() => import("./Papierkorb.jsx"));
@@ -165,7 +165,7 @@ function seite(teile, abgleichen, zwei, stapel) {
   else if (teile[0] === "suche") inhalt = <Suche begriff={decodeURIComponent(teile[1] || "")} />;
   else if (teile[0] === "stapel" && teile[2] === "bearbeiten") inhalt = <Bearbeiten setId={teile[1]} zielKarte={teile[3] || null} />;
   else if (teile[0] === "stapel" && teile[2] === "entwuerfe") inhalt = <EntwuerfeAnsicht setId={teile[1]} />;
-  else if (teile[0] === "stapel") inhalt = <Stapelseite key={teile[1]} setId={teile[1]} zielKarte={teile[2] === "karte" ? teile[3] : null} />;
+  else if (teile[0] === "stapel" && teile[1]) inhalt = <Stapelseite key={teile[1]} setId={teile[1]} zielKarte={teile[2] === "karte" ? teile[3] : null} />;
   else if (teile[0] === "einstellungen")
     inhalt = <Einstellungen teil={teile[1] || null} aufAbgleich={() => abgleichen(false)} />;
   else if (teile[0] === "mehr") inhalt = <Mehr />;
@@ -184,7 +184,7 @@ function seite(teile, abgleichen, zwei, stapel) {
   else if (teile[0] === "punkte") inhalt = <Punkte fachId={teile[1] === "fach" ? teile[2] : null} />;
   else if (teile[0] === "hilfe") inhalt = <Hilfe frage={teile[1] || null} />;
   // Vom Quizlet-Knopf: die Karten stehen im Weg (core/quizletknopf.js).
-  else if (teile[0] === "quizlet") inhalt = <QuizletUebernahme daten={teile[1] || ""} />;
+  else if (teile[0] === "quizlet") inhalt = <Uebernahme daten={teile[1] || ""} />;
 
   return inhalt;
 }

@@ -38,6 +38,7 @@
  */
 
 import { KARTENARTEN, clozeAnzahl, artBeimEinlesen, nurLueckenLoesungen } from "./model.js";
+import { anzahl } from "./util.js";
 
 export const FORMAT = "anchor-stapel";
 /* Dateien aus der Zeit, als die App Smart Learning hieß, werden weiter
@@ -307,6 +308,18 @@ export function artenZaehlen(karten) {
   const zahl = {};
   for (const k of karten) zahl[k.art] = (zahl[k.art] || 0) + 1;
   return zahl;
+}
+
+const MEHRZAHL = { cloze: ["Lückentext", "Lückentexte"], bild: ["Bildkarte", "Bildkarten"],
+  mehrschritt: ["Rechenweg", "Rechenwege"], aufgabe: ["Aufgabe", "Aufgaben"] };
+
+/** „12 Karten, davon 3 Lückentexte und 1 Rechenweg“ */
+export function artenSatz(karten) {
+  const zahl = artenZaehlen(karten);
+  const besondere = Object.keys(MEHRZAHL).filter((art) => zahl[art]).map((art) => anzahl(zahl[art], ...MEHRZAHL[art]));
+  const alle = anzahl(karten.length, "Karte", "Karten");
+  if (!besondere.length) return alle;
+  return alle + ", davon " + (besondere.length > 1 ? besondere.slice(0, -1).join(", ") + " und " : "") + besondere.at(-1);
 }
 
 /** Ein Stapel der App als Stapeldatei. Lernstand und Bilder bleiben draußen. */
