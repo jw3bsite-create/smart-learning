@@ -8,7 +8,9 @@
  * Unter der Markierung steht die ganze Reihe noch einmal in heller Fassung,
  * so wechselt die Farbe genau an der Kante. Gezeigt wird davon ein Ausschnitt:
  * Das erste Fenster schneidet links ab, das zweite darin rechts, und die Reihe
- * selbst schiebt sich um beides zurück. So bewegt sich nur `transform`.
+ * selbst schiebt sich um beides zurück. So bewegt sich nur `transform`, und
+ * beim Ziehen steht es unmittelbar nach der Fingerbewegung da: Die Markierung
+ * sitzt genau unter dem Finger, nur der erste Abstand wird weich aufgeholt.
  */
 
 import React, { startTransition, useEffect, useLayoutEffect, useRef, useState } from "react";
@@ -17,6 +19,8 @@ import { bewegt } from "./uebergang.js";
 const AB = 6;           // ab so vielen Punkten ist es ein Zug
 const RAND = 30;        // so nah am Bildschirmrand wischt das iPhone zurück
 const WARTET = 700;     // ms, bis die Markierung zurückkehrt, wenn die Wahl nicht galt
+/* Je Sechzigstel und je Fingerbewegung bleibt vom ersten Abstand. */
+const AUFHOLEN = 0.72, JE_BEWEGUNG = 0.8;
 const klemme = (x, von, bis) => Math.max(von, Math.min(bis, x));
 
 export default function Pillen({ wahl, wert, setzen, label, className = "", art = "pillen", gesperrt = false }) {
@@ -28,14 +32,21 @@ export default function Pillen({ wahl, wert, setzen, label, className = "", art 
   const namen = wahl.map((w) => w.name).join("|");
 
   const plaetze = () => [...reihe.current.querySelectorAll("button")].map((k) => ({ x: k.offsetLeft, b: k.offsetWidth }));
-  const legen = (p) => { marke.current.style.setProperty("--x", p.x); marke.current.style.setProperty("--b", p.b); };
+  const breite = useRef(0);
+  const legen = ({ x, b }) => {
+    const links = marke.current.firstChild, rechts = links.firstChild, w = breite.current;
+    links.style.transform = `translateX(${x.toFixed(2)}px)`;
+    rechts.style.transform = `translateX(${(b - w).toFixed(2)}px)`;
+    abbild.current.style.transform = `translateX(${(w - b - x).toFixed(2)}px)`;
+  };
   const hinstellen = (i, gleiten = true) => {
     const m = marke.current, alle = plaetze(), p = alle[i];
     if (!p?.b) { m.style.display = "none"; return; }
     /* Was eben noch nicht zu sehen war, erscheint am Platz, statt hinzugleiten. */
     if (!gleiten) { m.style.display = "none"; void m.offsetWidth; }
+    breite.current = reihe.current.scrollWidth;
+    m.style.width = breite.current + "px";
     legen(p);
-    m.style.setProperty("--w", reihe.current.scrollWidth);
     alle.forEach((q, j) => Object.assign(abbild.current.children[j].style, { left: q.x + "px", width: q.b + "px" }));
     m.style.display = "block";
   };
@@ -80,17 +91,22 @@ export default function Pillen({ wahl, wert, setzen, label, className = "", art 
     startTransition(() => setzen(wahl[i].wert));
   };
 
+  function malen(z) {
+    const m = klemme(z.ziel + z.rest, z.mitten[0], z.mitten[z.mitten.length - 1]);
+    let i = 0;
+    while (i < z.mitten.length - 2 && m > z.mitten[i + 1]) i += 1;
+    const t = z.mitten.length < 2 ? 0 : klemme((m - z.mitten[i]) / (z.mitten[i + 1] - z.mitten[i]), 0, 1);
+    const b = z.p[i].b + ((z.p[i + 1] ?? z.p[i]).b - z.p[i].b) * t;
+    legen({ x: m - b / 2, b });
+  }
+  /* Hält der Finger still, holt sie den Rest auf; danach zeichnet nur noch der Finger. */
   function lauf(zeit) {
     const z = zug.current;
-    if (!z?.zieht) return;
+    if (!z?.zieht || !z.rest) return;
     const n = klemme((zeit - (z.zuletzt || zeit - 16.7)) / 16.7, 0.2, 3);
     z.zuletzt = zeit;
-    z.m = z.ruhig ? z.ziel : z.m + (z.ziel - z.m) * (1 - Math.pow(0.58, n));
-    let i = 0;
-    while (i < z.mitten.length - 2 && z.m > z.mitten[i + 1]) i += 1;
-    const t = z.mitten.length < 2 ? 0 : klemme((z.m - z.mitten[i]) / (z.mitten[i + 1] - z.mitten[i]), 0, 1);
-    const b = z.p[i].b + ((z.p[i + 1] ?? z.p[i]).b - z.p[i].b) * t;
-    legen({ x: z.m - b / 2, b });
+    z.rest = Math.abs(z.rest) < 0.3 ? 0 : z.rest * AUFHOLEN ** n;
+    malen(z);
     bild.current = requestAnimationFrame(lauf);
   }
   const naechste = (z) => z.mitten.reduce((best, m, i) => (Math.abs(m - z.ziel) < Math.abs(z.mitten[best] - z.ziel) ? i : best), 0);
@@ -119,13 +135,16 @@ export default function Pillen({ wahl, wert, setzen, label, className = "", art 
         const dx = Math.abs(e.clientX - z.x);
         if (dx < AB || dx < Math.abs(e.clientY - z.y)) return;
         const el = reihe.current, p = plaetze(), mitten = p.map((q) => q.x + q.b / 2);
-        Object.assign(z, { zieht: true, p, mitten, links: el.getBoundingClientRect().left, m: mitten[Math.max(0, stelle)], ruhig: !bewegt() });
+        Object.assign(z, { zieht: true, p, mitten, links: el.getBoundingClientRect().left });
+        const soll = klemme(e.clientX - z.links, mitten[0], mitten[mitten.length - 1]);
+        z.rest = bewegt() ? mitten[Math.max(0, stelle)] - soll : 0;
         el.classList.add("im-zug");
         marke.current.style.display = "block";
         try { el.setPointerCapture(e.pointerId); } catch { /* schon losgelassen */ }
         bild.current = requestAnimationFrame(lauf);
-      }
+      } else z.rest *= JE_BEWEGUNG;
       z.ziel = klemme(e.clientX - z.links, z.mitten[0], z.mitten[z.mitten.length - 1]);
+      malen(z);
     },
     onPointerUp: () => {
       const z = zug.current;

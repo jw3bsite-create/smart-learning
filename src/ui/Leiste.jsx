@@ -46,15 +46,14 @@ function Zeichen({ i, blitz }) {
       <path d="M3.5 8h4.6M8.1 16.3h4.6" />
     </svg>);
   if (i === 2) return (
-    <span className="reiter-zeichen">
-      {blitz ? <svg {...s} {...strich} strokeWidth="1.8"><path className="anker-senken" d="M13 2L4 14h7l-1 8 9-12h-7z" /></svg> : (
-        <svg {...s} {...strich} strokeWidth="1.8">
-          <g className="anker-schwung"><g className="anker-senken">
-            <path d="M12 -20V1.7" strokeWidth="1.3" opacity=".75" /><circle cx="12" cy="3.7" r="2" />
-            <path d="M12 5.7V19M8.6 9.2h6.8M5 12.2c.2 4.2 3 6.8 7 6.8s6.8-2.6 7-6.8" />
-          </g></g>
-        </svg>)}
-    </span>);
+    /* Bewegt werden die Hüllen, nicht die Zeichnung: Teile einer Zeichnung zu verschieben setzte sie jedes Mal neu. */
+    <span className="reiter-zeichen"><span className={blitz ? undefined : "anker-schwung"}><span className="anker-senken">
+      <svg {...s} {...strich} strokeWidth="1.8">
+        {blitz ? <path d="M13 2L4 14h7l-1 8 9-12h-7z" /> : <>
+          <path d="M12 -20V1.7" strokeWidth="1.3" opacity=".75" /><circle cx="12" cy="3.7" r="2" />
+          <path d="M12 5.7V19M8.6 9.2h6.8M5 12.2c.2 4.2 3 6.8 7 6.8s6.8-2.6 7-6.8" /></>}
+      </svg>
+    </span></span></span>);
   if (i === 3) return <svg {...s} {...strich}><rect x="4" y="9" width="16" height="11" rx="2.5" /><path d="M6.5 5.8h11M8.5 3h7" /></svg>;
   return <svg {...s} {...strich} strokeWidth="1.6"><path d="M4.5 7h15M4.5 12h15M4.5 17h15" /></svg>;
 }
@@ -76,19 +75,18 @@ export default function Leiste({ weg, geht = false }) {
     setHin(i);
     gehe(ziel);
   };
-  const { leiste, schiene, griffe, unter, zieht } = useLeistenzug({ ort, oeffnen, halten: () => setWahl(true) });
-  const sinkt = !zieht && (ort === 2 || unter === 2 || wahl);
+  const { leiste, form, kreis, griffe } = useLeistenzug({ ort, oeffnen, halten: () => setWahl(true) });
   return (
     <>
       <div className={"leiste-verlauf" + (geht ? " geht" : "")} aria-hidden="true" />
-      <nav ref={leiste} className={"hauptleiste" + (geht ? " geht" : "") + (ort === 2 ? " am-anker" : "") + (zieht ? " im-zug" : "")} inert={geht} aria-label="Hauptwege" {...griffe}>
-        <span ref={schiene} className="marke-schiene" aria-hidden="true" style={{ "--i": ort }}><i className="reiter-marke" /><i className="marke-kreis" /></span>
+      <nav ref={leiste} className={"hauptleiste" + (geht ? " geht" : "")} inert={geht} aria-label="Hauptwege" {...griffe}>
+        <i ref={kreis} className="anker-kreis" aria-hidden="true" /><i ref={form} className="leiste-form" aria-hidden="true" />
         {REITER.map((r, i) => (
           <button key={r.name} type="button" data-i={i} style={{ "--i": i }}
-            className={"reiter" + (i === ort ? " an" : "") + (i === unter ? " unter" : "") + (i === 2 ? " abruf" : "") + (i === 2 && sinkt ? " sinkt" : "")}
+            className={"reiter" + (i === ort ? " an" : "") + (i === 2 ? " abruf" : "") + (i === 2 && (ort === 2 || wahl) ? " sinkt" : "")}
             aria-current={i === gewaehlt ? "page" : undefined}
             aria-label={i === 2 ? "Abrufen, " + (faellig ? faellig + " heute" : "nichts fällig") + ". Gedrückt halten: auswählen" : undefined}>
-            <Zeichen i={i} blitz={einstellungen.abrufzeichen === "blitz"} />
+            {i === 2 ? <Zeichen i={i} blitz={einstellungen.abrufzeichen === "blitz"} /> : <span className="reiter-bild"><Zeichen i={i} /></span>}
             <span className="reiter-wort">{r.name}</span>
           </button>
         ))}
