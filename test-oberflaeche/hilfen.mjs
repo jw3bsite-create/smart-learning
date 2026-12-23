@@ -1,5 +1,6 @@
 /* Gemeinsames der Werkzeuge hier: der Bau über einen kleinen Server, ein
    Browser im Maß eines Handys oder PCs, auf Wunsch mit fertigem Bestand. */
+import { rohSchreiben } from "../werkzeug/probe/einspielen.js";
 import { chromium } from "playwright-core";
 import { createServer } from "node:http";
 import { existsSync } from "node:fs";
@@ -32,25 +33,7 @@ export async function server(ordner = fileURLToPath(new URL("../dist", import.me
 }
 
 /** Schreibt einen Bestand unmittelbar in die Datenbank der offenen Seite. */
-export const einspielen = (seite, bestand) => seite.evaluate((b) => new Promise((gut, schlecht) => {
-  const auf = indexedDB.open("karteikasten");
-  auf.onerror = () => schlecht(auf.error);
-  auf.onsuccess = () => {
-    const db = auf.result;
-    const zug = db.transaction(Object.keys(b), "readwrite");
-    for (const [ablage, saetze] of Object.entries(b)) {
-      for (const satz of saetze) {
-        const lager = zug.objectStore(ablage);
-        if (satz.svg) { lager.put({ ...satz, svg: undefined, blob: new Blob([satz.svg], { type: "image/svg+xml" }) }); continue; }
-        if (ablage !== "settings") { lager.put(satz); continue; }
-        const alt = lager.get(satz.key);                              // Einstellungen ergänzen statt ersetzen
-        alt.onsuccess = () => lager.put({ key: satz.key, value: { ...(alt.result?.value || {}), ...satz.value } });
-      }
-    }
-    zug.oncomplete = () => { db.close(); gut(); };
-    zug.onerror = () => schlecht(zug.error);
-  };
-}), bestand);
+export const einspielen = (seite, bestand) => seite.evaluate(rohSchreiben, bestand);
 
 /** Eine Cloud im Arbeitsspeicher unter CLOUD_ADRESSE, nur für diese Seite. */
 export const CLOUD_ADRESSE = "https://klicktest.supabase.co", CLOUD_SCHLUESSEL = "sb_publishable_klicktest";

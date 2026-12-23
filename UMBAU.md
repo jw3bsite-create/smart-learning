@@ -33,6 +33,9 @@ Go des Nutzers am 22.12.2026, mit diesen Entscheidungen:
 Seite hat ein eigenes Stilblatt unter `src/ui/stil/`. Das alte `stil.css` ist seit
 dem 23.12.2026 weg.
 
+**Probeseite:** `sh werkzeug/probe/bauen.sh` baut Anchor mit erfundenem Bestand nach `dist-probe`. Sie liegt
+als private Seite bei claude.ai (die Adresse steht im Chat) und wird nach größeren Schritten erneuert.
+
 | Nr. | Schritt | Stand |
 |---|---|---|
 | 1 | Grundlage: Farben, Schriften, Leiste, Bausteine |  fertig |

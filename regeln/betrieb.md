@@ -23,6 +23,10 @@
   Rand ragt. Die Bereiche lassen sich gleichzeitig starten. `fotos.mjs` macht Bilder mit dem
   erfundenen Bestand aus `werkzeug/probe/bestand.js`, `vergleich.mjs` vergleicht zwei Bauten
   Punkt für Punkt.
+- **(239)** Die Probeseite (`werkzeug/probe/start.js`, gebaut mit `werkzeug/probe/bauen.sh`) ist derselbe
+  Bau mit erfundenem Bestand, in eine fremde Seite eingebettet: ohne Dienst-Arbeiter und
+  Texterkennung. `import.meta.env.MODE === "probe"` hebt nur dort die Sperre aus Regel 158 auf; im
+  gewöhnlichen Bau darf hiervon nichts vorkommen.
 - **(24)** Ein Sprung auf dieselbe Seite mit anderem `#`-Teil lädt nicht neu; wer eine Rückkehr
   prüfen will, braucht einen echten Seitenaufruf.
 - Tastatur und Safari-Eigenheiten zeigen sich nur am Gerät. Was nicht am Gerät geprüft ist,

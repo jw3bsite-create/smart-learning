@@ -126,8 +126,20 @@ function texterkennung() {
   };
 }
 
-export default defineConfig({
-  plugins: [react(), dienstArbeiter(), sicherheitsregel(), texterkennung()],
+/**
+ * Die Probeadresse (werkzeug/probe/start.js): derselbe Bau mit erfundenem
+ * Bestand, eingebettet in eine fremde Seite. Dort gibt es keinen
+ * Dienst-Arbeiter, keine Texterkennung und keine eigene Sicherheitsregel.
+ */
+const probekopf = {
+  name: "probekopf",
+  transformIndexHtml: (html) => html
+    .replace(/\s*<link rel="manifest"[^>]*>/, "")
+    .replace("<title>Anchor</title>", '<title>Anchor zum Ausprobieren</title>\n    <meta name="claude:search" content="Anchor, eine Lernkarten-App zum Abrufen aus dem Gedächtnis, mit erfundenen Fächern und Karten. Man beantwortet Fragen, bewertet sich, blättert Karteikarten, sieht Stapel, Fächer, Punkte und Einstellungen. Dunkle, ruhige Oberfläche mit feinen Linien für jede Karte." />'),
+};
+
+export default defineConfig(({ mode }) => ({
+  plugins: mode === "probe" ? [react(), probekopf] : [react(), dienstArbeiter(), sicherheitsregel(), texterkennung()],
   /*
    * Alle Verweise relativ zur Seite, nicht zur Wurzel des Rechners.
    *
@@ -140,7 +152,9 @@ export default defineConfig({
   // strictPort: Weicht der Server bei belegtem Port still auf einen anderen
   // aus, wartet der Starter auf 5180 und findet dort nie etwas.
   server: { port: Number(process.env.PORT) || 5180, strictPort: true, open: false },
-  build: { target: "es2020" },
+  build: mode === "probe"
+    ? { target: "es2020", outDir: "dist-probe", cssCodeSplit: false, rollupOptions: { output: { codeSplitting: false, entryFileNames: "assets/app.js", assetFileNames: "assets/[name][extname]" } } }
+    : { target: "es2020" },
   /*
    * Pfade nicht auf ihr „wirkliches“ Ziel auflösen.
    *
@@ -152,4 +166,4 @@ export default defineConfig({
    * (npm link) gibt es hier nicht; das Abschalten kostet nichts.
    */
   resolve: { preserveSymlinks: true },
-});
+}));

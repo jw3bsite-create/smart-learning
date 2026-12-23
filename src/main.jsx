@@ -109,14 +109,11 @@ document.addEventListener("pointercancel", () => { if (druck) druck.ziel.classLi
  * „Umstellen“). Ein Server würde das mit frame-ancestors verbieten; GitHub
  * Pages setzt keine Kopfzeilen, und im Meta-Tag gilt die Angabe nicht.
  */
+const PROBE = import.meta.env.MODE === "probe";   // Probeadresse mit erfundenem Bestand (werkzeug/probe/start.js)
 let eingebettet = false;
-try { eingebettet = window.top !== window.self; } catch { eingebettet = true; }
+try { eingebettet = !PROBE && window.top !== window.self; } catch { eingebettet = !PROBE; }
 
-if (eingebettet) {
-  const wurzel = document.getElementById("wurzel");
-  wurzel.textContent = "Anchor läuft nur in einem eigenen Fenster. Öffne die Adresse direkt.";
-  wurzel.style.padding = "24px";
-} else createRoot(document.getElementById("wurzel")).render(
+const zeichnen = () => createRoot(document.getElementById("wurzel")).render(
   <React.StrictMode>
     <Auffanglinie>
       <DatenSpeicher>
@@ -126,6 +123,13 @@ if (eingebettet) {
   </React.StrictMode>
 );
 
+if (eingebettet) {
+  const wurzel = document.getElementById("wurzel");
+  wurzel.textContent = "Anchor läuft nur in einem eigenen Fenster. Öffne die Adresse direkt.";
+  wurzel.style.padding = "24px";
+} else if (PROBE) import("../werkzeug/probe/start.js").then((m) => m.vorbereiten()).finally(zeichnen);
+else zeichnen();
+
 if (rueckkehr) wolke.rueckkehrVerarbeiten();
 
-dienstArbeiterEinrichten();
+if (!PROBE) dienstArbeiterEinrichten();
