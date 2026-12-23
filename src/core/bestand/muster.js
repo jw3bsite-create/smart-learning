@@ -4,7 +4,7 @@
  */
 
 import { naechsteStelle } from "../auswahl.js";
-import { tonSchluessel } from "../ton.js";
+import { tonAdresseVergessen, tonSchluessel } from "../ton.js";
 
 /** Aus einer Liste ein Verzeichnis Kennung → Eintrag. */
 export const verzeichnis = (liste) => Object.fromEntries(liste.map((x) => [x.id, x]));
@@ -76,7 +76,23 @@ export function muster(kern) {
     if (kopien.length) await schreibe({ media: kopien });
   }
 
+  /* Mit den Seiten einer Karte wechseln auch ihre Aufnahmen die Seite. Wo
+     danach keine mehr ist, bleibt ein Grabstein, wie in ton.js. */
+  async function toeneTauschen(kartenIds) {
+    const neu = [];
+    for (const cardId of kartenIds) {
+      const [t, d] = await Promise.all(["t", "d"].map((seite) => db.get("media", tonSchluessel(cardId, seite)).catch(() => null)));
+      if (!t?.blob && !d?.blob) continue;
+      for (const [seite, rec] of [["t", d], ["d", t]]) {
+        const id = tonSchluessel(cardId, seite);
+        neu.push(rec?.blob ? { ...rec, id, seite, updatedAt: jetzt() } : { id, ton: true, cardId, seite, blob: null, deleted: true, updatedAt: jetzt() });
+        tonAdresseVergessen(id);
+      }
+    }
+    if (neu.length) await schreibe({ media: neu });
+  }
+
   return {
-    tot, aendereIn, entferneAus, fuegeHinzu, naechste, zustaendeMit, toeneMitnehmen,
+    tot, aendereIn, entferneAus, fuegeHinzu, naechste, zustaendeMit, toeneMitnehmen, toeneTauschen,
   };
 }

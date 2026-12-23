@@ -40,7 +40,7 @@ export function laufAusRunde(sitzung, s, { danach = false } = {}) {
     stelle: sitzung.stelle, ergebnisse: s.ergebnisse || [] };
   if (sitzung.aktuelleFehlt) return { ...lauf, phase: startPhase({ danach, wiederholung: sitzung.aufgaben[sitzung.stelle]?.wiederholung }) };
   return { ...lauf, phase: s.phase || lauf.phase, konfidenz: s.konfidenz ?? null, eingabe: s.eingabe || "",
-    haken: s.haken || [], schrittNr: s.schrittNr || 0, schrittErgebnisse: s.schrittErgebnisse || [] };
+    haken: s.haken || [], masken: s.masken || {}, mitHinweis: Boolean(s.mitHinweis), schrittNr: s.schrittNr || 0, schrittErgebnisse: s.schrittErgebnisse || [] };
 }
 
 export const aktuelle = (lauf) => lauf?.aufgaben[lauf.stelle] || null;

@@ -172,7 +172,7 @@ export function istLeererStapel(stapel, karten = [], entwuerfe = 0) {
   if (!VORGABE_TITEL.has(String(stapel.title || "").trim().toLowerCase())) return false;
   if (String(stapel.description || "").trim()) return false;
   if ((stapel.abschnitte || []).length || entwuerfe > 0) return false;
-  return !karten.some((k) => !k.deleted && (String(k.term || "").trim() || String(k.def || "").trim()
+  return !karten.some((k) => !k.deleted && (String(k.term || "").trim() || String(k.definition || "").trim()
     || k.termImage || k.defImage));
 }
 

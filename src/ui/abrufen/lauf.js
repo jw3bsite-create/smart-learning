@@ -18,6 +18,7 @@ import { baueWeitere, weitereZaehlung, heuteAnstehend, wirksameRetention, tageBi
   faelligJeTag, zustaendeImPlan } from "../../core/warteschlange.js";
 import { zeitenAusVerlauf, stapelMedian, referenz, kappen, ersterVersuch, werteFuer, istProblemkarte } from "../../core/wiedervorlage.js";
 import { NOTEN, KONFIDENZ, vorschau, neuerZustand } from "../../core/fsrs.js";
+import { id as neueId } from "../../core/model.js";
 import { kernpunkte, leichtErlaubt, kernpunktDaten } from "../../core/kernpunkte.js";
 import { maskenAntwort } from "../../core/masken.js";
 import { gewichtNachKlausur, klausurHoechst } from "../../core/klausuren.js";
@@ -307,13 +308,15 @@ export function useAbruflauf(orte) {
       stapelStelle(einStapel, { modus: "abrufen", karteId: aufgabe.karte.id, richtung: aufgabe.richtung, weg: ort.weg });
   }, [aufgabe?.schluessel]);
 
-  const gezaehlt = useRef(null);
+  /* Nach „Rückgängig“ endet dieselbe Runde ein zweites Mal: Sie ersetzt ihren Eintrag. */
+  const gezaehlt = useRef(null), sitzungsId = useRef(null);
   useEffect(() => {
     const letztes = lauf.ergebnisse.at(-1)?.zeit;
     if (!lauf.fertig || !letztes || gezaehlt.current === letztes) return;
     gezaehlt.current = letztes;
     const erste = lauf.ergebnisse.filter(ersterVersuch);
-    sitzungMerken({ setId: null, subjectId: fachId, modus: "abrufen", gesamt: erste.length,
+    sitzungsId.current ??= neueId("z");
+    sitzungMerken({ id: sitzungsId.current, setId: null, subjectId: fachId, modus: "abrufen", gesamt: erste.length,
       richtig: erste.filter((e) => e.note >= NOTEN.GUT).length, dauer: Date.now() - rundeSeit.current });
   }, [lauf.fertig]);
 
@@ -321,6 +324,7 @@ export function useAbruflauf(orte) {
   const beginnen = (sitzung, mehr = {}) => {
     if (!sitzung?.aufgaben.length) return;
     rundenId.current = null;
+    sitzungsId.current = null;
     rundeSeit.current = Date.now();
     bewertet.current = null;
     uhr.current = { ...uhr.current, wo: null };

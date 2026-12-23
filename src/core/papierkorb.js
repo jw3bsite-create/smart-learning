@@ -54,9 +54,10 @@ const TAG = 86400000;
  */
 export function mitgegangen({ folders, sets, cards }, art, kennung) {
   const leer = { ordner: [], stapel: [], karten: [] };
-  if (art === "karte") return { ...leer, karten: cards.filter((k) => k.id === kennung) };
+  if (art === "karte") return { ...leer, karten: cards.filter((k) => k.id === kennung && k.deleted) };
   const kopf = (art === "stapel" ? sets : folders).find((x) => x.id === kennung);
-  if (!kopf) return leer;
+  /* Schon wieder da (zweites Tippen, anderes Gerät)? Dann ist nichts mitgegangen. */
+  if (!kopf?.deleted) return leer;
   const mit = (r) => r.deleted && geloeschtUm(r) === geloeschtUm(kopf);
   if (art === "stapel") return { ...leer, stapel: [kopf], karten: cards.filter((k) => k.setId === kennung && mit(k)) };
   const zweig = ordnerZweig(folders.filter((x) => x.id === kennung || mit(x)), kennung);

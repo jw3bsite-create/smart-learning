@@ -140,6 +140,27 @@ function melde(art) {
 /* ------------------------------ Öffnen --------------------------------- */
 
 let dbPromise = null;
+let verbunden = null;          // die Verbindung hinter dbPromise
+
+/* Safari schließt die Verbindung, wenn die App länger im Hintergrund lag
+   („Connection to Indexed Database server lost“). Vorher blieb sie trotzdem
+   gemerkt, und bis zum Neuladen misslang jedes Speichern (23.12.2026). */
+function vergessen(verbindung) {
+  if (verbunden === verbindung) { verbunden = null; dbPromise = null; }
+}
+const verloren = (e) => e?.name === "InvalidStateError"
+  || /connection|server lost|closing|closed/i.test(String(e?.message || ""));
+
+/** Mit der Verbindung arbeiten; ist sie weg, einmal mit einer neuen, falls `darf`. */
+async function mitVerbindung(arbeit, darf = () => true) {
+  const verbindung = await openDb();
+  try { return await arbeit(verbindung); } catch (e) {
+    if (!verloren(e)) throw e;
+    vergessen(verbindung);
+    if (!darf()) throw e;
+    return arbeit(await openDb());
+  }
+}
 
 function oeffneRoh(name, version, aufUpgrade) {
   return new Promise((fertig, schief) => {
@@ -266,6 +287,9 @@ function openDb() {
       dbPromise = null;
       melde("neueFassung");
     };
+    /* Der Browser hat sie von sich aus geschlossen (`verloren`, unten). */
+    verbindung.onclose = () => vergessen(verbindung);
+    verbunden = verbindung;
     return verbindung;
   })();
   // Ein misslungenes Öffnen soll beim nächsten Versuch neu probiert werden.
@@ -286,8 +310,7 @@ export async function _zuruecksetzen() {
 
 /** Eine Kopie des jetzigen Bestands in die zweite Datenbank legen. */
 export async function sicherungAnlegen(grund = "hand") {
-  const verbindung = await openDb();
-  await kopieAblegen(verbindung, grund);
+  await mitVerbindung((d) => kopieAblegen(d, grund));
 }
 
 /** Die abgelegten Sicherungen — für den Notfall und zur Beruhigung. */
@@ -337,12 +360,15 @@ export async function kopieAlsSicherung(kennung) {
  * `fn` bekommt die Ablage (bei einem Namen) oder ein Verzeichnis Name → Ablage.
  * `abwarten`: `fn` stellt nach dem Lesen noch Aufträge; der Zug schließt dann
  * von selbst, wenn keiner mehr kommt.
+ * `nochmal`: `fn` darf nach einer verlorenen Verbindung ein zweites Mal laufen;
+ * beim Lesen gilt das immer.
  */
-function tx(ablagen, mode, fn, { abwarten = false } = {}) {
+function tx(ablagen, mode, fn, { abwarten = false, nochmal = mode === "readonly" } = {}) {
   const namen = Array.isArray(ablagen) ? ablagen : [ablagen];
-  return openDb().then((d) => new Promise((resolve, reject) => {
+  let begonnen = false;
+  return mitVerbindung((d) => new Promise((resolve, reject) => {
     let t;
-    try { t = d.transaction(namen, mode); } catch (e) { reject(e); return; }
+    try { t = d.transaction(namen, mode); begonnen = true; } catch (e) { reject(e); return; }
     let zurueck;
     try {
       const ablageVon = Object.fromEntries(namen.map((n) => [n, t.objectStore(n)]));
@@ -362,7 +388,7 @@ function tx(ablagen, mode, fn, { abwarten = false } = {}) {
     t.oncomplete = () => resolve(zurueck && "result" in zurueck ? zurueck.result : undefined);
     t.onerror = () => reject(t.error);
     t.onabort = () => reject(t.error || new Error("Der Speichervorgang wurde abgebrochen."));
-  }));
+  }), () => !begonnen || nochmal);
 }
 
 /** Alles aus einer Ablage; Grabsteine bleiben standardmäßig außen vor. */
@@ -380,8 +406,7 @@ export const anzahl = (store) => tx(store, "readonly", (s) => s.count());
  * `ab`: { ablage: Zeitpunkt } liest dort nur, was seitdem geschah.
  */
 export async function lesenMehrere(ablagen, { mitGeloeschten = false, ab = {} } = {}) {
-  const d = await openDb();
-  const roh = await allesLesen(d, ablagen, ab);
+  const roh = await mitVerbindung((d) => allesLesen(d, ablagen, ab));
   if (mitGeloeschten) return roh;
   return Object.fromEntries(Object.entries(roh).map(([k, v]) => [k, v.filter((x) => !x.deleted)]));
 }
@@ -408,6 +433,7 @@ export async function holen(kennungen) {
   const daten = Object.fromEntries(Object.keys(kennungen).map((n) => [n, []]));
   if (!namen.length) return daten;
   await tx(namen, "readonly", (ablagen) => {
+    for (const n of namen) daten[n] = [];
     for (const n of namen) for (const id of kennungen[n]) {
       const req = ablagen[n].get(id);
       req.onsuccess = () => { if (req.result) daten[n].push(req.result); };
@@ -529,6 +555,7 @@ export async function schreibeMehrere(eintraege, { vorher = null } = {}) {
   const abzugleichen = namen.some((n) => IST_SYNCED.has(n));
   const berichtigen = [];
   await tx([...namen, ...(abzugleichen ? ["ausgang"] : [])], "readwrite", (ablagen) => {
+    berichtigen.length = 0;
     for (const n of namen) for (const r of eintraege[n]) {
       const alt = vorher?.get(imAusgang(n, r.id)) ?? null;
       if (vorher && IST_SYNCED.has(n)) {
@@ -541,7 +568,7 @@ export async function schreibeMehrere(eintraege, { vorher = null } = {}) {
       ablagen[n].put(r);
       if (IST_SYNCED.has(n)) vormerken(ablagen.ausgang, n, r.id, alt);
     }
-  });
+  }, { nochmal: true });
   if (!berichtigen.length) return {};
   const ergebnis = {};
   await tx([...new Set(berichtigen.map((b) => b.ablage))], "readwrite", (ablagen) => {

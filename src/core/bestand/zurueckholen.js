@@ -41,10 +41,11 @@ export function zurueckholen(kern) {
     const ordnerNeu = teil.ordner.map((o) => ({ ...frei(o), parentId: da.has(o.parentId) ? o.parentId : null }));
     const stapelNeu = teil.stapel.map((s) => ({ ...frei(s), folderId: da.has(s.folderId) ? s.folderId : null }));
     const kartenNeu = teil.karten.map(lebt);
+    const dazu = (liste, neue) => { const ids = new Set(neue.map((r) => r.id)); return [...liste.filter((r) => !ids.has(r.id)), ...neue]; };
     setze({
-      ordner: [...lesen().ordner, ...ordnerNeu],
-      stapel: [...lesen().stapel, ...stapelNeu],
-      karten: [...lesen().karten, ...kartenNeu],
+      ordner: dazu(lesen().ordner, ordnerNeu),
+      stapel: dazu(lesen().stapel, stapelNeu),
+      karten: dazu(lesen().karten, kartenNeu),
     });
     await schreibe({ folders: ordnerNeu, sets: stapelNeu, cards: kartenNeu });
     melde();

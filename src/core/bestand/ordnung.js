@@ -125,6 +125,8 @@ export function ordnung(kern) {
       defLang: vorlage.defLang, termLabel: vorlage.termLabel, defLabel: vorlage.defLabel,
       subjectId: vorlage.subjectId || null,
       ...(vorlage.richtungen ? { richtungen: vorlage.richtungen } : {}),
+      // Die Karten nennen ihren Abschnitt; ohne die Liste stünden sie alle ohne Überschrift da.
+      ...(vorlage.abschnitte ? { abschnitte: vorlage.abschnitte.map((a) => ({ ...a })) } : {}),
     };
     const alte = model.sortiereKarten(lesen().karten.filter((k) => k.setId === kennung));
     const neueKarten = kopienVon(alte, kopie.id, { start: 0, neueId: () => model.id("k"), jetzt: jetzt() });

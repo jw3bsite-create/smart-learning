@@ -65,7 +65,7 @@ export function fehlerText(fehler) {
   if (name === "QuotaExceededError" || /quota/i.test(text))
     return "Der Speicher des Browsers ist voll. Unter Einstellungen, Daten und Sicherung kannst du "
       + "überflüssige Dateien wegräumen. Sonst hilft nur, Platz auf dem Gerät zu schaffen.";
-  if (name === "InvalidStateError" || /closing|closed/i.test(text))
+  if (name === "InvalidStateError" || name === "VersionError" || /closing|closed/i.test(text))
     return "Die Verbindung zum Speicher wurde getrennt, meist durch eine neue Fassung der App "
       + "in einem anderen Fenster. Lade die Seite neu.";
   return text || "Unbekannter Fehler beim Speichern.";

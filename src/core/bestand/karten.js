@@ -6,6 +6,7 @@ import * as model from "../model.js";
 import * as gliedern from "../abschnitte.js";
 import { kopienVon } from "../auswahl.js";
 import { freigeben } from "../fsrs.js";
+import { gleich } from "../feldzeit.js";
 import { ersetzeIn, muster, verzeichnis } from "./muster.js";
 
 /** Felder, deren Änderung eine Karte „überarbeitet" — sie gibt sie frei. */
@@ -13,7 +14,7 @@ const INHALT = ["term", "definition", "schritte", "art", "termImage", "defImage"
 
 export function karten(kern) {
   const { lesen, setze, schreibe, melde, jetzt, stapelAendern } = kern;
-  const { naechste, zustaendeMit, toeneMitnehmen } = muster(kern);
+  const { naechste, zustaendeMit, toeneMitnehmen, toeneTauschen } = muster(kern);
 
   /* ------------------------------ Karten ------------------------------ */
 
@@ -97,7 +98,7 @@ export function karten(kern) {
     if (!alt) return;
     const zeit = jetzt();
     const neu = { ...alt, ...aenderung, updatedAt: zeit };
-    const ueberarbeitet = INHALT.some((f) => f in aenderung && aenderung[f] !== alt[f]);
+    const ueberarbeitet = INHALT.some((f) => f in aenderung && !gleich(aenderung[f], alt[f]));
     const frei = ueberarbeitet
       ? Object.values(lesen().zustaende)
         .filter((z) => z.cardId === kennung && z.gesperrt).map((z) => freigeben(z, zeit))
@@ -308,20 +309,36 @@ export function karten(kern) {
     if (!geaendert.length) return;
     setze({ karten: ersetzeIn(lesen().karten, geaendert) });
     await schreibe({ cards: geaendert });
+    /* Gemischt wird innerhalb der Abschnitte: Die Übungen folgen `order`, die Seite den Überschriften. */
+    for (const setId of new Set(geaendert.map((k) => k.setId)))
+      if (lesen().stapel.find((s) => s.id === setId)?.abschnitte?.length) await nachAnzeigeOrdnen(setId);
     melde();
   }
 
-  /** Vorder- und Rückseite aller Karten eines Stapels tauschen. */
+  /**
+   * Vorder- und Rückseite aller Karten eines Stapels tauschen, samt Aufnahmen,
+   * Sprachen und Namen der Seiten. Lückentexte, Rechenwege und Aufgaben haben
+   * keine zwei gleichen Seiten und bleiben, wie sie sind.
+   */
   async function seitenTauschen(setId) {
     const zeit = jetzt();
-    const neu = lesen().karten.filter((k) => k.setId === setId).map((k) => ({
+    const s = lesen().stapel.find((x) => x.id === setId);
+    if (!s) return;
+    const zweiseitig = (k) => ["frei", "bild"].includes(model.kartenArt(k));
+    const neu = lesen().karten.filter((k) => k.setId === setId && zweiseitig(k)).map((k) => ({
       ...k, term: k.definition, definition: k.term,
       termImage: k.defImage, defImage: k.termImage,
       termImageOriginal: k.defImageOriginal || null, defImageOriginal: k.termImageOriginal || null,
       updatedAt: zeit,
     }));
-    setze({ karten: ersetzeIn(lesen().karten, neu) });
-    await schreibe({ cards: neu });
+    if (!neu.length) return;
+    /* „Begriff“ und „Erklärung“ heißen die Seiten von Haus aus; das sagt nichts über ihren Inhalt. */
+    const eigeneNamen = !(s.termLabel === "Begriff" && s.defLabel === "Erklärung");
+    const stapel = { ...s, termLang: s.defLang, defLang: s.termLang,
+      ...(eigeneNamen ? { termLabel: s.defLabel, defLabel: s.termLabel } : {}), updatedAt: zeit };
+    setze({ karten: ersetzeIn(lesen().karten, neu), stapel: ersetzeIn(lesen().stapel, [stapel]) });
+    await schreibe({ cards: neu, sets: [stapel] });
+    await toeneTauschen(neu.map((k) => k.id));
     melde();
   }
 

@@ -30,7 +30,7 @@ export const RUNDE_FASSUNG = 1;
 export function rundeSchnappschuss({
   id, basis, weg, titel, sitzung, stelle = 0, phase = "konfidenz", konfidenz = null, eingabe = "",
   schrittNr = 0, schrittErgebnisse = [], ergebnisse = [], groesse = null, cram = false, erinnert = null,
-  haken = [], vorsprung = 0, zeit = Date.now(),
+  haken = [], masken = {}, mitHinweis = false, vorsprung = 0, zeit = Date.now(),
 }) {
   return {
     fassung: RUNDE_FASSUNG, id, lerntag: tagesSchluessel(zeit), zeit, basis, weg, titel,
@@ -42,6 +42,7 @@ export function rundeSchnappschuss({
     faellig: sitzung.faellig ?? null, neu: sitzung.neu ?? null,
     stelle, phase, konfidenz, eingabe, schrittNr, schrittErgebnisse,
     haken: Array.isArray(haken) ? haken : [],          // abgehakte Kernpunkte (M1)
+    masken: masken || {}, mitHinweis: Boolean(mitHinweis),
     /* Nur, was für Balken und Ergebnis zählt — keine Karteninhalte. */
     ergebnisse: ergebnisse.map((e) => ({ ...e })),
     groesse, cram,

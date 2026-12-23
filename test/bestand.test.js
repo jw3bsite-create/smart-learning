@@ -343,3 +343,131 @@ test("ein kopierter Stapel behält Reihenfolge und Fach", async () => {
   assert.deepEqual(karten.map((x) => x.term), ["zwei", "eins"]);
   assert.equal(z.stapel.find((x) => x.id === kopie.id).subjectId, fach.id);
 });
+
+/* Safari schließt die Verbindung, wenn die App im Hintergrund lag. Vorher
+   misslang danach jedes Speichern bis zum Neuladen (23.12.2026). */
+async function verbindungenFangen(tun) {
+  const auf = globalThis.indexedDB.open.bind(globalThis.indexedDB), alle = [];
+  globalThis.indexedDB.open = (...a) => {
+    const req = auf(...a);
+    req.addEventListener("success", () => alle.push(req.result));
+    return req;
+  };
+  try { await tun(alle); } finally { globalThis.indexedDB.open = auf; }
+}
+
+test("Verbindung im Hintergrund verloren: Speichern und Lesen gehen weiter", async () => {
+  await verbindungenFangen(async (verbindungen) => {
+    const b = await oeffnen();
+    const { k } = await stapelMitKarte(b);
+    verbindungen.at(-1).close();                       // ohne Nachricht, wie nach „server lost“
+    uhr += 1000;
+    await b.aktionen.karteAendern(k.id, { definition: "the house" });
+    assert.equal(b.lesen().speicherfehler, null);
+    verbindungen.at(-1).close();
+    assert.equal((await db.lesenMehrere(["cards"])).cards[0].definition, "the house");
+    verbindungen.at(-1).onclose?.();                   // mit Nachricht
+    assert.equal((await db.get("cards", k.id)).definition, "the house");
+  });
+});
+
+test("Verbindung mitten im Schreiben verloren: Es wird einmal wiederholt", async () => {
+  const b = await oeffnen();
+  const { k } = await stapelMitKarte(b);
+  await db.setSetting("wolkeKonto", "k");
+  const proto = Object.getPrototypeOf(await new Promise((f) => {
+    const r = globalThis.indexedDB.open("karteikasten"); r.onsuccess = () => { f(r.result); r.result.close(); }; }));
+  const echt = proto.transaction;
+  let abbrueche = 0;
+  proto.transaction = function abbrechend(...a) {
+    const t = echt.apply(this, a);
+    if (a[1] === "readwrite" && !abbrueche) {
+      abbrueche += 1;
+      t.commit = undefined;
+      const ablage = t.objectStore.bind(t);
+      let schon = false;
+      t.objectStore = (n) => {
+        if (!schon) { schon = true; setTimeout(() => { Object.defineProperty(t, "error", { value: new DOMException("Connection to Indexed Database server lost", "UnknownError") }); try { t.abort(); } catch { /* fertig */ } }, 0); }
+        return ablage(n);
+      };
+    }
+    return t;
+  };
+  uhr += 1000;
+  try { await b.aktionen.karteAendern(k.id, { definition: "the house" }); } finally { proto.transaction = echt; }
+  assert.equal(abbrueche, 1);
+  assert.equal(b.lesen().speicherfehler, null);
+  assert.equal((await db.get("cards", k.id)).definition, "the house");
+  assert.equal((await db.ausgangLesen()).filter((e) => e.satz === k.id).length, 1);
+});
+
+test("zweimal zurückgeholt gibt es den Stapel und seine Karten nur einmal", async () => {
+  const b = await oeffnen();
+  const { s, k } = await stapelMitKarte(b);
+  await b.aktionen.stapelLoeschen(s.id);
+  await Promise.all([b.aktionen.wiederherstellen("stapel", s.id), b.aktionen.wiederherstellen("stapel", s.id)]);
+  await b.aktionen.wiederherstellen("stapel", s.id);
+  await b.aktionen.wiederherstellen("karte", k.id);
+  assert.equal(b.lesen().stapel.filter((x) => x.id === s.id).length, 1);
+  assert.equal(b.lesen().karten.filter((x) => x.id === k.id).length, 1);
+});
+
+test("die Kopie eines Stapels behält seine Abschnitte", async () => {
+  const b = await oeffnen();
+  const { s } = await stapelMitKarte(b);
+  const a = await b.aktionen.abschnittAnlegen(s.id, "Romantik");
+  await b.aktionen.karteAnlegen(s.id, "Novalis", "Blaue Blume", a.id);
+  const kopie = await b.aktionen.stapelVervielfaeltigen(s.id);
+  const drin = b.lesen().stapel.find((x) => x.id === kopie.id);
+  assert.deepEqual(drin.abschnitte.map((x) => x.titel), ["Romantik"]);
+  assert.equal(b.lesen().karten.find((k) => k.setId === kopie.id && k.term === "Novalis").abschnitt, drin.abschnitte[0].id);
+});
+
+test("Seiten tauschen: Lückentext und Rechenweg bleiben, Sprache und Aufnahme gehen mit", async () => {
+  const b = await oeffnen();
+  const { s, k } = await stapelMitKarte(b);
+  await b.aktionen.stapelAendern(s.id, { termLang: "de", defLang: "en", termLabel: "Deutsch", defLabel: "Englisch" });
+  await b.aktionen.kartenAnlegenViele(s.id, [{ term: "Die {{Kettenregel}} gilt.", definition: "" },
+    { art: "mehrschritt", term: "Leite ab.", definition: "", schritte: [{ frage: "", antwort: "2x" }] }]);
+  await db.put("media", { id: "ton_" + k.id + "_t", ton: true, cardId: k.id, seite: "t", blob: new Blob(["ton"]), sekunden: 2, updatedAt: 1 });
+  await b.aktionen.seitenTauschen(s.id);
+  const karten = b.lesen().karten.filter((x) => x.setId === s.id);
+  assert.deepEqual(karten.map((x) => x.term), ["house", "Die {{Kettenregel}} gilt.", "Leite ab."]);
+  const neu = b.lesen().stapel.find((x) => x.id === s.id);
+  assert.deepEqual([neu.termLang, neu.defLang, neu.termLabel, neu.defLabel], ["en", "de", "Englisch", "Deutsch"]);
+  assert.equal((await db.get("media", "ton_" + k.id + "_d")).sekunden, 2);
+  assert.equal((await db.get("media", "ton_" + k.id + "_t")).deleted, true);
+});
+
+test("gemischt wird innerhalb der Abschnitte", async () => {
+  const b = await oeffnen();
+  const s = await b.aktionen.stapelAnlegen("Deutsch");
+  const a = await b.aktionen.abschnittAnlegen(s.id, "A"), c = await b.aktionen.abschnittAnlegen(s.id, "C");
+  const k = [];
+  for (const [t, ab] of [["1", a], ["2", a], ["3", c], ["4", c]]) k.push(await b.aktionen.karteAnlegen(s.id, t, t, ab.id));
+  await b.aktionen.kartenOrdnen([k[3], k[1], k[2], k[0]].map((x) => x.id));
+  const folge = b.lesen().karten.filter((x) => x.setId === s.id).sort((x, y) => x.order - y.order).map((x) => x.term).join("");
+  assert.equal(folge, "2143");
+});
+
+test("ein unveränderter Rechenweg gibt eine gesperrte Karte nicht frei", async () => {
+  const b = await oeffnen();
+  const s = await b.aktionen.stapelAnlegen("Mathe");
+  const [k] = await b.aktionen.kartenAnlegenViele(s.id, [{ art: "mehrschritt", term: "Leite ab.", schritte: [{ frage: "", antwort: "2x" }] }]);
+  const id = k.id + ":td";
+  await db.put("cardstates", { ...neuerZustand(k.id, "td", s.id, null, uhr), gesperrt: true, lapses: 9, reps: 20 });
+  const c = await neustart();
+  await c.aktionen.karteAendern(k.id, { hint: "Kettenregel", schritte: [{ frage: "", antwort: "2x" }] });
+  assert.equal(c.lesen().zustaende[id].gesperrt, true);
+  await c.aktionen.karteAendern(k.id, { schritte: [{ frage: "", antwort: "3x" }] });
+  assert.notEqual(c.lesen().zustaende[id].gesperrt, true);
+});
+
+test("sitzungMerken: dieselbe Kennung ersetzt den Eintrag, statt einen zweiten anzulegen", async () => {
+  const b = await oeffnen();
+  await b.aktionen.sitzungMerken({ id: "runde-1", modus: "abrufen", gesamt: 3 });
+  await b.aktionen.sitzungMerken({ id: "runde-1", modus: "abrufen", gesamt: 5 });
+  const da = await db.all("sessions");
+  assert.equal(da.length, 1);
+  assert.equal(da[0].gesamt, 5);
+});

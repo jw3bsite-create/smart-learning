@@ -210,3 +210,13 @@ test("Dauern lesen sich natürlich", () => {
   assert.equal(dauerText(3900), "1 Std. 5 Min.");
   assert.equal(dauerText(12 * 3600 + 600), "12 Std.");
 });
+
+test("„alle“ und das Fehlerheft sind kein Fach", () => {
+  assert.equal(taetigkeitFuer(["abrufen", "alle", "faecher", "f1,f2"]).subjectId, null);
+  assert.equal(taetigkeitFuer(["fragen", "nachpruefung"]).subjectId, null);
+  assert.equal(taetigkeitFuer(["fragen", "fehler", "alle", "woche"]).subjectId, null);
+  assert.equal(taetigkeitFuer(["fragen", "fehler", "f1", "woche"]).subjectId, "f1");
+  assert.equal(taetigkeitFuer(["fragen", "f1"]).subjectId, "f1");
+  const alt = [{ id: "x", art: "lernen", beginn: 1000, ende: 61000, subjectId: "alle" }];   // so liegt es noch in der Datenbank
+  assert.deepEqual(jeFach(alt, 0, Infinity, () => null).map((z) => z.subjectId), [null]);
+});

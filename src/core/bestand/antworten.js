@@ -194,11 +194,11 @@ export function antworten(kern) {
     melde();
   }
 
-  /** Ergebnis einer Sitzung festhalten — Grundlage für die Statistik. */
+  /** Ergebnis einer Sitzung festhalten — Grundlage für die Statistik. Mit derselben `id` noch einmal ersetzt es das frühere. */
   async function sitzungMerken(eintrag) {
     const zeit = jetzt();
     const rec = { id: model.id("z"), zeit, tag: tagesSchluessel(zeit), updatedAt: zeit, ...eintrag };
-    setze({ sitzungen: [...lesen().sitzungen, rec] });
+    setze({ sitzungen: [...lesen().sitzungen.filter((s) => s.id !== rec.id), rec] });
     await schreibe({ sessions: [rec] });
     return rec;
   }

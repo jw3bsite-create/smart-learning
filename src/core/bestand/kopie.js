@@ -124,8 +124,9 @@ export function kopie(kern) {
     parameterSetzen(einstellungen.planerParameter?.w || null);
     /* Kamen Antworten dazu, die der Lernstand hier noch nicht kennt? */
     const beruehrt = new Set((schreiben.reviews || []).map((r) => r.cardId + ":" + (r.richtung || "td")));
-    await db.lernstaendeUmrechnen([...beruehrt], (x) => pruefeUndRechne({ ...x, einstellungen,
-      fachVon: (id) => lesen().faecher.find((f) => f.id === id) || null }));
+    /* Die Fächer, wie sie jetzt in der Datenbank stehen: Im Speicher liegen noch die von vorher. */
+    const faecher = new Map((await db.all("subjects")).map((f) => [f.id, f]));
+    await db.lernstaendeUmrechnen([...beruehrt], (x) => pruefeUndRechne({ ...x, einstellungen, fachVon: (id) => faecher.get(id) || null }));
     setze({ einstellungen });
     await neuLaden();
     melde();

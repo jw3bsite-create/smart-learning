@@ -12,7 +12,7 @@ import { rundeBauen, rundeBeginnen, mitErster } from "../src/core/rundenbau.js";
 import { rundenLinien, rundenSatz, tageKurz } from "../src/core/rundenende.js";
 import { rundeSchnappschuss, rundenOrt, ankerWeg, rundeBegonnen } from "../src/core/runde.js";
 import { NOTEN, KONFIDENZ, neuerZustand } from "../src/core/fsrs.js";
-import { WERTE } from "../src/core/wiedervorlage.js";
+import { WERTE, werteFuer } from "../src/core/wiedervorlage.js";
 import { lerntagBeginn } from "../src/core/util.js";
 
 const TAG = 86400000;
@@ -242,4 +242,36 @@ test("Am Ende sinken genau die gekonnten Linien", () => {
   const viele = Array.from({ length: 28 }, (_, i) => ({ schluessel: "k" + i, alt: 0, neu: i < 20 ? 5 : 0, tiefer: i < 20 }));
   assert.equal(rundenSatz(viele), "28 Karten abgerufen. Die meisten sitzen jetzt fester.");
   assert.deepEqual([0, 1, 18].map(tageKurz), ["gleich", "1 Tag", "18 Tage"]);
+});
+
+/* Zufällige Runden: bewerten, herausnehmen, vergrößern, verkleinern, in jeder
+   Reihenfolge. Fester Anfang, damit ein Fehler sich wiederholen lässt. */
+test("Was auch geschieht: Aufgaben und Folge bleiben beieinander, Falsches kommt wieder, die Runde endet", () => {
+  let z = 20261223;
+  const zufall = () => { z = (z * 1103515245 + 12345) % 2147483648; return z / 2147483648; };
+  const viele = Array.from({ length: 40 }, (_, i) => ({ karte: { id: "k" + i, setId: "s1", term: "F" + i, definition: "A" + i },
+    stapel, richtung: "td", fachId: "ma", schluessel: "k" + i + ":td" }));
+  for (let runde = 0; runde < 600; runde++) {
+    const werte = werteFuer(zufall() < 0.5), n = 1 + Math.floor(zufall() * 14);
+    let l = neuerLauf({ aufgaben: viele.slice(0, n) }, { danach: true }), uhr = JETZT, schritte = 0;
+    const heraus = new Set(), umfang = zufall() < 0.4;
+    while (!l.fertig) {
+      assert.ok(++schritte < 400, "Runde " + runde + " endet nicht");
+      const wurf = zufall(), a = aktuelle(l);
+      assert.ok(a, "Runde " + runde + ": an der Stelle steht nichts");
+      if (wurf < 0.05) { l = karteHeraus(l, a.karte.id, { danach: true }); heraus.add(a.schluessel); }
+      else if (wurf < 0.1 && umfang) l = umfangSetzen(l, 1 + Math.floor(zufall() * 25), viele.filter((x) => !heraus.has(x.schluessel) && !l.aufgaben.some((y) => y.schluessel === x.schluessel)));
+      else {
+        const note = zufall() < 0.35 ? NOTEN.NOCHMAL : NOTEN.GUT;
+        uhr += zufall() * 90000;
+        l = nachBewertung(l, note, { danach: true, zeitMs: zufall() * 30000, stapelMs: 5000, referenzMs: 5000, jetzt: uhr, werte });
+        const vor = l.aufgaben.slice(l.stelle);
+        if (note === NOTEN.NOCHMAL && !l.wv.problem.includes(a.schluessel))
+          assert.ok(vor.some((x) => x.schluessel === a.schluessel), "Runde " + runde + ": Falsches kommt nicht wieder");
+        if (!l.fertig && vor.some((x) => x.schluessel !== a.schluessel)) assert.notEqual(vor[0].schluessel, a.schluessel, "Runde " + runde + ": zweimal hintereinander");
+      }
+      if (l.wv) assert.deepEqual(l.aufgaben.map((x) => x.schluessel), l.wv.folge.map((x) => x.id), "Runde " + runde);
+      assert.ok(l.aufgaben.slice(l.fertig ? l.aufgaben.length : l.stelle).every((x) => !heraus.has(x.schluessel)), "Herausgenommenes bleibt draußen");
+    }
+  }
 });

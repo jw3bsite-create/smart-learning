@@ -63,8 +63,8 @@ export function taetigkeitFuer(teile, fachVonStapel = () => null) {
     ({ art, bereich, setId, subjectId: fachVonStapel(setId) || null });
 
   switch (a) {
-    case "abrufen": return lernen("abrufen", { subjectId: b || null });
-    case "fragen": return lernen("fragen", { subjectId: b || null });
+    case "abrufen": return lernen("abrufen", { subjectId: fachOderKeins(b) });
+    case "fragen": return lernen("fragen", { subjectId: fachOderKeins(b === "fehler" ? c : b) });
     case "erklaeren": return lernen("erklaeren");
     case "pruefung": return lernen("pruefung");
     case "tutor": return lernen("tutor");
@@ -77,6 +77,11 @@ export function taetigkeitFuer(teile, fachVonStapel = () => null) {
     default: return null;
   }
 }
+
+/* Diese Wörter stehen im Weg an der Stelle des Fachs und meinen keines
+   („/abrufen/alle“). Bis 23.12.2026 landeten sie als Fach in den Blöcken. */
+const KEIN_FACH = new Set(["alle", "fehler", "nachpruefung", "haerte"]);
+const fachOderKeins = (id) => (id && !KEIN_FACH.has(id) ? id : null);
 
 const gleich = (x, y) => x && y && x.art === y.art && x.bereich === y.bereich
   && x.setId === y.setId && x.subjectId === y.subjectId;
@@ -254,7 +259,7 @@ export function jeFach(bloecke, von = -Infinity, bis = Infinity, gibtEs = null) 
   const karte = new Map();
   for (const b of bloecke) {
     if (!gueltig(b) || b.beginn < von || b.beginn >= bis) continue;
-    let schluessel = b.subjectId || null;
+    let schluessel = fachOderKeins(b.subjectId);
     if (schluessel && gibtEs && !gibtEs(schluessel)) { weg.add(schluessel); schluessel = GELOESCHT; }
     if (!karte.has(schluessel)) karte.set(schluessel, { subjectId: schluessel, ...leer() });
     addiere(karte.get(schluessel), b);
