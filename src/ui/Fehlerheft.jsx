@@ -31,7 +31,7 @@ const Zeile = React.memo(function Zeile({ e, karte, stapel, farbe, offen, geht, 
           <i aria-hidden="true" />
           <span className="kz-text">{haengt || !s.frage ? <Vorderseite karte={karte} ersatz={s.frageBild ? "Bild" : "Ohne Frage"} /> : <Formel text={s.frage} />}</span>
         </button>
-        <div className={"kz-auf" + (offen ? " offen" : "")} inert={offen ? undefined : ""}>
+        <div className={"kz-auf" + (offen ? " offen" : "")} inert={!offen}>
           <div>{(offen || war) && (
             <>
               <div className="kz-antwort">

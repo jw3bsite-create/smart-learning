@@ -84,6 +84,20 @@ export async function oeffnen({ pc = false, dsf = 1, breite = null, hoehe = null
   return { seite, kontext, browser, fehler, adresse: wo, schliessen: async () => { await browser.close(); s?.schliessen(); } };
 }
 
+/** Ein echter Finger: aufsetzen, in Schritten bewegen, loslassen. Koordinaten im Fenster. */
+export async function finger(kontext, seite) {
+  const cdp = await kontext.newCDPSession(seite);
+  let wo = null;
+  const sende = (type, p) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: p ? [{ x: p.x, y: p.y, radiusX: 8, radiusY: 8 }] : [] });
+  const auf = async (p) => { wo = p; await sende("touchStart", p); };
+  const zu = async (p, schritte = 8, pause = 16) => {
+    const von = wo;
+    for (let i = 1; i <= schritte; i += 1) { wo = { x: von.x + ((p.x - von.x) * i) / schritte, y: von.y + ((p.y - von.y) * i) / schritte }; await sende("touchMove", wo); await warte(pause); }
+  };
+  const los = () => sende("touchEnd", null);
+  return { auf, zu, los, abbruch: () => sende("touchCancel", null), tippen: async (p) => { await auf(p); await warte(40); await los(); } };
+}
+
 /** Spielt eine Runde im Abrufen zu Ende; jede `falsch`-te Karte beim ersten Mal falsch. */
 export const rundeSpielen = (seite, falsch = 0) => seite.evaluate(async (jede) => {
   const pause = (ms) => new Promise((r) => { setTimeout(r, ms); });

@@ -8,6 +8,7 @@ import { anwenden } from "./core/aussehen.js";
 import { maustastenEinrichten } from "./core/maustasten.js";
 import { useTastatur } from "./ui/basis.jsx";
 import { gehe } from "./ui/wege.js";
+import { bewegt } from "./ui/uebergang.js";
 import { useHintergrund } from "./ui/hintergrund.js";
 import { istVollbild, teileVon } from "./ui/Wegweiser.jsx";
 import Buehne, { Startbild, useBuehnenweg } from "./ui/Buehne.jsx";
@@ -57,6 +58,17 @@ function Erstellen({ teile, weg }) {
   return offen ? <ErstellenBlatt fachId={fachHier} ordnerId={ordnerHier} setId={offen === "neu" ? null : setHier} aufSchliessen={() => setOffen(false)} /> : null;
 }
 
+/** Bleibt noch `ms` stehen, nachdem es gehen soll. */
+function useNachhall(da, ms) {
+  const [noch, setNoch] = useState(da);
+  useEffect(() => {
+    if (da) { setNoch(true); return undefined; }
+    const uhr = setTimeout(() => setNoch(false), bewegt() ? ms : 0);
+    return () => clearTimeout(uhr);
+  }, [da]);
+  return da || noch;
+}
+
 export default function App() {
   const { bereit, ladefehler, einstellungen, stapel } = useDaten();
   const [lage, setLage, wechsel] = useBuehnenweg();
@@ -66,6 +78,7 @@ export default function App() {
   useAussehen(einstellungen);
   /* Die Seitentasten der Maus: zurück und vor. */
   useEffect(() => maustastenEinrichten(), []);
+  const leisteDa = useNachhall(!istVollbild(teile, stapel), 340);
 
   if (ladefehler) return <Ladefehler text={ladefehler} />;
   if (!bereit) return <Startbild />;
@@ -77,7 +90,8 @@ export default function App() {
       <Hinweise inRunde={ohneLeiste} />
       <Buehne lage={lage} setLage={setLage} wechsel={wechsel} abgleichen={abgleichen} />
       {/* Die Marke gleitet schon beim Tipp, nicht erst, wenn die Seite steht. */}
-      {!ohneLeiste && <><Leiste weg={teileVon(kommt ?? weg)} /><Fortsetzen /><Erstellen teile={teile} weg={weg} /></>}
+      {leisteDa && <Leiste weg={teileVon(kommt ?? weg)} geht={ohneLeiste} />}
+      {!ohneLeiste && <><Fortsetzen /><Erstellen teile={teile} weg={weg} /></>}
     </>
   );
 }

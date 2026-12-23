@@ -53,7 +53,7 @@ const KorbZeile = React.memo(function KorbZeile({ z, farbe, offen, fragt, geht, 
           <strong>{z.karte ? <Vorderseite karte={z.karte} ersatz={z.karte.termImage ? "Bild" : "Ohne Frage"} /> : <Formel text={z.name} />}</strong>
           <span>{z.was}</span>
         </button>
-        <div className={"kz-auf" + (offen ? " offen" : "")} inert={offen ? undefined : ""}>
+        <div className={"kz-auf" + (offen ? " offen" : "")} inert={!offen}>
           <div>{(offen || war) && (
             <>
               {z.karte && <Antwort karte={z.karte} />}
@@ -173,7 +173,7 @@ function StapelAnsicht({ inhalt, liste, kennung }) {
               <button type="button" className="kz-frage" aria-expanded={offen === k.id} onClick={() => setOffen(offen === k.id ? null : k.id)}>
                 <span className="kz-text"><Vorderseite karte={k} ersatz={k.termImage ? "Bild" : "Ohne Frage"} /></span>
               </button>
-              <div className={"kz-auf" + (offen === k.id ? " offen" : "")} inert={offen === k.id ? undefined : ""}><div>{offen === k.id && <Antwort karte={k} />}</div></div>
+              <div className={"kz-auf" + (offen === k.id ? " offen" : "")} inert={offen !== k.id}><div>{offen === k.id && <Antwort karte={k} />}</div></div>
             </div>
           </div>))}
         {karten.length > ERST && !alle && <button type="button" className="textknopf mehr-zeigen" onClick={() => setAlle(true)}>Alle {karten.length} Karten zeigen</button>}

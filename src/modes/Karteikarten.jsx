@@ -133,12 +133,12 @@ function Karte({ d, aufSchliessen }) {
           {/* Je Karte neu aufgebaut: Sonst dreht sie sich beim Weiterblättern
               sichtbar zurück und zeigt kurz die Antwort der nächsten. */}
           <div key={karte.id + ":" + stelle} className={"karteikarte" + (gedreht ? " gedreht" : "")} onClick={d.umdrehen}>
-            <section className="karteikarte-seite" aria-hidden={gedreht} inert={gedreht ? "" : undefined}>
+            <section className="karteikarte-seite" aria-hidden={gedreht} inert={gedreht}>
               {kopf(namen[0], d.eintrag?.grund === "falsch" ? "Noch einmal" : d.eintrag?.grund === "erst" ? null : "Zum Festigen noch einmal")}
               <Passend gross={breit ? 46 : 38} klein={19}><FrageInhalt teile={seiten} bild={{ vergroessern: true }} /></Passend>
               <div className="karteikarte-fuss"><Hinweis text={karte.hint} wo={stelle} /></div>
             </section>
-            <section className="karteikarte-seite rueck" aria-hidden={!gedreht} inert={gedreht ? undefined : ""}>
+            <section className="karteikarte-seite rueck" aria-hidden={!gedreht} inert={!gedreht}>
               {kopf(namen[1])}
               <Passend gross={breit ? 40 : 34} klein={19}>
                 <AntwortText text={seiten.antwort} />

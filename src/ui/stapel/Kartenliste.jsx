@@ -54,7 +54,7 @@ const Karte = React.memo(function Karte({ karte, lot, offen, geht, bis, zieh, gr
             : schritte ? (schritte === 1 ? "Ein Schritt" : schritte + " Schritte") : karte.defImage ? <Bild kennung={karte.defImage} klasse="kz-kleinbild" /> : null}</span>}
         </button>
         {!waehlt && (
-          <div className={"kz-auf" + (offen ? " offen" : "")} inert={offen ? undefined : ""}>
+          <div className={"kz-auf" + (offen ? " offen" : "")} inert={!offen}>
             <div>{(offen || war) && (
               <>
                 <Antwort karte={karte} ohneText={Boolean(zeigen)} />

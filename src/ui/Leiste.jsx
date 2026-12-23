@@ -4,21 +4,22 @@
  * die Markierung zum neuen Platz gleitet.
  *
  * Ein Tipp auf den Anker beginnt sofort mit der ersten Frage, oder geht in
- * seiner unterbrochenen Runde weiter. Gedrückt
- * gehalten (oder Rechtsklick, oder Umschalt+Enter) öffnet er die Auswahl:
- * wie viele Karten, welche Fächer.
+ * seiner unterbrochenen Runde weiter; die Leiste sinkt erst danach weg.
+ * Gedrückt gehalten (oder Rechtsklick, oder Umschalt+Enter) öffnet er die
+ * Auswahl: wie viele Karten, welche Fächer. Ein Tipp auf den Reiter, auf dem
+ * man steht, führt nach oben. Das Ziehen steht in leistenzug.js.
  */
 
 import React, { useEffect, useState } from "react";
 import { useDaten } from "../core/store.jsx";
-import { gehe, START } from "./wege.js";
+import { gehe, jetzigerWeg, START } from "./wege.js";
 import { ankerWeg, rundeOffen, rundeRest } from "../core/runde.js";
 import { rundenLaden, useRunde, rundeLoeschen } from "./runde.js";
 import { bestaetigen } from "./Rueckfragen.jsx";
 import { SymbolKnopf } from "./basis.jsx";
 import RundenBlatt from "./RundenBlatt.jsx";
-import { useHalten } from "./bedienung.js";
-
+import { bewegt } from "./uebergang.js";
+import { useLeistenzug } from "./leistenzug.js";
 
 const REITER = [
   { name: "Start", ziel: START, wege: ["start"] },
@@ -57,32 +58,40 @@ function Zeichen({ i, blitz }) {
   return <svg {...s} {...strich} strokeWidth="1.6"><path d="M4.5 7h15M4.5 12h15M4.5 17h15" /></svg>;
 }
 
-export default function Leiste({ weg }) {
+export default function Leiste({ weg, geht = false }) {
   const { einstellungen, offen } = useDaten();
   const [wahl, setWahl] = useState(false);
-  const gewaehlt = reiterVon(weg);
   const faellig = offen?.heute ?? offen?.gesamt ?? 0;
-  /* Der Anker sinkt schon beim Drücken, nicht erst, wenn die Frage steht. */
-  const [sinkt, setSinkt] = useState(false);
-  useEffect(() => { setSinkt(false); }, [weg.join("/")]);
-  const abrufen = useHalten(() => { setSinkt(true); gehe(ankerWeg(rundenLaden())); }, () => setWahl(true));
+  const gewaehlt = reiterVon(weg);
+  /* Wohin es gerade geht: Die Marke wartet nicht, bis die Seite steht. */
+  const [hin, setHin] = useState(null);
+  useEffect(() => { setHin(null); }, [weg.join("/")]);
+  const ort = hin ?? gewaehlt;
+
+  const oeffnen = (i) => {
+    const ziel = i === 2 ? ankerWeg(rundenLaden()) : REITER[i].ziel;
+    if (ziel === jetzigerWeg()) { setHin(null); window.scrollTo({ top: 0, behavior: bewegt() ? "smooth" : "auto" }); return; }
+    setHin(i);
+    gehe(ziel);
+  };
+  const { leiste, schiene, griffe, unter, zieht } = useLeistenzug({ ort, oeffnen, halten: () => setWahl(true) });
+  const sinkt = !zieht && (ort === 2 || unter === 2 || wahl);
   return (
     <>
-      <div className="leiste-verlauf" aria-hidden="true" />
-      <nav className="hauptleiste" aria-label="Hauptwege">
-        <span className="reiter-marke" aria-hidden="true" style={{ "--i": gewaehlt, opacity: gewaehlt === 2 ? 0 : 1 }} />
+      <div className={"leiste-verlauf" + (geht ? " geht" : "")} aria-hidden="true" />
+      <nav ref={leiste} className={"hauptleiste" + (geht ? " geht" : "") + (ort === 2 ? " am-anker" : "") + (zieht ? " im-zug" : "")} inert={geht} aria-label="Hauptwege" {...griffe}>
+        <span ref={schiene} className="marke-schiene" aria-hidden="true" style={{ "--i": ort }}><i className="reiter-marke" /><i className="marke-kreis" /></span>
         {REITER.map((r, i) => (
-          <button key={r.name} type="button" style={{ "--i": i }}
-            className={"reiter" + (i === gewaehlt ? " an" : "") + (i === 2 ? " abruf" : "") + (i === 2 && (sinkt || wahl) ? " sinkt" : "")}
+          <button key={r.name} type="button" data-i={i} style={{ "--i": i }}
+            className={"reiter" + (i === ort ? " an" : "") + (i === unter ? " unter" : "") + (i === 2 ? " abruf" : "") + (i === 2 && sinkt ? " sinkt" : "")}
             aria-current={i === gewaehlt ? "page" : undefined}
-            aria-label={i === 2 ? "Abrufen, " + (faellig ? faellig + " heute" : "nichts fällig") + ". Gedrückt halten: auswählen" : undefined}
-            {...(i === 2 ? abrufen : { onClick: () => gehe(r.ziel) })}>
+            aria-label={i === 2 ? "Abrufen, " + (faellig ? faellig + " heute" : "nichts fällig") + ". Gedrückt halten: auswählen" : undefined}>
             <Zeichen i={i} blitz={einstellungen.abrufzeichen === "blitz"} />
             <span className="reiter-wort">{r.name}</span>
           </button>
         ))}
       </nav>
-      {wahl && <RundenBlatt aufSchliessen={() => setWahl(false)} />}
+      {wahl && !geht && <RundenBlatt aufSchliessen={() => setWahl(false)} />}
     </>
   );
 }

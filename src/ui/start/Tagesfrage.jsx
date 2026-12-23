@@ -152,7 +152,7 @@ export default function Tagesfrage({ schon, zuletztIds, fehler, stelle, setStell
         <Knopf art="voll breit" onClick={() => los(null)}>Rechenweg beginnen</Knopf>
       ) : (
         <>
-          <div className="tagesfrage-feld-huelle" inert={offen ? undefined : ""}>
+          <div className="tagesfrage-feld-huelle" inert={!offen}>
             <input ref={feld} className="feld tagesfrage-feld" aria-label="Deine Antwort" placeholder={breit ? "Deine Antwort, dann Enter" : "Deine Antwort"} value={text}
               onChange={(e) => schreiben(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); feld.current?.blur(); } }} {...ANTWORTFELD} />
           </div>
