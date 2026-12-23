@@ -4,16 +4,16 @@ Zwei Aufträge vom 22.12.2026: der Unterbau (Daten, Sicherheit, Code, Tempo) und
 Design nach den Vorlagen des Nutzers. Diese Datei reicht einer neuen Sitzung zum
 Weiterarbeiten und wird nach jedem Schritt nachgeführt.
 
-**Stand:** Bereich Daten ist seit dem 22.12.2026 online. Das neue Design entsteht auf dem
-Zweig; der Abschnitt „Neues Design“ unten sagt, was fertig ist.
-**Sicherung:** Tag `sicherung-2026-12-22-vor-neuem-design` (nur lokal), Commit `d3b91cb` (main).
+**Stand:** Bereich Daten ist seit dem 22.12.2026 online, alles Übrige samt dem neuen Design
+seit dem 23.12.2026, nach dem Ja des Nutzers.
+**Sicherung:** Tag `sicherung-2026-12-22-vor-neuem-design` (nur lokal), Commit `d3b91cb` (main bis zum 23.12.2026).
 **Zweig:** `claude/quirky-ride-hg8coz`.
-**Veröffentlichen:** das neue Design erst, wenn alles fertig ist und der Nutzer Ja sagt.
+**Zurück:** Beide Fassungen benutzen dieselbe Datenbankfassung 8. Ein Zurück heißt, `d3b91cb` wieder zu bauen.
 **Sicherheit:** Offene Funde stehen nicht hier, weil das Repo öffentlich ist. Sie wurden im
 Chat berichtet und kommen erst nach der Behebung in eine Datei.
 
 **Reihenfolge danach:** alles gebaut. Offen: Fassung 8 von `wolke.sql` beim Nutzer (Klickliste in
-`notizen/Aufgaben`), ungenutzter Code (Liste unten, erst nach Rückfrage), Veröffentlichen nach dem Ja.
+`notizen/Aufgaben`), ungenutzter Code (Liste unten, erst nach Rückfrage).
 **Je Schritt:** Verhalten vorher in Prüfungen festhalten, umbauen, Lint, `npm test`, Oberflächentest,
 Bilder neben die Vorlage legen. Nur erfundene Konten und Beispieldaten.
 **Wechsel geprüft (23.12.2026):** die Online-Fassung mit vollem Beispielbestand geöffnet, dann auf den

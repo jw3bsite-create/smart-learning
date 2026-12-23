@@ -49,5 +49,5 @@ Gemessen in Chromium, nicht auf einem iPhone.
 ## Fazit
 
 Fertig gebaut und geprüft (990 Prüfungen, 109 für die Cloud, 18 Bereiche im Klicktest).
-Offen sind das Ja zum Veröffentlichen, die Klickliste in Supabase und die Entscheidung,
+Online seit dem 23.12.2026. Offen sind die Klickliste in Supabase und die Entscheidung,
 ob der ungenutzte Code weg soll.
