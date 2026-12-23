@@ -36,6 +36,8 @@ async function laufen(name) {
   const { seite } = o;
   const w = {
     ...o, warte,
+    /* Nach jedem Wechsel gelten Tipps auf die neuen Antworten 350 ms lang nicht (useTippSchutz). */
+    schutzVorbei: () => warte(500),
     soll: (bedingung, text) => { if (!bedingung) throw new Error(text); },
     gehe: async (weg, pause = 500) => { await seite.evaluate((x) => { window.location.hash = x; }, weg); await warte(pause); },
     weg: () => seite.evaluate(() => window.location.hash.slice(1)),

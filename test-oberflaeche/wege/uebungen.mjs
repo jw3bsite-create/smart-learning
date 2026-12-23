@@ -2,7 +2,7 @@
    Der Tippschutz ist aus, sonst wartet der Test an jeder Karte. */
 export const lage = { bestand: { einstellungen: { tippSchutz: "aus" } } };
 
-export async function pruefen({ seite, schritt, soll, warte, gehe, knopf }) {
+export async function pruefen({ seite, schritt, soll, warte, schutzVorbei, gehe, knopf }) {
   const unten = (name) => seite.locator(".abruf-unten, .ueben-unten").getByRole("button", { name, exact: true });
   const los = (name) => seite.locator(".ueben-unten button").filter({ hasText: name }).click();
   /* Mit `tippen` steht immer etwas im Feld, sonst wird es leer abgeschickt. */
@@ -44,7 +44,7 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, knopf }) {
     await los("Karten anhören");
     await seite.keyboard.type("falsch");
     await seite.keyboard.press("Enter");
-    await warte(200);
+    await schutzVorbei();
     await unten("Einmal richtig schreiben").click();
     soll(await seite.locator(".abruf-feld .feld").count() === 1, "das Feld zum Abschreiben fehlt");
   });

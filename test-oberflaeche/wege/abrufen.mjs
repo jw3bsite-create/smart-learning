@@ -5,7 +5,7 @@ const FRAGE = ".abruf-frage .frage";
 const NOTE = (n) => ".bewertung button:nth-of-type(" + n + ")";
 
 export async function pruefen(w) {
-  const { seite, schritt, soll, warte, gehe, knopf, text, ausDb } = w;
+  const { seite, schritt, soll, warte, schutzVorbei, gehe, knopf, text, ausDb } = w;
   const heute = async () => (await ausDb("reviews")).filter((r) => r.zeit > Date.now() - 600000);
   const denken = () => warte(1100);          // Schneller zählt es als Durchklicken.
 
@@ -29,7 +29,7 @@ export async function pruefen(w) {
     await denken();
     await knopf(/^Unsicher/).click();
     await seite.locator(".tagesfrage .abruf-loesung").waitFor();
-    await warte(300);
+    await schutzVorbei();
     await seite.locator(NOTE(3)).click();
     await seite.locator(".tagesfrage .einschaetzung").waitFor();
     soll((await text(kleineFrage)) !== frage && (await text(".tagesfrage-stelle")).startsWith("Fehler 2"), "nicht weiter: " + await text(".tagesfrage-stelle"));
@@ -58,7 +58,7 @@ export async function pruefen(w) {
     await seite.locator(".tagesfrage .abruf-loesung").waitFor();
     soll((await text(kleineFrage)) === frage, "andere Frage");
     soll(Math.abs((await seite.locator(".tagesfrage .antwortpille").boundingBox()).y - platz.y) < 1, "die Antworten sprangen");
-    await warte(300);
+    await schutzVorbei();
     await seite.locator(NOTE(3)).click();
     await seite.locator(".tagesfrage .einschaetzung").waitFor({ timeout: 400 });
     soll((await text(kleineFrage)) !== frage, "keine neue Frage");
@@ -82,7 +82,7 @@ export async function pruefen(w) {
     await knopf("Runde verlassen").click();
     await seite.locator(".tagesfrage .bewertung").waitFor();
     soll((await text(kleineFrage)) === frage, "zurück auf der Startseite eine andere Frage");
-    await warte(300);
+    await schutzVorbei();
     await seite.locator(NOTE(3)).click();
     await seite.locator(".tagesfrage .einschaetzung").waitFor();
     await knopf("Lieber tippen").click();
@@ -129,7 +129,7 @@ export async function pruefen(w) {
       };
       sehen();
     }, alt);
-    await warte(300);
+    await schutzVorbei();
     await seite.locator(NOTE(3)).click();
     await seite.locator(".einschaetzung").waitFor({ timeout: 400 });
     await warte(500);
@@ -144,7 +144,7 @@ export async function pruefen(w) {
     await knopf("Rückgängig").click();
     await seite.locator(NOTE(1)).waitFor();
     soll((await text(FRAGE)) !== jetzt, "falsche Karte");
-    await warte(300);
+    await schutzVorbei();
     soll((await heute()).length === davor, "die Bewertung steht noch da");
     await seite.locator(NOTE(1)).click();
     await lesen();
@@ -207,13 +207,13 @@ export async function pruefen(w) {
     for (const t of ["x = 5", "falsch", "x = 3 oder x = 2"]) {
       await seite.locator(".abruf-feld input").fill(t);
       await knopf(/Nächster Schritt|Weg abschließen/).click();
-      await warte(350);
+      await schutzVorbei();
     }
     await knopf(/^Unsicher/).click();
     await seite.getByText("Ab Schritt 1 stimmt es nicht mehr.").waitFor();
     await seite.getByPlaceholder("Was habe ich falsch gedacht?").fill("Diskriminante vergessen");
     await seite.keyboard.press("Enter");
-    await warte(300);
+    await schutzVorbei();
     await seite.locator(NOTE(1)).click();
     await warte(300);
     soll(/Diskriminante/.test(await seite.evaluate(() => localStorage.getItem("kk:schrittNotizen") || "")), "die Notiz fehlt");
@@ -237,7 +237,7 @@ export async function pruefen(w) {
     await knopf(/^Sicher/).click();
     await seite.locator(NOTE(1)).waitFor();
     const vorher = (await heute()).length;
-    await warte(300);
+    await schutzVorbei();
     await seite.locator(NOTE(1)).click();
     await seite.getByText("Du warst dir sicher.").waitFor();
     soll((await heute()).length === vorher, "schon vor dem Lesen verbucht");
