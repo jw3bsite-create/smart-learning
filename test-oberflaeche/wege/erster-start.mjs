@@ -1,8 +1,30 @@
 /* Ganz neu: leerer Bestand, Beispieldaten, Texterkennung. */
-export const lage = { leer: true };
+export const lage = { leer: true, abitur: true };
 
-export async function pruefen({ seite, schritt, soll, warte, gehe, knopf, ausDb }) {
+export async function pruefen({ seite, schritt, soll, warte, gehe, knopf, ausDb, neuLaden }) {
+  await schritt("gefragt wird einmal nach dem Abiturjahr, das Übrige wartet", async () => {
+    await seite.getByRole("heading", { name: "Wann machst du Abitur?" }).waitFor({ timeout: 8000 });
+    soll(await knopf("Weiter").isDisabled(), "ginge ohne Jahr weiter");
+    soll(!(await seite.locator(".hauptleiste").count()), "Leiste schon da");
+    await seite.locator(".abi-jahre .pille").nth(1).click(); await warte(400);
+    soll(Number(await seite.locator(".abi-tage strong").innerText()) > 300, "keine Tage");
+    await knopf("Weiter").click();
+    await seite.locator(".start-ziele .ziel-rest, .start-leer").first().waitFor();
+    await warte(2400);
+    soll((await ausDb("stellen")).some((s) => s.id === "abitur" && s.inhalt.jahr), "liegt nicht im Bestand");
+    await neuLaden(); await seite.locator(".start-leer").waitFor({ timeout: 8000 });
+  });
+  await schritt("in den Einstellungen lässt sich der Tag ändern und das Zählen beenden", async () => {
+    await gehe("/einstellungen/abitur");
+    const jahr = (await seite.locator(".abi-jahre .pille[aria-pressed=true]").innerText()).trim();
+    await seite.locator(".abi-termin input").fill(jahr + "-05-03");
+    await seite.getByText("Ab 3. Mai " + jahr).waitFor();
+    await knopf("Nicht mehr zählen").click(); await warte(200);
+    soll((await seite.locator(".abi-tage strong").innerText()) === "–", "zählt weiter");
+    await gehe("/einstellungen"); await seite.getByText("nicht gewählt").waitFor();
+  });
   await schritt("die Startseite begrüßt und zeigt den nächsten Schritt", async () => {
+    await gehe("/start");
     await seite.getByRole("heading").first().waitFor({ timeout: 8000 });
     soll(await seite.locator(".start-leer .knopf").count(), "kein nächster Schritt");
   });

@@ -7,7 +7,7 @@
  */
 
 import { createContext, useContext, useEffect, useState } from "react";
-import { KARTEIKARTEN, RUNDEN, ZULETZT, stellenImGeraet, stellenVergleich } from "../core/stellen.js";
+import { ABITUR, KARTEIKARTEN, RUNDEN, ZULETZT, stellenImGeraet, stellenVergleich } from "../core/stellen.js";
 import { rundenEinfuegen } from "../core/runde.js";
 
 export const STELLEN_EREIGNIS = "anchor-stellen";
@@ -46,6 +46,10 @@ export function stelleMerken(id, inhalt, zeit = Date.now()) {
   uhr = setTimeout(wegschreiben, RUHE);
 }
 
+let einmalGelesen = false;
+/** Ist der Bestand seit dem Start schon einmal gelesen? */
+export const stellenGelesen = () => einmalGelesen;
+
 /** Nach dem Laden und nach jedem Abgleich: Neueres ins Gerät holen. */
 async function uebernehmen() {
   if (!aktionen) return;
@@ -57,6 +61,7 @@ async function uebernehmen() {
   for (const { id, inhalt } of setzen) {
     if (id.startsWith("karteikarten:")) setze(KARTEIKARTEN + id.slice(13), inhalt);
     else if (id.startsWith("runde:")) runden = rundenEinfuegen(runden || liste(RUNDEN), inhalt);
+    else if (id === "abitur") setze(ABITUR, inhalt);
     else if (id.startsWith("zuletzt:")) {
       zuletzt = [...(zuletzt || liste(ZULETZT)).filter((x) => x?.setId !== inhalt.setId), inhalt];
     }
@@ -71,7 +76,9 @@ async function uebernehmen() {
   for (const f of fehlen) if (!offen.has(f.id)) stelleMerken(f.id, f.inhalt, f.zeit);
   const geaendert = [...setzen.map((s) => s.id), ...entfernen];
   if (geaendert.length) geraetGeaendert();
-  if (geaendert.length) window.dispatchEvent(new CustomEvent(STELLEN_EREIGNIS, { detail: geaendert }));
+  const erstes = !einmalGelesen;
+  einmalGelesen = true;
+  if (geaendert.length || erstes) window.dispatchEvent(new CustomEvent(STELLEN_EREIGNIS, { detail: geaendert }));
 }
 
 /** Einmal beim Start: an den Bestand hängen. → Funktion zum Lösen */

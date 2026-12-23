@@ -16,10 +16,13 @@ import { Zeile, ZurueckKnopf, useMerker } from "./basis.jsx";
 import { useZweiSpalten } from "./bedienung.js";
 import { useInstallLage, installieren } from "./installieren.js";
 import { hinweisen } from "./Rueckfragen.jsx";
+import { abiDatum } from "../core/abitur.js";
+import { useAbitur } from "./abitur.js";
 import { gehe, zurueck } from "./wege.js";
 import Seite from "./Seite.jsx";
 import Aussehen from "./einstellungen/Aussehen.jsx";
 import Lernen from "./einstellungen/Lernen.jsx";
+import Abitur from "./Abitur.jsx";
 import Lernregeln from "./einstellungen/Lernregeln.jsx";
 import Erinnerung from "./einstellungen/Erinnerung.jsx";
 import Stimme from "./einstellungen/Stimme.jsx";
@@ -29,7 +32,7 @@ import Erweitert from "./einstellungen/Erweitert.jsx";
 import { UmzugNeu } from "./einstellungen/Umzug.jsx";
 
 const SEITEN = {
-  aussehen: ["Aussehen", Aussehen], lernen: ["Lernen", Lernen], erinnerung: ["Erinnerung", Erinnerung], stimme: ["Stimme", Stimme],
+  aussehen: ["Aussehen", Aussehen], lernen: ["Lernen", Lernen], abitur: ["Abitur", Abitur], erinnerung: ["Erinnerung", Erinnerung], stimme: ["Stimme", Stimme],
   cloud: ["Cloud und Geräte", Cloud], daten: ["Daten und Sicherung", Daten], erweitert: ["Erweitert", Erweitert],
   regeln: ["Lernregeln", Lernregeln, "/einstellungen/lernen"],
 };
@@ -52,11 +55,13 @@ function useStand() {
     wolke.sitzung().catch(() => null).then((s) => setzen({ cloud: s ? "verbunden" : "aus" }));
     return () => { da = false; };
   }, [wolkeStand.zeit]);
+  const abi = useAbitur();
   const a = aussehenAus(e), runde = mengeName(menge);
   return {
     ...gelesen,
     aussehen: istHell(a, systemDunkel()) ? "Hell" : GRUENDE[a.grundfarbe].name,
     lernen: menge === "frei" ? "Runde mit allen fälligen" : "Runde mit " + runde,
+    abitur: abiDatum(abi) || "nicht gewählt",
     stimme: e.vorlesenAutomatisch ? "liest vor" : "aus",
     cloud: gelesen.cloud === "verbunden" && wolkeStand.zustand === "fehler" ? "Abgleich hakt" : gelesen.cloud,
     daten: e.letzteSicherung ? letzteText(e.letzteSicherung) + " gesichert" : karten.length ? "nie gesichert" : "",

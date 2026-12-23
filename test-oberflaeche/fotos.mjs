@@ -3,7 +3,7 @@
  * werkzeug/probe/bestand.js, zum Ansehen statt zum Prüfen.
  *
  *   npx vite build
- *   node test-oberflaeche/fotos.mjs <Zielordner> [--pc] [--dsf=2] [--breite=360] [--heute=5] [--schwierig] [--neue] [--gross]
+ *   node test-oberflaeche/fotos.mjs <Zielordner> [--pc] [--dsf=2] [--breite=360] [--heute=5] [--schwierig] [--neue] [--gross] [--abitur]
  *        [--set='{"helligkeit":"hell"}'] [weg …]
  *
  * Ein Weg darf Schritte tragen, mit | getrennt:
@@ -21,7 +21,7 @@ const angaben = process.argv.slice(2);
 const wahl = Object.fromEntries(angaben.filter((a) => a.startsWith("--")).map((a) => { const [k, ...w] = a.slice(2).split("="); return [k, w.join("=") || true]; }));
 const [ziel = ".", ...wege] = angaben.filter((a) => !a.startsWith("--"));
 mkdirSync(ziel, { recursive: true });
-const { seite, fehler, schliessen } = await oeffnen({ pc: Boolean(wahl.pc), dsf: Number(wahl.dsf) || 1, breite: Number(wahl.breite) || null, hoehe: Number(wahl.hoehe) || null,
+const { seite, fehler, schliessen } = await oeffnen({ pc: Boolean(wahl.pc), dsf: Number(wahl.dsf) || 1, breite: Number(wahl.breite) || null, hoehe: Number(wahl.hoehe) || null, abitur: Boolean(wahl.abitur),
   bestand: wahl.leer ? null : probebestand({ einstellungen: wahl.set ? JSON.parse(wahl.set) : {}, vielfach: Number(wahl.vielfach) || 1, heute: Number(wahl.heute) || 0, schwierig: Boolean(wahl.schwierig), neue: Boolean(wahl.neue), gross: Boolean(wahl.gross) }) });
 
 for (const angabe of wege.length ? wege : ["/start"]) {

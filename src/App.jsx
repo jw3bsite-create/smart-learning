@@ -13,6 +13,8 @@ import { useHintergrund } from "./ui/hintergrund.js";
 import { istVollbild, teileVon } from "./ui/Wegweiser.jsx";
 import Buehne, { Startbild, useBuehnenweg } from "./ui/Buehne.jsx";
 import Leiste, { Fortsetzen } from "./ui/Leiste.jsx";
+import { AbiFrage } from "./ui/Abitur.jsx";
+import { useAbiFrage } from "./ui/abitur.js";
 import ErstellenBlatt from "./ui/Erstellen.jsx";
 import Zeitmesser from "./ui/Zeitmesser.jsx";
 import { Ladefehler, Hinweise } from "./ui/Meldungen.jsx";
@@ -80,9 +82,12 @@ export default function App() {
   useEffect(() => maustastenEinrichten(), []);
   const leisteDa = useNachhall(!istVollbild(teile, stapel), 340);
 
+  const abi = useAbiFrage();
+
   if (ladefehler) return <Ladefehler text={ladefehler} />;
   if (!bereit) return <Startbild />;
   const ohneLeiste = istVollbild(teile, stapel);
+  if (abi && !ohneLeiste) return abi === "fragen" ? <AbiFrage /> : <Startbild />;
   return (
     <>
       <Zeitmesser weg={weg} />
