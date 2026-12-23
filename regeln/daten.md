@@ -102,6 +102,8 @@ vollständig; geprüft wird nur mit erfundenen Konten und Beispieldaten.
   (`test-cloud/`), auf GitHub vor jedem Veröffentlichen. Jede Tabelle und jede Funktion muss dort
   vorkommen, sonst schlägt die Prüfung an. Eine neue Bedingung kommt als `not valid`: Was schon da
   ist, bleibt gültig. Wer das Projekt verwaltet, hat keine Mengengrenze.
+  Eine einzelne Zeile über 4 MB lehnt die Datenbank ab, und mit ihr die ganze Anfrage. Der Abgleich
+  lässt solche Einträge darum hier und meldet sie (`EINTRAG_BYTES` in `abgleichlauf.js`).
 
 ## Sicherheit und Datenschutz
 

@@ -110,11 +110,12 @@ export function useHintergrund() {
       // Scheitert sie, leidet der Abgleich nicht darunter.
       tagessicherung.wolkeSichern(aktuell.current.alsSicherung).catch(() => {});
       setWolkeStand({
-        zustand: ergebnis.medienFehler ? "fehler" : "gut", zeit: ergebnis.zeit,
+        zustand: ergebnis.medienFehler || ergebnis.zuGross ? "fehler" : "gut", zeit: ergebnis.zeit,
         text: ergebnis.geholt + " geholt, " + ergebnis.geschickt + " geschickt"
           + (ergebnis.bilder ? ", " + ergebnis.bilder + " Bilder und Aufnahmen" : "")
           + (ergebnis.medienFehler
-            ? " — Bilder und Aufnahmen gingen nicht: " + ergebnis.medienFehler : ""),
+            ? ". Bilder und Aufnahmen gingen nicht: " + ergebnis.medienFehler : "")
+          + (ergebnis.zuGross ? ". " + (ergebnis.zuGross === 1 ? "Ein Eintrag ist" : ergebnis.zuGross + " Einträge sind") + " zu groß für die Cloud" : ""),
       });
     } catch (fehler) {
       setWolkeStand({ zustand: "fehler", zeit: Date.now(), text: fehler.message });

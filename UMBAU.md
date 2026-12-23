@@ -157,7 +157,7 @@ test-oberflaeche/tempo.mjs klein gross [--bremse=4]`. Groß heißt 10.000 Karten
 | Startpaket, gepackt | 262 KB | 212 KB | | |
 | Größte Komponente | 2109 Zeilen | 289 Zeilen | | |
 | CLAUDE.md | 1912 Zeilen | 227 Zeilen, dazu je Bereich eine Datei | | |
-| Prüfungen | 857, Oberfläche 9 Bereiche | 989, Cloud 109, Oberfläche 18 Bereiche | | |
+| Prüfungen | 857, Oberfläche 9 Bereiche | 990, Cloud 109, Oberfläche 18 Bereiche | | |
 
 Was geholfen hat: Die Antworten kommen beim Start in zwei Teilen (Regel 243), nach alten Grabsteinen
 wird wöchentlich statt bei jedem Start gesucht, die neuen Karten von heute zählt die Stapelübersicht

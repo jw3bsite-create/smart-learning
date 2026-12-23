@@ -26,6 +26,9 @@ import { inForm } from "./form.js";
 const SEITE = 1000;
 const BROCKEN = 500;
 const BROCKEN_BYTES = 1_500_000;
+/* Mehr nimmt die Datenbank je Eintrag nicht an (`karteikasten_groesse` in wolke.sql). */
+const EINTRAG_BYTES = 3_900_000;
+const bytesVon = (text) => new TextEncoder().encode(text).length;
 export const INVENTUR_ALLE = 28 * 24 * 3600 * 1000;
 
 export const nachAussen = (arten, ablage, satz) => {
@@ -153,7 +156,7 @@ async function inventur(umfeld) {
 /** Schritt 4. → { geschickt, abgewiesen } */
 async function schicken({ k, arten, fehlerZu, melde }) {
   const vermerke = await db.ausgangLesen();
-  let geschickt = 0, abgewiesen = false;
+  let geschickt = 0, abgewiesen = false, zuGross = 0;
   for (let i = 0; i < vermerke.length;) {
     const teil = vermerke.slice(i, i + BROCKEN);
     const ids = {};
@@ -165,7 +168,10 @@ async function schicken({ k, arten, fehlerZu, melde }) {
     for (const v of teil) {
       const satz = nach.get(v.id);
       const zeile = satz && nachAussen(arten, v.ablage, satz);
-      const gross = zeile ? JSON.stringify(zeile).length : 0;
+      const gross = zeile ? bytesVon(JSON.stringify(zeile)) : 0;
+      /* Er bliebe sonst jedes Mal hängen und hielte alles dahinter auf. Der
+         Vermerk bleibt: Wird der Eintrag kleiner, geht er mit. */
+      if (gross > EINTRAG_BYTES) { zuGross += 1; genommen += 1; continue; }
       if (zeilen.length && bytes + gross > BROCKEN_BYTES) break;
       genommen += 1; bytes += gross;
       if (zeile) zeilen.push(zeile);
@@ -183,19 +189,19 @@ async function schicken({ k, arten, fehlerZu, melde }) {
     } else await db.ausgangAbhaken(fassungen);
     i += genommen;
   }
-  return { geschickt, abgewiesen };
+  return { geschickt, abgewiesen, zuGross };
 }
 
 /**
  * Ein ganzer Lauf. `umfeld`: { k, benutzer, tabelle, eimer, arten, fehlerZu, melde }
- * → { geholt, geschickt, bilder, medienFehler, zeit, betroffen }
+ * → { geholt, geschickt, zuGross, bilder, medienFehler, zeit, betroffen }
  */
 export async function abgleichLaufen(umfeld) {
   const { melde } = umfeld;
   const beruehrt = {};
   const zahl = async (name) => Number(await db.getSetting(name, 0)) || 0;
   let marke = await zahl("wolkeMarkeServer");
-  let geschickt = 0;
+  let geschickt = 0, zuGross = 0;
   let abgebrochen = Boolean(await db.getSetting("wolkeNachlese", false));
 
   const holeAlles = async (von) => {
@@ -224,7 +230,7 @@ export async function abgleichLaufen(umfeld) {
   melde("Schicke Änderungen …");
   for (let runde = 0; runde < 3; runde++) {
     const e = await schicken(umfeld);
-    geschickt += e.geschickt;
+    geschickt += e.geschickt; zuGross = e.zuGross;
     if (!e.abgewiesen) break;
     await holeAlles(Math.max(0, marke - UEBERLAPPUNG));
   }
@@ -244,5 +250,5 @@ export async function abgleichLaufen(umfeld) {
   await db.setSetting("wolkeZuletzt", zeit);
   const betroffen = Object.fromEntries(Object.entries(beruehrt).map(([a, s]) => [a, [...s]]));
   const geholt = Object.values(betroffen).reduce((n, l) => n + l.length, 0);
-  return { geholt, geschickt, bilder, medienFehler, zeit, betroffen };
+  return { geholt, geschickt, zuGross, bilder, medienFehler, zeit, betroffen };
 }

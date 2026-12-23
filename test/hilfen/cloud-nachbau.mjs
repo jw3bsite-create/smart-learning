@@ -85,7 +85,13 @@ export function starteCloud({ hoechstens = 1000 } = {}) {
         haken.nachSeite?.();
         return undefined;
       }
-      if (weg === "/rest/v1/rpc/karteikasten_schreiben") return json(schreibe(JSON.parse(rumpf).zeilen));
+      if (weg === "/rest/v1/rpc/karteikasten_schreiben") {
+        const { zeilen } = JSON.parse(rumpf);
+        // `karteikasten_groesse` in wolke.sql: Eine zu große Zeile verwirft die ganze Anfrage.
+        if (zeilen.some((z) => Buffer.byteLength(JSON.stringify(z.daten)) > 4_000_000))
+          return json({ code: "23514", message: 'new row violates check constraint "karteikasten_groesse"' }, 400);
+        return json(schreibe(zeilen));
+      }
       /* Konto und Einladungen, für die Klicktests: Dieses Konto verwaltet. */
       if (weg === "/auth/v1/health") return json({ name: "GoTrue" });
       if (weg === "/auth/v1/logout") return json({});

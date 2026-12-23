@@ -39,6 +39,22 @@ fall("Punkte: dasselbe Fach auf beiden Geräten angelegt wird eines", async ({ h
   assert.deepEqual(await pc(punkte), [[7, 11]]);
 });
 
+fall("Ein übergroßer Eintrag hält die anderen nicht auf und geht mit, sobald er kleiner ist", async ({ handy, pc }) => {
+  await mitKarte({ handy, pc });
+  const gross = await handy(async () => {
+    const s = b.lesen().stapel[0].id, k = await A.karteAnlegen(s, "x".repeat(4_200_000), "b");
+    await A.karteAnlegen(s, "danach", "b");
+    return [k.id, (await gleichAb()).zuGross];
+  });
+  assert.equal(gross[1], 1);
+  await pc.abgleich();
+  const seiten = () => b.lesen().karten.map((k) => k.term).sort();
+  assert.deepEqual(await pc(seiten), ["a", "danach"]);
+  await handy(() => A.karteAendern(wert, { term: "klein" }), gross[0]);
+  await einig(handy, pc);
+  assert.deepEqual(await pc(seiten), ["a", "danach", "klein"]);
+});
+
 fall("Karte: Vorderseite am Handy, Rückseite am PC", async ({ handy, pc }) => {
   await mitKarte({ handy, pc });
   await handy(() => A.karteAendern(b.lesen().karten[0].id, { term: "VORN" }));
