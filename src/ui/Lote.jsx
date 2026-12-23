@@ -2,41 +2,51 @@
  * Die Linien (Rechnung in core/lote.js): Lote zeichnet einen ganzen Stapel
  * auf eine Fläche, LoteKlein die Fassung für eine Zeile.
  *
- * `merken`: Unter diesem Namen bleibt, wie lang die Linien zuletzt standen.
- * Kommt man nach dem Abrufen zurück, stehen sie erst dort und sinken dann —
- * genau die, die man gekonnt hat.
+ * Alle Linien sind ein Bild, und bewegt wird höchstens dieses: Es lässt sich
+ * als Ganzes herab. Jede Linie für sich zu bewegen hieß auf „Stapel“
+ * vierhundert Bewegungen zugleich, der Wechsel dorthin ruckelte.
+ *
+ * `merken`: Unter diesem Namen bleibt, wie die Linien zuletzt hingen. Bewegt
+ * wird beim ersten Öffnen und wenn sie seither anders hängen, also nach dem
+ * Abrufen. Ohne Namen stehen sie einfach da, so in jeder langen Liste.
  */
 
-import React, { useEffect, useMemo, useState } from "react";
-import { gebuendelt, HOECHSTENS, KLEIN_HOECHSTENS } from "../core/lote.js";
+import React, { useId, useLayoutEffect, useMemo, useRef } from "react";
+import { gebuendelt, linienPfade, HOECHSTENS, KLEIN_HOECHSTENS } from "../core/lote.js";
+import { bewegt } from "./uebergang.js";
+
+const HERAB = { duration: 700, easing: "cubic-bezier(0.2, 0, 0.1, 1)" };
+/** Ein Bild lässt sich herab. */
+export const herablassen = (el) => { if (el && bewegt()) el.animate([{ transform: "translateY(-102%)" }, { transform: "none" }], HERAB); };
 
 const zuletzt = new Map();
 
-export const Lote = React.memo(function Lote({ lote, hoechstens = HOECHSTENS, rand = 0, gewaehlt = null, merken = null,
-  waechst = false, hoehe = 1, klasse = "" }) {
-  const linien = useMemo(() => gebuendelt(lote, hoechstens), [lote, hoechstens]);
-  const [vorher, setVorher] = useState(() => (merken ? zuletzt.get(merken) : null) || null);
-  useEffect(() => {
-    if (!merken) return undefined;
-    zuletzt.set(merken, new Map(linien.map((l) => [l.id, l.laenge])));
-    if (!vorher) return undefined;
-    /* Erst die alte Länge zeichnen, dann loslassen. */
-    let zwei;
-    const eins = requestAnimationFrame(() => { zwei = requestAnimationFrame(() => setVorher(null)); });
-    return () => { cancelAnimationFrame(eins); cancelAnimationFrame(zwei); };
-  }, [linien, merken]);
-  const n = linien.length;
+/** Alle Linien als ein Bild, das sich auf seinen Platz streckt. */
+export const Linienbild = React.memo(function Linienbild({ linien, ohne = null, klasse = "" }) {
+  const verlauf = useId();
+  const { faeden, enden } = useMemo(() => linienPfade(linien, ohne), [linien, ohne]);
   return (
-    <span className={"lote" + (waechst && !vorher ? " waechst" : "") + (n > 60 ? " viele" : n > 30 ? " mehrere" : "")
-      + (klasse ? " " + klasse : "")} aria-hidden="true">
-      {linien.map((l, i) => (
-        <i key={l.id} className={i === gewaehlt ? "an" : undefined}
-          style={{ left: `calc(${rand}px + (100% - ${2 * rand}px) * ${(n === 1 ? 0.5 : i / (n - 1)).toFixed(4)})`,
-            height: `${((vorher?.get(l.id) ?? l.laenge) * 100 * hoehe).toFixed(1)}%`,
-            "--nach": Math.min(i, 40) }} />
-      ))}
-    </span>
+    <svg className={"linienbild" + (linien.length > 60 ? " viele" : linien.length > 30 ? " mehrere" : "") + klasse}
+      viewBox="0 0 1000 1000" preserveAspectRatio="none" fill="none" aria-hidden="true">
+      <linearGradient id={verlauf} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="1000">
+        <stop offset="0" stopColor="currentColor" stopOpacity="0" /><stop offset=".45" stopColor="currentColor" stopOpacity=".72" />
+        <stop offset="1" stopColor="currentColor" />
+      </linearGradient>
+      <path className="faden" d={faeden} stroke={`url(#${verlauf})`} /><path className="ende" d={enden} stroke="currentColor" />
+    </svg>
   );
+});
+
+export const Lote = React.memo(function Lote({ lote, hoechstens = HOECHSTENS, rand = 0, merken = null }) {
+  const bild = useRef(null);
+  const linien = useMemo(() => gebuendelt(lote, hoechstens), [lote, hoechstens]);
+  useLayoutEffect(() => {
+    if (!merken) return;
+    const jetzt = linienPfade(linien).enden;
+    if (zuletzt.get(merken) !== jetzt) herablassen(bild.current);
+    zuletzt.set(merken, jetzt);
+  }, [linien, merken]);
+  return <span className="lote" aria-hidden="true"><span ref={bild} style={{ left: rand, right: rand }}><Linienbild linien={linien} /></span></span>;
 });
 
 /** So breit stehen `anzahl` kleine Linien; links davon ist Platz für den Namen. */

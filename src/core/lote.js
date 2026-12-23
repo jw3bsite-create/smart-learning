@@ -66,3 +66,20 @@ export function lotText(tage) {
   if (tage === 0) return "heute dran";
   return "hält noch " + (tage === 1 ? "einen Tag" : tage + " Tage");
 }
+
+/**
+ * Alle Linien als zwei Pfade in einem Feld von 1000 × 1000: die Fäden und
+ * ihre Enden. Gezeichnet wird das Feld auf jede Größe gestreckt, ohne dass
+ * Striche und Punkte mitwachsen. `ohne`: diese Linien trägt die Fläche nicht.
+ */
+export function linienPfade(linien, ohne = null) {
+  const n = linien.length;
+  let faeden = "", enden = "";
+  linien.forEach((l, i) => {
+    if (ohne?.(l, i)) return;
+    const x = n === 1 ? 500 : Math.round((i / (n - 1)) * 10000) / 10, y = Math.round(l.laenge * 10000) / 10;
+    faeden += `M${x} 0V${y}`;
+    enden += `M${x} ${y}h.01`;
+  });
+  return { faeden, enden };
+}

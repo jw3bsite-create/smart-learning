@@ -1,10 +1,9 @@
 /*
  * „Weitermachen“: seitlich zu schiebende Karten in der Farbe ihres Fachs, mit
- * den Linien des Stapels darüber (Rechnung in core/startseite.js). Die Linien
- * wachsen, sobald die Karten ins Bild kommen.
+ * den Linien des Stapels darüber (Rechnung in core/startseite.js).
  */
 
-import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { useLayoutEffect, useMemo, useRef } from "react";
 import { useDaten } from "../../core/store.jsx";
 import { karteikartenStand, weitermachenFeld } from "../../core/weitermachen.js";
 import { weitermachenKarten, klausurKarte, TERMIN_LINIE } from "../../core/startseite.js";
@@ -19,19 +18,6 @@ import { zuletztLesen } from "../zuletzt.js";
 import { useStellenStand } from "../stellen.js";
 import { Lote } from "../Lote.jsx";
 import { FrageInhalt } from "../Frage.jsx";
-
-/** Wurde die Fläche schon gesehen? */
-export function useGesehen() {
-  const ort = useRef(null);
-  const [gesehen, setGesehen] = useState(typeof IntersectionObserver === "undefined");
-  useEffect(() => {
-    if (gesehen || !ort.current) return undefined;
-    const auge = new IntersectionObserver(([e]) => { if (e.isIntersecting) setGesehen(true); }, { threshold: 0.35 });
-    auge.observe(ort.current);
-    return () => auge.disconnect();
-  }, [gesehen]);
-  return [ort, gesehen];
-}
 
 /** Was in einem Stapel als Nächstes käme, in einer Form für alle Arten. */
 function stelleIm(s, eintrag, karten) {
@@ -62,7 +48,7 @@ export default function Weitermachen({ zuletzt }) {
   const breit = useBreit();
   const { karten, zustaende, kartenVon, fachVon, faecher, stapel, ordner, stapelVon } = useDaten();
   const stellen = useStellenStand();
-  const [ort, gesehen] = useGesehen();
+  const ort = useRef(null);
   const alle = useMemo(() => {
     const eintraege = new Map(zuletztLesen().map((e) => [e.setId, e]));
     return weitermachenKarten({
@@ -77,18 +63,21 @@ export default function Weitermachen({ zuletzt }) {
     .map((x) => [x.id, loteVon(kartenVon(x.stapel.id), zustaende, stapelVon)])), [alle, breit, kartenVon, zustaende, stapelVon]);
   /* Rückt eine andere Karte nach vorn, beginnt die Reihe wieder bei ihr;
      sonst hält der Browser die Karte fest, die vorher vorn stand. */
-  const erste = liste[0]?.id;
-  useLayoutEffect(() => { if (ort.current) ort.current.scrollLeft = 0; }, [erste]);
+  const erste = liste[0]?.id, vorn = useRef(erste);
+  useLayoutEffect(() => {
+    if (vorn.current !== erste && ort.current) ort.current.scrollLeft = 0;
+    vorn.current = erste;
+  }, [erste]);
   if (!liste.length) return null;
   return (
     <section>
       <h2 className="start-h2">Weitermachen</h2>
-      <div ref={ort} className={"weiter-reihe randlos" + (gesehen ? " gesehen" : "")}>
+      <div ref={ort} className="weiter-reihe randlos">
         {liste.map((x) => (
           <button key={x.id} type="button" className={"weiter-karte" + (x.fach ? " fach" : "")} style={x.fach ? fachStil(x.fach.farbe) : undefined}
             onClick={() => gehe(x.weg)}>
             <span className="weiter-lote" style={x.hoehe ? { height: x.hoehe } : undefined}>
-              <Lote lote={x.lote || lote.get(x.id)} rand={22} hoechstens={40} klasse="spannt" />
+              <Lote lote={x.lote || lote.get(x.id)} rand={22} hoechstens={40} />
             </span>
             {x.art === "klausur" && <span className="weiter-termin" style={{ top: TERMIN_LINIE }} />}
             <span className="weiter-text">

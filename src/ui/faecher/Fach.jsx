@@ -98,7 +98,7 @@ export function FachAmPC({ angabe, punkte }) {
               : <Knopf art="voll" onClick={erstellenOeffnen}>{angabe.stapel ? "Karten hinzufügen" : "Ersten Stapel anlegen"}</Knopf>}
             <FachMenue key={fach.id} angabe={angabe} />
           </div>
-          {lote.length > 0 && <span className="fach-lote"><Lote key={fach.id} lote={lote} rand={40} hoechstens={90} waechst /></span>}
+          {lote.length > 0 && <span className="fach-lote"><Lote key={fach.id} lote={lote} rand={40} hoechstens={90} merken={"fach:" + fach.id} /></span>}
           {satz && <div className="stapel-saetze"><p className="stapel-satz">{satz}</p></div>}
           <div className="fach-staende">
             <Angaben angabe={angabe} punkte={punkte} ohneText />

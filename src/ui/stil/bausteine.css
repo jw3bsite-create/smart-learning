@@ -251,16 +251,14 @@ h1, .dialog-kopf h2, .zeile-name, .stapel-zeile-name { -webkit-hyphens: auto; hy
 
 /* -------------------------------- Linien ------------------------------- */
 /* Eine Linie je Karte (core/lote.js, Lote.jsx). Farbe: --lot, sonst der Fachton. */
-.lote { position: relative; display: block; width: 100%; height: 100%; color: var(--lot, var(--f-ton, var(--akzent-text))); }
-.lote > i { position: absolute; top: 0; width: 1.4px; margin-left: -0.7px; transform-origin: 0 0;
-  background: linear-gradient(transparent, currentColor); transition: height calc(0.9s * var(--wechsel)) cubic-bezier(0.2, 0, 0.1, 1); }
-.lote > i::after { content: ""; position: absolute; left: 50%; bottom: -2.5px; width: 5px; height: 5px; margin-left: -2.5px;
-  border-radius: 50%; background: currentColor; }
-.lote.mehrere > i { width: 1.2px; } .lote.mehrere > i::after { width: 4px; height: 4px; margin-left: -2px; bottom: -2px; }
-.lote.viele > i { width: 1px; opacity: 0.85; } .lote.viele > i::after { width: 3px; height: 3px; margin-left: -1.5px; bottom: -1.5px; }
-.lote.waechst > i { animation: faden-waechst calc(0.8s * var(--wechsel)) cubic-bezier(0.2, 0, 0.1, 1) calc(var(--nach) * 8ms * var(--wechsel)) backwards; }
-.lote.waechst > i::after { animation: einblenden calc(0.3s * var(--wechsel)) calc(0.6s * var(--wechsel)) backwards; }
-@keyframes faden-waechst { from { transform: scaleY(0); } }
+.lote { position: relative; display: block; width: 100%; height: 100%; overflow: clip; color: var(--lot, var(--f-ton, var(--akzent-text))); }
+.lote > span { position: absolute; top: 0; bottom: 0; }
+/* Ein Bild für alle Linien; es streckt sich, Striche und Punkte nicht (Lote.jsx). */
+.linienbild { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.linienbild > path { vector-effect: non-scaling-stroke; stroke-linecap: round; }
+.linienbild > .faden { stroke-width: 1.4px; stroke-linecap: butt; } .linienbild > .ende { stroke-width: 5px; }
+.linienbild.mehrere > .faden { stroke-width: 1.2px; } .linienbild.mehrere > .ende { stroke-width: 4px; }
+.linienbild.viele > .faden { stroke-width: 1px; } .linienbild.viele > .ende { stroke-width: 3px; }
 .lote-klein { flex: none; align-self: flex-start; color: var(--lot, var(--f-seite, var(--akzent-text))); }
 .woche { display: flex; gap: 6px; margin-left: -8px; }
 .woche-tag { width: 24px; display: flex; flex-direction: column; align-items: center; gap: 8px; font-size: 14px; color: var(--neben); }

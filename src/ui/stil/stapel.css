@@ -59,20 +59,17 @@
 .linienfeld { --tief: 162px; position: relative; height: calc(var(--tief) + 12px); margin: 8px calc(-1 * var(--seite)) 0; touch-action: pan-y; cursor: ew-resize; color: var(--f-ton);
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .linienfeld:focus-visible { outline: 2px solid var(--f-text); outline-offset: -4px; border-radius: 22px; }
-.linienfeld > i { position: absolute; top: 0; left: calc(30px + (100% - 60px) * var(--p)); width: 0; height: var(--tief);
-  transition: left calc(0.6s * var(--wechsel)) cubic-bezier(0.3, 0, 0.1, 1); }
-/* Der Faden wächst über transform, der Punkt wandert mit seinem Ende. */
-.linienfeld > i::before { content: ""; position: absolute; top: 0; left: -0.75px; width: 1.5px; height: 100%; transform-origin: 0 0;
-  background: linear-gradient(transparent, currentColor); transform: scaleY(var(--l)); transition: transform calc(0.7s * var(--wechsel)) cubic-bezier(0.2, 0, 0.1, 1); }
-.linienfeld > i::after { content: ""; position: absolute; top: -3px; left: -3px; width: 6px; height: 6px; border-radius: 50%; background: currentColor;
-  transform: translateY(calc(var(--l) * var(--tief))); transition: transform calc(0.7s * var(--wechsel)) cubic-bezier(0.2, 0, 0.1, 1), opacity calc(0.3s * var(--wechsel)); }
-.linienfeld.mehrere > i::before { width: 1.2px; } .linienfeld.mehrere > i::after { width: 5px; height: 5px; top: -2.5px; left: -2.5px; }
-.linienfeld.viele > i::before { width: 1px; } .linienfeld.viele > i::after { width: 3.4px; height: 3.4px; top: -1.7px; left: -1.7px; }
-.linienfeld > i.an { z-index: 1; color: var(--f-text); }
-.linienfeld > i.an::before { width: 2.5px; left: -1.25px; background: linear-gradient(transparent, currentColor 70%); }
-.linienfeld > i.an::after, .linienfeld > i.geht::after { opacity: 0; }
-.linienfeld > i > svg { position: absolute; left: -12px; top: -2px; overflow: visible; transform: translateY(calc(var(--l) * var(--tief))) scale(0.86); transform-origin: 12px 2px;
-  transition: transform calc(0.7s * var(--wechsel)) cubic-bezier(0.2, 0, 0.1, 1); animation: einblenden calc(0.2s * var(--wechsel)); }
+/* Was sich herablässt, kommt unter dem Rand hervor (Linienfeld.jsx). */
+.linienfeld { clip-path: inset(-4px 0 -20px); }
+.linien-alle { position: absolute; inset: 0; pointer-events: none; }
+.linien-flaeche { position: absolute; left: 30px; right: 30px; top: 0; height: var(--tief); }
+.linien-flaeche > .linienbild:not(.mehrere, .viele) > .faden { stroke-width: 1.5px; } .linien-flaeche > .linienbild:not(.mehrere, .viele) > .ende { stroke-width: 6px; }
+/* Die gewählte: Der Faden wächst über transform, der Anker wandert mit seinem Ende. */
+.linien-alle > i { position: absolute; top: 0; left: calc(30px + (100% - 60px) * var(--p)); width: 0; height: var(--tief); color: var(--f-text); }
+.linien-alle > i::before { content: ""; position: absolute; top: 0; left: -1.25px; width: 2.5px; height: 100%; transform-origin: 0 0;
+  background: linear-gradient(transparent, currentColor 70%); transform: scaleY(var(--l)); transition: transform calc(var(--sinkt) * var(--wechsel)) cubic-bezier(0.2, 0, 0.1, 1); }
+.linien-alle > i > svg { position: absolute; left: -12px; top: -2px; overflow: visible; transform: translateY(calc(var(--l) * var(--tief))) scale(0.86); transform-origin: 12px 2px;
+  transition: transform calc(var(--sinkt) * var(--wechsel)) cubic-bezier(0.2, 0, 0.1, 1); }
 
 @media (max-height: 740px) { .linienfeld { --tief: 104px; } .stapel-karte-frage .passend { height: calc(64px * var(--fr)); } }
 
@@ -170,7 +167,8 @@
 .stapel-kopf-zeile .knopf.farbig { background: color-mix(in srgb, var(--f-text) 12%, transparent); color: var(--f-text); font-weight: 500; }
 .stapel-kopf-zeile .symbolknopf { margin: 6px -12px 0 0; color: var(--f-text); }
 .zwei-rechts .linienfeld { margin: 16px -28px 0 -36px; height: 186px; }
-.zwei-rechts .linienfeld > i { left: calc(40px + (100% - 80px) * var(--p)); }
+.zwei-rechts .linien-alle > i { left: calc(40px + (100% - 80px) * var(--p)); }
+.zwei-rechts .linien-flaeche { left: 40px; right: 40px; }
 .stapel-saetze { margin-top: 14px; color: var(--f-ton); }
 .stapel-saetze .stapel-satz { margin: 0 0 4px; color: inherit; font-size: var(--s16); }
 .zwei-rechts .stapel-karte-stand { margin: auto 0 4px; padding-top: 12px; }

@@ -34,7 +34,7 @@ function HeuteKarte({ stapel, fach, heute }) {
   return (
     <button type="button" className="heute-karte fach" style={{ ...fachStil(fach.farbe), viewTransitionName: istAufgegangen(weg) ? "seite" : undefined }}
       onClick={(e) => aufgehen(e.currentTarget, weg)}>
-      <span className="heute-lote"><Lote lote={lote} rand={15} hoechstens={26} waechst /></span>
+      <span className="heute-lote"><Lote lote={lote} rand={15} hoechstens={26} /></span>
       <span className="heute-text"><strong>{stapel.title || "Ohne Titel"}</strong><span>{heute} heute</span></span>
     </button>
   );

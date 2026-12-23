@@ -47,9 +47,9 @@
 .start-genug > p { margin: 10px 0 22px; }
 .start-genug-zeile { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px 12px; }
 .start-genug-zeile .knopf { flex: none; min-height: 54px; padding-inline: 18px; font-size: var(--s16); white-space: nowrap; }
-.lote.heutige { position: absolute; top: 5px; left: 0; height: 192px; }
-.heutige > i { width: 1.5px; background: linear-gradient(transparent, var(--f-seite, var(--akzent-text))); }
-.heutige > i::after { width: 8px; height: 8px; margin-left: -4px; bottom: -4px; background: var(--text); }
+.start-genug > .heutige { inset: 5px 0 auto; height: 192px; }
+.heutige .faden { stroke: var(--f-seite, var(--akzent-text)); stroke-width: 1.5px; }
+.heutige > .ende { stroke: var(--text); stroke-width: 8px; }
 .start-leer { padding-top: 22vh; }
 
 .start-h2 { margin: 40px 0 16px; }
@@ -58,11 +58,7 @@
 .weiter-karte { flex: none; position: relative; width: 306px; height: 432px; border-radius: 30px; overflow: hidden; scroll-snap-align: center;
   background: var(--f, var(--flaeche)); color: var(--f-text, var(--text)); box-shadow: var(--f-ring, none); text-align: left; }
 .weiter-lote { position: absolute; left: 0; right: 0; top: 0; height: 172px; }
-.weiter-lote .lote { color: var(--f-ton, var(--neben)); }
-.lote.spannt > i { opacity: 0.75; transition: transform calc(0.9s * var(--wechsel)) cubic-bezier(0.2, 0, 0.1, 1) calc(var(--nach) * 8ms * var(--wechsel)); }
-.lote.spannt > i::after { transition: opacity calc(0.3s * var(--wechsel)) calc(0.6s * var(--wechsel)); }
-.weiter-reihe:not(.gesehen) .lote.spannt > i { transform: scaleY(0.12); }
-.weiter-reihe:not(.gesehen) .lote.spannt > i::after { opacity: 0; }
+.weiter-lote .lote { color: var(--f-ton, var(--neben)); opacity: 0.85; }
 .weiter-termin { position: absolute; left: 22px; right: 22px; border-top: 1.5px dashed color-mix(in srgb, var(--f-text) 55%, transparent); }
 .weiter-text { position: absolute; left: 22px; right: 20px; top: 202px; display: flex; flex-direction: column; }
 .weiter-ton { color: var(--f-ton, var(--neben)); font-size: var(--s16); line-height: 1.35; }

@@ -35,16 +35,23 @@ function Heutige({ gelernt }) {
   const { zustaende, stapelVon, fachVon } = useDaten();
   const letzte = gelernt.slice(-5);
   return (
-    <span className="lote heutige" aria-hidden="true">
-      {letzte.map((x, i) => {
-        const fach = fachVon(stapelVon(x.setId)?.subjectId);
-        return <i key={x.schluessel} className={fach ? "fach" : undefined} style={{ ...(fach ? fachStil(fach.farbe) : {}),
-          left: (letzte.length === 1 ? 50 : 5.4 + (i * 88.2) / (letzte.length - 1)) + "%",
-          height: (lotLaenge(tageBisTermin(zustaende[x.schluessel])) * 100).toFixed(1) + "%", "--nach": i * 5 }} />;
-      })}
-    </span>
+    <svg className="linienbild heutige" viewBox="0 0 1000 1000" preserveAspectRatio="none" fill="none" aria-hidden="true">
+      <linearGradient id="heutiger-verlauf" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="700">
+        <stop offset="0" stopColor="#fff" stopOpacity="0" /><stop offset="1" stopColor="#fff" />
+      </linearGradient>
+      <mask id="heutige-maske" maskUnits="userSpaceOnUse" x="-20" y="0" width="1040" height="1000"><rect x="-20" width="1040" height="1000" fill="url(#heutiger-verlauf)" /></mask>
+      <g mask="url(#heutige-maske)">
+        {letzte.map((x, i) => {
+          const fach = fachVon(stapelVon(x.setId)?.subjectId);
+          return <path key={x.schluessel} className={"faden" + (fach ? " fach" : "")} style={fach ? fachStil(fach.farbe) : undefined} d={"M" + ort(i, letzte.length) + " 0V" + tief(zustaende, x)} />;
+        })}
+      </g>
+      <path className="ende" d={letzte.map((x, i) => "M" + ort(i, letzte.length) + " " + tief(zustaende, x) + "h.01").join("")} />
+    </svg>
   );
 }
+const ort = (i, n) => (n === 1 ? 500 : 54 + (i * 882) / (n - 1)).toFixed(1);
+const tief = (zustaende, x) => (lotLaenge(tageBisTermin(zustaende[x.schluessel])) * 1000).toFixed(0);
 
 export default function Startseite() {
   const { stapel, stapelVon, karten, faecher, zustaende, reviews, einstellungen, offen } = useDaten();

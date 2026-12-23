@@ -12,7 +12,7 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, knopf }) {
     soll(gestern.includes(await zahl()), "oben steht nicht die Zeit des gewählten Tages");
     await knopf("Wochen").click();
     await seite.getByRole("slider", { name: "Lernzeit durchgehen" }).waitFor();
-    soll(await seite.locator(".linienfeld").first().locator("i").count() === 12, "es sind nicht zwölf Wochen");
+    soll(await seite.getByRole("slider", { name: "Lernzeit durchgehen" }).getAttribute("aria-valuemax") === "12", "es sind nicht zwölf Wochen");
     await knopf("Als Tabelle").click();
     soll(await seite.locator(".dialog .listenzeile").count() === 12, "die Tabelle hat nicht zwölf Zeilen");
     await seite.keyboard.press("Escape");

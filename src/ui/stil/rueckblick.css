@@ -13,11 +13,9 @@
 .faeden { --tief: 150px; display: flex; margin: 26px -8px 0; }
 .faeden > div { position: relative; flex: 1 1 0; min-width: 0; padding-top: calc(var(--tief) + 44px); text-align: center; color: var(--neben); }
 .faeden > div::before { content: ""; position: absolute; left: 50%; top: 0; width: 2px; height: var(--tief); margin-left: -1px; transform-origin: 0 0; transform: scaleY(var(--l));
-  background: linear-gradient(transparent, var(--akzent-text)); animation: faden-waechst calc(0.8s * var(--wechsel)) cubic-bezier(0.2, 0, 0.1, 1) backwards; }
-.faeden > div::after { content: ""; position: absolute; left: 50%; top: calc(var(--l) * var(--tief) - 4px); width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: var(--akzent-text);
-  animation: einblenden calc(0.3s * var(--wechsel)) calc(0.5s * var(--wechsel)) backwards; }
-.faeden dd { position: absolute; left: 0; right: 0; top: calc(var(--l) * var(--tief) + 10px); margin: 0; color: var(--text); font-size: var(--s18); font-weight: 600; line-height: 1.2;
-  animation: einblenden calc(0.3s * var(--wechsel)) calc(0.5s * var(--wechsel)) backwards; }
+  background: linear-gradient(transparent, var(--akzent-text)); }
+.faeden > div::after { content: ""; position: absolute; left: 50%; top: calc(var(--l) * var(--tief) - 4px); width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: var(--akzent-text); }
+.faeden dd { position: absolute; left: 0; right: 0; top: calc(var(--l) * var(--tief) + 10px); margin: 0; color: var(--text); font-size: var(--s18); font-weight: 600; line-height: 1.2; }
 .faeden dt { font-size: var(--s16); line-height: 1.25; white-space: pre-line; }
 .faeden .stark::before { background: linear-gradient(transparent, var(--text)); } .faeden .stark::after { background: var(--text); }
 .faeden .stark dt { color: var(--text); }
