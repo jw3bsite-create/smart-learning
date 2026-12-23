@@ -254,15 +254,24 @@ export function verlauf(bloecke, einheit = "tag", anzahl = 14, jetzt = Date.now(
   return saeulen;
 }
 
-/** Je Fach im Zeitraum, das meiste zuerst. Blöcke ohne Fach unter `null`. */
-export function jeFach(bloecke, von = -Infinity, bis = Infinity) {
+/** Unter dieser Kennung steht die Zeit aller Fächer, die es nicht mehr gibt. */
+export const GELOESCHT = "geloescht";
+
+/**
+ * Je Fach im Zeitraum, das meiste zuerst. Blöcke ohne Fach unter `null`.
+ * Mit `gibtEs` kommen gelöschte Fächer in eine Zeile, `anzahl` sagt, wie viele.
+ */
+export function jeFach(bloecke, von = -Infinity, bis = Infinity, gibtEs = null) {
+  const weg = new Set();
   const karte = new Map();
   for (const b of bloecke) {
     if (!gueltig(b) || b.beginn < von || b.beginn >= bis) continue;
-    const schluessel = b.subjectId || null;
+    let schluessel = b.subjectId || null;
+    if (schluessel && gibtEs && !gibtEs(schluessel)) { weg.add(schluessel); schluessel = GELOESCHT; }
     if (!karte.has(schluessel)) karte.set(schluessel, { subjectId: schluessel, ...leer() });
     addiere(karte.get(schluessel), b);
   }
+  if (weg.size) karte.get(GELOESCHT).anzahl = weg.size;
   return [...karte.values()]
     .sort((x, y) => (y.lernen + y.erstellen) - (x.lernen + x.erstellen));
 }

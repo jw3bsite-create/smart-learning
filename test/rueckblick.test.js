@@ -1,8 +1,8 @@
 /* Fortschritt und Einschätzung (core/rueckblick.js). */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { abstandName, behalten, einschaetzung, gefuehlText, jahrText, raumText, reiheText, rueckblick, stapelStaende, tageszeile } from "../src/core/rueckblick.js";
-import { lerntagBeginn, tagesSchluessel } from "../src/core/util.js";
+import { abstandName, behalten, einschaetzung, gefuehlText, jahrText, raumText, reiheText, rueckblick, stapelStaende, tageszeile, zuletztGeuebt } from "../src/core/rueckblick.js";
+import { lerntagBeginn, tagesSchluessel, zeitLang } from "../src/core/util.js";
 
 const TAG = 86400000;
 const jetzt = new Date(2026, 11, 1, 15, 0).getTime();   // Dienstag, 1. Dezember, 15 Uhr
@@ -76,4 +76,16 @@ test("Stapel ohne Karten stehen nicht in der Liste", () => {
   const s = [{ id: "a", richtung: "td" }, { id: "b", richtung: "td" }];
   const l = stapelStaende(s, new Map([["a", [{ id: "k", setId: "a", term: "x", definition: "y" }]]]), {});
   assert.deepEqual(l.map((x) => [x.stapel.id, x.karten, x.fest, x.anteil]), [["a", 1, 0, 0]]);
+});
+
+test("zuletzt geübt: Gelöschtes in je einer Zeile, Runden im Abrufen beim Fach", () => {
+  const s = (id, setId, zeit, subjectId) => ({ id, setId, zeit, subjectId });
+  const wo = { stapelVon: (id) => (id === "a" ? { title: "A" } : null), fachVon: (id) => (id === "m" ? { name: "Mathe" } : null) };
+  const zeilen = zuletztGeuebt([s("1", "a", 1), s("2", "x", 2), s("3", "a", 4), s("4", "y", 3), s("5", "x", 5),
+    s("6", null, 6, "m"), s("7", null, 7, null), s("8", null, 8, "weg"), s("9", null, 0, "weg")], wo);
+  assert.deepEqual(zeilen.map((z) => [z.s.id, z.name, z.uebungen]), [["8", "Gelöschtes Fach", 2], ["7", "Alle Fächer", 1], ["6", "Mathe", 1],
+    ["5", "2 gelöschte Stapel", 3], ["3", "A", 1], ["1", "A", 1]]);
+  assert.equal(zeitLang(0) + zeitLang(40) + zeitLang(undefined), "", "keine „0.0 s“");
+  assert.equal(zeitLang(12340), "12,3 s");
+  assert.equal(zeitLang(245000), "4:05 min");
 });

@@ -6,7 +6,7 @@
 
 import React, { useMemo, useState } from "react";
 import { useDaten } from "../../core/store.jsx";
-import { dauerText, jahresBeginn, jeFach, monatsBeginn, wochenBeginn } from "../../core/lernzeit.js";
+import { GELOESCHT, dauerText, jahresBeginn, jeFach, monatsBeginn, wochenBeginn } from "../../core/lernzeit.js";
 import { EINHEITEN, jahrText, raumText, rueckblick } from "../../core/rueckblick.js";
 import { fachStil } from "../../core/aussehen.js";
 import { gehe } from "../wege.js";
@@ -49,7 +49,7 @@ export function Lernzeit({ bloecke }) {
 export function ZeitJeFach({ bloecke }) {
   const { fachVon } = useDaten();
   const [raum, setRaum] = useMerker("lernzeitFach", "monat");
-  const zeilen = useMemo(() => jeFach(bloecke || [], (ZEITRAEUME.find((z) => z.wert === raum) || ZEITRAEUME[1]).von(Date.now())), [bloecke, raum]);
+  const zeilen = useMemo(() => jeFach(bloecke || [], (ZEITRAEUME.find((z) => z.wert === raum) || ZEITRAEUME[1]).von(Date.now()), Infinity, fachVon), [bloecke, raum, fachVon]);
   const hoechst = Math.max(1, ...zeilen.map((z) => z.lernen));
   return (
     <section>
@@ -57,10 +57,10 @@ export function ZeitJeFach({ bloecke }) {
       <Pillen label="Zeitraum" wahl={ZEITRAEUME} wert={raum} setzen={setRaum} />
       {!zeilen.length && <p className="neben">In diesem Zeitraum noch nichts.</p>}
       {zeilen.map((z) => {
-        const fach = z.subjectId ? fachVon(z.subjectId) : null;
+        const fach = z.subjectId && z.subjectId !== GELOESCHT ? fachVon(z.subjectId) : null;
         const inhalt = (
           <>
-            <div><strong>{fach?.name || (z.subjectId ? "Gelöschtes Fach" : "Ohne Fach")}</strong><span>{dauerText(z.lernen)}</span></div>
+            <div><strong>{fach?.name || (!z.subjectId ? "Ohne Fach" : z.anzahl > 1 ? z.anzahl + " gelöschte Fächer" : "Gelöschtes Fach")}</strong><span>{dauerText(z.lernen)}</span></div>
             {z.erstellen > 0 && <span className="neben">{dauerText(z.erstellen)} an Karten geschrieben</span>}
             <i style={{ width: Math.max(1, (100 * z.lernen) / hoechst) + "%" }} />
           </>);

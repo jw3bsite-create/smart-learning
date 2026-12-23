@@ -6,7 +6,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  Stoppuhr, taetigkeitFuer, LEERLAUF, MINDEST, summe, zeitraeume, verlauf, jeFach,
+  Stoppuhr, taetigkeitFuer, LEERLAUF, MINDEST, summe, zeitraeume, verlauf, jeFach, GELOESCHT,
   dauerText, dauerKurz, wochenBeginn, kalenderwoche,
 } from "../src/core/lernzeit.js";
 
@@ -200,6 +200,9 @@ test("je Fach, das meiste zuerst, ohne Fach für sich", () => {
   assert.deepEqual(liste.map((f) => f.subjectId), ["b", "a", null]);
   assert.deepEqual(liste[1], { subjectId: "a", lernen: 100, erstellen: 50 });
   assert.equal(summe(bloecke).lernen, 10669);
+  const ohneB = jeFach([...bloecke, block(tag(16), 30, "lernen", { subjectId: "c" })], tag(10), Infinity, (id) => id === "a");
+  assert.deepEqual(ohneB, [{ subjectId: GELOESCHT, lernen: 530, erstellen: 0, anzahl: 2 }, { subjectId: "a", lernen: 100, erstellen: 50 },
+    { subjectId: null, lernen: 70, erstellen: 0 }], "gelöschte Fächer in einer Zeile");
 });
 
 test("Dauern lesen sich natürlich", () => {

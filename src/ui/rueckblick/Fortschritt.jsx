@@ -7,7 +7,7 @@
 import React, { useMemo, useState } from "react";
 import { useDaten } from "../../core/store.jsx";
 import { MINDESTTAG, TAGESPENSUM, abrufeJeTag, laengsteStraehne, straehne } from "../../core/straehne.js";
-import { reiheText, stapelStaende, tageszeile } from "../../core/rueckblick.js";
+import { reiheText, stapelStaende, tageszeile, zuletztGeuebt } from "../../core/rueckblick.js";
 import { eigenleistung } from "../../core/generator.js";
 import { fachZaehlung, zustaendeImPlan } from "../../core/warteschlange.js";
 import { anteileNachStufe } from "../../core/fsrs.js";
@@ -28,7 +28,7 @@ import { Lernzeit, ZeitJeFach } from "./Lernzeit.jsx";
 /** So viele Stapel und Übungen stehen auf der Seite, der Rest im Blatt. */
 const VORN = 5;
 const RUNDEN = 12;
-const MODUS_NAME = { ...Object.fromEntries(MODI.map((m) => [m.id, m.name])), aufgabe: "Aufgabe" };
+const MODUS_NAME = { ...Object.fromEntries(MODI.map((m) => [m.id, m.name])), aufgabe: "Aufgabe", abrufen: "Abrufen", fragen: "Fragen" };
 
 function Reihe() {
   const { reviews, einstellungen } = useDaten();
@@ -86,16 +86,16 @@ function JeStapel() {
   );
 }
 
-const RundeZeile = ({ s, name }) => (
-  <Zeile name={name} unter={[MODUS_NAME[s.modus] || s.modus, s.gesamt ? s.richtig + " von " + s.gesamt + " richtig" : "", s.punkte ? s.punkte + " Punkte" : "", s.dauer ? zeitLang(s.dauer) : ""].filter(Boolean).join(", ")}
+const RundeZeile = ({ s, name, uebungen }) => (
+  <Zeile name={name} unter={uebungen > 1 ? uebungen + " Übungen" : [MODUS_NAME[s.modus] || s.modus, s.gesamt ? s.richtig + " von " + s.gesamt + " richtig" : "", s.punkte ? s.punkte + " Punkte" : "", zeitLang(s.dauer)].filter(Boolean).join(", ")}
     wert={datumKurz(s.zeit)} />);
 
 function Uebungen() {
-  const { sitzungen, stapelVon } = useDaten();
+  const { sitzungen, stapelVon, fachVon } = useDaten();
   const [alle, setAlle] = useState(false);
-  const letzte = useMemo(() => [...sitzungen].sort((a, b) => b.zeit - a.zeit).slice(0, RUNDEN), [sitzungen]);
+  const letzte = useMemo(() => zuletztGeuebt(sitzungen, { stapelVon, fachVon }).slice(0, RUNDEN), [sitzungen, stapelVon, fachVon]);
   if (!letzte.length) return null;
-  const zeile = (s) => <RundeZeile key={s.id} s={s} name={stapelVon(s.setId)?.title || "Gelöschter Stapel"} />;
+  const zeile = (z) => <RundeZeile key={z.s.id} {...z} />;
   return (
     <section>
       <h2>Zuletzt geübt</h2>

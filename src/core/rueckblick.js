@@ -137,3 +137,25 @@ export function gefuehlText(treffer) {
   if (treffer >= 0.75) return "Meist stimmt dein Gefühl. Schau, in welchem Fach es dich täuscht.";
   return "Du hältst dich für sicherer, als du bist. Horch genauer hin, ehe du aufdeckst.";
 }
+
+/**
+ * Zuletzt Geübtes, das Jüngste zuerst. Eine Runde im Abrufen gehört zu einem
+ * Fach oder zu allen, nicht zu einem Stapel. Was Stapel oder Fächer betraf,
+ * die es nicht mehr gibt, steht in je einer Zeile, da, wo das Jüngste stünde.
+ * → [{ s: Sitzung, name, uebungen }]
+ */
+export function zuletztGeuebt(sitzungen, { stapelVon, fachVon }) {
+  const zeilen = [], sammel = {};
+  for (const s of [...sitzungen].sort((a, b) => b.zeit - a.zeit)) {
+    const art = s.setId ? "stapel" : "fach", id = s.setId || s.subjectId;
+    const ziel = !id ? { name: "Alle Fächer" } : art === "stapel" ? stapelVon(id) : fachVon(id);
+    if (ziel) { zeilen.push({ s, name: ziel.name || ziel.title || "Ohne Titel", uebungen: 1 }); continue; }
+    const schon = sammel[art];
+    if (schon) { schon.uebungen += 1; schon.weg.add(id); } else zeilen.push(sammel[art] = { s, uebungen: 1, weg: new Set([id]) });
+  }
+  return zeilen.map(({ weg, ...z }) => {
+    if (!weg) return z;
+    const [eins, viele] = z.s.setId ? ["Gelöschter Stapel", " gelöschte Stapel"] : ["Gelöschtes Fach", " gelöschte Fächer"];
+    return { ...z, name: weg.size > 1 ? weg.size + viele : eins };
+  });
+}
