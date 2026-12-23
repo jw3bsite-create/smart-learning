@@ -94,11 +94,6 @@ export function alsCsv(karten) {
   return karten.map((k) => feld(k.term) + "," + feld(rueckseite(k))).join("\n");
 }
 
-/** Karten als schlichter Text mit Tabulator — das Format, das Quizlet erwartet. */
-export function alsText(karten) {
-  return karten.map((k) => `${k.term}\t${k.definition}`).join("\n");
-}
-
 /* ===================================================================== */
 /*  Anki — Ein- und Ausfuhr                                              */
 /* ===================================================================== */

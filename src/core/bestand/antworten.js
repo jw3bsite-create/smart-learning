@@ -65,16 +65,6 @@ export function antworten(kern) {
     melde();
   }
 
-  async function standZuruecksetzen(setId) {
-    const zeit = jetzt();
-    const leer = Object.entries(lesen().staende)
-      .filter(([, s]) => s.setId === setId)
-      .map(([kennung]) => ({ ...model.neuerStand(kennung, setId), updatedAt: zeit }));
-    setze({ staende: { ...lesen().staende, ...verzeichnis(leer) } });
-    await schreibe({ progress: leer });
-    melde();
-  }
-
   /* --------------------------- Abrufen (FSRS) --------------------------- */
 
   /**
@@ -204,7 +194,7 @@ export function antworten(kern) {
   }
 
   return {
-    antwortVerbuchen, antwortZuruecknehmen, standZuruecksetzen, abrufVerbuchen, abrufZuruecknehmen,
+    antwortVerbuchen, antwortZuruecknehmen, abrufVerbuchen, abrufZuruecknehmen,
     uebungVerbuchen, karteEntsperren, zustandZuruecksetzen, sitzungMerken,
   };
 }
