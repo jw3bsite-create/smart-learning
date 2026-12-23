@@ -1,6 +1,6 @@
 # Anchor
 
-Lern- und Arbeitssystem für das Abitur 2027. Karteikarten mit sieben
+Lern- und Arbeitssystem für das Abitur. Karteikarten mit sieben
 Übungsmodi, dazu ein Abrufsystem mit verteilter Wiederholung, Fachtutoren mit
 Sperren und Prüfungssimulation. Alles im Browser, ohne Konto, ohne laufende
 Kosten.
