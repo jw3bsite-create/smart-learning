@@ -1,10 +1,11 @@
 /*
- * Der Wegweiser: welcher Weg welche Seite zeigt. `vollbild` sind Runden und
+ * Der Wegweiser: welcher Weg welche Seite zeigt. Wann sie auf die Bühne
+ * kommt, steht in Buehne.jsx. `vollbild` sind Runden und
  * Übungen — sie füllen den Bildschirm, ohne Leiste. Alles andere ist eine
  * Seite mit Leiste.
  */
 
-import React, { Suspense, lazy } from "react";
+import React from "react";
 import { useDaten } from "../core/store.jsx";
 import Uebersicht from "./stapel/Uebersicht.jsx";
 import Stapelseite from "./stapel/Stapelseite.jsx";
@@ -15,50 +16,48 @@ import Faecher from "./faecher/Brieftasche.jsx";
 import FachOrdner from "./faecher/Ordner.jsx";
 import FaecherAmPC from "./faecher/AmPC.jsx";
 import Startseite from "./Startseite.jsx";
-import Auffanglinie from "./Auffanglinie.jsx";
+import { spaeter } from "./spaeter.js";
 import Abrufen from "../modes/Abrufen.jsx";
 import { UebungsBereich } from "./ueben/bereich.js";
 import { START, zurueck, zurueckZu } from "./wege.js";
-import { useListenTaste, useZweiSpalten } from "./bedienung.js";
 
 /*
  * Seiten, die man beim Start nicht braucht, kommen erst, wenn man sie
  * öffnet. Vorher lag die ganze App in einem Block von fast einem Megabyte,
  * den das Telefon bei jedem Öffnen lesen musste. Was beim Start zu sehen ist
- * — Startseite, Fächer, Stapel, Abrufen —, bleibt sofort da; der Rest liegt
- * nach dem ersten Besuch im Vorrat des Dienst-Arbeiters und ist offline
- * genauso schnell.
+ * — Startseite, Fächer, Stapel, Abrufen —, bleibt sofort da; der Rest kommt
+ * gleich danach im Hintergrund (spaeter.js).
  */
-const Bearbeiten = lazy(() => import("./bearbeiten/Bearbeiten.jsx"));
-const Uebernahme = lazy(() => import("./einlesen/Uebernahme.jsx"));
-const Einstellungen = lazy(() => import("./Einstellungen.jsx"));
-const Fortschritt = lazy(() => import("./rueckblick/Fortschritt.jsx"));
-const Papierkorb = lazy(() => import("./Papierkorb.jsx"));
-const KorbLauf = lazy(() => import("./KorbLauf.jsx"));
-const Mehr = lazy(() => import("./Mehr.jsx"));
-const Fehlerheft = lazy(() => import("./Fehlerheft.jsx"));
-const Einschaetzung = lazy(() => import("./rueckblick/Einschaetzung.jsx"));
-const Auswertung = lazy(() => import("./rueckblick/Auswertung.jsx"));
-const Punkte = lazy(() => import("./punkte/Punkte.jsx"));
-const Hilfe = lazy(() => import("./Hilfe.jsx"));
-const Fragen = lazy(() => import("../modes/Fragen.jsx"));
-const NeueKarten = lazy(() => import("./neuekarten/NeueKarten.jsx"));
-const Feynman = lazy(() => import("../modes/Feynman.jsx"));
-const Pretest = lazy(() => import("../modes/Pretest.jsx"));
-const Tutor = lazy(() => import("../modes/Tutor.jsx"));
-const Tutoren = lazy(() => import("./Tutoren.jsx"));
-const Erklaerungen = lazy(() => import("./Erklaerungen.jsx"));
-const Pruefungen = lazy(() => import("./Pruefungen.jsx"));
-const Pruefung = lazy(() => import("../modes/Pruefung.jsx"));
-const Karteikarten = lazy(() => import("../modes/Karteikarten.jsx"));
-const Lernen = lazy(() => import("../modes/Lernen.jsx"));
-const Schreiben = lazy(() => import("../modes/Schreiben.jsx"));
-const Buchstabieren = lazy(() => import("../modes/Buchstabieren.jsx"));
-const Test = lazy(() => import("../modes/Test.jsx"));
-const Zuordnen = lazy(() => import("../modes/Zuordnen.jsx"));
-const Meteor = lazy(() => import("../modes/Meteor.jsx"));
-const Thema = lazy(() => import("../modes/Thema.jsx"));
-const Aufgaben = lazy(() => import("../modes/Aufgaben.jsx"));
+const Bearbeiten = spaeter(() => import("./bearbeiten/Bearbeiten.jsx"));
+const Uebernahme = spaeter(() => import("./einlesen/Uebernahme.jsx"));
+const Einstellungen = spaeter(() => import("./Einstellungen.jsx"));
+const Fortschritt = spaeter(() => import("./rueckblick/Fortschritt.jsx"));
+const Papierkorb = spaeter(() => import("./Papierkorb.jsx"));
+const KorbLauf = spaeter(() => import("./KorbLauf.jsx"));
+const Mehr = spaeter(() => import("./Mehr.jsx"));
+const Fehlerheft = spaeter(() => import("./Fehlerheft.jsx"));
+const Einschaetzung = spaeter(() => import("./rueckblick/Einschaetzung.jsx"));
+const Auswertung = spaeter(() => import("./rueckblick/Auswertung.jsx"));
+const Punkte = spaeter(() => import("./punkte/Punkte.jsx"));
+const Hilfe = spaeter(() => import("./Hilfe.jsx"));
+const Fragen = spaeter(() => import("../modes/Fragen.jsx"));
+const NeueKarten = spaeter(() => import("./neuekarten/NeueKarten.jsx"));
+const Feynman = spaeter(() => import("../modes/Feynman.jsx"));
+const Pretest = spaeter(() => import("../modes/Pretest.jsx"));
+const Tutor = spaeter(() => import("../modes/Tutor.jsx"));
+const Tutoren = spaeter(() => import("./Tutoren.jsx"));
+const Erklaerungen = spaeter(() => import("./Erklaerungen.jsx"));
+const Pruefungen = spaeter(() => import("./Pruefungen.jsx"));
+const Pruefung = spaeter(() => import("../modes/Pruefung.jsx"));
+const Karteikarten = spaeter(() => import("../modes/Karteikarten.jsx"));
+const Lernen = spaeter(() => import("../modes/Lernen.jsx"));
+const Schreiben = spaeter(() => import("../modes/Schreiben.jsx"));
+const Buchstabieren = spaeter(() => import("../modes/Buchstabieren.jsx"));
+const Test = spaeter(() => import("../modes/Test.jsx"));
+const Zuordnen = spaeter(() => import("../modes/Zuordnen.jsx"));
+const Meteor = spaeter(() => import("../modes/Meteor.jsx"));
+const Thema = spaeter(() => import("../modes/Thema.jsx"));
+const Aufgaben = spaeter(() => import("../modes/Aufgaben.jsx"));
 
 
 const MODI_SEITEN = {
@@ -194,23 +193,31 @@ function seite(teile, abgleichen, zwei, stapel) {
 /** Ist dieser Weg eine Runde oder Übung, also ohne Leiste? */
 export const istVollbild = (teile, stapel) => vollbild(teile, stapel) !== null;
 
-export default function Wegweiser({ weg, teile, abgleichen }) {
+export const teileVon = (weg) => weg.split("/").filter(Boolean);
+
+/** Zeigt dieser Weg am PC links eine Liste, die sich mit F ausblenden lässt? */
+export const listenWeg = (teile) => istStapelWeg(teile) || (teile[0] === "fach" && Boolean(teile[1]));
+
+/* Diese Seiten kommen mit den Antworten der letzten Wochen aus. Alle anderen
+   rechnen mit der ganzen Historie und warten, bis sie da ist (core/bestand.js). */
+const OHNE_VERLAUF = new Set(["start", "abrufen", "faecher", "fach"]);
+export const kommtOhneAus = (teile, zwei) => OHNE_VERLAUF.has(teile[0]) || (!zwei && teile[0] === "stapel" && teile.length === 2);
+
+/**
+ * Wo eine Seite steht: Wege mit demselben Ort teilen sich eine Seite, die
+ * zwischen ihnen selbst umschaltet. Die Startkarte gehört nicht dazu: Das
+ * Abrufen nimmt sie nach dem Beginn aus der Adresse, und die Runde soll
+ * dabei weiterlaufen.
+ */
+export function ortVon(teile, zwei) {
+  if (istFachWeg(teile) && (zwei || teile[2] !== "ordner")) return "/faecher";
+  if (teile[0] === "punkte") return "/punkte";
+  if (zwei && istStapelWeg(teile)) return "/stapel";
+  return ("/" + teile.join("/")).replace(/^(\/abrufen\/.+)\/start\/.*$/, "$1");
+}
+
+/** Die Seite zu einem Weg. */
+export function Inhalt({ teile, zwei, abgleichen }) {
   const { stapel } = useDaten();
-  const zwei = useZweiSpalten();
-  useListenTaste(zwei && (istStapelWeg(teile) || (teile[0] === "fach" && Boolean(teile[1]))));
-  /* Die Startkarte gehört nicht zum Ort: Das Abrufen nimmt sie nach dem
-     Beginn aus der Adresse, und die Runde soll dabei weiterlaufen. */
-  const ort = istFachWeg(teile) && (zwei || teile[2] !== "ordner") ? "/faecher"
-    : teile[0] === "punkte" ? "/punkte" : zwei && istStapelWeg(teile) ? "/stapel" : weg.replace(/^(\/abrufen\/.+)\/start\/.*$/, "$1");
-  const lernen = vollbild(teile, stapel);
-  /* Jede Seite in ihrer eigenen Auffanglinie. Der Schlüssel ist der Weg:
-     Wer nach einem Absturz woandershin geht, bekommt eine frische Hülle. */
-  const gefangen = (
-    <Auffanglinie bereich key={ort}>
-      <Suspense fallback={<div className="mitte seite-laedt" aria-busy="true"><p className="neben" style={{ paddingTop: "40vh", textAlign: "center" }}>Einen Augenblick …</p></div>}>
-        {lernen || seite(teile, abgleichen, zwei, stapel)}
-      </Suspense>
-    </Auffanglinie>
-  );
-  return lernen ? gefangen : <main className="buehne">{gefangen}</main>;
+  return vollbild(teile, stapel) || <main className="buehne">{seite(teile, abgleichen, zwei, stapel)}</main>;
 }

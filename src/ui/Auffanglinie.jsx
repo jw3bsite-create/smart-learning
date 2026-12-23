@@ -13,7 +13,7 @@
  * Es gibt sie zweimal. Ganz außen fängt sie, was den Datenspeicher selbst
  * umwirft. Um jede einzelne Seite liegt eine zweite mit `bereich`: Stürzt nur
  * die Statistik ab, bleiben Menü und Kopfzeile stehen, und ein Klick auf eine
- * andere Seite genügt — die Hülle hängt am Weg und beginnt dort frisch.
+ * andere Seite genügt: Kommt man zurück, beginnt sie frisch (Buehne.jsx).
  */
 
 import React from "react";
@@ -30,6 +30,7 @@ export default class Auffanglinie extends React.Component {
 
   componentDidCatch(fehler, angaben) {
     this.setState({ stelle: angaben?.componentStack || "" });
+    this.props.aufFehler?.();
     console.error("Abgefangen:", fehler, angaben);
   }
 

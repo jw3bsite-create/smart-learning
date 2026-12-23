@@ -4,7 +4,8 @@
  * Brieftasche.jsx.
  */
 
-import React, { Suspense, lazy, useMemo } from "react";
+import React, { Suspense, useMemo } from "react";
+import { spaeter } from "../spaeter.js";
 import { useDaten } from "../../core/store.jsx";
 import { abrufKnopf, naechsterSatz } from "../../core/stapelseite.js";
 import { ordnerImFach, stapelImFach, fachordnerZweig } from "../../core/fachordner.js";
@@ -26,7 +27,7 @@ import FachMenue from "./FachMenue.jsx";
 import Angaben from "./Angaben.jsx";
 import Klausuren from "./Klausuren.jsx";
 
-const ReaktionDesTages = lazy(() => import("../Reaktion.jsx"));
+const ReaktionDesTages = spaeter(() => import("../Reaktion.jsx"));
 
 const nachTitel = (a, b) => (a.title || "").localeCompare(b.title || "", "de");
 

@@ -7,7 +7,7 @@
  */
 
 import React, { useEffect, useState } from "react";
-import { useDaten } from "../../core/store.jsx";
+import { useDaten, useWolkeStand } from "../../core/store.jsx";
 import * as wolke from "../../core/cloud.js";
 import { herunterladen } from "../../core/datei.js";
 import { dateiname } from "../../core/sicherung.js";
@@ -16,7 +16,8 @@ import { gehe } from "../wege.js";
 import { Dialog, Knopf, Zeile } from "../basis.jsx";
 
 function Umzugsblatt({ aufAbgleich, aufSchliessen }) {
-  const { stapel, karten, wolkeStand, alsSicherung } = useDaten();
+  const { stapel, karten, alsSicherung } = useDaten();
+  const wolkeStand = useWolkeStand();
   const [sitz, setSitz] = useState(undefined);
   const [zugang, setZugang] = useState(null);
   const [gesichert, setGesichert] = useState(false);

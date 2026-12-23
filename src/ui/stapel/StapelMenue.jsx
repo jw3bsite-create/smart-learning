@@ -1,6 +1,7 @@
 /* Die drei Punkte der Stapelseite: ordnen, ruhen, sichern, wegwerfen. */
 
-import React, { Suspense, lazy, useState } from "react";
+import React, { Suspense, useState } from "react";
+import { spaeter } from "../spaeter.js";
 import { useDaten } from "../../core/store.jsx";
 import { ruht } from "../../core/model.js";
 import { mische } from "../../core/util.js";
@@ -12,7 +13,7 @@ import { Menue, MenuePunkt, SymbolKnopf } from "../basis.jsx";
 import { VerschiebenDialog, stapelWegwerfen } from "./Aktionen.jsx";
 import { AngabenDialog, RuhenDialog, ZusammenDialog } from "./Dialoge.jsx";
 
-const BLAETTER = { angaben: AngabenDialog, ruhen: RuhenDialog, zusammen: ZusammenDialog, verschieben: VerschiebenDialog, sichern: lazy(() => import("./Sichern.jsx")) };
+const BLAETTER = { angaben: AngabenDialog, ruhen: RuhenDialog, zusammen: ZusammenDialog, verschieben: VerschiebenDialog, sichern: spaeter(() => import("./Sichern.jsx")) };
 
 export default function StapelMenue({ stapel, karten, folge, setFolge, auswaehlen, drucken, aufWeg, amPC = false, markierte = 0, nurMarkierte = false, setNurMarkierte }) {
   const { stapelAendern, stapelLoeschen, stapelVervielfaeltigen, kartenOrdnen, seitenTauschen, zustandZuruecksetzen } = useDaten();

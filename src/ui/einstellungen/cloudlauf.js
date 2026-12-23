@@ -4,7 +4,7 @@
  */
 
 import { useEffect, useState } from "react";
-import { useDaten } from "../../core/store.jsx";
+import { useWolkeStand } from "../../core/store.jsx";
 import * as wolke from "../../core/cloud.js";
 import * as konto from "../../core/cloudkonto.js";
 import { bestaetigen, erfragen } from "../Rueckfragen.jsx";
@@ -12,7 +12,7 @@ import { bestaetigen, erfragen } from "../Rueckfragen.jsx";
 const host = (u) => { try { return new URL(u).host; } catch { return u; } };
 
 export function useCloud(aufAbgleich) {
-  const { wolkeStand } = useDaten();
+  const wolkeStand = useWolkeStand();
   const [zugang, setZugang] = useState(null);
   const [sitz, setSitz] = useState(undefined);
   const [zuletzt, setZuletzt] = useState(0);

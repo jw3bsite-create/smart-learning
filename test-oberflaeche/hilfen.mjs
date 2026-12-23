@@ -59,6 +59,12 @@ export async function oeffnen({ pc = false, dsf = 1, breite = null, hoehe = null
   await vorher?.(kontext);
   const seite = await kontext.newPage();
   seite.setDefaultTimeout(5000);
+  /* Hauptseiten bleiben verborgen im Dokument (ui/Buehne.jsx). Gesucht wird nur auf der, die zu sehen ist. */
+  const zuSehen = seite.locator(':not(.buehne[style*="display: none"] *)');
+  for (const art of ["locator", "getByText", "getByLabel", "getByPlaceholder"]) {
+    const suchen = seite[art].bind(seite);
+    seite[art] = (...a) => suchen(...a).and(zuSehen);
+  }
   const fehler = [];
   seite.on("pageerror", (e) => fehler.push(String(e?.message || e)));
   seite.on("console", (m) => { if (m.type() === "error") fehler.push(m.text()); });
@@ -89,7 +95,7 @@ export const rundeSpielen = (seite, falsch = 0) => seite.evaluate(async (jede) =
     const knopf = [...document.querySelectorAll(".abruf-unten .knopf")].find((k) => !k.disabled);
     const wieder = document.querySelector(".abruf-lage");
     if (noten.length) { karte += 1; noten[jede && karte % jede === 0 && !wieder ? 0 : 2].click(); }
-    else (document.querySelector(".einschaetzung button:nth-of-type(2)") || knopf)?.click();
+    else ([...document.querySelectorAll(".einschaetzung button:nth-of-type(2)")].find((k) => k.offsetParent) || knopf)?.click();
     vor += 4000;
     await pause(280);
   }

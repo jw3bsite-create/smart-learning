@@ -4,7 +4,7 @@
  */
 
 import React, { useEffect, useState } from "react";
-import { useDaten } from "../core/store.jsx";
+import { useDaten, useWolkeStand } from "../core/store.jsx";
 import { GRUENDE, aussehenAus, istHell } from "../core/aussehen.js";
 import { VORGABE_MENGE, mengeName } from "../core/rundenwahl.js";
 import { letzteText } from "../core/sicherung.js";
@@ -38,7 +38,8 @@ const systemDunkel = () => !window.matchMedia?.("(prefers-color-scheme: light)")
 
 /** Was rechts in den Zeilen steht. Was erst gelesen werden muss, kommt nach. */
 function useStand() {
-  const { einstellungen: e, wolkeStand, karten } = useDaten();
+  const { einstellungen: e, karten } = useDaten();
+  const wolkeStand = useWolkeStand();
   const [menge] = useMerker("abrufGroesse", VORGABE_MENGE);
   const [gelesen, setGelesen] = useState({});
   useEffect(() => {

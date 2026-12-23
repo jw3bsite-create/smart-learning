@@ -7,10 +7,10 @@ import { useDaten } from "./core/store.jsx";
 import { anwenden } from "./core/aussehen.js";
 import { maustastenEinrichten } from "./core/maustasten.js";
 import { useTastatur } from "./ui/basis.jsx";
-import { gehe, useWeg } from "./ui/wege.js";
+import { gehe } from "./ui/wege.js";
 import { useHintergrund } from "./ui/hintergrund.js";
-import Wegweiser, { istVollbild } from "./ui/Wegweiser.jsx";
-import { useZweiSpalten } from "./ui/bedienung.js";
+import { istVollbild, teileVon } from "./ui/Wegweiser.jsx";
+import Buehne, { Startbild, useBuehnenweg } from "./ui/Buehne.jsx";
 import Leiste, { Fortsetzen } from "./ui/Leiste.jsx";
 import ErstellenBlatt from "./ui/Erstellen.jsx";
 import Zeitmesser from "./ui/Zeitmesser.jsx";
@@ -57,18 +57,11 @@ function Erstellen({ teile, weg }) {
   return offen ? <ErstellenBlatt fachId={fachHier} ordnerId={ordnerHier} setId={offen === "neu" ? null : setHier} aufSchliessen={() => setOffen(false)} /> : null;
 }
 
-/* Diese Seiten kommen mit den Antworten der letzten Wochen aus. Alle anderen
-   rechnen mit der ganzen Historie und warten, bis sie da ist (core/bestand.js). */
-const OHNE_VERLAUF = new Set(["start", "abrufen", "faecher", "fach"]);
-const kommtOhneAus = (teile, zwei) => OHNE_VERLAUF.has(teile[0]) || (!zwei && teile[0] === "stapel" && teile.length === 2);
-
-const Startbild = () => <div className="startbild" role="status" aria-label="Anchor wird geöffnet"><img src="./logo-96.png" alt="" /></div>;
-
 export default function App() {
-  const { bereit, verlaufDa, ladefehler, einstellungen, stapel } = useDaten();
-  const weg = useWeg();
-  const teile = weg.split("/").filter(Boolean);
-  const zwei = useZweiSpalten();
+  const { bereit, ladefehler, einstellungen, stapel } = useDaten();
+  const [lage, setLage, wechsel] = useBuehnenweg();
+  const { weg, kommt } = lage;
+  const teile = teileVon(weg);
   const abgleichen = useHintergrund();
   useAussehen(einstellungen);
   /* Die Seitentasten der Maus: zurück und vor. */
@@ -82,8 +75,9 @@ export default function App() {
       <Zeitmesser weg={weg} />
       <RueckfragenWurzel />
       <Hinweise inRunde={ohneLeiste} />
-      {verlaufDa || kommtOhneAus(teile, zwei) ? <Wegweiser weg={weg} teile={teile} abgleichen={abgleichen} /> : <Startbild />}
-      {!ohneLeiste && <><Leiste weg={teile} /><Fortsetzen /><Erstellen teile={teile} weg={weg} /></>}
+      <Buehne lage={lage} setLage={setLage} wechsel={wechsel} abgleichen={abgleichen} />
+      {/* Die Marke gleitet schon beim Tipp, nicht erst, wenn die Seite steht. */}
+      {!ohneLeiste && <><Leiste weg={teileVon(kommt ?? weg)} /><Fortsetzen /><Erstellen teile={teile} weg={weg} /></>}
     </>
   );
 }

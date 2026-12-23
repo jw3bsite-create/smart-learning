@@ -90,12 +90,15 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
     einstellungen: STANDARD_EINSTELLUNGEN,
     faecher: [], zustaende: {}, reviews: [], entwuerfe: [], erklaerungen: [],
     pruefungen: [], notenfaecher: [],
-    wolkeStand: { zustand: "aus", zeit: 0, text: "" },
     /* Fertiger Anfangsstand ohne Laden — für den Probelauf aus dem
        Papierkorb (core/papierkorb.js). */
     ...(anfang ? { ...anfang, bereit: true } : {}),
   };
   const horcher = new Set();
+  /* Neben dem Bestand: Der Abgleich meldet sich mehrmals je Lauf, und jede
+     Änderung am Bestand zeichnet die ganze App neu (Regel 246). */
+  let wolkeStand = { zustand: "aus", zeit: 0, text: "" };
+  const wolkeHorcher = new Set();
   let aenderungsMelder = () => {};
   let ladeVersprechen = null;
   let verlaufKommt = null;       // läuft, solange ältere Antworten nachgeladen werden
@@ -330,7 +333,9 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
 
   /* ------------------------------ Sonstiges --------------------------- */
 
-  const setWolkeStand = (wolkeStand) => setze({ wolkeStand });
+  const setWolkeStand = (neu) => { wolkeStand = neu; for (const fn of wolkeHorcher) fn(); };
+  const wolkeLesen = () => wolkeStand;
+  const wolkeAbonnieren = (fn) => { wolkeHorcher.add(fn); return () => wolkeHorcher.delete(fn); };
   const setAenderungsMelder = (fn) => { aenderungsMelder = fn || (() => {}); };
   const speicherfehlerVergessen = () => setze({ speicherfehler: null });
 
@@ -340,7 +345,7 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
   const ordner = ordnung(kern);
   const aktionen = {
     laden, neuLaden, beiNeuGeladen, stellenLesen, stellenSchreiben, setzeEinstellung, setzeEinstellungen,
-    lernzeitSpeichern, lernzeitLesen, setWolkeStand, setAenderungsMelder, speicherfehlerVergessen,
+    lernzeitSpeichern, lernzeitLesen, setWolkeStand, wolkeLesen, wolkeAbonnieren, setAenderungsMelder, speicherfehlerVergessen,
     ...ordner, ...karten({ ...kern, stapelAendern: ordner.stapelAendern }), ...antworten(kern), ...geschriebenes(kern), ...zurueckholen(kern), ...kopie(kern),
   };
 

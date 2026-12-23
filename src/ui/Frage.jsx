@@ -15,14 +15,14 @@ import Formel from "./Formel.jsx";
 export function Passend({ gross = 40, klein = 22, className = "", children, ...rest }) {
   const platz = useRef(null);
   const text = useRef(null);
+  const zuletzt = useRef("");       // bleibt: Beim Wiederkommen muss nichts neu gemessen werden
   useLayoutEffect(() => {
     const p = platz.current, t = text.current;
     if (!p || !t) return undefined;
-    let zuletzt = "";
     const passen = () => {
-      const lage = p.clientWidth + "x" + p.clientHeight + ":" + t.textContent.length + ":" + t.querySelectorAll(".katex, img").length;
-      if (lage === zuletzt) return;
-      zuletzt = lage;
+      const lage = p.clientWidth + "x" + p.clientHeight + ":" + gross + "/" + klein + ":" + t.querySelectorAll(".katex, img").length + ":" + t.textContent;
+      if (lage === zuletzt.current) return;
+      zuletzt.current = lage;
       const s = getComputedStyle(p);
       const hoehe = p.clientHeight - parseFloat(s.paddingTop) - parseFloat(s.paddingBottom);
       /* Halbieren statt abzählen: höchstens fünf Messungen. */

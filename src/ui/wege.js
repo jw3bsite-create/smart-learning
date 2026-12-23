@@ -3,10 +3,9 @@
  * geht, wie man zurückkommt und was der Browserverlauf davon weiß.
  */
 
-import { useEffect, useLayoutEffect, useState } from "react";
 import { fortschreiben, vorheriger } from "../core/verlauf.js";
 import { umgeleitet } from "./korbprobe.js";
-import { wachsend, wegGesetzt } from "./uebergang.js";
+import { wuenschen } from "./uebergang.js";
 
 /*
  * Wie tief eine Seite liegt: 0 die Reiter, 1 und 2 die Unterseiten. Zwischen
@@ -21,11 +20,12 @@ function tiefeVon(weg) {
   if (!UNTERSEITEN.has(a) || (a === "papierkorb" && c) || (["erklaeren", "pruefung"].includes(a) && b)) return null;
   return b && a !== "punkte" ? 2 : 1;
 }
-const jetzigerWeg = () => window.location.hash.slice(1) || START;
+export const jetzigerWeg = () => window.location.hash.slice(1) || START;
 function schieben(ziel, tun) {
   const von = tiefeVon(jetzigerWeg()), zu = tiefeVon(ziel);
-  if (von === null || zu === null || von === zu || !window.matchMedia?.("(max-width: 860px)").matches) tun();
-  else wachsend(tun, zu > von ? "vor" : "zurueck");
+  if (von !== null && zu !== null && von !== zu && window.matchMedia?.("(max-width: 860px)").matches)
+    wuenschen({ schub: zu > von ? "vor" : "zurueck" });
+  tun();
 }
 
 export function gehe(weg) { schieben(weg, () => { window.location.hash = umgeleitet(weg); }); }
@@ -54,17 +54,24 @@ let letzteTiefe = null;
 let ersetzend = false;
 
 /* Zurück findet man die Seite dort wieder, wo man sie verlassen hat; jede
-   neu geöffnete beginnt oben. Der Browser täte das von sich aus zu früh,
-   bevor die Seite steht. */
+   neu geöffnete beginnt oben. Nur die Reiter der Leiste stehen immer dort,
+   wo man sie verlassen hat (Regel 38). Der Browser täte das von sich aus zu
+   früh, bevor die Seite steht. */
 const stellen = new Map();     // Tiefe → wie weit gescrollt
+const REITER = new Map([[START, 0], ["/faecher", 0], ["/", 0], ["/mehr", 0]]);
+let letzterWeg = null, gezeigt = null;
 let ziel = 0;
 try { window.history.scrollRestoration = "manual"; } catch (e) { /* egal */ }
 
 /** Dorthin scrollen, wo der jetzige Weg beginnen soll. */
-export function rolleSetzen() { window.scrollTo(0, ziel); }
+export function rolleSetzen() { gezeigt = letzterWeg; window.scrollTo(0, ziel); }
 
-function stelleFest() {
-  const weg = window.location.hash.slice(1) || START;
+/** Ein neuer Lerntag: Die Reiter beginnen wieder oben. */
+export function reiterVonVorn() { for (const weg of REITER.keys()) REITER.set(weg, 0); }
+
+/** Der Weg hat gewechselt: Tiefe, Verlauf und Scrollstelle nachführen. → der neue Weg */
+export function stelleFest() {
+  const weg = jetzigerWeg();
   const zustand = window.history.state;
   let tiefe;
   let neu = false;
@@ -75,12 +82,17 @@ function stelleFest() {
     neu = letzteTiefe !== null && !ersetzend;
     try { window.history.replaceState({ ...(zustand || {}), slTiefe: tiefe }, ""); } catch (e) { /* egal */ }
   }
-  if (letzteTiefe !== null && letzteTiefe !== tiefe) stellen.set(letzteTiefe, window.scrollY);
-  ziel = letzteTiefe !== null && tiefe < letzteTiefe && !neu ? stellen.get(tiefe) || 0 : 0;
+  /* Wer weitertippt, bevor die Seite zu sehen war, hat sie nicht gescrollt. */
+  const war = gezeigt === letzterWeg;
+  if (war && letzteTiefe !== null && letzteTiefe !== tiefe) stellen.set(letzteTiefe, window.scrollY);
+  if (war && letzterWeg !== weg && REITER.has(letzterWeg)) REITER.set(letzterWeg, window.scrollY);
+  ziel = letzteTiefe !== null && tiefe < letzteTiefe && !neu ? stellen.get(tiefe) || 0 : REITER.get(weg) || 0;
+  letzterWeg = weg;
   ersetzend = false;
   letzteTiefe = tiefe;
   wege = fortschreiben(wege, tiefe, weg, { neu });
   try { sessionStorage.setItem(VERLAUF, JSON.stringify(wege)); } catch (e) { /* egal */ }
+  return weg;
 }
 
 /** Der Weg vor dem jetzigen, oder null. */
@@ -90,7 +102,7 @@ export function vorigerWeg() {
 
 /** Den jetzigen Eintrag ersetzen, statt einen neuen anzulegen. */
 export function ersetze(weg) {
-  if ((window.location.hash.slice(1) || START) === weg) return;
+  if (jetzigerWeg() === weg) return;
   ersetzend = true;
   window.location.replace("#" + weg);
 }
@@ -110,19 +122,4 @@ export function zurueck(ersatz) {
  */
 export function zurueckZu(ziel) {
   schieben(ziel, () => { if (vorigerWeg() === ziel) window.history.back(); else ersetze(ziel); });
-}
-
-/** Der jetzige Weg; zeichnet neu, wenn er wechselt. */
-export function useWeg() {
-  const [weg, setWeg] = useState(() => { stelleFest(); return window.location.hash.slice(1) || START; });
-  useEffect(() => {
-    const f = () => { stelleFest(); setWeg(window.location.hash.slice(1) || START); };
-    window.addEventListener("hashchange", f);
-    return () => window.removeEventListener("hashchange", f);
-  }, []);
-  useLayoutEffect(rolleSetzen, [weg]);
-  /* Läuft gerade ein Übergang (ui/uebergang.js), wartet er genau hierauf:
-     Die neue Seite steht, es darf fotografiert werden. */
-  useEffect(() => { wegGesetzt(); }, [weg]);
-  return weg;
 }

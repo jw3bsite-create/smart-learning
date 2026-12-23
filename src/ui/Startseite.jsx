@@ -6,7 +6,8 @@
  * Gerechnet wird in core/startseite.js; die Teile stehen in ui/start/.
  */
 
-import React, { Suspense, lazy, useMemo, useState } from "react";
+import React, { Suspense, useEffect, useMemo, useState } from "react";
+import { spaeter } from "./spaeter.js";
 import { useDaten } from "../core/store.jsx";
 import { chemieFach } from "../core/ordnen.js";
 import { zuletztGelernteFaecher } from "../core/vorschlaege.js";
@@ -28,7 +29,7 @@ import { useBreit } from "./bedienung.js";
 import Tagesfrage, { FehlerKarten, useFehlerVonGestern } from "./start/Tagesfrage.jsx";
 import Weitermachen from "./start/Weitermachen.jsx";
 
-const Reaktion = lazy(() => import("./Reaktion.jsx"));
+const Reaktion = spaeter(() => import("./Reaktion.jsx"));
 
 /* Was heute sank: die Karten der letzten Runden als Linien, je in ihrem Fachton. */
 function Heutige({ gelernt }) {
@@ -82,6 +83,8 @@ export default function Startseite() {
   const breit = useBreit();
   const fehler = useFehlerVonGestern();
   const [stelle, setStelle] = useState(-1);            // −1: Tagesfrage, sonst der wievielte Fehler
+  /* Die Seite bleibt im Speicher (Buehne.jsx); wer wiederkommt, findet die Tagesfrage. */
+  useEffect(() => () => setStelle(-1), []);
 
   if (!stapel.some((s) => !s.deleted)) {
     return (

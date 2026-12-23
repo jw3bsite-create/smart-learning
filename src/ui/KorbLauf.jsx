@@ -39,7 +39,7 @@ export default function KorbLauf({ stapelId, children }) {
     return () => { lebt = false; };
   }, [stapelId]);
 
-  if (!lauf) return <div className="mitte"><div className="leerer-zustand">Einen Augenblick …</div></div>;
+  if (!lauf) return null;
   if (lauf === "fehlt") {
     return (
       <div className="mitte">

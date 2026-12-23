@@ -1,35 +1,42 @@
 /*
- * Ein Stapel oder Fach geht auf: Seine Karte wächst zur Seite, und beim
- * Zurück schrumpft die Seite wieder in sie hinein. Den Übergang zeichnet der
- * Browser (uebergang.js); beide Seiten tragen dafür denselben Namen,
- * `seite` — die Karte in der Liste und der farbige Kopf der Seite.
+ * Ein Stapel geht auf: Seine Karte wächst zur Seite, und beim Zurück
+ * schrumpft die Seite wieder in sie hinein. Den Übergang zeichnet der Browser
+ * (uebergang.js); die Karte in der Liste und der farbige Kopf der Seite tragen
+ * dafür denselben Namen, `seite`, und nur, solange er läuft: Ein Name darf
+ * auf der Seite nur einmal vorkommen, sonst fällt der Übergang aus.
  */
 
 import { gehe } from "./wege.js";
-import { wachsend } from "./uebergang.js";
+import { wuenschen } from "./uebergang.js";
 
-let offen = null;     // der Weg, dessen Karte zuletzt aufging
+let offen = null;     // { weg, el }: die Karte, die zuletzt aufging
+let benannt = null;
 
-/* Ein Name darf nur einmal vorkommen, sonst fällt der Übergang aus. */
-function namenLoesen() {
-  for (const el of document.querySelectorAll('[style*="view-transition-name"]')) el.style.viewTransitionName = "";
+function benennen(el) {
+  if (benannt) benannt.style.viewTransitionName = "";
+  benannt = el || null;
+  if (benannt) benannt.style.viewTransitionName = "seite";
 }
+const vorbei = () => benennen(null);
+const imBild = (el) => {
+  const r = el?.isConnected ? el.getBoundingClientRect() : null;
+  return Boolean(r && r.height && r.bottom > 0 && r.top < window.innerHeight);
+};
+const kopf = () => [...document.querySelectorAll(".stapel-kopf")].find(imBild);
 
 /** Die Karte `el` geht zur Seite `weg` auf. */
 export function aufgehen(el, weg) {
-  namenLoesen();
-  offen = weg;
-  if (!el) { gehe(weg); return; }
-  el.style.viewTransitionName = "seite";
-  wachsend(() => gehe(weg));
+  offen = { weg, el };
+  if (el) wuenschen({ vorher: () => benennen(el), nachher: () => benennen(kopf()), vorbei });
+  gehe(weg);
 }
 
 /** Zurück; war die Seite aus einer Karte aufgegangen, geht sie dorthin zu. */
 export function zugehen(weg, tun) {
-  namenLoesen();
-  if (offen === weg) wachsend(tun); else tun();
+  if (offen?.weg === weg) {
+    const { el } = offen;
+    wuenschen({ vorher: () => benennen(kopf()), vorbei,
+      nachher: () => benennen(imBild(el) ? el : [...document.querySelectorAll('[data-auf="' + weg + '"]')].find(imBild)) });
+  }
+  tun();
 }
-
-/** Schrumpft die Seite gerade in diese Karte zurück? */
-export const istAufgegangen = (weg) => offen === weg && document.documentElement.classList.contains("im-uebergang");
-

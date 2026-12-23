@@ -28,6 +28,7 @@ import { portionHeute, heuteAbgerufen, TAGESPORTION } from "./flow.js";
 export { STANDARD_EINSTELLUNGEN };
 
 const Zusammenhang = createContext(null);
+let standNr = 0;
 
 export function DatenSpeicher({ children }) {
   const bestand = useRef(null);
@@ -153,7 +154,7 @@ function Bruecke({ bestand, probe = false, children }) {
     portionAn ? zustand.reviews : null]);
 
   const wert = useMemo(() => ({
-    ...zustand, faecher, karten, notenfaecher, ...aktionen, ...nachschlagen, kartenNachStapel, offen, probe,
+    ...zustand, faecher, karten, notenfaecher, ...aktionen, ...nachschlagen, kartenNachStapel, offen, probe, stand: ++standNr,
   }), [zustand, faecher, karten, notenfaecher, nachschlagen, kartenNachStapel, offen]);
 
   return <Zusammenhang.Provider value={wert}>{children}</Zusammenhang.Provider>;
@@ -167,6 +168,15 @@ export function useMaskenVerzeichnis() {
   const wert = useContext(Zusammenhang);
   return maskenVerzeichnis(wert?.karten);
 }
+
+/** Wie es um den Abgleich steht: `{ zustand, zeit, text }`. */
+export function useWolkeStand() {
+  const { wolkeLesen, wolkeAbonnieren } = useDaten();
+  return useSyncExternalStore(wolkeAbonnieren, wolkeLesen);
+}
+
+/** Ein festgehaltener Stand für Seiten, die im Speicher ruhen (ui/Buehne.jsx). */
+export const DatenVon = ({ wert, children }) => <Zusammenhang.Provider value={wert}>{children}</Zusammenhang.Provider>;
 
 export function useDaten() {
   const wert = useContext(Zusammenhang);

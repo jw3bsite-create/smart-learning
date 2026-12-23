@@ -7,22 +7,23 @@
  * ineinander über. Eigene Bewegungen davor hakten, weil der Browser in jedem
  * Bild die ganze Seite neu setzte.
  *
- * Dazwischen steht das Bild still, darum muss das Warten kurz sein:
- * `wegGesetzt` meldet, sobald die neue Seite steht, erst dann wird
- * fotografiert. Bleibt der Wegwechsel aus, greift die Notbremse. Kennt der
- * Browser das nicht oder sind Bewegungen abgestellt, geht es ohne weiter.
+ * Zwischen den Fotos steht das Bild still. Darum beginnt der Übergang erst,
+ * wenn die neue Seite fertig gezeichnet bereitsteht (Buehne.jsx): Bis dahin
+ * bleibt die alte stehen und lässt sich bedienen. Wer eine Seite öffnet, sagt
+ * hier nur, wie gewechselt werden soll (`wuenschen`).
  */
 
-const NOTBREMSE = 500;   // ms
-let wartet = null;
+const WUNSCH_GILT = 1500;   // ms
+let wunsch = null;
+let lauf = null;
 
-/** Aus der App: Der neue Weg gilt. Eine Seite, die noch lädt, steht erst danach. */
-export function wegGesetzt() {
-  const fertig = wartet;
-  wartet = null;
-  if (!fertig) return;
-  const sehen = () => (document.querySelector(".seite-laedt") ? setTimeout(sehen, 16) : fertig());
-  sehen();
+/** Wie der nächste Wechsel aussehen soll: `{ schub: "vor" | "zurueck" }` oder `{ vorher, nachher }` (aufgehen.js). */
+export function wuenschen(art) { wunsch = { ...art, zeit: Date.now() }; }
+/** Der Wunsch zum gerade begonnenen Wechsel. Ohne Wunsch (Wischen, Tasten des Browsers) bewegt sich nichts. */
+export function wunschNehmen() {
+  const w = wunsch;
+  wunsch = null;
+  return w && Date.now() - w.zeit < WUNSCH_GILT ? w : null;
 }
 
 /** Sollen Bewegungen laufen? „Ruhige Oberfläche“ setzt `--wechsel` auf 0. */
@@ -32,23 +33,48 @@ export function bewegt() {
   return parseFloat(w) > 0;
 }
 
-/** `weiter` führt auf die neue Seite. `schub`: "vor" | "zurueck" schiebt sie ganz. */
-export function wachsend(weiter, schub = null) {
-  if (typeof document.startViewTransition !== "function" || !bewegt()) { weiter(); return; }
+/** Wechselt die Seite: `tun` setzt die neue, die schon bereitsteht. */
+export function uebergehen(art, tun) {
+  if (!art || typeof document.startViewTransition !== "function" || !bewegt()) { tun(); return; }
   const wurzel = document.documentElement;
-  const weg = () => { wurzel.classList.remove("im-uebergang"); delete wurzel.dataset.schub; };
+  const raeumen = () => {
+    if (lauf !== dieser) return;
+    lauf = null;
+    wurzel.classList.remove("im-uebergang");
+    delete wurzel.dataset.schub;
+    art.vorbei?.();
+  };
   wurzel.classList.add("im-uebergang");
-  if (schub) wurzel.dataset.schub = schub;
-  const ab = setTimeout(weg, 2000);
-  const lauf = document.startViewTransition(() => new Promise((fertig) => {
-    wartet = fertig;
-    setTimeout(fertig, NOTBREMSE);      // zweimal eingelöst schadet nicht
-    weiter();
-  }));
+  if (art.schub) wurzel.dataset.schub = art.schub; else delete wurzel.dataset.schub;
+  art.vorher?.();
+  const dieser = document.startViewTransition(() => { tun(); art.nachher?.(); });
+  lauf = dieser;
   /* Übersprungen (etwa weil die Seite im Hintergrund lag) ist kein Fehler:
      Die neue Seite steht trotzdem, nur ohne Bewegung. */
-  lauf.ready.catch(() => {});
-  lauf.finished.catch(() => {}).finally(() => { clearTimeout(ab); weg(); });
+  dieser.ready.catch(() => {});
+  dieser.updateCallbackDone?.catch(() => {});
+  dieser.finished.catch(() => {}).finally(raeumen);
+}
+
+/*
+ * Solange ein Übergang läuft, liegen seine Bilder über der Seite, und der
+ * Browser verschluckt jede Berührung. Darum endet der Übergang, sobald ein
+ * Finger aufsetzt, und der Tipp geht an das, was darunter liegt.
+ */
+let durch = null;
+if (typeof document !== "undefined") {
+  document.addEventListener("pointerdown", (e) => {
+    durch = null;
+    if (!lauf) return;
+    lauf.skipTransition();
+    if (e.target === document.documentElement) durch = { x: e.clientX, y: e.clientY };
+  }, true);
+  document.addEventListener("click", (e) => {
+    const d = durch;
+    durch = null;
+    if (!d || e.target !== document.documentElement) return;
+    document.elementFromPoint(d.x, d.y)?.closest("button, a, [role=button], input, textarea, label")?.click();
+  }, true);
 }
 
 /*

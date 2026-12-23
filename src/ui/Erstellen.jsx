@@ -11,7 +11,8 @@
  * keinen leeren.
  */
 
-import React, { lazy, Suspense, useState } from "react";
+import React, { Suspense, useState } from "react";
+import { spaeter } from "./spaeter.js";
 import { useDaten } from "../core/store.jsx";
 import { gehe } from "./wege.js";
 import { Dialog, HakenZeile, Symbol, Knopf } from "./basis.jsx";
@@ -20,12 +21,12 @@ import NeuesFach from "./faecher/NeuesFach.jsx";
 import { KlausurDialog, klausurSpeichern } from "./faecher/Klausuren.jsx";
 
 /* Erst bei Bedarf: Diese Blätter bringen viel mit. */
-const Datei = lazy(() => import("./einlesen/Datei.jsx"));
-const Diagramm = lazy(() => import("./Diagramm.jsx"));
-const Foto = lazy(() => import("./einlesen/Foto.jsx"));
-const Liste = lazy(() => import("./einlesen/Liste.jsx"));
-const Modell = lazy(() => import("./einlesen/Modell.jsx"));
-const Stapeldatei = lazy(() => import("./einlesen/Stapeldatei.jsx"));
+const Datei = spaeter(() => import("./einlesen/Datei.jsx"));
+const Diagramm = spaeter(() => import("./Diagramm.jsx"));
+const Foto = spaeter(() => import("./einlesen/Foto.jsx"));
+const Liste = spaeter(() => import("./einlesen/Liste.jsx"));
+const Modell = spaeter(() => import("./einlesen/Modell.jsx"));
+const Stapeldatei = spaeter(() => import("./einlesen/Stapeldatei.jsx"));
 
 function Weg({ symbol, name, zusatz, tun }) {
   return (

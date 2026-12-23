@@ -185,20 +185,22 @@ export function useHintergrund() {
    * gleich, damit abends keine Nachricht über Erledigtes kommt. Ohne Cloud
    * oder ohne die Tabelle bleibt es still.
    */
-  const { karten, zustaende, stapelVon, wolkeStand } = daten;
+  const { karten, zustaende, stapelVon, wolkeLesen, wolkeAbonnieren } = daten;
   useEffect(() => {
     if (!bereit) return undefined;
     const schreiben = () =>
       lageSchreiben(tagesplan(zustaendeImPlan(karten, zustaende, stapelVon))).catch(() => {});
-    const t = setTimeout(schreiben, 30000);
+    let t = setTimeout(schreiben, 30000);
+    /* Nach jedem Abgleich noch einmal: Vorher war vielleicht keine Cloud da. */
+    const ab = wolkeAbonnieren(() => { if (wolkeLesen().zustand !== "arbeitet") { clearTimeout(t); t = setTimeout(schreiben, 30000); } });
     /* Wer nach dem Lernen gleich zum Startbildschirm wischt, wartet keine
        halbe Minute. Dann sofort — sonst zählt die Erinnerung am Abend
        (Kurzbefehl, Push) Karten, die längst erledigt sind. lageSchreiben
        schreibt nur, wenn sich etwas geändert hat. */
     const weg = () => { if (document.visibilityState === "hidden") schreiben(); };
     document.addEventListener("visibilitychange", weg);
-    return () => { clearTimeout(t); document.removeEventListener("visibilitychange", weg); };
-  }, [bereit, karten, zustaende, stapelVon, wolkeStand.zeit]);
+    return () => { ab(); clearTimeout(t); document.removeEventListener("visibilitychange", weg); };
+  }, [bereit, karten, zustaende, stapelVon, wolkeLesen, wolkeAbonnieren]);
 
   /* Einmal am Tag eine Kopie im Browser, kurz nach dem Start und still. */
   useEffect(() => {

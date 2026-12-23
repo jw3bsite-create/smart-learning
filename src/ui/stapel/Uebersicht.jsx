@@ -9,7 +9,7 @@ import { filterFuer, stapelGruppen, unterordner, NACH_FACH } from "../../core/st
 import { loteVon } from "../../core/lote.js";
 import { fachStil } from "../../core/aussehen.js";
 import { gehe, erstellenOeffnen } from "../wege.js";
-import { aufgehen, istAufgegangen } from "../aufgehen.js";
+import { aufgehen } from "../aufgehen.js";
 import { bestaetigen } from "../Rueckfragen.jsx";
 import { Knopf, SymbolKnopf } from "../basis.jsx";
 import { Lote } from "../Lote.jsx";
@@ -32,7 +32,7 @@ function HeuteKarte({ stapel, fach, heute }) {
   const lote = useMemo(() => loteVon(karten, zustaende, stapel), [karten, zustaende, stapel]);
   const weg = "/stapel/" + stapel.id;
   return (
-    <button type="button" className="heute-karte fach" style={{ ...fachStil(fach.farbe), viewTransitionName: istAufgegangen(weg) ? "seite" : undefined }}
+    <button type="button" className="heute-karte fach" data-auf={weg} style={fachStil(fach.farbe)}
       onClick={(e) => aufgehen(e.currentTarget, weg)}>
       <span className="heute-lote"><Lote lote={lote} rand={15} hoechstens={26} /></span>
       <span className="heute-text"><strong>{stapel.title || "Ohne Titel"}</strong><span>{heute} heute</span></span>

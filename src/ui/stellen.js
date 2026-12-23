@@ -6,12 +6,21 @@
  * zwei Sekunden Ruhe ist oder die App in den Hintergrund tritt.
  */
 
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import { KARTEIKARTEN, RUNDEN, ZULETZT, stellenImGeraet, stellenVergleich } from "../core/stellen.js";
 import { rundenEinfuegen } from "../core/runde.js";
 
 export const STELLEN_EREIGNIS = "anchor-stellen";
 const RUHE = 2000;
+
+/* Zählt mit, wenn sich im Gerätespeicher etwas ändert, was Seiten zeigen.
+   Seiten, die im Speicher ruhen, hören davon nichts; daran erkennt die Bühne
+   (Buehne.jsx), dass sie nachziehen müssen. */
+let geraeteNr = 0;
+export const geraeteStand = () => geraeteNr;
+export const geraetGeaendert = () => { geraeteNr++; };
+/** Mit welchem Gerätestand diese Seite gezeichnet ist. */
+export const Geraetestand = createContext(0);
 
 let aktionen = null;
 const offen = new Map();
@@ -32,6 +41,7 @@ function wegschreiben() {
 /** Eine Stelle weitergeben; `inhalt: null`, wenn sie vorbei ist. */
 export function stelleMerken(id, inhalt, zeit = Date.now()) {
   offen.set(id, { inhalt, zeit });
+  geraetGeaendert();
   clearTimeout(uhr);
   uhr = setTimeout(wegschreiben, RUHE);
 }
@@ -60,6 +70,7 @@ async function uebernehmen() {
   if (zuletzt) setze(ZULETZT, zuletzt.sort((a, b) => (b.zeit || 0) - (a.zeit || 0)).slice(0, 20));
   for (const f of fehlen) if (!offen.has(f.id)) stelleMerken(f.id, f.inhalt, f.zeit);
   const geaendert = [...setzen.map((s) => s.id), ...entfernen];
+  if (geaendert.length) geraetGeaendert();
   if (geaendert.length) window.dispatchEvent(new CustomEvent(STELLEN_EREIGNIS, { detail: geaendert }));
 }
 
@@ -79,13 +90,14 @@ export function stellenVerbinden(neueAktionen) {
   };
 }
 
-/** Zählt hoch, wenn vom anderen Gerät eine Stelle kam — als Abhängigkeit fürs Neulesen. */
+/** Ändert sich, wenn hier oder am anderen Gerät eine Stelle dazukam: als Abhängigkeit fürs Neulesen. */
 export function useStellenStand() {
+  const hier = useContext(Geraetestand);
   const [stand, setStand] = useState(0);
   useEffect(() => {
     const neu = () => setStand((n) => n + 1);
     window.addEventListener(STELLEN_EREIGNIS, neu);
     return () => window.removeEventListener(STELLEN_EREIGNIS, neu);
   }, []);
-  return stand;
+  return hier + ":" + stand;
 }
