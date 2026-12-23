@@ -39,6 +39,12 @@
   Leistungen ohne Punkte (`null`) zählen nicht mit.
 - **(236)** Ausprobieren heißt ziehen: Probewerte leben nur in der offenen Seite (`mitProbe`)
   und werden nie gespeichert, bis man sie einträgt.
+- **(250)** Am Telefon hebt sich eine Säule erst nach 0,3 s ruhigem Halten (`punkte/Saeule.jsx`),
+  vorher scrollt die Seite. Beim Wischen über die Punkte verstellte sich sonst ein Schnitt.
+- **(254)** Der Tag des Abiturs (`core/abitur.js`) liegt als `abitur` in `stellen`, damit er mit
+  Sicherung und Abgleich geht. `jahr: null` heißt gefragt und abgelehnt; es wird nie zweimal
+  gefragt. Auf Plan und Runden wirkt er nicht. Neue Termine kommen in `TERMINE`, sobald das
+  Kultusministerium sie nennt, bis dahin steht „etwa“ davor.
 - Die Abiturnote wird nicht gerechnet: Block I und II, Einbringungspflichten und doppelt
   gewichtete Kurse stehen in der Verordnung des Jahrgangs. Ziele und Hochrechnung sind ein
   grobes Gerüst und so beschriftet.

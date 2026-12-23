@@ -23,7 +23,7 @@ heißt es „Cloud“.
 
 Diese Datei trägt nur, was immer gilt. **Lies vor einer Änderung die Datei ihres
 Bereichs.** Jede Regel hat eine feste Nummer, der Code nennt sie (`Regel 7`,
-`Fallstrick 8`; Fallstricke 1 bis 9 stehen als F1 bis F9). Neue Regeln ab 244.
+`Fallstrick 8`; Fallstricke 1 bis 9 stehen als F1 bis F9). Neue Regeln ab 256.
 
 | Datei | Wann |
 |---|---|
@@ -46,7 +46,7 @@ es so ist. Was der Code selbst sagt, gehört nicht hinein.
 npm install
 npm run dev      # http://localhost:5180
 npm run lint     # maßgeblich; ohne `--ext .js,.jsx` bliebe die Oberfläche ungeprüft
-npm test         # 990 Prüfungen, ohne Browser
+npm test         # 1005 Prüfungen, ohne Browser
 npm run test:cloud                     # wolke.sql an einem echten Postgres
 npm run test:oberflaeche               # baut und klickt alle Wege durch
 node test-oberflaeche/lauf.mjs stapel punkte    # nur einzelne Bereiche, am fertigen Bau
@@ -54,6 +54,7 @@ node test-oberflaeche/lauf.mjs stapel punkte    # nur einzelne Bereiche, am fert
 node test-oberflaeche/fotos.mjs <ordner> /start "/einstellungen/aussehen"
                  # Bilder am Handymaß mit erfundenem Bestand (Optionen im Kopf der Datei)
 node test-oberflaeche/tempo.mjs klein gross   # Start, Bewerten, Öffnen; auch mit 10.000 Karten
+node test-oberflaeche/fluessig.mjs            # Wechsel je Seite, 4-fach gebremst: Bilder je Sekunde, Hänger
 node test-oberflaeche/vergleich.mjs <dist-alt> <dist-neu> [ordner]
                  # zwei Bauten Punkt für Punkt
 node werkzeug/stapeldatei-pruefen.mjs <stapel.json|.csv>
@@ -123,10 +124,13 @@ src/core/
   neuekarten.js, einlesen.js, stapeldatei.js, dateitext.js, quizletdatei.js, importer.js   was hereinkommt
   abgleichlauf.js, abgleich.js, feldzeit.js, stellen.js, cloud.js, cloudkonto.js, konto.js   Abgleich und Konto
   sicherung.js, tagessicherung.js, notsicherung.js, unterlegen.js   Kopien und Überschriebenes
-  aussehen.js, farben.js, schriften.js, lote.js  Farben und Kontrast; die Linien
+  aussehen.js, farben.js, schriften.js, lote.js, strichliste.js   Farben und Kontrast; Linien und Lerntage
+  abitur.js, aehnlich.js                         Tage bis zum Abitur; ähnliche Stapel
   ki.js, drift.js, generator.js                  der einzige Weg zu einem Sprachmodell
   scheduler.js                                   alter Fächerplan, nur noch für die Übungen
 prompts/             die Anweisungen ans Sprachmodell, versioniert
+src/ui/              Buehne.jsx hält die Hauptseiten im Speicher (245), uebergang.js und gleiten.js
+                     bewegen, Pillen.jsx und leistenzug.js sind die Auswahlleisten
 src/ui/stil/         ein Stilblatt je Bereich, Farben nur in grund.css
 src/modes/           Abrufen, Übungen, Fragen, Erklären (Feynman), Pretest, Prüfung, Thema, Aufgaben
 test/                Prüfungen gegen den Kern und einen Testspeicher (fake-indexeddb)

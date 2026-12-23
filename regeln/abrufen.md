@@ -84,9 +84,17 @@ und `ui/abrufen/*` zeichnen. Prüfungen: `abruflauf`, `ablauf`, `runde`,
 - **(83)** Eine mitgegebene Startkarte wird aus ihrem Schlüssel gebaut
   (`aufgabeAusSchluessel`), nicht in der Sitzung gesucht: Neue Karten zieht `baueSitzung`
   zufällig, die gesuchte fehlte oft. `test/startkarte.test.js`.
-- **(75)** Weg `/abrufen/…/start/<karte:richtung>`; Stand der Startseite geht über
-  `uebergeben`/`uebernehmen` (`ui/uebergang.js`) mit und ist zwei Minuten gültig. Der
-  Aufbau muss wiederholbar sein: React führt Effekte beim Entwickeln doppelt aus.
+- **(75)** Weg `/abrufen/…/start/<karte:richtung>`. Der Aufbau muss wiederholbar sein: React
+  führt Effekte beim Entwickeln doppelt aus.
+- **(251)** Die Runde auf der Startseite ist dieselbe wie die des Ankers (`ui/start/Tagesfrage.jsx`):
+  einschätzen, Lösung und bewerten geschehen dort, groß geht es mit derselben Karte und
+  demselben Stand weiter. Was schon beantwortet ist, steht im Schnappschuss; der Augenblick
+  dazwischen geht über `ui/abrufen/bereit.js` mit und gilt nur, solange Bestand und Rundengröße
+  dieselben sind.
+- **(252)** Fortsetzen lässt sich nur eine Runde, in der etwas beantwortet ist (`rundeBegonnen`).
+  „noch 9 von 9“ war keine Runde, sondern ein geöffnetes Fenster (Regel 9).
+- **(253)** Die Größe lässt sich mitten in der Runde ändern (`umfangSetzen`, Tipp auf „noch 39“).
+  Beantwortetes bleibt gezählt, hinzu kommt nur, was ohnehin fällig ist (Regel 7).
 - **(70)** Wiedervorlage nach Erinnerungszeit (`core/wiedervorlage.js`, Zahlen in `WERTE`):
   falsch nach A Karten wieder (A = 90 s geteilt durch den Stapelmedian, 3 bis 10), langsam
   richtig einmal nach 2·A. Gemessen vom Erscheinen bis zum Umdrehen ohne Zeit im

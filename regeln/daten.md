@@ -57,6 +57,8 @@ vollständig; geprüft wird nur mit erfundenen Konten und Beispieldaten.
 - **(217)** Stellen und Runden (`core/stellen.js`): zuerst sofort in `localStorage`, nach zwei
   Sekunden Ruhe in die Ablage `stellen`. Es gilt der jüngere Stand als Ganzes. Wer nur
   öffnet, schreibt nichts (`gleicheStelle`).
+- **(246)** Der Stand des Abgleichs steht nicht im Bestand (`wolkeLesen`, `wolkeAbonnieren`): Jeder
+  Schritt eines Laufs zeichnete sonst die ganze App neu, auch mitten in einer Berührung.
 - **(152)** Er läuft auch beim Zurückkehren (`ZURUECK_NACH`) und alle `TAKT` (`core/abgleichtakt.js`).
   Wird während eines Laufs einer verlangt, folgt er gleich danach. Neu geladen wird nur, wenn
   etwas kam (`neuLadenNoetig`).

@@ -47,6 +47,16 @@ Regeln, die man dem Aussehen nicht ansieht.
 - **(54)** Ziehen an der ganzen Zeile (`ui/ziehen.js`): Maus nach ein paar Punkten Weg, Finger
   erst nach kurzem Halten. Felder und Knöpfe darin sind ausgenommen. Alles geht auch ohne Ziehen.
 - **(142)** `useZiehen({ gitter: true })` zieht in beide Richtungen, Ziel ist die nächste Mitte.
+- **(248)** Die untere Leiste lässt sich ziehen (`ui/leistenzug.js`): Die Markierung folgt dem
+  Finger, gewechselt wird beim Loslassen, nach oben weg heißt doch nicht. Das Gerät darf dabei
+  weder zurückwischen noch ein Menü öffnen, darum `touch-action: none` und ein eigenes
+  `touchstart` am Rand. Tippen und Halten gehen wie immer.
+- **(249)** Eins von wenigen wählt man mit `Pillen` (`ui/Pillen.jsx`), nie mit einer eigenen Reihe:
+  Die helle Markierung gleitet und lässt sich ziehen. Scrollt die Reihe seitlich
+  (`art="marken"`, oder sie passt nicht), gehört der Finger dem Scrollen. Was daraus folgt,
+  zeichnet React nachrangig, sonst ruckelt die Markierung.
+- **(247)** Auf- und Zugeklapptes springt an seinen Platz, und was darunter liegt, gleitet nach
+  (`ui/gleiten.js`). Höhen werden nie bewegt, jedes Bild davon ordnete die ganze Seite neu.
 
 ## Wege
 
@@ -55,10 +65,17 @@ Regeln, die man dem Aussehen nicht ansieht.
   ihrer alten Scrollstelle, eine neu geöffnete beginnt oben.
 - **(228)** Unterseiten schieben sich am Handy herein (`schieben` in `ui/wege.js`, Tiefe je Weg),
   Stapel und Fächer gehen aus ihrer Karte auf (`ui/aufgehen.js`), das Lernen beginnt ohne
-  Bewegung. Bewegen tut der Browser (`startViewTransition`, `ui/uebergang.js`); fotografiert
-  wird erst, wenn die neue Seite steht. Ein Name (`view-transition-name`) darf nur einmal
+  Bewegung. Bewegen tut der Browser (`startViewTransition`, `ui/uebergang.js`). **Die alte Seite
+  bleibt stehen, bis die neue fertig gezeichnet ist**, erst dann beginnt der Übergang. Ein Name (`view-transition-name`) darf nur einmal
   vorkommen, sonst fällt der Übergang aus. Das Zurückwischen des iPhones bewegt schon selbst,
   darum schiebt nur, was über `gehe` und `zurueck` läuft.
+- **(245)** Die Hauptseiten bleiben im Speicher (`ui/Buehne.jsx`, `<Activity>`), mit ihrer
+  Scrollstelle, und werden verborgen vorgezeichnet. Eine verborgene Seite behält ihren Zustand,
+  verliert aber ihre Effekte und führt sie beim Wiederkommen erneut aus. Sie liegt weiter im
+  Dokument: Wer dort sucht (Klicktest, `querySelector`), grenzt auf die sichtbare Seite ein.
+  Was die Seite aus `localStorage` liest, meldet eine Änderung mit `geraetGeaendert`.
+- **(244)** `useMerker` hat je Schlüssel einen Wert für die ganze App. Zwei Seiten im Speicher
+  zeigten sonst zwei Stände.
 - **(28)** In der Oberfläche heißt es „Cloud“, im Code weiter `wolke`.
 - **(105)** „Zuletzt gelernt“ zählt Geöffnetes (`ui/zuletzt.js`), nicht, was im Abrufen eines
   Fachs zufällig dran war (`NICHT_GEOEFFNET`).
@@ -77,7 +94,7 @@ Regeln, die man dem Aussehen nicht ansieht.
 ## Einstellungen und Hilfe
 
 - **(72)** Einstellungen sind Unterseiten (`/einstellungen/<gruppe>`): aussehen, lernen,
-  lernregeln, erinnerung, stimme, cloud, daten, erweitert. Wer verweist, verweist auf die Gruppe.
+  abitur, lernregeln, erinnerung, stimme, cloud, daten, erweitert. Wer verweist, verweist auf die Gruppe.
 - **(73, 183)** Bedienhinweise stehen nur in `core/hilfe.js`, an der Stelle ein `HilfeLink`. Jede
   Antwort hat eine eigene Seite (`/hilfe/<frage>`). Erklärtexte tragen `erklaerung` und lassen
   sich ausblenden, Warnungen nie. `test/hilfe.test.js` prüft jedes „?“. **Wer etwas an der

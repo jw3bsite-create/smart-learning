@@ -99,6 +99,12 @@ Türsteher (daten.md, 219).
   mit; wer eine Regel ändert, ändert beide.
 - **(5)** `ki.frage` verlangt den Namen einer Anweisung aus `prompts/`, nie einen Text.
 
+## Ähnliche Stapel
+
+- **(255)** `core/aehnlich.js` vergleicht Karten nach ihren Wörtern, seltene wiegen mehr. Die Seite
+  zeigt Paare und Vorderseiten, sie löscht und verschiebt nichts: Welcher Stapel bleibt, hängt am
+  Lernstand, und das entscheidet der Nutzer. Gerechnet wird erst, wenn man sie öffnet.
+
 ## Papierkorb
 
 - **(99)** Gelöschtes lässt sich ansehen (`/papierkorb/<ordner|stapel>/<id>`). „Nur

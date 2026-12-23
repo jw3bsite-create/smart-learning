@@ -68,6 +68,13 @@ Das Erkennungszeichen: je Karte eine Linie von oben, je länger, desto fester si
 einen kleinen Anker. Dieselbe Sprache nutzen Termin, Balken in den Übungen, Punkte und
 Lernzeit. Daneben steht die Aussage immer auch als Text.
 
+Alle Linien eines Stapels sind **ein** Bild (`linienPfade`, ein SVG mit zwei Pfaden), und bewegt
+wird höchstens dieses: beim ersten Öffnen und wenn sie seither anders hängen. In Listen stehen
+sie still. Einzeln bewegt waren es auf „Stapel“ über vierhundert Bewegungen zugleich, und der
+Wechsel dorthin lief mit 11 Bildern in der Sekunde.
+
+Die Lerntage stehen als sieben Striche da oder, wer will, als Strichliste (`ui/Lerntage.jsx`).
+
 ## Bewegung (226)
 
 - Drei Dauern: `--kurz` (Zustand), `--gleiten` (etwas wandert), `--schieben` (Seiten). Alle rechnen
@@ -77,6 +84,10 @@ Lernzeit. Daneben steht die Aussage immer auch als Text.
   herein (Regel 228).
 - Beim Lernen bewegt sich nichts im Hintergrund. Die nächste Frage blendet sanft ein und wird
   nicht größer. Die Lösung der nächsten Karte blitzt nie auf.
+- Bewegt werden nur `transform` und `opacity`. Alles andere (`left`, `height`, `top`) lässt den
+  Browser je Bild neu rechnen. Was seinen Platz wechselt, springt und gleitet nach
+  (`ui/gleiten.js`).
+- Nachgemessen wird mit `test-oberflaeche/fluessig.mjs`, vierfach gebremst.
 - Eine `animation` steht immer mit ihrem Namen in einer Angabe (Regel 237).
 
 ## Bausteine
