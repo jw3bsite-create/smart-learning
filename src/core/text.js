@@ -51,10 +51,12 @@ export function normalisiere(text, opt = {}) {
 
 /**
  * Zerlegt eine Rückseite in gleichwertige Antworten.
- * „gehen, laufen / spazieren“ → drei zulässige Antworten.
+ * „gehen, laufen / spazieren“ → drei zulässige Antworten. Komma und
+ * Schrägstrich vor einer Ziffer gehören zur Zahl: „1,5 Liter“ ist eine Antwort,
+ * nicht „1“ oder „5 Liter“.
  */
 export function antwortVarianten(text) {
-  const roh = String(text || "").split(/\s*[/;]\s*|\s*,\s*(?![^(]*\))/);
+  const roh = String(text || "").split(/\s*(?:;|\/(?!\d))\s*|\s*,(?!\d)\s*(?![^(]*\))/);
   const liste = roh.map((s) => s.trim()).filter(Boolean);
   return liste.length ? liste : [String(text || "").trim()];
 }
@@ -75,6 +77,8 @@ export function abstand(a, b) {
   }
   return vorige[b.length];
 }
+
+const ziffern = (t) => (t.match(/\d+/g) || []).join(" ");
 
 /** Erlaubte Tippfehler je nach Länge der erwarteten Antwort. */
 function spielraum(laenge) {
@@ -98,8 +102,11 @@ export function pruefe(eingabe, erwartet, opt = {}) {
       ? { status: "richtig", treffer: erwartet, erwartet }
       : { status: "falsch", treffer: erwartet, erwartet };
   }
-  const varianten = antwortVarianten(erwartet);
+  /* Wer alles hinschreibt, was auf der Karte steht, hat recht. */
+  const varianten = antwortVarianten(erwartet), wie = (t) => String(t || "").trim().replace(/\s+/g, " ");
   const nEingabe = normalisiere(eingabe, opt);
+  if ((nEingabe && nEingabe === normalisiere(erwartet, opt)) || (wie(eingabe) && wie(eingabe) === wie(erwartet)))
+    return { status: "richtig", treffer: erwartet, erwartet };
   if (!nEingabe) return { status: "falsch", erwartet };
 
   if (alleVerlangen && varianten.length > 1) {
@@ -119,11 +126,14 @@ export function pruefe(eingabe, erwartet, opt = {}) {
   }
   if (!bester) return { status: "falsch", erwartet };
 
-  if (tippfehlerErlauben && bester.d <= spielraum(bester.nv.length))
+  /* Eine andere Zahl ist eine andere Antwort, kein Tippfehler. */
+  if (tippfehlerErlauben && bester.d <= spielraum(bester.nv.length) && ziffern(nEingabe) === ziffern(bester.nv))
     return { status: "fast", treffer: bester.v, erwartet };
 
-  // Ganz enthalten zählt bei langen Erklärungen als fast richtig.
-  if (bester.nv.length > 20 && (bester.nv.includes(nEingabe) || nEingabe.includes(bester.nv)))
+  /* Ganz enthalten zählt bei langen Erklärungen als fast richtig. Mindestens
+     die Hälfte muss dastehen: Vorher traf ein einzelner Buchstabe, der in
+     „Bundesverfassungsgericht“ vorkommt (23.12.2026). */
+  if (bester.nv.length > 20 && ((bester.nv.includes(nEingabe) && 2 * nEingabe.length >= bester.nv.length) || nEingabe.includes(bester.nv)))
     return { status: "fast", treffer: bester.v, erwartet };
 
   return { status: "falsch", treffer: bester.v, erwartet };
@@ -166,7 +176,7 @@ function enthaelt(nAntwort, nBegriff, tippfehler) {
   const breite = nBegriff.split(" ").length;
   for (let i = 0; i + breite <= teile.length; i++) {
     const stueck = teile.slice(i, i + breite).join(" ");
-    if (abstand(stueck, nBegriff) <= spielraum(nBegriff.length)) return true;
+    if (ziffern(stueck) === ziffern(nBegriff) && abstand(stueck, nBegriff) <= spielraum(nBegriff.length)) return true;
   }
   return false;
 }

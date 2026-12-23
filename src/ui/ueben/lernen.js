@@ -5,9 +5,9 @@
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { seitenFuer } from "../../core/kartenseiten.js";
+import { fremdeKarten, seitenFuer } from "../../core/kartenseiten.js";
 import { fortschritt, nachAntwort, rundeBauen } from "../../core/lernsitzung.js";
-import { mische, ziehe } from "../../core/util.js";
+import { mische } from "../../core/util.js";
 import { useBrauchbar, useModus } from "../../modes/gemeinsam.js";
 import { useMerker } from "../basis.jsx";
 
@@ -40,16 +40,16 @@ export function useLernen(setId) {
      das?“ steht in der Hälfte der Fälle eine fremde Antwort da. */
   const { wahl, behauptung } = useMemo(() => {
     if (!aufgabe || aufgabe.art === "schreiben") return {};
-    const andere = brauchbare.filter((k) => k.id !== aufgabe.karte.id);
     if (aufgabe.art === "auswahl") {
       return { wahl: mische([{ id: aufgabe.karte.id, text: seiten.antwort, bild: seiten.antwortBild, richtig: true },
-        ...ziehe(andere, 3).map((k) => {
+        ...fremdeKarten(brauchbare, aufgabe.karte, aufgabe.richtung, 3).map((k) => {
           const s = seitenFuer(k, aufgabe.richtung);
           return { id: k.id, text: s.antwort, bild: s.antwortBild, richtig: false };
         })]) };
     }
-    const stimmt = Math.random() < 0.5 || !andere.length;
-    const s = stimmt ? seiten : seitenFuer(ziehe(andere, 1)[0], aufgabe.richtung);
+    const [fremd] = fremdeKarten(brauchbare, aufgabe.karte, aufgabe.richtung, 1);
+    const stimmt = Math.random() < 0.5 || !fremd;
+    const s = stimmt ? seiten : seitenFuer(fremd, aufgabe.richtung);
     return { behauptung: { text: s.antwort, bild: s.antwortBild },
       wahl: [{ id: "ja", text: "Stimmt", richtig: stimmt }, { id: "nein", text: "Stimmt nicht", richtig: !stimmt }] };
   }, [aufgabe?.schluessel]);

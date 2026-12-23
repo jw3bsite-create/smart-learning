@@ -4,7 +4,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { urteilen, pflichtListe, istLangeAntwort } from "../src/core/text.js";
+import { pruefe, urteilen, pflichtListe, istLangeAntwort } from "../src/core/text.js";
 import { stapeldateiLesen, alsStapeldatei, tabelleLesen, trennerRaten } from "../src/core/stapeldatei.js";
 
 const lang = "erzeugt bildhafte Ausdrücke, indem es die Bedeutung überträgt. Beispiel: Flut der Eindrücke";
@@ -81,4 +81,22 @@ test("Tabelle: Pflichtbegriffe, Lückentext, unvollständige Zeilen", () => {
   assert.ok(tabelleLesen("nur Text ohne alles").fehler.length);
   // JSON geht weiter den alten Weg
   assert.ok(stapeldateiLesen("{ kaputt").fehler[0].includes("JSON"));
+});
+
+test("ein Bruchstück einer langen Antwort ist nicht fast richtig", () => {
+  assert.equal(pruefe("b", "Bundesverfassungsgericht").status, "falsch");
+  assert.equal(pruefe("gericht", "Bundesverfassungsgericht").status, "falsch");
+  assert.equal(pruefe("Bundesverfassung", "Bundesverfassungsgericht").status, "fast");
+});
+
+test("Kommazahlen sind eine Antwort, und wer alles hinschreibt, hat recht", () => {
+  assert.equal(pruefe("1,5 Liter", "1,5 Liter").status, "richtig");
+  assert.equal(pruefe("5 Liter", "1,5 Liter").status, "falsch");
+  assert.equal(pruefe("im Jahr 1798", "im Jahr 1789").status, "falsch");
+  assert.equal(pruefe("im Jar 1789", "im Jahr 1789").status, "fast");
+  assert.equal(pruefe("etwa 3,14", "etwa 3,14").status, "richtig");
+  assert.equal(pruefe("gehen, laufen", "gehen, laufen").status, "richtig");
+  assert.equal(pruefe("laufen", "gehen, laufen / spazieren").status, "richtig");
+  assert.equal(pruefe("rennen", "gehen, laufen").status, "falsch");
+  assert.equal(pruefe("...", "...").status, "richtig");
 });

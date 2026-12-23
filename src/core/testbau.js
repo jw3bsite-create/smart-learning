@@ -4,7 +4,7 @@
  * Aufgabe zum Zuordnen mit vier oder fünf Paaren.
  */
 
-import { seitenFuer } from "./kartenseiten.js";
+import { fremdeKarten, seitenFuer, verschiedeneKarten } from "./kartenseiten.js";
 import { urteilen } from "./text.js";
 import { mische, ziehe } from "./util.js";
 
@@ -18,22 +18,23 @@ export function testBauen(karten, { anzahl = 20, arten = {}, richtung = "td", zu
   if (!einzeln.length) einzeln.push("auswahl");
   // Zuordnen kommt als eine Aufgabe mit mehreren Paaren, nicht je Karte.
   const paareZahl = arten.zuordnen && gewaehlt.length >= 4 ? Math.min(5, Math.max(4, Math.floor(gewaehlt.length / 4))) : 0;
-  const paare = gewaehlt.slice(0, paareZahl);
+  const passend = paareZahl ? verschiedeneKarten(gewaehlt, paareZahl) : [];
+  const paare = passend.length >= 4 ? passend : [];
 
-  const fragen = gewaehlt.slice(paareZahl).map((karte, i) => {
+  const fragen = gewaehlt.filter((k) => !paare.includes(k)).map((karte, i) => {
     const r = richtung === "beide" ? (i % 2 ? "dt" : "td") : richtung;
     const seiten = seitenFuer(karte, r);
-    const andere = karten.filter((k) => k.id !== karte.id);
     const frage = { id: "f" + i + karte.id, art: einzeln[i % einzeln.length], karte, richtung: r, seiten };
     if (frage.art === "auswahl") {
-      frage.wahl = mische([karte, ...ziehe(andere, 3)]).map((k) => {
+      frage.wahl = mische([karte, ...fremdeKarten(karten, karte, r, 3)]).map((k) => {
         const s = seitenFuer(k, r);
         return { id: k.id, text: s.antwort, bild: s.antwortBild, richtig: k.id === karte.id };
       });
     }
     if (frage.art === "wahrFalsch") {
-      const stimmt = zufall() < 0.5 || !andere.length;
-      const s = stimmt ? seiten : seitenFuer(ziehe(andere, 1)[0], r);
+      const [fremd] = fremdeKarten(karten, karte, r, 1);
+      const stimmt = zufall() < 0.5 || !fremd;
+      const s = stimmt ? seiten : seitenFuer(fremd, r);
       frage.behauptung = { text: s.antwort, bild: s.antwortBild };
       frage.wahl = [{ id: "ja", text: "Stimmt", richtig: stimmt }, { id: "nein", text: "Stimmt nicht", richtig: !stimmt }];
     }

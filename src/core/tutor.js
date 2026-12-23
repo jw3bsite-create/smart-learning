@@ -2,6 +2,7 @@
 
 import { tutorAnweisung } from "../../prompts/index.js";
 import { istNeu } from "./fsrs.js";
+import { seitenFuer } from "./kartenseiten.js";
 
 /** Der Schlüssel muss zur Datei in prompts/ passen. */
 export const TUTOREN = [
@@ -26,7 +27,7 @@ export const fachZumTutor = (faecher, schluessel) => {
 export function stoffFuer(fach, karten, stapelVon) {
   if (!fach) return "";
   return karten.filter((k) => stapelVon(k.setId)?.subjectId === fach.id).slice(0, KARTEN_HOECHSTENS)
-    .map((k) => "- " + k.term + " — " + k.definition).join("\n");
+    .map((k) => { const s = seitenFuer(k, "td"); return "- " + s.frage + " — " + s.antwort; }).join("\n");
 }
 
 /**

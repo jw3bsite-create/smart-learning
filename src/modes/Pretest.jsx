@@ -12,7 +12,7 @@
 
 import React, { useEffect, useState } from "react";
 import { istUebbar } from "../core/kartenseiten.js";
-import { kartenArt, richtungenFuer } from "../core/model.js";
+import { istRelevant, richtungenFuer } from "../core/model.js";
 import { useDaten } from "../core/store.jsx";
 import { gleichwertig } from "../core/text.js";
 import { ziehe } from "../core/util.js";
@@ -32,11 +32,11 @@ export default function Pretest({ setId, aufSchliessen }) {
     verbuchen: (a, richtig) => abrufVerbuchen({ karte: a.karte, stapel: derStapel, richtung: a.richtung,
       bewertung: richtig ? 3 : 1, konfidenz: null, antwortzeit: 0, flag: "pretest", modus: "pretest", fach: fachDesStapels(setId) }),
   });
-  const [karten] = useState(() => kartenVon(setId).filter(istUebbar));
+  const [karten] = useState(() => kartenVon(setId).filter((k) => istRelevant(k) && istUebbar(k)));
   /* Gefragt wird nur, was noch nie abgerufen wurde, sonst ist es kein Vorab. */
   useEffect(() => {
     if (!derStapel || karten.length < 2) return;
-    const frische = karten.filter((k) => kartenArt(k) === "cloze" || !zustaende[k.id + ":td"]?.reps);
+    const frische = karten.filter((k) => !richtungenFuer(k, derStapel).some((richtung) => zustaende[k.id + ":" + richtung]?.reps));
     r.beginnen(ziehe(frische.length ? frische : karten, WIE_VIELE)
       .map((karte) => ({ karte, richtung: richtungenFuer(karte, derStapel)[0] === "dt" ? "dt" : "td" })));
   }, []);

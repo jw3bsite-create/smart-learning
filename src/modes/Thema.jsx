@@ -9,9 +9,10 @@
 
 import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { kernpunkte } from "../core/kernpunkte.js";
+import { istRelevant } from "../core/model.js";
 import Abhaken from "../ui/abrufen/Abhaken.jsx";
 import { useBreit } from "../ui/bedienung.js";
-import { Knopf, titelKlasse } from "../ui/basis.jsx";
+import { Knopf, titelKlasse, useMerker } from "../ui/basis.jsx";
 import Formel from "../ui/Formel.jsx";
 import { useKurzmeldung } from "../ui/Kurzmeldung.jsx";
 import { UebungsBereich } from "../ui/ueben/bereich.js";
@@ -30,11 +31,13 @@ function Sprechen({ melden }) {
   const teile = useRef([]);
   const band = useRef(null);
   useEffect(() => () => { if (url) URL.revokeObjectURL(url); }, [url]);
-  useEffect(() => () => { band.current?.getTracks().forEach((t) => t.stop()); }, []);
+  const da = useRef(true);
+  useEffect(() => { da.current = true; return () => { da.current = false; band.current?.getTracks().forEach((t) => t.stop()); }; }, []);
   if (typeof window === "undefined" || !navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return null;
   const start = async () => {
     try {
       const strom = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (!da.current) { strom.getTracks().forEach((t) => t.stop()); return; }
       band.current = strom;
       const r = new MediaRecorder(strom);
       teile.current = [];
@@ -62,11 +65,12 @@ export default function Thema({ setId, aufSchliessen }) {
   const breit = useBreit();
   const [melden, meldung] = useKurzmeldung();
   const [phase, setPhase] = useState("frei");          // frei | abgleich | fertig
-  const [text, setText] = useState("");
+  /* Bleibt im Gerät, bis es abgehakt ist: Wer hinausgerät, verliert nichts. */
+  const [text, setText] = useMerker("thema:" + setId + (bereich ? ":" + bereich.id : ""), "");
   const [haken, setHaken] = useState(() => new Set());
 
   /* Alle Kernpunkte, je Karte eine Gruppe unter ihrer Vorderseite. */
-  const gruppen = useMemo(() => karten.filter((k) => k.art !== "mehrschritt")
+  const gruppen = useMemo(() => karten.filter((k) => k.art !== "mehrschritt" && istRelevant(k))
     .map((karte) => ({ karte, punkte: kernpunkte(karte.definition).map((t, i) => ({ id: karte.id + ":" + i, text: t })) }))
     .filter((g) => g.punkte.length), [karten]);
   const alle = gruppen.flatMap((g) => g.punkte);
@@ -84,6 +88,7 @@ export default function Thema({ setId, aufSchliessen }) {
   const um = (id) => setHaken((alt) => { const n = new Set(alt); if (!n.delete(id)) n.add(id); return n; });
   const speichern = () => {
     sitzungMerken({ setId, modus: "thema", ...(bereich ? { abschnitt: bereich.id } : {}), gesamt: alle.length, richtig: haken.size, text: text.trim().slice(0, 5000) });
+    setText("");
     zeigen("fertig");
   };
 
@@ -91,7 +96,7 @@ export default function Thema({ setId, aufSchliessen }) {
     return (
       <UebenEnde uebung={NAME} titel={haken.size + " von " + alle.length + "."} satz="So viele Kernpunkte kamen aus dem Gedächtnis." aufSchliessen={aufSchliessen}
         karten={alle.map((p) => ({ id: p.id, stand: haken.has(p.id) ? "gut" : "falsch" }))}
-        zweit={{ name: "Noch einmal", tun: () => { setText(""); setHaken(new Set()); zeigen("frei"); } }}>
+        zweit={{ name: "Noch einmal", tun: () => { setHaken(new Set()); zeigen("frei"); } }}>
         {frueher.length > 1 && <Fruehere versuche={frueher.slice(1, 6).map((s) => ({ id: s.id, zeit: s.zeit, wert: s.richtig + " von " + s.gesamt }))} />}
       </UebenEnde>
     );

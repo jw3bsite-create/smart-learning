@@ -9,6 +9,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { erwartungshorizont, istAufgabe, minutenVon, punkteVon, uhrText } from "../core/aufgabe.js";
 import { ohneKernpunkte } from "../core/kernpunkte.js";
+import { istRelevant } from "../core/model.js";
 import Abhaken from "../ui/abrufen/Abhaken.jsx";
 import { Bild, Knopf } from "../ui/basis.jsx";
 import Formel from "../ui/Formel.jsx";
@@ -30,7 +31,7 @@ function Uhr({ beginn, minuten }) {
 
 export default function Aufgaben({ setId, aufSchliessen }) {
   const { derStapel, karten, sitzungMerken, sitzungen } = useModus(setId);
-  const aufgaben = useMemo(() => karten.filter(istAufgabe), [karten]);
+  const aufgaben = useMemo(() => karten.filter((k) => istAufgabe(k) && istRelevant(k)), [karten]);
   const [karte, setKarte] = useState(null);
   const [phase, setPhase] = useState("wahl");      // wahl | bearbeiten | abgleich | fertig
   const [haken, setHaken] = useState([]);

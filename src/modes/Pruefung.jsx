@@ -18,7 +18,7 @@ import Uebung, { NichtsZuUeben } from "../ui/ueben/Rahmen.jsx";
 import WachsFeld from "../ui/WachsFeld.jsx";
 
 const NAME = "Prüfung";
-const SICHERN_NACH_MS = 3000;
+const SICHERN_ALLE_MS = 5000;
 const KNAPP_MS = 10 * 60000;
 const STAENDE = [{ wert: "ja", name: "Da" }, { wert: "unklar", name: "Unklar" }, { wert: "nein", name: "Fehlt" }];
 
@@ -71,13 +71,13 @@ function Schreiben({ p, aendern, menue }) {
   stand.current = { text, gesichert: p.text || "", aendern };
   const abgegeben = useRef(false);
 
-  /* Alle paar Sekunden und beim Weggehen sichern: Ein Absturz darf keine
-     neunzig Minuten kosten. */
+  /* Alle paar Sekunden und beim Weggehen sichern, auch mitten im Schreiben:
+     Ein Absturz darf keine neunzig Minuten kosten. */
   const sichern = useRef(() => {
     const s = stand.current;
     if (!abgegeben.current && s.text !== s.gesichert) s.aendern({ text: s.text });
   }).current;
-  useEffect(() => { const t = setTimeout(sichern, SICHERN_NACH_MS); return () => clearTimeout(t); }, [text]);
+  useEffect(() => { const t = setInterval(sichern, SICHERN_ALLE_MS); return () => clearInterval(t); }, []);
   useEffect(() => {
     const verdeckt = () => { if (document.visibilityState === "hidden") sichern(); };
     window.addEventListener("pagehide", sichern);

@@ -31,8 +31,9 @@ export default function Tutor({ tutorSchluessel, aufSchliessen }) {
   const [laeuft, setLaeuft] = useState(false);
   const [fehler, setFehler] = useState("");
   const ende = useRef(null);
-  const da = useRef(true);
-  useEffect(() => () => { da.current = false; }, []);
+  /* Zählt die Gespräche: Eine Antwort, die erst nach „Von vorn beginnen“ kommt, gehört in keines mehr. */
+  const gespraech = useRef(0);
+  useEffect(() => () => { gespraech.current += 1; }, []);
   useEffect(() => { if (verlauf.length) ende.current?.scrollIntoView({ block: "end" }); }, [verlauf.length, laeuft]);
 
   const tutor = TUTOREN.find((t) => t.schluessel === tutorSchluessel);
@@ -62,23 +63,23 @@ export default function Tutor({ tutorSchluessel, aufSchliessen }) {
   const senden = async (text) => {
     const inhalt = String(text || "").trim();
     if (!inhalt || laeuft) return;
-    const neu = [...verlauf, { wer: "ich", text: inhalt }];
+    const neu = [...verlauf, { wer: "ich", text: inhalt }], dieses = gespraech.current, da = () => gespraech.current === dieses;
     setVerlauf(neu); setEingabe(""); setFehler(""); setLaeuft(true);
     try {
       const antwort = await ki.tutorZug({ fach: tutorSchluessel, verlauf: neu, stoff, hilfsgrad });
       const geprueft = pruefeAntwort(antwort, tutorSchluessel);
-      if (da.current) setVerlauf([...neu, { wer: "tutor", text: antwort, drift: geprueft.sauber ? null : geprueft.gruende }]);
+      if (da()) setVerlauf([...neu, { wer: "tutor", text: antwort, drift: geprueft.sauber ? null : geprueft.gruende }]);
     } catch (e) {
       /* Die eigene Nachricht kommt ins Feld zurück, damit nichts verloren geht. */
-      if (da.current) { setFehler(String(e?.message || e)); setVerlauf(verlauf); setEingabe(inhalt); }
+      if (da()) { setFehler(String(e?.message || e)); setVerlauf(verlauf); setEingabe(inhalt); }
     }
-    if (da.current) setLaeuft(false);
+    if (da()) setLaeuft(false);
   };
 
   return (
     <Uebung titel={NAME} aufSchliessen={aufSchliessen} art="blatt" menue={<>
       <MenuePunkt symbol="papier" onClick={mitnehmen}>Für die Claude-App kopieren</MenuePunkt>
-      {verlauf.length > 0 && <MenuePunkt symbol="zurueckSetzen" onClick={() => { setVerlauf([]); setFehler(""); }}>Von vorn beginnen</MenuePunkt>}
+      {verlauf.length > 0 && <MenuePunkt symbol="zurueckSetzen" onClick={() => { gespraech.current += 1; setVerlauf([]); setFehler(""); setLaeuft(false); }}>Von vorn beginnen</MenuePunkt>}
     </>}>
       <main className="ueben-seite">
         <h1>{tutor.name}</h1>

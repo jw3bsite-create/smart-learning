@@ -9,6 +9,7 @@
  */
 
 import { kartenArt, clozeTeile, schritteVon } from "./model.js";
+import { mische } from "./util.js";
 
 /**
  * Übersetzt eine Karte in die zwei Seiten, die die Übungsmodi kennen.
@@ -50,6 +51,40 @@ export function seitenFuer(karte, richtung) {
       antwort: karte.term, antwortBild: karte.termImage };
   return { frage: karte.term, frageBild: karte.termImage,
     antwort: karte.definition, antwortBild: karte.defImage };
+}
+
+/* Woran man eine Seite erkennt: Text und Bild, Schreibung und Leerzeichen egal. */
+const kennzeichen = (text, bild) => String(text || "").trim().replace(/\s+/g, " ").toLowerCase() + "|" + (bild || "");
+
+/**
+ * Bis zu `anzahl` andere Karten als falsche Antworten. Keine lautet wie die
+ * richtige und keine zweimal gleich: Haben zwei Karten dieselbe Antwort, wäre
+ * sonst eine davon richtig und zählte als falsch.
+ */
+export function fremdeKarten(karten, karte, richtung, anzahl) {
+  const seite = (k) => { const s = seitenFuer(k, richtung); return kennzeichen(s.antwort, s.antwortBild); };
+  const schon = new Set([seite(karte)]), gewaehlt = [];
+  for (const k of mische(karten)) {
+    if (gewaehlt.length >= anzahl) break;
+    const s = seite(k);
+    if (k.id === karte.id || schon.has(s)) continue;
+    schon.add(s);
+    gewaehlt.push(k);
+  }
+  return gewaehlt;
+}
+
+/** Bis zu `anzahl` Karten zum Zuordnen, von denen sich keine zwei auf einer Seite gleichen. */
+export function verschiedeneKarten(karten, anzahl) {
+  const vorn = new Set(), hinten = new Set(), gewaehlt = [];
+  for (const k of mische(karten)) {
+    if (gewaehlt.length >= anzahl) break;
+    const s = seitenFuer(k, "td"), v = kennzeichen(s.frage, s.frageBild), h = kennzeichen(s.antwort, s.antwortBild);
+    if (vorn.has(v) || hinten.has(h)) continue;
+    vorn.add(v); hinten.add(h);
+    gewaehlt.push(k);
+  }
+  return gewaehlt;
 }
 
 /** Lässt sich mit dieser Karte üben? Geprüft wird auf der übersetzten Fassung. */

@@ -35,6 +35,11 @@ const HAERTE = [
   ["schwach", "Nur Schwaches", "Was schon danebenging oder gerade verblasst."],
   ["klausur", "Nur die nächste Klausur", "Je Fach die Stapel der Klausur, die zuerst kommt."],
 ];
+/* Eine Runde quer durch gehört zu keinem Stapel, höchstens zu einem Fach. */
+const woher = (aufgaben) => {
+  const einzig = (was) => { const alle = new Set(aufgaben.map(was)); return alle.size === 1 ? [...alle][0] || null : null; };
+  return { setId: einzig((a) => a.stapel?.id), subjectId: einzig((a) => a.stapel?.subjectId) };
+};
 const fragen = (n) => (n === 1 ? "Eine Frage" : n + " Fragen");
 
 export default function Fragen({ bereichArt = "alles", bereichId = null, zeitraum = "alles", aufSchliessen }) {
@@ -66,7 +71,7 @@ export default function Fragen({ bereichArt = "alles", bereichId = null, zeitrau
   const begonnen = useRef(0);
   const r = useReihe({
     verbuchen: (a, richtig) => uebungVerbuchen({ karte: a.karte, stapel: a.stapel, richtung: a.richtung, gewusst: richtig, antwortzeit: 0, modus: "fragen" }),
-    amEnde: (b) => { if (b.versuche) sitzungMerken({ setId: r.aufgaben[r.aufgaben.length - 1]?.stapel?.id, modus: "fragen", gesamt: b.versuche, richtig: b.treffer, dauer: Date.now() - begonnen.current }); },
+    amEnde: (b) => { if (b.versuche) sitzungMerken({ ...woher(r.aufgaben), modus: "fragen", gesamt: b.versuche, richtig: b.treffer, dauer: Date.now() - begonnen.current }); },
   });
   const losgehen = () => {
     const neu = ziehen(umfang);

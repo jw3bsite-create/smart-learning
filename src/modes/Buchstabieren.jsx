@@ -7,6 +7,7 @@
  */
 
 import React, { useEffect, useRef, useState } from "react";
+import { kartenArt } from "../core/model.js";
 import { sprachAusgabeDa, sprich } from "../core/speech.js";
 import { normalisiere, unterschied } from "../core/text.js";
 import { mische } from "../core/util.js";
@@ -34,8 +35,8 @@ export default function Buchstabieren({ setId, aufSchliessen }) {
   const [tempo, setTempo] = useState(1);
   const [nurMarkierte, setNurMarkierte] = useState(false);
   const alle = useBrauchbar(karten, nurMarkierte);
-  /* Ein Bild lässt sich nicht vorlesen. */
-  const brauchbare = alle.filter((k) => (seite === "term" ? k.term : k.definition)?.trim());
+  /* Ein Bild lässt sich nicht vorlesen, ein Lückentext und ein Rechenweg nicht nach Gehör schreiben. */
+  const brauchbare = alle.filter((k) => !["cloze", "mehrschritt"].includes(kartenArt(k)) && (seite === "term" ? k.term : k.definition)?.trim());
   const r = useReihe({
     wieder: true,
     verbuchen: (a, richtig) => antwortVerbuchen(a.karte, a.richtung, richtig ? 2 : 0),

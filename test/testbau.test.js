@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { testBauen, testAuswerten, testStand, istBeantwortet } from "../src/core/testbau.js";
+import { fremdeKarten, verschiedeneKarten } from "../src/core/kartenseiten.js";
 import { neueKarte } from "../src/core/model.js";
 
 const karten = Array.from({ length: 12 }, (_, i) => ({ ...neueKarte("s", "Frage " + i, "Antwort" + "abcdefghijkl"[i]), id: "k" + i }));
@@ -42,4 +43,19 @@ test("Test: eine lange Antwort bleibt offen, bis der Mensch urteilt", () => {
 test("Test: ohne gewählte Art wird es Auswahl, unter vier Karten kein Zuordnen", () => {
   assert.ok(testBauen(karten, { arten: {} }).every((f) => f.art === "auswahl"));
   assert.ok(testBauen(karten.slice(0, 3), { arten: { zuordnen: true } }).every((f) => f.art === "auswahl"));
+});
+
+test("Test: gleich lautende Antworten stehen nie als falsch da", () => {
+  const artikel = ["der", "die", "das"];
+  const doppelt = Array.from({ length: 12 }, (_, i) => ({ ...neueKarte("s", "Wort " + i, i % 2 ? artikel[i % 3] : artikel[i % 3].toUpperCase()), id: "k" + i }));
+  for (let i = 0; i < 30; i += 1) {
+    for (const f of testBauen(doppelt, { anzahl: 12, arten: ALLE })) {
+      assert.notEqual(f.art, "zuordnen", "nur drei verschiedene Antworten, also nichts zuzuordnen");
+      if (f.art === "auswahl") assert.equal(new Set(f.wahl.map((w) => w.text.toLowerCase())).size, 3);
+      if (f.art === "wahrFalsch" && !f.wahl[0].richtig) assert.notEqual(f.behauptung.text.toLowerCase(), f.seiten.antwort.toLowerCase());
+    }
+  }
+  assert.equal(verschiedeneKarten(doppelt, 6).length, 3);
+  assert.equal(verschiedeneKarten(karten, 6).length, 6);
+  assert.equal(fremdeKarten(karten, karten[0], "td", 3).some((k) => k.id === "k0"), false);
 });

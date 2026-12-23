@@ -4,8 +4,8 @@
  */
 
 import React, { useEffect, useRef, useState } from "react";
-import { seitenFuer } from "../core/kartenseiten.js";
-import { mische, ziehe, zeitGenau } from "../core/util.js";
+import { seitenFuer, verschiedeneKarten } from "../core/kartenseiten.js";
+import { mische, zeitGenau } from "../core/util.js";
 import { Bild, useMerker } from "../ui/basis.jsx";
 import Formel from "../ui/Formel.jsx";
 import { Passend } from "../ui/Frage.jsx";
@@ -47,7 +47,7 @@ export default function Zuordnen({ setId, aufSchliessen }) {
   const brauchbare = useBrauchbar(karten, nurMarkierte);
 
   const beginnen = () => {
-    setPlaettchen(mische(ziehe(brauchbare, PAARE).flatMap((karte) => [
+    setPlaettchen(mische(verschiedeneKarten(brauchbare, PAARE).flatMap((karte) => [
       { id: karte.id + ":a", karte, text: seitenFuer(karte, "td").frage, bild: karte.termImage },
       { id: karte.id + ":b", karte, text: seitenFuer(karte, "td").antwort, bild: karte.defImage },
     ])));

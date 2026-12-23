@@ -58,7 +58,8 @@ function Schreiben({ erklaerung, aufSchliessen }) {
 
   const behalten = async (gefunden) => {
     await erklaerungFortschreiben(erklaerung.id, text, gefunden);
-    setEntwurf(null);
+    /* Was während der Prüfung dazukam, steht noch in keiner Fassung. */
+    setEntwurf((alt) => (alt === text ? null : alt));
   };
   const nurBehalten = async () => { await behalten(null); melden("Fassung behalten"); };
   const pruefen = async () => {

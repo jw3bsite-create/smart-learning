@@ -78,6 +78,9 @@ export default function Fehlerheft({ fachId = null }) {
   const [geht, setGeht] = useState(null);
   const [melden, meldung] = useKurzmeldung();
   const weg = einstellungen.heftWeg || null;
+  /* Zwei kurz nacheinander herausgenommen: Die zweite muss die erste schon kennen. */
+  const zuletztWeg = useRef(weg);
+  zuletztWeg.current = weg;
   const teile = useRef(null);
   useGleiten(teile, offen + "|" + geht);
 
@@ -95,8 +98,9 @@ export default function Fehlerheft({ fachId = null }) {
     setTimeout(async () => {
       setGeht(null);
       if (was === "frei") { await karteEntsperren(e.cardId); melden("Die Karte kommt wieder dran"); return; }
-      setzeEinstellung("heftWeg", ausHeftNehmen(weg, e.schluessel, karten));
-      melden("Aus dem Heft, bis sie wieder falsch ist", { zurueck: () => setzeEinstellung("heftWeg", weg || {}) });
+      const davor = zuletztWeg.current;
+      setzeEinstellung("heftWeg", ausHeftNehmen(davor, e.schluessel, karten));
+      melden("Aus dem Heft, bis sie wieder falsch ist", { zurueck: () => setzeEinstellung("heftWeg", davor || {}) });
     }, 380);
   };
   const bauen = (e) => {
