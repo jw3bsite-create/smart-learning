@@ -19,6 +19,7 @@
 /* Auf kleinen Schirmen rückt die Frage zusammen, damit die Antworten über der Leiste stehen. */
 .tagesfrage-platz { height: clamp(190px, 100dvh - 538px, 306px); padding: 14px 8px; transition: height calc(0.3s * var(--wechsel)) cubic-bezier(0.3, 0, 0.1, 1); }
 .tagesfrage.tippt .tagesfrage-platz { height: clamp(120px, 100dvh - 608px, 236px); }
+@media (max-height: 520px) and (min-width: 861px) { .tagesfrage .tagesfrage-platz { height: max(96px, 100dvh - 318px); } }
 .tagesfrage-stelle { display: block; margin-bottom: 14px; font-family: var(--schriftart); font-size: var(--s16); }
 /* Das Feld schiebt sich auf, während die Frage zusammenrückt. */
 .tagesfrage-feld-huelle { height: 0; overflow: hidden; opacity: 0; padding: 0 4px; margin: 0 -4px; transition: height calc(0.3s * var(--wechsel)) cubic-bezier(0.3, 0, 0.1, 1), opacity calc(0.25s * var(--wechsel)); }

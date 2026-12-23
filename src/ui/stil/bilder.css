@@ -31,7 +31,8 @@
 .masken-buehne.schieben { touch-action: pan-x pan-y; cursor: grab; }
 /* Am Telefon den ganzen Bildschirm; das Bild bekommt, was übrig bleibt. */
 @media (max-width: 640px) {
-  .masken-schleier .dialog { height: 100dvh; max-height: 100dvh; border-radius: 0; }
+  .masken-schleier .dialog { height: 100dvh; max-height: 100dvh; padding-top: var(--oben); border-radius: 0; }
+  .masken-schleier .dialog-inhalt > p { margin-left: 14px; }
   .masken-schleier .dialog-inhalt { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 12px; }
   .masken-schleier .masken-flaeche { flex: 1; min-height: 0; padding: 4px; }
   .masken-schleier .masken-flaeche.gezoomt { max-height: none; }

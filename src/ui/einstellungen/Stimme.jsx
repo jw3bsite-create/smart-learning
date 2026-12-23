@@ -19,7 +19,7 @@ const istEdge = () => /Edg\//.test(navigator.userAgent);
 function Rat({ kurz, name }) {
   if (istApple()) return <>Eine bessere Stimme lädst du gratis in den iPhone-Einstellungen: Bedienungshilfen, Gesprochene Inhalte, Stimmen, {name}. Nimm eine mit „Erweitert“ oder „Premium“, zum Beispiel {kurz === "es" ? "Jorge" : "Markus"}, und öffne Anchor neu.</>;
   if (istEdge()) return <>Edge hat natürliche Stimmen, sie brauchen Internet. Bist du verbunden, erscheinen sie nach dem Neuladen.</>;
-  return <>In Microsoft Edge gibt es gratis natürliche Stimmen.</>;
+  return <>Dieser Browser hat hier keine gute Stimme. In Microsoft Edge gibt es gratis natürliche.</>;
 }
 
 function Stimmblatt({ kurz, name, liste, tempo, geaendert, aufSchliessen }) {

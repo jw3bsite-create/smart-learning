@@ -59,7 +59,7 @@ export default function Zeichenleiste({ feld: vorgabe }) {
   return (
     <div className="zeichenleiste" ref={wurzel} onMouseDown={halten} onPointerDown={halten}>
       <div className="zeichen-gruppen">
-        <button type="button" className="knopf klein weiss" onClick={() => setEditor(true)}>Formel …</button>
+        <button type="button" className="knopf klein" onClick={() => setEditor(true)}>Formel …</button>
         {ZEICHEN.map((g) => (
           <button key={g.gruppe} type="button" className="zeichen-gruppe" aria-pressed={g === jetzt} onClick={() => setGruppe(g.gruppe)}>{g.gruppe}</button>))}
       </div>

@@ -96,8 +96,11 @@
 @media (max-height: 520px) and (min-width: 560px) {
   .ueben:not(.blatt):not(.ueben-ende) { grid-template: auto auto minmax(0, 1fr) / minmax(0, 1fr) minmax(280px, 40%); }
   .ueben.blatt, .ueben.ueben-ende { display: flex; }
-  .ueben > .ueben-uhr { grid-column: 1 / -1; }
+  .ueben > .ueben-uhr { grid-column: 1 / -1; grid-row: 2; }
+  .ueben > :not(.abruf-kopf, .ueben-uhr) { grid-row: 3; }
   .karten-buehne { padding-right: 6px; }
+  .auswahl { gap: 6px; }
+  .auswahl-zeile { min-height: 48px; padding: 8px 18px; font-size: var(--s16); line-height: 1.25; }
 }
 .ueben-ende .abruf-meldung { margin-bottom: 14px; }
 .ueben-hilfen { display: flex; justify-content: center; flex-wrap: wrap; gap: 0 22px; }
