@@ -16,6 +16,12 @@ export async function vorbereiten() {
     for (const ablage of db.STORES) await db.clear(ablage);
     try { localStorage.clear(); } catch { /* gesperrt */ }
   }
-  if (!(await db.all("sets", { mitGeloeschten: true })).length) await rohSchreiben(probebestand({ schwierig: true, neue: true, doppelt: true }));
+  const da = await db.all("sets", { mitGeloeschten: true }), voll = () => probebestand({ schwierig: true, neue: true, doppelt: true });
+  if (!da.length) await rohSchreiben(voll());
+  /* Der doppelte Stapel kam später dazu; wer die Probe schon kennt, bekommt nur ihn. */
+  else if (!da.some((s) => s.id === "sd")) {
+    const { sets, cards } = voll();
+    await rohSchreiben({ sets: sets.filter((s) => s.id === "sd"), cards: cards.filter((k) => k.setId === "sd") });
+  }
   if (neu || !window.location.hash.startsWith("#/")) window.location.hash = "#/start";
 }
