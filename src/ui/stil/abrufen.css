@@ -63,14 +63,10 @@ button.abruf-noch { min-height: 44px; margin-right: -6px; padding: 0 6px; color:
 .abruf-leise { display: block; width: 100%; min-height: 48px; margin-top: 8px; font-size: var(--s16); text-align: center; color: var(--text); }
 .abruf-leise:disabled { opacity: 0.45; }
 .abruf-innehalten { margin: 0 0 14px; font-size: var(--s17); line-height: 1.4; }
-.bewertung { border-radius: 40px; }
-.antwortpille.bewertung > button { position: relative; min-height: 68px; border-radius: 35px; font-weight: 600; }
+.bewertung { --ar: 35px; border-radius: 40px; }
+.antwortpille.bewertung > button { min-height: 68px; border-radius: 35px; font-weight: 600; }
 .bewertung-name { display: block; }
 .bewertung-wann { display: block; margin-top: 3px; font-size: 14px; font-weight: 400; }
-.antwortpille.bewertung > button.an { color: var(--grund); background: none; }
-.bewertung-wahl { position: absolute; top: 5px; bottom: 5px; left: 5px; width: calc((100% - 10px) / var(--n)); border-radius: 35px; background: var(--text); opacity: 0;
-  transform: translateX(calc(100% * var(--an))); transition: transform calc(0.28s * var(--wechsel)) cubic-bezier(0.3, 0, 0.1, 1), opacity calc(0.18s * var(--wechsel)); }
-.bewertung-wahl.da { opacity: 1; }
 
 .abruf-meldung { margin-bottom: 8px; display: flex; align-items: center; gap: 6px 16px; max-width: 100%; min-height: 48px; padding: 2px 20px; border-radius: 24px;
   background: var(--flaeche); font-size: var(--s16); line-height: 1.3; animation: rein calc(0.2s * var(--wechsel)); }
@@ -156,8 +152,7 @@ button.abruf-noch { min-height: 44px; margin-right: -6px; padding: 0 6px; color:
   .abruf-zeile .textknopf { font-size: var(--s18); }
   .abruf-unten .antwortpille { padding: 6px; border-radius: 40px; }
   .abruf-unten .antwortpille > button { min-height: 68px; border-radius: 34px; font-size: var(--s19); font-weight: 500; }
-  .bewertung-wahl { top: 6px; bottom: 6px; left: 6px; width: calc((100% - 12px) / var(--n)); }
-  .antwortpille .an kbd { background: color-mix(in srgb, var(--grund) 16%, transparent); color: var(--grund); }
+  .abruf-unten .antwort-marke { inset: 6px; }
   .abruf-frage-dazu { margin: 0 0 18px; font-size: var(--s19); }
   .fall { width: min(900px, 100%); margin: 0 auto; }
   .abruf-ende .abruf-unten > .knopf, .abruf-ende .weiter-mit, .abruf-ende .mengen { max-width: 420px; margin-inline: auto; }

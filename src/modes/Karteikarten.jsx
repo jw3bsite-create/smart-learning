@@ -15,6 +15,7 @@ import { seitenFuerRichtung } from "../core/ton.js";
 import { standJeKarte, zusammenfassung } from "../core/wiedervorlage.js";
 import { useBreit } from "../ui/bedienung.js";
 import { Bild, Dialog, HakenZeile, MenuePunkt, Stern, SymbolKnopf, WahlBlatt, useTastatur } from "../ui/basis.jsx";
+import Antworten from "../ui/Antworten.jsx";
 import Formel from "../ui/Formel.jsx";
 import { AntwortText, FrageInhalt, Passend } from "../ui/Frage.jsx";
 import KarteBearbeiten from "../ui/KarteBearbeiten.jsx";
@@ -160,11 +161,8 @@ function Karte({ d, aufSchliessen }) {
               : <span className="neben">{stand.richtig + stand.falsch ? stand.richtig + " gewusst, " + stand.falsch + " noch üben" : "Tippen dreht um"}</span>}
           <SymbolKnopf symbol="pfeilRechts" titel="Weiter, ohne zu bewerten" onClick={() => d.weiter()} />
         </div>
-        <div className="antwortpille" role="group" aria-label="Wusstest du es?">
-          <button type="button" onClick={() => d.urteilen(false)}>Noch üben</button>
-          <button type="button" onClick={() => d.urteilen(true, true)}>Mit Mühe</button>
-          <button type="button" onClick={() => d.urteilen(true)}>Weiß ich</button>
-        </div>
+        <Antworten label="Wusstest du es?" waehlen={(wert) => (wert === "ueben" ? d.urteilen(false) : d.urteilen(true, wert === "muehe"))}
+          wahl={[{ wert: "ueben", inhalt: "Noch üben" }, { wert: "muehe", inhalt: "Mit Mühe" }, { wert: "gewusst", inhalt: "Weiß ich" }]} />
         <button type="button" className="nur-vorlesen" onClick={d.umdrehen}>Karte umdrehen</button>
       </footer>
       {fenster === "bearbeiten" && <KarteBearbeiten karte={karte} aufSchliessen={() => setFenster(null)} />}

@@ -1,4 +1,6 @@
 /* Der wichtigste Weg: Startseite → Frage → Lösung → bewerten → Ende. */
+import { finger } from "../hilfen.mjs";
+
 export const lage = { bestand: { schwierig: true } };
 
 const FRAGE = ".abruf-frage .frage";
@@ -219,16 +221,40 @@ export async function pruefen(w) {
     soll(/Diskriminante/.test(await seite.evaluate(() => localStorage.getItem("kk:schrittNotizen") || "")), "die Notiz fehlt");
   });
 
-  await schritt("Kernpunkte: abhaken schlägt vor, der Mensch entscheidet", async () => {
+  await schritt("Kernpunkte: abhaken hebt keine Note hervor, der Mensch entscheidet", async () => {
     await gehe("/abrufen/alle/start/hart_punkte:td", 900);
     await denken();
     await knopf(/^Sicher/).click();
     const punkte = seite.locator(".kernpunkte button");
     await punkte.first().waitFor();
-    soll(!(await seite.locator(".bewertung .an").count()), "ohne Abhaken schon ein Vorschlag");
     for (let i = 0; i < 4; i += 1) await punkte.nth(i).click();
-    soll(/^Schwer/.test(await text(".bewertung .an")), "bei der Hälfte: " + await text(".bewertung .an"));
+    await warte(300);
+    soll(Number(await seite.locator(".bewertung .antwort-marke").evaluate((m) => getComputedStyle(m).opacity)) === 0, "eine Note ist hervorgehoben");
     soll((await seite.locator(".bewertung button").count()) === 3, "„Leicht“ trotz leerem Feld");
+  });
+
+  await schritt("Antworten mit dem Finger: Markierung nur darunter, Wegziehen bricht ab, Loslassen wählt", async () => {
+    await gehe("/abrufen/alle/start/hart_formel:td", 900);
+    await denken();
+    const f = await finger(w.kontext, seite);
+    const mitte = async (was) => { const b = await seite.locator(was).boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
+    const marke = () => seite.locator(".einschaetzung .antwort-marke").evaluate((m) => {
+      const r = m.getBoundingClientRect(), [, rechts, , links] = (getComputedStyle(m).clipPath.match(/[\d.-]+/g) || [0, 0, 0, 0]).map(Number);
+      return { sichtbar: Number(getComputedStyle(m).opacity), mitte: (r.left + links + r.right - rechts) / 2 };
+    });
+    const eins = await mitte(".einschaetzung button:nth-of-type(1)"), drei = await mitte(".einschaetzung button:nth-of-type(3)");
+    soll((await marke()).sichtbar === 0, "schon vor dem Berühren markiert");
+    await f.auf(eins); await warte(200);
+    soll((await marke()).sichtbar === 1 && Math.abs((await marke()).mitte - eins.x) < 2, "nicht unter dem Finger: " + JSON.stringify(await marke()));
+    await f.zu(drei, 6); await warte(350);
+    soll(Math.abs((await marke()).mitte - drei.x) < 2, "sie folgt nicht: " + JSON.stringify(await marke()));
+    await f.zu({ x: drei.x, y: drei.y - 90 }, 5); await warte(250);
+    soll((await marke()).sichtbar === 0, "weggezogen und trotzdem markiert");
+    await f.los(); await warte(300);
+    soll(await seite.locator(".einschaetzung").count() === 1, "Wegziehen hat gewählt");
+    await f.auf(eins); await f.zu(drei, 6); await f.los();
+    await seite.locator(NOTE(1)).waitFor();
+    soll(!(await seite.locator(".wackelt").count()), "der nachfolgende Klick traf die Bewertung");
   });
 
   await schritt("Sicher, aber falsch: erst lesen, dann weiter", async () => {

@@ -15,6 +15,7 @@ import { entwurfHerkunft, neueKarten, pruefBilanz, woherText, wofuerAenderung, w
 import { useDaten } from "../../core/store.jsx";
 import { useBreit, useTippSchutz } from "../bedienung.js";
 import { Bild, Dialog, Knopf, SymbolKnopf, useTastatur } from "../basis.jsx";
+import Antworten from "../Antworten.jsx";
 import Formel, { Vorderseite } from "../Formel.jsx";
 import { AntwortText } from "../Frage.jsx";
 import KarteBearbeiten from "../KarteBearbeiten.jsx";
@@ -166,11 +167,9 @@ export default function NeueKarten({ setId = null }) {
       {zurueckZeile}
       <footer className="abruf-unten">
         <p className="neue-frage">{bereit ? "Willst du das in einem Jahr noch wissen?" : "Schreib erst deine eigene Antwort."}</p>
-        <div className="antwortpille wofuer" role="group" aria-label="Wofür brauchst du die Karte?">
-          {WAHL.map(([was, name, unter], i) => (
-            <button key={was} type="button" disabled={was !== "weg" && !bereit} onClick={(e) => schutz.gilt(e) && entscheiden(was)}>
-              <span>{name}{breit && <kbd aria-hidden="true">{i + 1}</kbd>}</span><small>{unter}</small></button>))}
-        </div>
+        <Antworten label="Wofür brauchst du die Karte?" klasse="wofuer" schutz={schutz} waehlen={entscheiden}
+          wahl={WAHL.map(([was, name, unter], i) => ({ wert: was, gesperrt: was !== "weg" && !bereit,
+            inhalt: <><span>{name}{breit && <kbd aria-hidden="true">{i + 1}</kbd>}</span><small>{unter}</small></> }))} />
         <div className="neue-unten">
           <button type="button" className="abruf-leise" onClick={() => setUmschreiben(true)}>Umschreiben</button>
           {entwurf && <button type="button" className="abruf-leise" onClick={() => setze(entwurf.id, "spaeter")}>Später</button>}

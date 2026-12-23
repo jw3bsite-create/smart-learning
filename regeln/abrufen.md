@@ -48,9 +48,14 @@ und `ui/abrufen/*` zeichnen. Prüfungen: `abruflauf`, `ablauf`, `runde`,
   je Erscheinen neu; genutzt heißt `reviews.mitHinweis` und kein „Leicht“. In den
   Karteikarten kommt der Hinweis sofort (so gewünscht).
 - **(120)** Kernpunkte: Zeilen mit `•` auf der Rückseite werden nach dem Aufdecken
-  abgehakt und belegen die Note vor (alle: Gut, ab der Hälfte: Schwer, sonst Nochmal).
-  Die Vorbelegung kommt aus dem Abhaken, nie aus der Eingabe (Regel 1). Leeres Feld mit
-  Kernpunkten: kein „Leicht“. `reviews.kernpunkte`.
+  abgehakt. Was daraus folgte (alle: Gut, ab der Hälfte: Schwer, sonst Nochmal), steht nur in
+  `reviews.kernpunkte.vorbelegt`, damit sich später vergleichen lässt. Hervorgehoben wird es
+  nicht mehr (256). Leeres Feld mit Kernpunkten: kein „Leicht“.
+- **(256)** **Schalter gleiten, Antworten nicht.** Einschätzung, Bewertung und die Antworten der
+  Übungen stehen in `ui/Antworten.jsx`: nichts ist vorausgewählt, auch nicht nach „Genau richtig“,
+  und Enter bewertet nicht. Die Markierung erscheint erst unter dem aufgelegten Finger und folgt
+  ihm. Loslassen wählt, Wegziehen bricht ab. Eine hervorgehobene Antwort wäre ein Vorschlag, und
+  der Vorschlag verfälschte die Bewertung, aus der FSRS lernt.
 - **(190 f8)** „Nochmal“ nach „Sicher“ verbucht erst nach „Weiter“ (`INNEHALTEN_MS`
   gesperrt); bis dahin steht die Lösung allein. Nach einem Neuladen ist nichts halb gebucht.
 - **(211)** Notiz zum falschen Schritt (`core/schrittnotiz.js`): freiwillig, nur im
@@ -113,7 +118,7 @@ und `ui/abrufen/*` zeichnen. Prüfungen: `abruflauf`, `ablauf`, `runde`,
 - **(87)** Der Balken misst, was sitzt, nicht die Stelle: richtig ein Punkt, ein
   Fehlversuch ein halber, je Karte nur der beste Stand (`core/fortschritt.js`).
 - **(146)** Am Ende startet Enter „Noch eine Runde“, 1 bis 4 wählen die Größe; Tasten erst
-  nach kurzer Sperre und nie aus `e.repeat`, denn die letzte Bewertung kam oft per Enter.
+  nach kurzer Sperre und nie aus `e.repeat`, denn wer gerade noch getippt hat, trifft sonst mit.
 - **(190)** Die Runde beginnt sofort in der gemerkten Größe. „Genug für heute“ heißt es
   nach einer Runde dieser Größe; ist mehr fällig, steht es dabei.
 - **(211)** Das Kreuz verlässt ohne Nachfrage, die Runde bleibt offen. Erst das Kreuz an

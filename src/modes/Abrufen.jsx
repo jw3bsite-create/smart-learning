@@ -82,7 +82,6 @@ function Karte({ r, aufSchliessen }) {
       else if (r.einTippOffen) document.activeElement?.blur?.();
       else fertig();
     } else if (auf && lauf.innehalten) r.nachInnehalten();
-    else if (auf && r.vorschlag) r.bewerten(r.vorschlag);
   };
   const inMaske = (e) => e.target?.classList?.contains("maske-feld");
   /* Die Ziffer, solange kein Feld den Fokus hat; beim Schreiben Alt+Ziffer. */

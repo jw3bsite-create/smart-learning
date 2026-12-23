@@ -8,6 +8,7 @@ import React, { useEffect, useState } from "react";
 import { NOTEN, NOTEN_NAMEN } from "../../core/fsrs.js";
 import { tageKurz } from "../../core/rundenende.js";
 import { hatFormel } from "../../core/formel.js";
+import Antworten from "../Antworten.jsx";
 import Einschaetzung from "../Einschaetzung.jsx";
 import Formel from "../Formel.jsx";
 import Zeichenleiste from "../Zeichenleiste.jsx";
@@ -37,7 +38,7 @@ export default function Unten({ r, feld, feldOffen, wahlfrei, tippen, imKopf, wa
           <>
             {aufStart ? <div className="abruf-zeile"><span>Wie gut wusstest du es?</span></div>
               : breit && <p className="abruf-frage-dazu">Wie gut wusstest du es?</p>}
-            <Bewertung r={r} wenn={wenn} breit={breit} />
+            <Bewertung r={r} schutz={schutz} breit={breit} />
           </>
         )}
         {!lauf.innehalten && !r.probe && !aufStart && <button type="button" className="abruf-leise" onClick={wenn(r.ausnehmen)}>Kommt nicht dran</button>}
@@ -75,19 +76,16 @@ export default function Unten({ r, feld, feldOffen, wahlfrei, tippen, imKopf, wa
   );
 }
 
-function Bewertung({ r, wenn, breit }) {
+/* Nichts ist vorausgewählt, auch nicht nach abgehakten Punkten oder genau richtigem Text: Die Note wählt der Mensch (Regel 1). */
+function Bewertung({ r, schutz, breit }) {
   const noten = [NOTEN.NOCHMAL, NOTEN.SCHWER, NOTEN.GUT, ...(r.leicht ? [NOTEN.LEICHT] : [])];
-  const an = noten.indexOf(r.vorschlag);
   return (
-    <div className="antwortpille bewertung" role="group" aria-label="Wie gut wusstest du es?" style={{ "--n": noten.length, "--an": Math.max(0, an) }}>
-      <span className={"bewertung-wahl" + (an >= 0 ? " da" : "")} aria-hidden="true" />
-      {noten.map((note, i) => (
-        <button key={note} type="button" className={i === an ? "an" : undefined} onClick={wenn(() => r.bewerten(note))}>
+    <Antworten label="Wie gut wusstest du es?" klasse="bewertung" schutz={schutz} waehlen={r.bewerten}
+      wahl={noten.map((note) => ({ wert: note, inhalt: (
+        <>
           <span className="bewertung-name">{NOTEN_NAMEN[note]}{breit && <kbd aria-hidden="true">{note}</kbd>}</span>
           <span className="bewertung-wann">{abstand(r.abstaende?.[note])}</span>
-        </button>
-      ))}
-    </div>
+        </>) }))} />
   );
 }
 

@@ -18,7 +18,7 @@ import { baueWeitere, weitereZaehlung, heuteAnstehend, wirksameRetention, tageBi
   faelligJeTag, zustaendeImPlan } from "../../core/warteschlange.js";
 import { zeitenAusVerlauf, stapelMedian, referenz, kappen, ersterVersuch, werteFuer, istProblemkarte } from "../../core/wiedervorlage.js";
 import { NOTEN, KONFIDENZ, vorschau, neuerZustand } from "../../core/fsrs.js";
-import { kernpunkte, vorbelegung, leichtErlaubt, kernpunktDaten } from "../../core/kernpunkte.js";
+import { kernpunkte, leichtErlaubt, kernpunktDaten } from "../../core/kernpunkte.js";
 import { maskenAntwort } from "../../core/masken.js";
 import { gewichtNachKlausur, klausurHoechst } from "../../core/klausuren.js";
 import { abrufStapel } from "../../core/fachordner.js";
@@ -135,9 +135,6 @@ export function useAbruflauf(orte) {
   const punkte = useMemo(() => (teile && !rechenweg && aktiv(einstellungen, "m1") ? kernpunkte(teile.loesung) : []), [teile, einstellungen]);
   const genau = lauf.phase === "aufgedeckt" && ablauf.stimmtGenau(lauf, teile);
   const leicht = leichtErlaubt(punkte.length, !getippt, lauf.mitHinweis);
-  /* Ein Vorschlag aus dem Abhaken, nie aus dem Getippten (Regel 1) — nur eine
-     Antwort, die genau stimmt, hebt „Gut“ hervor. */
-  const vorschlag = punkte.length ? (lauf.haken.length ? vorbelegung(punkte.length, lauf.haken.length) : null) : genau ? NOTEN.GUT : null;
   const abstaende = useMemo(() => {
     if (!aufgabe) return null;
     const f = fachVon(aufgabe.fachId);
@@ -353,7 +350,7 @@ export function useAbruflauf(orte) {
 
   return {
     lauf, aufgabe, teile, rechenweg, wo, anlass, danach, ort, anfang, uebungsRunde: Boolean(lauf.cram || lauf.zusatz === "vorziehen"),
-    einTippOffen: ablauf.einTippOffen(lauf, opt), getippt, punkte, genau, leicht, vorschlag, abstaende,
+    einTippOffen: ablauf.einTippOffen(lauf, opt), getippt, punkte, genau, leicht, abstaende,
     hinweis: hinweisText, hinweisDa: hinweisFrei({ hinweis: hinweisText, sichtbarMs: hinweisMs, phase: lauf.phase }),
     uhr, schreiben, maskeSchreiben, einschaetzen, antwortFertig, weiterschreiben, schrittPruefen, hakenUm, hinweisZeigen,
     bewerten, nachInnehalten, meldung, meldungWeg: () => setMeldung(null), rueckgaengig, bewertungAendern, aendert,

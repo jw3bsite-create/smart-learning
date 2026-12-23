@@ -8,6 +8,7 @@ import { ANTWORTFELD, useBreit } from "../bedienung.js";
 import { Bild, Knopf, MenuePunkt, SymbolKnopf, useMerker, useTastatur } from "../basis.jsx";
 import Formel from "../Formel.jsx";
 import { AntwortText, FrageInhalt, Passend } from "../Frage.jsx";
+import Antworten from "../Antworten.jsx";
 import Zeichenleiste from "../Zeichenleiste.jsx";
 import { UrteilZeichen } from "./Rahmen.jsx";
 
@@ -114,10 +115,8 @@ export function SelbstUrteil({ aufGewusst, aufNicht, mitEnter = true }) {
   return (
     <>
       <p className="ueben-frage-dazu">Stimmt das Wesentliche?</p>
-      <div className="antwortpille" role="group" aria-label="Stimmt das Wesentliche?">
-        <button type="button" onClick={nicht}>Nicht gewusst</button>
-        <button type="button" onClick={gewusst}>Gewusst</button>
-      </div>
+      <Antworten label="Stimmt das Wesentliche?" waehlen={(wert) => (wert === "gewusst" ? gewusst() : nicht())}
+        wahl={[{ wert: "nicht", inhalt: "Nicht gewusst" }, { wert: "gewusst", inhalt: "Gewusst" }]} />
     </>
   );
 }

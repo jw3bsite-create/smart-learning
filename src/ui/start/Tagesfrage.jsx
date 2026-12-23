@@ -190,7 +190,7 @@ function Platz({ r, oben = null, geschafft, fehler, setAb, zurueck = null }) {
   useTastatur({
     1: ziffer(1), 2: ziffer(2), 3: ziffer(3), 4: ziffer(4),
     Enter: { auchBeimTippen: true, wenn: (e, imFeld) => (imFeld ? e.target === feld.current : auf && !e.target?.closest?.("button, [role=button]")), fn: () => {
-      if (!auf) { if (r.einTippOffen) feld.current?.blur(); else fertig(); } else if (lauf.innehalten) r.nachInnehalten(); else if (r.vorschlag) r.bewerten(r.vorschlag);
+      if (!auf) { if (r.einTippOffen) feld.current?.blur(); else fertig(); } else if (lauf.innehalten) r.nachInnehalten();
     } },
     Escape: { auchBeimTippen: true, wenn: () => feldOffen && wahlfrei, fn: imKopf },
   }, Boolean(aufgabe) && !rechenweg);

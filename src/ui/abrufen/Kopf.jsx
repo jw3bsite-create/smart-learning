@@ -19,7 +19,7 @@ const KUERZEL = [
   [["1", "2", "3"], "Sicher, Unsicher, Keine Ahnung"],
   [["1", "2", "3", "4"], "Nach der Lösung: Nochmal, Schwer, Gut, Leicht"],
   [["Buchstabe"], "Lostippen öffnet das Feld"],
-  [["↵"], "Schreiben beenden, danach die hervorgehobene Bewertung"],
+  [["↵"], "Schreiben beenden"],
   [["Leertaste"], "Lösung zeigen, wenn die Karte noch einmal kommt"],
   [["Z"], "Letzte Bewertung zurücknehmen"],
   [["E"], "Karte bearbeiten, sobald die Lösung da ist"],

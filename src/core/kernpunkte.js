@@ -9,8 +9,9 @@
  * Kernpunkte sind Zeilen der Rückseite, die mit „•“ beginnen. Karten ohne
  * solche Zeilen (Vokabeln, Kurzfakten) bleiben genau wie bisher.
  *
- * Die Vorbelegung kommt aus dem eigenen Abhaken, nie aus der Tippeingabe —
- * Regel 1 bleibt unberührt. Überschreiben geht immer.
+ * Aus dem Abhaken folgt eine Note, sie wird aber nur neben der gewählten
+ * gespeichert (Regel 120). Zu sehen ist sie nicht: Eine hervorgehobene
+ * Antwort wäre schon ein Vorschlag (Regel 256).
  */
 
 import { NOTEN } from "./fsrs.js";
@@ -29,7 +30,7 @@ export function ohneKernpunkte(text) {
 }
 
 /**
- * Die vorbelegte Bewertung: alle abgehakt = Gut, mindestens die Hälfte =
+ * Die Note, die aus dem Abhaken folgt: alle abgehakt = Gut, mindestens die Hälfte =
  * Schwer, weniger = Nochmal. Ohne Kernpunkte: keine (null).
  */
 export function vorbelegung(anzahl, abgehakt) {
