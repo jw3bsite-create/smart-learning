@@ -19,7 +19,7 @@ import Auffanglinie from "./Auffanglinie.jsx";
 import Abrufen from "../modes/Abrufen.jsx";
 import { UebungsBereich } from "./ueben/bereich.js";
 import { START, zurueck, zurueckZu } from "./wege.js";
-import { useZweiSpalten } from "./bedienung.js";
+import { useListenTaste, useZweiSpalten } from "./bedienung.js";
 
 /*
  * Seiten, die man beim Start nicht braucht, kommen erst, wenn man sie
@@ -197,6 +197,7 @@ export const istVollbild = (teile, stapel) => vollbild(teile, stapel) !== null;
 export default function Wegweiser({ weg, teile, abgleichen }) {
   const { stapel } = useDaten();
   const zwei = useZweiSpalten();
+  useListenTaste(zwei && (istStapelWeg(teile) || (teile[0] === "fach" && Boolean(teile[1]))));
   /* Die Startkarte gehört nicht zum Ort: Das Abrufen nimmt sie nach dem
      Beginn aus der Adresse, und die Runde soll dabei weiterlaufen. */
   const ort = istFachWeg(teile) && (zwei || teile[2] !== "ordner") ? "/faecher"

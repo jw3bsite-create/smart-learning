@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { useDaten } from "../../core/store.jsx";
 import { gehe, zurueck } from "../wege.js";
+import { useOhneListe, useZweiSpalten } from "../bedienung.js";
 import { bestaetigen } from "../Rueckfragen.jsx";
 import { Menue, MenuePunkt, SymbolKnopf } from "../basis.jsx";
 import { AbrufenEinstellen, FaecherOrdnen, NameUndFarbe, NurBestimmte, StapelHolen } from "./Dialoge.jsx";
@@ -13,6 +14,8 @@ export default function FachMenue({ angabe }) {
   const { fach } = angabe;
   const { faecher, fachLoeschen } = useDaten();
   const [blatt, setBlatt] = useState(null);
+  const zwei = useZweiSpalten();
+  const [ohneListe, listeUm] = useOhneListe();
   const Blatt = BLAETTER[blatt];
   const auf = (b) => () => setBlatt(b);
   const loeschen = async () => {
@@ -33,6 +36,7 @@ export default function FachMenue({ angabe }) {
         <MenuePunkt symbol="hinauf" onClick={auf("holen")}>Stapel hierher holen</MenuePunkt>
         {faecher.length > 1 && <MenuePunkt symbol="sortieren" onClick={auf("ordnen")}>Fächer ordnen</MenuePunkt>}
         <hr />
+        {zwei && <MenuePunkt symbol="vollbild" title="Taste F" onClick={listeUm}>{ohneListe ? "Liste wieder zeigen" : "Liste ausblenden"}</MenuePunkt>}
         <MenuePunkt symbol="muell" gefahr onClick={loeschen}>Fach löschen</MenuePunkt>
       </Menue>
       {Blatt && <Blatt fach={fach} aufSchliessen={() => setBlatt(null)} />}

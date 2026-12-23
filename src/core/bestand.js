@@ -124,8 +124,8 @@ export function fehlerText(fehler) {
   const name = fehler?.name || "";
   const text = String(fehler?.message || fehler || "");
   if (name === "QuotaExceededError" || /quota/i.test(text))
-    return "Der Speicher des Browsers ist voll. Räume Bilder und Aufnahmen weg "
-      + "(Einstellungen → Sicherung → Verwaistes wegräumen) oder gib Platz auf dem Gerät frei.";
+    return "Der Speicher des Browsers ist voll. Unter Einstellungen, Daten und Sicherung kannst du "
+      + "überflüssige Dateien wegräumen. Sonst hilft nur, Platz auf dem Gerät zu schaffen.";
   if (name === "InvalidStateError" || /closing|closed/i.test(text))
     return "Die Verbindung zum Speicher wurde getrennt, meist durch eine neue Fassung der App "
       + "in einem anderen Fenster. Lade die Seite neu.";

@@ -2,7 +2,7 @@
  * Eine Datei zum Herunterladen anbieten.
  *
  * Stand bis hierher viermal fast gleich in der App: in den Einstellungen, in
- * der Stapelansicht, bei der Kalenderausfuhr und in der Notsicherung. Viermal
+ * der Stapelseite, bei der Kalenderausfuhr und in der Notsicherung. Viermal
  * dasselbe heißt: Eine Verbesserung (etwa das Aufräumen der Adresse) wirkt
  * an drei Stellen nicht.
  */

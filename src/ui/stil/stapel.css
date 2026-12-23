@@ -19,7 +19,6 @@
 .stapel-gruppe { margin-top: 14px; }
 .stapel-gruppe-kopf { margin: 16px 0 10px; font-size: var(--s17); font-weight: 600; line-height: 1.3; }
 .stapel-gruppe-kopf.fach { color: var(--f-seite); }
-.stapel-gruppe > .stapel-gruppe-kopf ~ * { display: flex; }
 
 .stapel-zeile { position: relative; display: flex; align-items: center; width: 100%; min-height: 74px; padding: 12px 128px 12px 0; border-top: 1px solid var(--linie);
   text-align: left; color: var(--text); font-size: var(--s19); font-weight: 500; line-height: 1.25; background: var(--grund);

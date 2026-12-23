@@ -345,8 +345,8 @@ export async function dateiLesen(datei) {
     if (nurQuizletLink(roh) || /^\s*\[InternetShortcut\]/i.test(roh) || /<plist[\s\S]*quizlet\.com/i.test(roh)) {
       return { art: "link", artName: "Link", text: "", anzahl: 0,
         hinweis: "In dieser Datei steht nur der Link zum Stapel, nicht die Karten. Das passiert, "
-          + "wenn man aus der Quizlet-App teilt. Öffne den Stapel stattdessen in Safari und sichere "
-          + "dort die Seite (Teilen → Optionen → PDF → In Dateien sichern)." };
+          + "wenn man aus der Quizlet-App teilt. Öffne den Stapel stattdessen in Safari und "
+          + "teile dort die Seite als Webarchiv." };
     }
     return { art, artName: ART_NAME[art], text: roh, anzahl: quizletLesen(roh).paare.length, hinweis: "" };
   }

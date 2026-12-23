@@ -9,6 +9,7 @@ import { alsStapeldatei } from "../../core/stapeldatei.js";
 import { herunterladen } from "../../core/datei.js";
 import { ALPHABETISCH } from "../../core/stapelseite.js";
 import { gehe, erstellenOeffnen } from "../wege.js";
+import { useOhneListe } from "../bedienung.js";
 import { bestaetigen } from "../Rueckfragen.jsx";
 import { Dialog, Menue, MenuePunkt, SymbolKnopf } from "../basis.jsx";
 import { VerschiebenDialog, stapelWegwerfen } from "./Aktionen.jsx";
@@ -35,6 +36,7 @@ function SichernBlatt({ stapel, karten, aufSchliessen }) {
 export default function StapelMenue({ stapel, karten, folge, setFolge, auswaehlen, drucken, aufWeg, amPC = false, markierte = 0, nurMarkierte = false, setNurMarkierte }) {
   const { stapelAendern, stapelLoeschen, stapelVervielfaeltigen, kartenOrdnen, seitenTauschen, zustandZuruecksetzen } = useDaten();
   const [blatt, setBlatt] = useState(null);
+  const [ohneListe, listeUm] = useOhneListe();
   const Blatt = blatt === "sichern" ? SichernBlatt : BLAETTER[blatt];
   const auf = (b) => () => setBlatt(b);
   const zuruecksetzen = async () => {
@@ -63,6 +65,7 @@ export default function StapelMenue({ stapel, karten, folge, setFolge, auswaehle
             <MenuePunkt symbol="tauschen" onClick={() => seitenTauschen(stapel.id)}>Frage und Antwort tauschen</MenuePunkt>
           </>)}
         <hr />
+        {amPC && <MenuePunkt symbol="vollbild" title="Taste F" onClick={listeUm}>{ohneListe ? "Liste wieder zeigen" : "Liste ausblenden"}</MenuePunkt>}
         <MenuePunkt symbol="hinauf" onClick={auf("zusammen")}>Andere Stapel hierher holen</MenuePunkt>
         <MenuePunkt symbol="stapel" onClick={async () => { const k = await stapelVervielfaeltigen(stapel.id); if (k) gehe("/stapel/" + k.id); }}>Kopie anlegen</MenuePunkt>
         {karten.length > 0 && <MenuePunkt symbol="herunter" onClick={auf("sichern")}>Sichern als Datei</MenuePunkt>}

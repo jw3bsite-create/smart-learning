@@ -230,10 +230,10 @@ test("Erkennt Stapeldateien, alte Office-Dateien, Apple-Dateien und leere PDFs n
 
   const apple = await textAusDatei(datei(zip({ "Index/Document.iwa": "x" }), "Notiz.pages"));
   assert.equal(apple.art, "apple");
-  assert.match(apple.hinweis, /Exportieren/);
+  assert.match(apple.hinweis, /als Word/);
 
   const leer = await textAusDatei(datei(zip({ "word/document.xml": W("<w:p/>") }), "leer.docx"));
-  assert.match(leer.hinweis, /Aus Bild/);
+  assert.match(leer.hinweis, /Aus einem Foto/);
 });
 
 test("Name des Stapels aus dem Dateinamen", () => {

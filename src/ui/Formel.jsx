@@ -89,7 +89,7 @@ function FormelInhalt({ text, aufFormel = null }) {
 }
 
 /**
- * Ein Lückentext zum Ansehen (Stapelansicht, Fehlerheft): die Lücken als
+ * Ein Lückentext zum Ansehen (Stapelseite, Fehlerheft): die Lücken als
  * Marke mit Nummer statt mit {{Klammern}} — wie die Vorschau im Editor.
  */
 export function LueckenText({ text }) {

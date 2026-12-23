@@ -99,6 +99,8 @@
 .knopf.breit { width: 100%; min-height: 58px; }
 .knopf.voll.breit { min-height: 66px; border-radius: 33px; font-size: var(--s19); }
 .knopf.gefahr { color: var(--rot); }
+/* Auf der hellsten Fläche reicht der Kontrast nur für den vollen Textton. */
+.menue button:hover, .wird-gezogen, .gewicht-teil, .fehler-karte[aria-pressed="true"], .auswahl-zeile[aria-pressed="true"] { --neben: var(--text); }
 .knopf.gefahr-voll { background: var(--rot); color: var(--auf-rot); font-weight: 600; }
 @media (hover: hover) {
   .knopf:not(:disabled):not(.voll):not(.weiss):not(.leer):hover { background: var(--linie); }
@@ -196,6 +198,7 @@ h1, .dialog-kopf h2 { -webkit-hyphens: auto; hyphens: auto; }
 /* Auf dem Blatt eine Stufe heller, sonst verschwänden Knöpfe und Felder. */
 .dialog { --flaeche: color-mix(in srgb, var(--grund) 45%, var(--leiste)); --linie: var(--gewaehlt); }
 .dialog .knopf:not(.voll):not(.leer):not(.weiss):not(.gefahr-voll) { background: var(--gewaehlt); }
+.dialog .knopf.gefahr:not(.leer):not(.gefahr-voll) { background: var(--flaeche); }
 .dialog-offen { overflow: hidden; }
 @media (min-width: 861px) {
   .schleier { align-items: center; padding: 32px; }
@@ -218,7 +221,7 @@ h1, .dialog-kopf h2 { -webkit-hyphens: auto; hyphens: auto; }
 .menue button { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 50px; padding: 8px 14px; border-radius: 18px;
   font-size: var(--s17); font-weight: 500; line-height: 1.25; text-align: left; }
 .menue button svg { color: var(--neben); }
-@media (hover: hover) { .menue button:hover { background: var(--gewaehlt); } }
+@media (hover: hover) { .menue button:hover { background: var(--gewaehlt); } .menue button.warnt:hover { background: var(--flaeche); } }
 .menue hr { border: 0; border-top: 1px solid var(--gewaehlt); margin: 8px 14px; }
 
 /* Das kleine „?“: Es führt zu seiner Frage in der Hilfe. Die Tippfläche ist größer als der Kreis. */

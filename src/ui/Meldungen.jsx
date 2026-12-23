@@ -1,10 +1,10 @@
 /*
- * Meldungen, die über allem stehen: Speichern misslungen, Speicher
- * blockiert, neue Fassung da — und die Seite für ein Laden, das scheitert.
+ * Was über allem steht: Speichern misslungen, Speicher blockiert, neue
+ * Fassung da — und die Seite für ein Laden, das scheitert.
  *
- * Vorher blieb all das stumm. Ein misslungenes Speichern sah aus wie ein
- * gelungenes, bis nach dem Neuladen etwas fehlte; ein blockierter Speicher
- * hieß „wird geöffnet …" ohne Ende.
+ * Eine Karte über der Leiste. In einer Runde steht sie oben, damit sie nicht
+ * auf den Antworten liegt; „neue Fassung“ wartet dort, bis die Runde zu Ende
+ * ist. Weggetippt, steht sie weiter unter „Mehr“ (ui/Mehr.jsx).
  */
 
 import React, { useEffect, useState } from "react";
@@ -14,37 +14,46 @@ import { beobachteUpdate, updateAnwenden } from "../core/aktualisierung.js";
 import { stoerungsText } from "../core/stoerung.js";
 import { Knopf } from "./basis.jsx";
 
+const sichern = () => notsicherungHerunterladen().catch(() => {});
+const neuLaden = () => window.location.reload();
+
+/** Wartet eine neue Fassung? */
+export function useNeueFassung() {
+  const [da, setDa] = useState(false);
+  useEffect(() => beobachteUpdate(() => setDa(true)), []);
+  return da;
+}
+
 /** Die Seite, wenn der Speicher sich nicht öffnen lässt. */
 export function Ladefehler({ text }) {
   return (
-    <div style={{ maxWidth: 620, margin: "60px auto", padding: "0 var(--a-5)" }}>
-      <h1 style={{ fontFamily: "var(--schrift-karten, serif)", fontSize: "var(--s-7)" }}>
-        Anchor lässt sich gerade nicht öffnen
-      </h1>
-      <p className="matt">
-        Der Speicher des Browsers hat nicht geantwortet. Deine Daten liegen dort
-        weiter, nur kommt die App gerade nicht heran.
-      </p>
-      <div className="rueckmeldung schlecht klein" style={{ margin: "var(--a-4) 0" }}>{text}</div>
-      <p className="klein matt">
-        Oft hilft es, andere Fenster mit Anchor zu schließen und neu zu laden.
-      </p>
-      <div className="reihe umbruch" style={{ gap: "var(--a-3)", marginTop: "var(--a-4)" }}>
-        <Knopf art="voll" onClick={() => window.location.reload()}>Neu laden</Knopf>
-        <Knopf onClick={() => notsicherungHerunterladen().catch(() => {})}>
-          Notsicherung versuchen
-        </Knopf>
+    <main className="mitte notfall">
+      <h1 className="seite-titel">Anchor kommt gerade nicht an deine Karten</h1>
+      <p className="neben">Sie liegen weiter auf diesem Gerät, nur antwortet der Speicher des Browsers nicht. Oft hilft es, andere Fenster mit Anchor zu schließen und neu zu laden.</p>
+      <p className="auskunft schlecht">{text}</p>
+      <div className="notfall-knoepfe">
+        <Knopf art="voll breit" onClick={neuLaden}>Neu laden</Knopf>
+        <Knopf art="breit" onClick={sichern}>Notsicherung versuchen</Knopf>
       </div>
+    </main>
+  );
+}
+
+function Hinweis({ titel, text, fehler = false, oben, children }) {
+  return (
+    <div className={"hinweis" + (oben ? " oben" : "")} role={fehler ? "alert" : "status"}>
+      <p><strong className={fehler ? "warnt" : undefined}>{titel}</strong> {text}</p>
+      <div className="hinweis-knoepfe">{children}</div>
     </div>
   );
 }
 
-/** Die Laufschrift oben: nur, wenn es etwas zu sagen gibt. */
-export function Hinweisleiste() {
+/** Höchstens eine Meldung, die dringendste. `inRunde`: Es gibt gerade keine Leiste. */
+export function Hinweise({ inRunde = false }) {
   const { speicherfehler, dbHinweis, speicherfehlerVergessen } = useDaten();
-  const [update, setUpdate] = useState(false);
+  const neueFassung = useNeueFassung();
+  const [spaeter, setSpaeter] = useState(false);
   const [stoerung, setStoerung] = useState(null);
-  useEffect(() => beobachteUpdate(() => setUpdate(true)), []);
   useEffect(() => {
     const auffangen = (e) => {
       const text = stoerungsText(e.reason);
@@ -54,49 +63,37 @@ export function Hinweisleiste() {
     return () => window.removeEventListener("unhandledrejection", auffangen);
   }, []);
 
-  if (dbHinweis === "neueFassung" || dbHinweis === "blockiert") {
+  if (dbHinweis === "neueFassung") {
     return (
-      <div className="hinweisleiste">
-        <span className="dehnen">
-          {dbHinweis === "neueFassung"
-            ? "Eine neue Fassung von Anchor läuft in einem anderen Fenster. Lade neu, damit beide dasselbe speichern."
-            : "Anchor ist noch in einem anderen Fenster offen und hält den Speicher fest. Schließe es, dann geht es hier weiter."}
-        </span>
-        <Knopf art="klein voll" onClick={() => window.location.reload()}>Neu laden</Knopf>
-      </div>
-    );
+      <Hinweis oben={inRunde} titel="In einem anderen Fenster läuft schon die neue Fassung." text="Lade neu, damit beide dasselbe speichern.">
+        <Knopf art="klein voll" onClick={neuLaden}>Neu laden</Knopf>
+      </Hinweis>);
+  }
+  if (dbHinweis === "blockiert") {
+    return (
+      <Hinweis oben={inRunde} titel="Anchor ist noch in einem anderen Fenster offen." text="Schließ es, dann geht es hier weiter.">
+        <Knopf art="klein voll" onClick={neuLaden}>Neu laden</Knopf>
+      </Hinweis>);
   }
   if (speicherfehler) {
     return (
-      <div className="hinweisleiste fehler" role="alert">
-        <span className="dehnen">
-          <strong>Speichern hat nicht geklappt.</strong> {speicherfehler.text} Deine
-          letzte Änderung ist vielleicht nicht gesichert.
-        </span>
-        <Knopf art="klein" onClick={() => notsicherungHerunterladen().catch(() => {})}>
-          Notsicherung
-        </Knopf>
+      <Hinweis oben={inRunde} fehler titel="Speichern hat nicht geklappt." text={speicherfehler.text + " Deine letzte Änderung ist vielleicht nicht gesichert."}>
+        <Knopf art="klein" onClick={sichern}>Notsicherung</Knopf>
         <Knopf art="klein leer" onClick={speicherfehlerVergessen}>Ausblenden</Knopf>
-      </div>
-    );
+      </Hinweis>);
   }
   if (stoerung) {
     return (
-      <div className="hinweisleiste fehler" role="alert">
-        <span className="dehnen">
-          <strong>Das hat nicht geklappt.</strong> {stoerung}
-        </span>
+      <Hinweis oben={inRunde} fehler titel="Das hat nicht geklappt." text={stoerung}>
         <Knopf art="klein leer" onClick={() => setStoerung(null)}>Ausblenden</Knopf>
-      </div>
-    );
+      </Hinweis>);
   }
-  if (update) {
+  if (neueFassung && !spaeter && !inRunde) {
     return (
-      <div className="hinweisleiste">
-        <span className="dehnen">Eine neue Fassung von Anchor ist da.</span>
-        <Knopf art="klein voll" onClick={updateAnwenden}>Jetzt neu laden</Knopf>
-      </div>
-    );
+      <Hinweis titel="Eine neue Fassung von Anchor ist da.">
+        <Knopf art="klein voll" onClick={updateAnwenden}>Neu laden</Knopf>
+        <Knopf art="klein leer" onClick={() => setSpaeter(true)}>Später</Knopf>
+      </Hinweis>);
   }
   return null;
 }

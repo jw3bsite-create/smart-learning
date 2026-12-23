@@ -12,6 +12,8 @@ import { verlauf, wochenBeginn, summe, dauerText } from "../core/lernzeit.js";
 import { ABI_MAX, abiStand } from "../core/noten.js";
 import { mitteilungenBilden, verworfenAufraeumen, RUHE } from "../core/mitteilungen.js";
 import { seitenFuer } from "../core/kartenseiten.js";
+import { updateAnwenden } from "../core/aktualisierung.js";
+import { useNeueFassung } from "./Meldungen.jsx";
 import { useLernzeiten } from "./lernzeiten.js";
 import { Knopf, SymbolKnopf, Zeile } from "./basis.jsx";
 import Formel from "./Formel.jsx";
@@ -26,11 +28,18 @@ function Mitteilungen() {
   const liste = useMemo(() => mitteilungenBilden({ stapel, faecher, karten, zustaende, reviews, stapelVon, verworfen }),
     [stapel, faecher, karten, zustaende, reviews, stapelVon, verworfen, takt]);
   const cloud = wolkeStand?.zustand === "fehler";
-  if (!liste.length && !cloud) return null;
+  const neueFassung = useNeueFassung();
+  if (!liste.length && !cloud && !neueFassung) return null;
   const weg = (m) => setzeEinstellung("mitteilungenVerworfen",
     verworfenAufraeumen({ ...verworfen, [m.id]: Date.now() + RUHE[m.art] }));
   return (
     <div className="mitteilungen knopfbreit" role="region" aria-label="Mitteilungen">
+      {neueFassung && (
+        <div className="mitteilung">
+          <p>Eine neue Fassung von Anchor ist da.</p>
+          <div><Knopf art="klein" onClick={updateAnwenden}>Neu laden</Knopf></div>
+        </div>
+      )}
       {cloud && (
         <div className="mitteilung">
           <p>Der Abgleich hat zuletzt nicht geklappt. Deine Karten sind auf diesem Gerät sicher.</p>

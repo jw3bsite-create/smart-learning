@@ -30,6 +30,15 @@ export async function pruefen(w) {
     await seite.locator(".karte-zeile .kz-frage").nth(2).click();
     await seite.getByRole("button", { name: "Kommt nicht dran" }).waitFor();
   });
+  await schritt("F blendet die Liste aus und wieder ein, beim Tippen nicht", async () => {
+    await seite.getByPlaceholder("Neue Frage").fill("f"); await seite.keyboard.press("f"); await warte(100);
+    soll(await seite.locator(".zwei-links").isVisible(), "beim Tippen ging die Liste weg");
+    await seite.getByPlaceholder("Neue Frage").fill(""); await seite.locator(".zwei-rechts h1").click();
+    await seite.keyboard.press("f"); await warte(150);
+    soll(!await seite.locator(".zwei-links").isVisible(), "die Liste steht noch da");
+    await seite.keyboard.press("f"); await warte(150);
+    soll(await seite.locator(".zwei-links").isVisible(), "die Liste kommt nicht wieder");
+  });
   await schritt("Suchen und Ordnen in der Liste", async () => {
     await seite.locator(".zwei-suche").fill("tangente"); await warte(500);
     soll(await seite.locator(".zwei-liste .such-karte").count() > 0, "keine Treffer");

@@ -1,15 +1,11 @@
 /*
- * Fragen zur App — die Erklärungen, die früher als Text auf den Seiten
- * standen (seit dem 25. November 2026, Wunsch des Nutzers: „cleaner“).
- *
- * Auf den Seiten bleibt ein kleines „?“ (`HilfeLink` in ui/basis.jsx), das
- * hierher springt, zur passenden Frage. Bedienhinweise („gedrückt halten
- * und ziehen“) stehen nur noch hier. Rückfragen und Warnungen, die vor
- * einem Fehler schützen, bleiben an ihrer Stelle.
+ * Fragen zur App: alles, was sich erklären lässt, ohne auf der Seite zu
+ * stehen. Dort führt höchstens ein kleines „?“ (`HilfeLink` in ui/basis.jsx)
+ * zur passenden Frage. Rückfragen und Warnungen, die vor einem Fehler
+ * schützen, bleiben an ihrer Stelle.
  *
  * Jede Antwort ist eine Liste kurzer Absätze. Die Kennung (`id`) ist das,
- * worauf die Seiten verweisen — nicht umbenennen, ohne die Verweise
- * mitzuziehen (test/hilfe.test.js prüft das).
+ * worauf die Seiten verweisen (test/hilfe.test.js prüft das).
  */
 
 export const GRUPPEN = [
@@ -26,68 +22,66 @@ export const FRAGEN = [
     id: "klausurgewicht", gruppe: "lernen",
     frage: "Warum kommen manche Fächer öfter dran?",
     antwort: [
-      "Welche Karten fällig sind, entscheidet der Plan. Aus den fälligen wird für jede Runde zufällig gezogen, aber gewichtet: Je näher die Klausur eines Fachs (in den letzten 30 Tagen bis aufs Fünffache am Klausurtag), desto öfter kommen seine Karten, bei zugeordneten Stapeln nur diese. Lange Überfälliges bekommt einen kleinen Zuschlag.",
+      "Welche Karten fällig sind, entscheidet der Plan. Aus den fälligen wird für jede Runde gezogen, und zwar gewichtet: Je näher die Klausur eines Fachs rückt, desto öfter kommen seine Karten, höchstens doppelt so oft. Gehören zur Klausur nur bestimmte Stapel, kommen nur diese öfter. Lange Überfälliges bekommt einen kleinen Zuschlag.",
       "Was in einer Runde nicht gezogen wird, bleibt fällig und kommt beim nächsten Mal.",
-      "Auf der Startseite steht die erste so gezogene Frage gleich mit einem kleinen Antwortfeld. Nach dem Antworten sagst du, wie sicher du bist, und die Lösung erscheint. Ein Tipp auf die Frage lässt die Karte groß werden, und es geht ganz normal im Abrufen weiter. Unter Einstellungen → Lernen kannst du stattdessen die anstehenden Karten zum Durchblättern zeigen lassen.",
+      "Die Frage auf der Startseite stammt aus den Stapeln, die du zuletzt gelernt hast. Ist dort nichts fällig, aus allem anderen.",
     ],
   },
   {
     id: "abrufen", gruppe: "lernen",
     frage: "Was macht das Abrufen besonders?",
     antwort: [
-      "Abrufen ist der einzige Modus, der den Lernplan bewegt: Nur hier entscheidet sich, wann eine Karte wiederkommt.",
-      "Der Ablauf ist immer gleich: Frage sehen, die Antwort tippen, sagen wie sicher du bist (das deckt auf) und selbst bewerten. Unter Einstellungen → Lernen lässt sich die alte Reihenfolge wählen, mit der Einschätzung vor dem Antworten. Das Tippen zwingt dich, die Antwort wirklich hervorzuholen, statt sie nur wiederzuerkennen.",
-      "Die Sicherheit vorher zeigt dir mit der Zeit, ob dein Gefühl stimmt: Wie oft war „sicher“ wirklich richtig? Das steht unter Mehr → Einschätzung.",
-      "Die Note gibst du selbst, auch wenn die getippte Antwort Zeichen für Zeichen stimmt. Ehrlich bewerten ist Teil des Lernens.",
+      "Abrufen ist der Weg, der den Lernplan bewegt: Hier entscheidet sich, wann eine Karte wiederkommt.",
+      "Frage lesen, Antwort im Kopf bilden oder tippen, dann sagen, wie sicher du bist. Damit deckst du auf. Danach bewertest du dich selbst. „Lieber tippen“ gilt für die eine Karte.",
+      "Mit der Zeit zeigt deine Sicherheit, ob dein Gefühl stimmt: Wie oft war „sicher“ wirklich richtig? Das steht unter Mehr, Einschätzung.",
+      "Die Bewertung gibst du immer selbst, auch wenn das Getippte Zeichen für Zeichen stimmt. Ehrlich bewerten ist Teil des Lernens.",
     ],
   },
   {
     id: "bewerten", gruppe: "lernen",
     frage: "Was bedeuten Nochmal, Schwer, Gut und Leicht?",
     antwort: [
-      "Nochmal: nicht gewusst. Die Karte kommt in dieser Sitzung wieder und bald darauf erneut.",
+      "Nochmal: nicht gewusst. Die Karte kommt in dieser Runde wieder und bald darauf erneut.",
       "Schwer: gewusst, aber mit Mühe. Der nächste Abstand wächst nur wenig.",
       "Gut: gewusst. Der Normalfall.",
       "Leicht: sofort und mühelos. Der Abstand wächst deutlich.",
-      "Verklickt? Zehn Sekunden lang steht unten „Rückgängig“.",
+      "Vertippt? Unten steht kurz „Rückgängig“. Später geht es bis zum Ende der Runde über die drei Punkte, „Bewertungen dieser Runde“.",
     ],
   },
   {
     id: "rundengroesse", gruppe: "lernen",
     frage: "Wie groß ist eine Runde beim Abrufen?",
     antwort: [
-      "Es gibt Klein (5 Karten), Mittel (10), Groß (20) und Frei. Das Abrufen beginnt gleich mit der zuletzt gewählten Größe; ändern lässt sie sich im „···“ oben rechts. Vor der ersten Antwort gilt die neue Größe sofort, danach für die nächste Runde.",
-      "Karten, die du falsch hattest, kommen obendrauf: Eine kleine Runde hat fünf verschiedene Karten plus ihre Wiedervorlagen.",
-      "Frei nimmt alles, was ansteht. Ist alles durch, fragt Anchor, ob du mit neuen Karten weitermachen oder Karten vorziehen willst. Vorgezogene zählen als Übung und verschieben keinen Termin.",
-      "Am Ende jeder Runde geht es mit „Noch eine Runde“ weiter; dort lässt sich die Größe auch wählen (Tasten 1 bis 4). Ist nichts mehr fällig oder die Tagesportion geschafft, heißt das Ende „Für heute fertig“, und Enter beendet den Tag.",
+      "So groß, wie du es unter Einstellungen, Lernen bei „Karten je Runde“ festlegst. Für eine einzelne Runde hältst du den Anker unten gedrückt: Dort wählst du die Menge und bei Bedarf die Fächer.",
+      "Karten, die du falsch hattest, kommen obendrauf: Eine Runde mit fünf hat fünf verschiedene Karten und ihre Wiederholungen.",
+      "Danach ist genug für heute. Ist noch mehr fällig, steht es dabei, und „Noch eine Runde“ macht weiter. Ist gar nichts mehr fällig, kannst du neue Karten nehmen oder vorziehen. Vorgezogene zählen als Übung und verschieben keinen Termin.",
     ],
   },
   {
     id: "wiedervorlage", gruppe: "lernen",
-    frage: "Warum kommt eine Karte in derselben Sitzung wieder?",
+    frage: "Warum kommt eine Karte in derselben Runde wieder?",
     antwort: [
-      "Was falsch war, kommt nach ein paar anderen Karten noch einmal („noch einmal“). Wie viele dazwischen liegen, richtet sich danach, wie schnell du in diesem Stapel sonst bist.",
-      "Dazu läuft eine Uhr: Ist seit dem Fehler etwa eine Minute vergangen (ohne „Spätere Wiedervorlage“ 40 Sekunden) und lagen mindestens drei (zwei) andere Karten dazwischen, kommt die Karte gleich als nächste.",
-      "Was du zwar richtig, aber deutlich langsamer als sonst wusstest, kommt einmal später zur Festigung („zur Festigung“). Das zählt als Übung.",
-      "Gemessen wird die Zeit vom Erscheinen der Karte bis zum Aufdecken; Zeit, in der Anchor im Hintergrund war, zählt nicht.",
-      "Ist eine Karte in einer Sitzung viermal falsch, steht sie am Ende als Problemkarte da. Oft hilft es, sie umzuformulieren oder in zwei Karten zu teilen.",
+      "Was falsch war, kommt nach einer Weile noch einmal: spätestens nach ein paar anderen Karten, meist nach etwa einer Minute.",
+      "Was du richtig, aber deutlich langsamer als sonst wusstest, kommt einmal später zur Festigung. Das zählt als Übung.",
+      "Gemessen wird vom Erscheinen der Karte bis zum Aufdecken. Zeit, in der Anchor nicht zu sehen war, zählt nicht.",
+      "Bleibt eine Karte immer wieder hängen, schlägt Anchor vor, sie zu ändern. Oft hilft es, sie schärfer zu fragen oder in zwei Karten zu teilen.",
     ],
   },
   {
     id: "auswahl", gruppe: "lernen",
     frage: "Kann ich auswählen, welche Karten drankommen?",
     antwort: [
-      "Du wählst das Fach, darin Ordner oder einzelne Stapel. Welche Karten drankommen, entscheidet der Plan.",
-      "Der Grund: Beim Anblick der Vorderseite fühlt man sich fast immer sicherer, als man ist. Wer selbst auswählt, übt am liebsten, was schon sitzt.",
-      "Stoff, der gar nicht geprüft wird, nimmst du heraus (siehe „Kommt nicht dran“).",
+      "Du wählst das Fach, darin Ordner oder einzelne Stapel. Welche Karten daraus drankommen, entscheidet der Plan.",
+      "Der Grund: Beim Anblick der Frage fühlt man sich fast immer sicherer, als man ist. Wer selbst auswählt, übt am liebsten, was schon sitzt.",
+      "Einen ganzen Stapel auf einmal, auch was noch nicht fällig ist, gibt es unter „Anders üben“. Stoff, der gar nicht geprüft wird, nimmst du mit „Kommt nicht dran“ heraus.",
     ],
   },
   {
     id: "kommt-nicht-dran", gruppe: "lernen",
     frage: "Was heißt „Kommt nicht dran“?",
     antwort: [
-      "„Kommt nicht dran“ an einer Karte, im Stapel oder direkt beim Abrufen, nimmt sie aus dem Abrufen und aus den Übungen. Sie zählt nirgends mehr mit, ihr Lernstand bleibt erhalten.",
-      "Gedacht ist es für Stoff, der nicht geprüft wird, nicht für „kann ich schon“. Ob eine Karte sitzt, entscheidet das Abrufen.",
+      "„Kommt nicht dran“, im Stapel oder direkt beim Abrufen, nimmt eine Karte aus dem Abrufen und aus den Übungen. Sie zählt nirgends mehr mit, ihr Lernstand bleibt erhalten.",
+      "Gedacht ist es für Stoff, der nicht geprüft wird, nicht für „kann ich schon“. Ob eine Karte sitzt, zeigt nur das Abrufen.",
       "Zurückholen: im Stapel ganz unten auf „Karten kommen nicht dran“ und dann auf „Wieder lernen“.",
     ],
   },
@@ -103,22 +97,19 @@ export const FRAGEN = [
     id: "karteikarten", gruppe: "lernen",
     frage: "Wie funktionieren die Karteikarten?",
     antwort: [
-      "Durchblättern wie mit echten Karten: antippen dreht die Karte um, danach sagst du „Weiß ich“ oder „Noch üben“.",
-      "Am Handy wischen: nach rechts weiß ich, nach links noch üben, nach oben gewusst, aber mit Mühe. Am PC: Leertaste dreht, Pfeil hoch weiß ich, Pfeil runter noch üben, M mit Mühe.",
-      "Mit Mühe Gewusstes kommt in der Runde nicht noch einmal. Am Ende fragt die App, ob du diese Karten wiederholen willst — neben den nicht gewussten, auf Wunsch auch beide zusammen.",
-      "Was du nicht wusstest oder nur langsam, kommt in derselben Runde wieder. „Zufällig je Karte“ fragt mal die Vorder-, mal die Rückseite.",
-      "In die falsche Richtung gewischt? Zehn Sekunden lang steht unter den Knöpfen „Rückgängig“ (am PC Taste Z). Am Ende der Runde nimmt „Nur die nicht gewussten“ genau die Karten, deren letzte Antwort „Noch üben“ war.",
-      "Selbstlauf (Uhr oben rechts): Die Karten drehen sich von allein um und blättern weiter. Wie lange die Vorderseite steht, richtet sich nach der Länge der Antwort, der Balken über der Karte zeigt die restliche Zeit. Ruhig, Normal oder Zügig stellen das Tempo ein. Bewerten kannst du jederzeit; wer die Antwort in der Zeit nicht weiß, sagt „Noch üben“.",
-      "Karteikarten sind eine Übung: Sie füllen deine Lernzeit, verschieben aber keinen Termin. Dafür ist das Abrufen da.",
+      "Antippen dreht die Karte um. Nach rechts wischen heißt „Weiß ich“, nach links „Noch üben“, nach oben „Mit Mühe“. Dieselben drei stehen darunter als Knöpfe.",
+      "Was du nicht wusstest, kommt in derselben Runde wieder. Mit Mühe Gewusstes nicht, am Ende kannst du es aber noch einmal nehmen.",
+      "Mischen, welche Seite zuerst kommt und „Von allein weiter“ liegen hinter den drei Punkten. Beim letzten drehen sich die Karten selbst um: Ein Balken zeigt, wie lange du noch nachdenken kannst, und je länger die Antwort, desto mehr Zeit bleibt.",
+      "Karteikarten sind eine Übung. Sie zählen zu deiner Lernzeit, verschieben aber keinen Termin.",
     ],
   },
   {
     id: "lernmodus", gruppe: "lernen",
     frage: "Wie ist der Lernmodus aufgebaut?",
     antwort: [
-      "Lernen läuft wie bei Quizlet in einer Sitzung, bis alles sitzt. Jede Karte durchläuft drei Stufen: erst erkennen (Auswahl oder wahr/falsch), dann schreiben, dann gilt sie als gemeistert.",
-      "Falsch heißt eine Stufe zurück, und die Karte kommt am Ende der Runde noch einmal. Gelernt wird in Runden, zwischen den Runden siehst du, wie weit du bist.",
-      "Wer aufhört, macht später dort weiter. Wie viele Fragen eine Runde hat, steht in den Einstellungen unter Lernen.",
+      "Lernen läuft, bis alles sitzt. Jede Karte kommt erst zum Erkennen, dann zum Schreiben, danach gilt sie als gemeistert.",
+      "Falsch heißt eine Stufe zurück, und die Karte kommt am Ende der Runde noch einmal.",
+      "Hörst du auf, geht es später dort weiter. Wie viele Fragen eine Runde hat, steht unter Einstellungen, Lernen.",
       "Auch Lernen ist eine Übung und verschiebt keine Termine.",
     ],
   },
@@ -126,8 +117,8 @@ export const FRAGEN = [
     id: "uebung", gruppe: "lernen",
     frage: "Warum zählen die Übungen nicht für den Plan?",
     antwort: [
-      "Karteikarten, Lernen, Schreiben, Test, Zuordnen und Meteor zeigen dir die Antwort oft schon an oder lassen sie wiedererkennen. Das schadet nicht, sagt aber wenig darüber, ob du sie in der Prüfung abrufen kannst.",
-      "Darum bewegt nur das Abrufen die Termine. Die Übungen zählen trotzdem zur Lernzeit und zur Strähne.",
+      "Viele Übungen zeigen die Antwort schon oder lassen sie wiedererkennen. Das schadet nicht, sagt aber wenig darüber, ob du sie in der Prüfung aus dem Kopf weißt.",
+      "Darum bewegt nur das Abrufen die Termine. Zur Lernzeit und zur Lernwoche zählen die Übungen trotzdem.",
     ],
   },
 
@@ -136,82 +127,93 @@ export const FRAGEN = [
     id: "umordnen", gruppe: "karten",
     frage: "Wie ordne ich Karten um?",
     antwort: [
-      "Im Stapel: am Handy eine Karte kurz gedrückt halten und ziehen, am PC anfassen und ziehen. Das geht auch unter eine andere Überschrift.",
-      "Umordnen geht nur, wenn „Der Reihe nach“ gewählt ist und nicht nur die markierten Karten zu sehen sind.",
-      "Beim Bearbeiten genauso: die Karte an ihrem Griff anfassen und an die neue Stelle ziehen.",
+      "Im Stapel eine Karte kurz gedrückt halten und ziehen, am PC anfassen und ziehen. Das geht auch unter eine andere Überschrift.",
+      "Es geht nur, wenn „Der Reihe nach“ gewählt ist.",
+      "Beim Bearbeiten ziehst du die Karte an ihrem Griff.",
     ],
   },
   {
     id: "klausuren", gruppe: "karten",
     frage: "Wie lege ich Klausuren an und ordne ihnen Stapel zu?",
     antwort: [
-      "Im Fach unter „Klausuren“ auf „+ Klausur“: Name, Datum und was drankommt. Kreuzt du nichts an, gehört das ganze Fach dazu.",
-      "Du kannst Ordner ankreuzen (sie bringen ihre Unterordner mit) und einzelne Stapel. Ein Ordner darf zu mehreren Klausuren gehören.",
-      "Die nächste Klausur ist der Prüfungstermin des Fachs: Startseite, „Reicht die Zeit?“ und der Endspurt richten sich danach. Der Endspurt nimmt dann nur die Stapel dieser Klausur.",
-      "An den Stapeln steht „Klausur in 6 Tagen“. Nach dem Klausurtag verschwindet die Marke, die Stapel bleiben ganz normal im Plan.",
+      "Im Fach unter „Klausuren“: Datum, Name und was drankommt. Wählst du nichts aus, gehört das ganze Fach dazu. Du kannst Ordner nehmen, sie bringen ihre Unterordner mit, oder einzelne Stapel.",
+      "Je näher die Klausur, desto öfter kommen ihre Karten dran. Kurz vorher gibt es einen Endspurt nur mit diesen Stapeln.",
+      "Danach bleiben die Karten im Plan. Nur was du mit „Nur kurz“ aufgenommen hast, kommt nach dem Klausurtag nicht mehr dran.",
     ],
   },
   {
     id: "sortieren", gruppe: "karten",
     frage: "Wie sortiere ich meine Stapel?",
     antwort: [
-      "Im Reiter „Stapel“ über der Liste: zuletzt geändert, Name, Anzahl Karten, zuletzt gelernt, erstellt, fällig oder Klausur. Die Wahl merkt sich das Gerät.",
-      "Bei „Fällig“ und „Klausur“ kommen alle Stapel als eine Liste, auch aus Unterordnern, damit das Dringende wirklich oben steht.",
+      "Im Reiter „Stapel“ rechts über der Liste: nach Fach, zuletzt geändert, Name, Anzahl der Karten, zuletzt gelernt, erstellt, fällig oder Klausur.",
+      "Die Filter darüber zeigen nur ein Fach oder nur Stapel ohne Fach. Die Wahl merkt sich das Gerät.",
     ],
   },
   {
     id: "erstellen", gruppe: "karten",
     frage: "Wie lege ich etwas Neues an?",
     antwort: [
-      "Über das Plus oben rechts bei Fächern und Stapeln, am PC auch mit Alt und E.",
-      "Dort: ein neuer Stapel (selbst geschrieben, aus einer Datei, aus Bild, Text oder Quizlet), ein Ordner mit seinem Fach, eine Klausur oder ein Fach. Stehst du gerade in einem Fach oder Ordner, gehört das Neue gleich dazu. Das Plus über der Kartenliste eines Stapels holt neue Karten in diesen Stapel. Fächer ordnest du auf der Fächerseite um: am PC mit der Maus ziehen, am Telefon kurz halten und ziehen.",
+      "Über das Plus bei Fächern, Stapeln und Karten, am PC auch mit Alt und E. Alt und N legt gleich einen leeren Stapel an.",
+      "Stehst du gerade in einem Fach, Ordner oder Stapel, gehört das Neue dazu.",
+      "Fächer ordnest du auf ihrer Seite um: kurz halten und ziehen.",
     ],
   },
   {
     id: "navigation", gruppe: "karten",
     frage: "Wie komme ich zurück?",
     antwort: [
-      "Auf jeder Seite, in die du hineingegangen bist, steht oben links der runde Zurück-Knopf — auch im Abrufen und in den Übungen. Er führt dorthin, wo du herkamst.",
-      "Dazu gibt es die Pfeile zurück und vor (unten in der Mitte oder unter dem Logo, einstellbar unter Aussehen). Zurück endet an der Startseite.",
+      "Auf jeder Seite, in die du hineingegangen bist, steht oben links ein Pfeil. Er bleibt beim Scrollen stehen und führt dorthin, wo du herkamst, auch an dieselbe Stelle der Liste.",
+      "Eine Runde verlässt du mit dem Kreuz. Sie bleibt offen, und unten steht „Fortsetzen“.",
+      "Am iPhone geht auch die Wischgeste vom Rand, am PC die Seitentaste der Maus.",
     ],
   },
   {
     id: "lueckentext", gruppe: "karten",
     frage: "Wie lege ich einen Lückentext an?",
     antwort: [
-      "Im Editor bei der Karte „Lückentext“ wählen. Dann den ganzen Satz vorn eintippen, das Wort markieren, das fehlen soll, und auf „Lücke“ tippen. Es steht dann in doppelten geschweiften Klammern: Wasser zerfällt in {{Wasserstoff}} und Sauerstoff. Am PC kannst du die Klammern auch selbst tippen.",
-      "Ein Satz darf mehrere Lücken haben. Jede wird einzeln abgefragt und einzeln geplant; die anderen bleiben dabei sichtbar. Unter dem Feld siehst du den Satz mit nummerierten Lücken.",
+      "Beim Bearbeiten über die drei Punkte der Karte „Lückentext“ wählen. Dann den ganzen Satz schreiben, das Wort markieren, das fehlen soll, und auf „Lücke“ tippen. Es steht dann in doppelten geschweiften Klammern: Wasser zerfällt in {{Wasserstoff}} und Sauerstoff.",
+      "Ein Satz darf mehrere Lücken haben. Jede wird einzeln abgefragt und einzeln geplant, die anderen bleiben dabei sichtbar.",
       "Noch einmal auf „Lücke“ tippen, während der Zeiger in einer Lücke steht, macht sie wieder zu gewöhnlichem Text.",
-      "Das Feld hinten ist beim Lückentext freiwillig: Was dort steht, erscheint nach dem Aufdecken als Zusatz.",
+      "Das Feld für die Antwort ist hier freiwillig: Was dort steht, erscheint nach dem Aufdecken als Zusatz.",
     ],
   },
   {
     id: "datei", gruppe: "karten",
     frage: "Wie mache ich aus einer Datei Karten?",
     antwort: [
-      "Über + → Neuer Stapel → Aus Datei. Anchor liest PDF, Word, PowerPoint, Excel, OpenDocument (LibreOffice), Text und Markdown. Pages und Keynote vorher als Word oder PDF exportieren; eingescannte Blätter gehen über „Aus Bild“.",
-      "Danach wählst du, was daraus wird. Als Liste: je Zeile eine Karte, etwa aus einer Vokabeltabelle. Überschriften als Fragen: jede Überschrift ein Entwurf mit dem Text darunter als Auszug, die Rückseite schreibst du selbst. Mit Sprachmodell: Es schlägt Vorderseiten vor, die Rückseiten schreibst du ebenfalls selbst.",
-      "Fertige Karten aus einem Fließtext gibt es mit Absicht nicht. Beim Formulieren der Rückseite lernst du schon, beim Übernehmen nicht.",
-      "Die Datei bleibt auf dem Gerät. Nur wenn du ein Sprachmodell eines Anbieters eingerichtet hast und diesen Weg wählst, geht der Text dorthin; vorher siehst du genau, was gesendet wird.",
+      "Über das Plus, „Aus einer Datei“. Anchor liest PDF, Word, PowerPoint, Excel, OpenDocument, Text und Markdown. Pages und Keynote vorher als Word oder PDF ausgeben. Eingescannte Blätter gehen über „Aus einem Foto“.",
+      "Danach wählst du, was daraus wird. Als Liste: je Zeile eine Karte, etwa aus einer Vokabeltabelle. Aus Überschriften: Jede wird eine Frage, die Antwort schreibst du selbst. Mit Sprachmodell: Es schlägt Fragen vor, die Antworten schreibst du ebenfalls selbst.",
+      "Fertige Karten aus einem Fließtext gibt es mit Absicht nicht. Beim Formulieren der Antwort lernst du schon, beim Übernehmen nicht.",
+      "Die Datei bleibt auf dem Gerät. Nur wenn du ein Sprachmodell eingerichtet hast und diesen Weg wählst, geht der Text dorthin. Vorher siehst du genau, was gesendet wird.",
+    ],
+  },
+  {
+    id: "neue-karten", gruppe: "karten",
+    frage: "Warum soll ich neue Karten erst prüfen?",
+    antwort: [
+      "Alles Eingelesene wartet, bis du es gesehen hast: aus Dateien, Fotos, Quizlet und vom Sprachmodell. Nur was du selbst tippst, ist gleich dabei. So lernst du nur, was du wirklich brauchst.",
+      "Je Karte eine Frage: Willst du das in einem Jahr noch wissen? „Ja“ nimmt sie fürs Abi auf. „Nur kurz“ lernt sie bis zur Klausur, danach kommt sie nicht mehr dran. „Nein“ legt sie weg, im Stapel bleibt sie gespeichert.",
+      "Stimmt ein ganzer Stapel, geht im Stapel auch „Alle auf einmal“. Umentscheiden kannst du dich jederzeit über die drei Punkte an der Karte.",
     ],
   },
   {
     id: "quizlet", gruppe: "karten",
     frage: "Wie hole ich einen Stapel aus Quizlet?",
     antwort: [
-      "Am PC: Den Knopf „Nach Anchor“ einmal in die Favoritenleiste von Edge ziehen. Danach auf der Quizlet-Seite des Stapels darauf klicken, und die Karten landen in Anchor.",
-      "Am iPhone: auf Quizlet alle Karten markieren, kopieren und in Anchor bei „Karten aus Quizlet“ einfügen. Oder die Seite des Stapels als Datei (PDF) sichern und dort einlesen.",
-      "Ein bloßer Link reicht leider nicht, Quizlet sperrt das Auslesen von außen.",
+      "Am PC: Den Knopf „Nach Anchor“ aus Einstellungen, Erweitert einmal in die Favoritenleiste ziehen. Danach auf der Quizlet-Seite darauf klicken, und die Karten stehen in Anchor.",
+      "Am iPhone: Die Seite des Stapels in Safari teilen und als Webarchiv sichern, dann über das Plus, „Aus Quizlet“, einlesen. Oder auf Quizlet alle Karten markieren, kopieren und dort einfügen.",
+      "Ein bloßer Link reicht nicht, Quizlet sperrt das Auslesen von außen.",
     ],
   },
   {
     id: "tasten", gruppe: "karten",
     frage: "Welche Tasten gibt es am PC?",
     antwort: [
-      "Abrufen: 1, 2, 3 für sicher, unsicher, keine Ahnung. Leertaste oder Enter deckt auf. Danach 1 bis 4 für Nochmal, Schwer, Gut, Leicht. Z nimmt die letzte Bewertung zurück, S setzt den Stern, E bearbeitet die Karte. Bei der Einschätzung führt die Rücktaste zurück zur Antwort.",
-      "Rundengröße: 1 bis 4 für Klein, Mittel, Groß, Frei.",
-      "Karteikarten: Leertaste dreht, Pfeil hoch weiß ich, Pfeil runter noch üben, Pfeil rechts weiter.",
-      "Im Abrufen, in den Karteikarten und beim Bearbeiten zeigt das Menü „···“ oben rechts unter „Tastenkürzel“ alle Kürzel; im Abrufen und in den Karteikarten öffnet auch die Taste ? die Übersicht.",
+      "Abrufen: 1, 2, 3 für sicher, unsicher, keine Ahnung. Nach der Lösung 1 bis 4 für Nochmal, Schwer, Gut, Leicht. Wer einfach lostippt, öffnet das Feld. Z nimmt die letzte Bewertung zurück, S markiert, E bearbeitet.",
+      "Karteikarten: Leertaste dreht, Pfeil hoch weiß ich, Pfeil runter noch üben, M mit Mühe.",
+      "Neue Karten prüfen: 1, 2, 3 für ja, nur kurz, nein.",
+      "Überall: Alt und E öffnet das Plus, Alt und N legt einen leeren Stapel an, Esc schließt. F blendet die Liste links neben einem Stapel oder Fach aus und wieder ein.",
+      "In jeder Runde steht die ganze Liste hinter den drei Punkten unter „Tasten“.",
     ],
   },
 
@@ -244,13 +246,22 @@ export const FRAGEN = [
     ],
   },
   {
+    id: "fehlerheft", gruppe: "rueckblick",
+    frage: "Was sammelt das Fehlerheft?",
+    antwort: [
+      "Jede Karte, die du beim Abrufen nicht wusstest. „Bleibt nicht hängen“ zeigt die, die schon mehrmals danebengingen: Die lohnt es sich zu ändern.",
+      "Üben daraus verschiebt keinen Termin. Die Karten kommen im Abrufen trotzdem wieder, wenn sie fällig sind.",
+      "„Aus dem Heft nehmen“ blendet eine Karte aus, bis sie wieder falsch ist.",
+    ],
+  },
+  {
     id: "auswertung", gruppe: "rueckblick",
     frage: "Wie wird verglichen, ob eine Lernregel hilft?",
     antwort: [
       "Verglichen werden deine Abrufe, bei denen eine Regel galt, mit denen, bei denen sie nicht galt. Ab 30 Antworten je Seite gibt es ein Urteil.",
       "„Wirkt“ steht da nur, wenn der Unterschied zu groß für einen Zufall ist: Die Bereiche, in denen die wahren Werte mit 95 % liegen, überschneiden sich dann nicht.",
       "Es bleibt ein Vergleich von vorher und nachher. Eine Klausurzeit oder ältere Karten verändern die Zahlen mit.",
-      "Ein- und ausschalten kannst du jede Regel unter Einstellungen → Lernen → Lernregeln.",
+      "Ein- und ausschalten kannst du jede Regel unter Einstellungen, Lernen, Lernregeln.",
     ],
   },
   {
@@ -324,16 +335,16 @@ export const FRAGEN = [
     id: "stimmen", gruppe: "geraete",
     frage: "Wie bekomme ich eine gute Vorlesestimme?",
     antwort: [
-      "Anchor nimmt automatisch die beste Stimme, die auf dem Gerät liegt. Unter Einstellungen → Stimme kannst du je Sprache eine andere wählen und probehören.",
+      "Anchor nimmt automatisch die beste Stimme, die auf dem Gerät liegt. Unter Einstellungen, Stimme kannst du je Sprache eine andere wählen und probehören.",
       "Am PC: In Microsoft Edge gibt es natürliche Stimmen, gratis. Sie brauchen eine Internetverbindung; ohne Netz liest Anchor mit der Stimme des Geräts.",
-      "Am iPhone: Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen → Sprache wählen, dort eine Stimme mit „Erweitert“ oder „Premium“ laden. Danach Anchor neu öffnen.",
+      "Am iPhone: in dessen Einstellungen unter Bedienungshilfen, Gesprochene Inhalte, Stimmen die Sprache wählen und eine Stimme mit „Erweitert“ oder „Premium“ laden. Danach Anchor neu öffnen.",
     ],
   },
   {
     id: "erinnerung", gruppe: "geraete",
     frage: "Wie kommen Erinnerungen aufs iPhone?",
     antwort: [
-      "Am zuverlässigsten über die App Kurzbefehle: Unter Einstellungen → Erinnerung steht Schritt für Schritt, wie du die Automation anlegst. Sie fragt zu deinen Zeiten, ob etwas fällig ist, und meldet sich nur dann.",
+      "Am zuverlässigsten über die App Kurzbefehle: Unter Einstellungen, Erinnerung steht Schritt für Schritt, wie du die Automation anlegst. Sie fragt zu deinen Zeiten, ob etwas fällig ist, und meldet sich nur dann.",
       "Zeiten stellst du je Wochentag ein, auch mehrmals am Tag.",
     ],
   },
@@ -341,8 +352,8 @@ export const FRAGEN = [
     id: "cloud", gruppe: "geraete",
     frage: "Wie bleiben iPhone und PC auf demselben Stand?",
     antwort: [
-      "Über die Cloud: unter Einstellungen → Cloud und Geräte auf beiden Geräten mit demselben Konto anmelden. Danach gleicht Anchor von selbst ab.",
-      "Ohne Cloud bleibt alles auf dem Gerät. Eine Sicherung als Datei gibt es unter Daten und Sicherung.",
+      "Unter Einstellungen, Cloud und Geräte auf beiden Geräten mit demselben Konto anmelden. Danach gleicht Anchor von selbst ab.",
+      "Ohne Cloud bleibt alles auf dem Gerät. Eine Sicherung als Datei gibt es unter Einstellungen, Daten und Sicherung.",
     ],
   },
   {
@@ -351,10 +362,10 @@ export const FRAGEN = [
     antwort: [
       "Ohne Cloud niemand außer dir: Alles liegt nur im Browser dieses Geräts. Die App selbst schickt nichts irgendwohin.",
       "Mit Cloud liegen deine Daten im Supabase-Projekt, dessen Adresse du eingetragen hast. Andere Konten im selben Projekt sehen sie nicht, das regeln die Zeilenregeln der Datenbank. Wer das Projekt angelegt hat, kann aber in dessen Verwaltung alles lesen, auch deine Punkte. Wenn dir jemand aus der Klasse seine Adresse gibt, gilt das für ihn.",
-      "Wer das nicht will, legt ein eigenes kostenloses Projekt an (Anleitung unter Einstellungen → Cloud) oder bleibt ohne Cloud und sichert ab und zu als Datei.",
+      "Wer das nicht will, legt ein eigenes kostenloses Projekt an (Anleitung unter Einstellungen, Cloud und Geräte) oder bleibt ohne Cloud und sichert ab und zu als Datei.",
       "Ein Sprachmodell bekommt nur, was du ihm ausdrücklich schickst, und nur, wenn du eines eingerichtet hast. Schlüssel für Sprachmodell und Cloud stehen weder in Sicherungsdateien noch im Abgleich.",
       "Gib Sicherungsdateien nicht weiter: Sie enthalten alle Karten, die ganze Lerngeschichte und die Punkte.",
-      "Dein Konto löschst du selbst unter Einstellungen → Cloud → Konto löschen. Dann ist alles weg, was davon in der Cloud lag; auf deinen Geräten bleibt es, bis du dort die Daten löschst.",
+      "Dein Konto löschst du selbst unter Einstellungen, Cloud und Geräte. Dann ist alles weg, was davon in der Cloud lag; auf deinen Geräten bleibt es, bis du dort die Daten löschst.",
     ],
   },
   {
@@ -362,17 +373,9 @@ export const FRAGEN = [
     frage: "Wie gebe ich Anchor an jemanden aus der Klasse weiter?",
     antwort: [
       "Ohne Cloud: Schick einfach die Adresse der App. Jeder lernt dann auf seinem eigenen Gerät, und niemand sieht etwas vom anderen.",
-      "Mit deiner Cloud: Ein Konto anlegen kann nur, wer eingeladen ist. Trag unter Einstellungen → Cloud bei „Einladungen“ die E-Mail-Adresse ein. Dann „Auf anderes Gerät übertragen“: Den Verweis bekommt die Person, öffnet ihn, legt mit genau dieser Adresse ihr Konto an und bestätigt es über die Mail.",
+      "Mit deiner Cloud: Ein Konto anlegen kann nur, wer eingeladen ist. Trag unter Einstellungen, Cloud und Geräte bei „Einladungen“ die E-Mail-Adresse ein. Dann „Weiteres Gerät verbinden“: Den Link bekommt die Person, öffnet ihn, legt mit genau dieser Adresse ihr Konto an und bestätigt es über die Mail.",
       "Bedenke: Als Besitzer des Projekts könntest du in der Verwaltung von Supabase ihre Daten sehen. Sag das dazu. Wer das nicht möchte, legt ein eigenes Projekt an oder bleibt ohne Cloud.",
       "„Einladungen“ erscheint nur bei dem, der das Projekt verwaltet, und erst, wenn dort wolke.sql in Fassung 7 ausgeführt ist.",
-    ],
-  },
-  {
-    id: "minimal", gruppe: "geraete",
-    frage: "Wo sind die Erklärtexte hin?",
-    antwort: [
-      "Bedienhinweise stehen nur noch hier. Mit „Minimal“ unter Einstellungen → Aussehen blendest du auch die übrigen Erklärtexte aus, und die Zeichen werden einheitlich.",
-      "Das kleine „?“ an einer Stelle führt immer zur passenden Frage.",
     ],
   },
 ];

@@ -1,0 +1,31 @@
+/* Was über allem steht: Hinweise, die Seite nach einem Absturz, das Startbild. */
+
+.hinweis { position: fixed; z-index: 48; left: 50%; transform: translateX(-50%); bottom: calc(var(--leiste-unten) + var(--leiste-hoehe) + 14px);
+  width: calc(100vw - 28px); max-width: 480px; padding: 18px 22px 16px; border-radius: 28px; background: var(--leiste); color: var(--text);
+  font-size: var(--s17); line-height: 1.4; animation: meldung-auf calc(0.24s * var(--wechsel)) ease-out; }
+.hinweis.oben { top: var(--kopf-oben); bottom: auto; animation: none; }
+.hinweis strong { font-weight: 600; }
+.hinweis p { overflow-wrap: anywhere; }
+.hinweis-knoepfe { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 14px; }
+.hinweis .knopf:not(.leer, .voll) { background: var(--gewaehlt); }
+.hinweis .knopf.leer:first-child { margin-left: -10px; }
+
+.notfall { padding-top: calc(var(--kopf) + 32px); }
+.notfall p { margin-top: 18px; font-size: var(--s18); line-height: 1.45; }
+.notfall-knoepfe { display: grid; gap: 10px; margin: 34px -6px 0; }
+.notfall-genau { margin-top: 28px; }
+.notfall-genau summary { min-height: 48px; padding: 12px 0; color: var(--neben); cursor: pointer; }
+.notfall-genau pre { max-height: 300px; overflow: auto; padding: 18px 20px; border-radius: 22px; background: var(--flaeche); color: var(--neben);
+  font-size: 14px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Erst nach einem Augenblick, sonst blitzt es bei jedem schnellen Start auf. */
+.startbild { position: fixed; inset: 0; display: grid; place-items: center; animation: startbild-auf 0.3s 0.25s ease-out both; }
+.startbild img { width: 72px; height: 72px; border-radius: 22px; }
+@keyframes startbild-auf { from { opacity: 0; } }
+
+@media (min-width: 861px) {
+  .hinweis { left: auto; right: 28px; bottom: 28px; transform: none; animation: none; }
+  .hinweis.oben { top: 28px; bottom: auto; }
+  .notfall-knoepfe { display: flex; margin: 34px 0 0; }
+  .notfall-knoepfe .knopf { width: auto; }
+}

@@ -62,7 +62,7 @@ async function laufen(name) {
   };
   try {
     await pruefen(w);
-    await w.schritt("keine Fehler in der Konsole", () => w.soll(!o.fehler.length, [...new Set(o.fehler)].slice(0, 3).join(" | ")));
+    if (!lage.fehlerErlaubt) await w.schritt("keine Fehler in der Konsole", () => w.soll(!o.fehler.length, [...new Set(o.fehler)].slice(0, 3).join(" | ")));
   } catch (e) {
     fehlgeschlagen += 1; zeilen.push("  ✖ abgebrochen: " + String(e?.message || e).split("\n")[0]);
   } finally { await o.schliessen(); }

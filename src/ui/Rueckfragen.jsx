@@ -49,7 +49,7 @@ export function erfragen({ titel, text, vorgabe = "", platzhalter = "", ja = "Ü
 }
 
 /*
- * Eine Karte löschen, nach Rückfrage — in der Stapelansicht und im Editor
+ * Eine Karte löschen, nach Rückfrage — in der Stapelseite und im Editor
  * gleich. Sie wandert in den Papierkorb und lässt sich von dort zurückholen;
  * das steht in der Frage, damit niemand zögert, wo es nicht nötig ist.
  */

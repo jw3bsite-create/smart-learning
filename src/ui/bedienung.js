@@ -18,6 +18,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useDaten } from "../core/store.jsx";
 import { NOTEN } from "../core/fsrs.js";
+import { useMerker, useTastatur } from "./basis.jsx";
 
 /*
  * Was die vier Bewertungen bedeuten — unter jedem Knopf. FSRS wertet
@@ -124,6 +125,21 @@ export function useZweiSpalten() {
     return () => m.removeEventListener?.("change", f);
   }, []);
   return an;
+}
+
+/** Am PC die Liste links ausblenden, damit nur das Offene dasteht (Taste F, je Gerät). */
+export function useOhneListe() {
+  const [ohne, setOhne] = useMerker("fokusAnsicht", false);
+  return [Boolean(ohne), () => setOhne(!ohne)];
+}
+export function useListenTaste(zwei) {
+  const [ohne, um] = useOhneListe();
+  const jetzt = Boolean(zwei && ohne);
+  useEffect(() => {
+    document.documentElement.classList.toggle("ohne-liste", jetzt);
+    return () => document.documentElement.classList.remove("ohne-liste");
+  }, [jetzt]);
+  useTastatur({ KeyF: { wenn: (e) => !e.ctrlKey && !e.metaKey && !e.altKey, fn: um } }, zwei);
 }
 
 /** Eine Funktion, die immer dieselbe bleibt und doch das Neueste tut. */

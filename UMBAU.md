@@ -43,7 +43,7 @@ umgebauten Seite und fällt am Ende weg.
 | 6 | Punkte |  fertig |
 | 7 | Mehr, Einstellungen, Fehlerheft, Papierkorb |  fertig |
 | 8 | PC | fertig |
-| 9 | Seiten ohne Vorlage | |
+| 9 | Seiten ohne Vorlage | fertig |
 | 10 | Neue Karten prüfen | fertig |
 | 11 | Alten Stil entfernen, CLAUDE.md und DESIGN.md nachführen | |
 
@@ -86,7 +86,7 @@ Aus dem heutigen Code zusammengestellt. ✓ heißt: im neuen Aussehen gebaut und
 
 **Stapel und Karten**
 - [x] Alle Stapel, Heute dran, Filter nach Fach, ohne Fach, Sortierung → Stapel
-- [ ] Ordnerbaum mit Unterordnern, umbenennen, verschieben, auflösen → Mehr, Ordner; Stapel, Filter
+- [x] Ordnerbaum mit Unterordnern, umbenennen, verschieben, auflösen → Mehr, Ordner; Stapel, Filter
 - [x] Suche über Stapel und Karten → Lupe bei Stapeln und Mehr
 - [x] Mehrfachauswahl von Karten (verschieben, kopieren, löschen) → drei Punkte; Stapel einzeln über Gedrückthalten
 - [x] Tiefenprofil → Linien
@@ -126,8 +126,8 @@ Aus dem heutigen Code zusammengestellt. ✓ heißt: im neuen Aussehen gebaut und
 - [x] Quizlet-Knopf, Sprachmodell → Erweitert; Planer-Parameter → Auswertung; Prompt für Gleichungen → Einstellungen, Lernen
 
 **Überall**
-- [ ] Tastenkürzel (Alt+N, Alt+E, F, Kürzel der Modi), Maustasten zurück → bleiben
-- [ ] Meldungen: Speichern misslungen, neue Fassung, Abgleich → Meldung unten
+- [x] Tastenkürzel (Alt+N, Alt+E, F, Kürzel der Modi), Maustasten zurück → bleiben
+- [x] Meldungen: Speichern misslungen, neue Fassung, Abgleich → Meldung unten
 - [x] Ruhige Oberfläche, Erklärtexte → Einstellungen, Aussehen
 - [x] Eigene Schriften → Einstellungen, Aussehen, Schrift der Fragen
 

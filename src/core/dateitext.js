@@ -451,15 +451,15 @@ function textEntschluesseln(bytes) {
 
 const ALT_OFFICE = "Das ist eine ältere Office-Datei (.doc, .ppt oder .xls). Speichere sie in Word oder "
   + "PowerPoint mit „Speichern unter“ als .docx/.pptx oder als PDF und wähle die neue Datei.";
-const APPLE = "Das ist eine Datei aus Pages, Keynote oder Numbers. Dort über Teilen → Exportieren als "
-  + "Word, PowerPoint oder PDF sichern und die neue Datei wählen.";
+const APPLE = "Das ist eine Datei aus Pages, Keynote oder Numbers. Gib sie dort als Word, "
+  + "PowerPoint oder PDF aus und wähle die neue Datei.";
 
 function ergebnis(art, bausteine, seiten = 0) {
   const { text, abschnitte } = ausBausteinen(bausteine);
   return {
     art, artName: ART_NAME[art], text, abschnitte, seiten,
     hinweis: text.trim() ? "" : "In der Datei steht kein lesbarer Text. Ist es ein eingescanntes Blatt? "
-      + "Dann geht es über „Aus Bild“ mit der Texterkennung.",
+      + "Dann geht es über „Aus einem Foto“.",
   };
 }
 

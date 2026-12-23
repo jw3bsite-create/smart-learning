@@ -13,7 +13,7 @@ import Wegweiser, { istVollbild } from "./ui/Wegweiser.jsx";
 import Leiste, { Fortsetzen } from "./ui/Leiste.jsx";
 import ErstellenBlatt from "./ui/Erstellen.jsx";
 import Zeitmesser from "./ui/Zeitmesser.jsx";
-import { Ladefehler, Hinweisleiste } from "./ui/Meldungen.jsx";
+import { Ladefehler, Hinweise } from "./ui/Meldungen.jsx";
 import RueckfragenWurzel from "./ui/Rueckfragen.jsx";
 
 /** Das Aussehen an die Wurzel hängen und beim Wechsel von Hell und Dunkel mitgehen. */
@@ -71,8 +71,8 @@ export default function App() {
   return (
     <>
       <Zeitmesser weg={weg} />
-      <Hinweisleiste />
       <RueckfragenWurzel />
+      <Hinweise inRunde={ohneLeiste} />
       <Wegweiser weg={weg} teile={teile} abgleichen={abgleichen} />
       {!ohneLeiste && <><Leiste weg={teile} /><Fortsetzen /><Erstellen teile={teile} weg={weg} /></>}
     </>

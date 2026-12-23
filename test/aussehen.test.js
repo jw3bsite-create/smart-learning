@@ -14,7 +14,7 @@ test("jede Farbwahl ergibt mindestens 4,5 : 1", () => {
     for (const schriftfarbe of Object.keys(SCHRIFTFARBEN)) for (const grundRegler of [-10, 0, 10]) for (const akzentRegler of [-10, 0, 10]) {
       const f = farbenFuer({ ...STANDARD_AUSSEHEN, grundfarbe, akzentfarbe, schriftfarbe, grundRegler, akzentRegler }, hell);
       const paare = [[f.text, f.grund], [f.text, f.flaeche], [f.text, f.leiste], [f.text, f.gewaehlt], [f.neben, f.grund], [f.neben, f.flaeche],
-        [f.neben, f.leiste], [f.akzentText, f.grund], [f.akzentText, f.flaeche], [f.akzentText, f.leiste], [f.aufAkzent, f.akzent],
+        [f.neben, f.leiste], [f.akzentText, f.grund], [f.akzentText, f.flaeche], [f.akzentText, f.leiste], [f.akzentText, f.gewaehlt], [f.aufAkzent, f.akzent],
         [f.rot, f.grund], [f.rot, f.flaeche], [f.rot, f.leiste], [f.aufRot, f.rot], [f.grund, f.text]];
       for (const [a, b] of paare) {
         const k = kontrast(a, b);

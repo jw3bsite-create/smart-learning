@@ -550,7 +550,7 @@ export function baueStapelGanz({ karten, zustaende, stapel, zeit = Date.now(), z
 }
 
 /**
- * Der Stand eines einzelnen Stapels — für die Stapelansicht.
+ * Der Stand eines einzelnen Stapels — für die Stapelseite.
  *
  * Wichtig: Gerechnet wird mit den FSRS-Zuständen, nicht mit dem alten
  * Fächerplan. Sonst zeigt dieselbe Karte an zwei Stellen der App zwei
@@ -582,7 +582,7 @@ export function stapelStand(karten, zustaende, stapel, zeit = Date.now()) {
  * Der Stand eines Stapels **je Karte** (Fallstrick 8): Neben „38 Karten“
  * standen vorher Stufen, die zusammen 76 ergaben, weil jede Richtung zählte.
  * Eine Karte steht so da wie ihre schwächere Richtung — wie in den Zeilen
- * der Stapelansicht. Fällig ist eine Karte, wenn eine Richtung fällig ist.
+ * der Stapelseite. Fällig ist eine Karte, wenn eine Richtung fällig ist.
  * Karten ohne Richtung (Aufgaben) zählen nicht mit.
  */
 export function stapelKartenStand(karten, zustaende, stapel, zeit = Date.now()) {

@@ -672,7 +672,7 @@ export function uebersetze(text) {
      die Meldung der Datenbank nicht durch, sondern sagt nur dies. */
   if (/ANCHOR_NICHT_EINGELADEN|database error saving new user/i.test(t))
     return "Für diese Adresse gibt es keine Einladung. Wer dir Anchor gegeben hat, "
-      + "kann dich unter Einstellungen → Cloud einladen.";
+      + "kann dich unter Einstellungen, Cloud und Geräte einladen.";
   if (/ANCHOR_KEIN_VERWALTER/.test(t)) return "Einladen kann nur, wer das Projekt verwaltet.";
   if (/ANCHOR_ADRESSE_UNGUELTIG/.test(t)) return "Das ist keine gültige E-Mail-Adresse.";
   if (/ANCHOR_LETZTER_VERWALTER/.test(t))

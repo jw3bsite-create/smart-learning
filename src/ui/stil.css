@@ -76,10 +76,6 @@
 .rueckmeldung.fast { background: rgba(232, 184, 75, 0.12); border: 1px solid rgba(232, 184, 75, 0.4); }
 .rueckmeldung.schlecht { background: rgba(239, 91, 107, 0.12); border: 1px solid rgba(239, 91, 107, 0.4); }
 
-.zahl-kachel { background: var(--grund-2); border: 1px solid var(--rand); border-radius: var(--r-3);
-  padding: var(--a-4) var(--a-4); }
-.zahl-kachel .zahl { font-family: var(--schrift-karten); font-size: var(--s-6); }
-
 /* ------------------------------ Kleinkram ----------------------------- */
 
 .stern { color: var(--schrift-blass); cursor: pointer; background: none; border: none; padding: var(--a-1); }
@@ -189,16 +185,6 @@
   transition: none; opacity: 0.97;
 }
 
-/* Meldungen über allem: Speichern misslungen, neue Fassung */
-.hinweisleiste {
-  position: sticky; top: 0; z-index: 60;
-  display: flex; align-items: center; flex-wrap: wrap; gap: var(--a-3);
-  padding: var(--a-3) var(--a-4); font-size: var(--s-3);
-  background: var(--grund-3); border-bottom: 1px solid var(--rand);
-  padding-top: max(var(--a-3), env(safe-area-inset-top));
-}
-.hinweisleiste.fehler { background: color-mix(in srgb, var(--rot) 18%, var(--grund-2)); }
-
 /* ----------------------------- Feinschliff ---------------------------- */
 
 /*
@@ -212,13 +198,6 @@
 /* Der Pfad über einem Titel: Fächer › Mathematik. Die Glieder sind Knöpfe,
    das letzte ist der Ort, an dem man steht. */
 .pfad { display: flex; align-items: center; flex-wrap: wrap; gap: var(--a-2); flex: 1 1 100%; }
-
-/* Der Fehlertext in der Auffanglinie einer Seite. */
-.fehler-text {
-  white-space: pre-wrap; font-size: var(--s-1); background: var(--grund-3);
-  padding: var(--a-3); border-radius: var(--r-2); margin-top: var(--a-2); max-height: 300px;
-  overflow: auto; color: var(--schrift-matt);
-}
 
 /* Die Säulen der Lernzeit dürfen am Finger breiter sein — aber nur, wo
    Platz ist. Auf schmalen Telefonen passten vierzehn Säulen à 22 Punkte
@@ -307,7 +286,7 @@
 .chemie-formel sub, .chemie-formel sup { font-size: 0.65em; }
 
 /* Eingeklammerte Fächer bei den Punkten (1.12.2026): lila gestrichelt, Punkte in Klammern. */
-.karten-zeile.eingeklammert, .zahl-kachel.eingeklammert { border: 2px dashed var(--ton-lila); }
+.karten-zeile.eingeklammert { border: 2px dashed var(--ton-lila); }
 
 .weiter-frage-text { font-family: var(--schrift-karten); font-size: var(--s-5); line-height: 1.35;
   overflow-wrap: anywhere; }
@@ -320,10 +299,6 @@
 /* Eine Zeile, die sich wie eine Kachel anfassen lässt (Stapel ohne Fach). */
 
 @keyframes schutz-ein { from { opacity: 0.45; } to { opacity: 1; } }
-
-/* Fächerseite, Tageslage: vier Zahlen im festen Raster (Handy 2×2, PC 4),
-   oben bündig; die Vorschau darunter über die ganze Breite. */
-.zahl-kachel.lage { padding-right: var(--a-4); }
 
 /* Fächerseite: die nächsten 30 Tage als Balken (Höhe = fällige Karten). */
 
@@ -376,13 +351,6 @@
  * kommen aus den Rollen des gewählten Bilds (Grund, Fläche, Schrift,
  * Akzent), nie fest. Regeln in DESIGN.md.
  * ===================================================================== */
-
-/* Schrift: Bedienung und Überschriften in der Bedienschrift, nur der
-   Lernstoff in der Kartenschrift. Vorher nahmen Überschriften die
-   Kartenschrift — in „Anchor grün“ Tahoma, am iPhone ersetzt durch Verdana. */
-.zahl-kachel .zahl {
-  font-family: var(--schrift-oberflaeche);
-}
 
 .antwort:hover {
   border-color: var(--rand);

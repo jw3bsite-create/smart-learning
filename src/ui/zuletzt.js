@@ -1,6 +1,6 @@
 /*
  * „Zuletzt gelernt“ auf der Startseite: nur Stapel, die man bewusst geöffnet
- * hat — die Stapelansicht, ein Übungsmodus, das Abrufen eines einzelnen
+ * hat — die Stapelseite, ein Übungsmodus, das Abrufen eines einzelnen
  * Stapels. Wer ein Fach oder „alle Fächer“ abruft, öffnet keinen Stapel; vorher
  * füllte sich die Liste mit Stapeln, deren Karten dort zufällig dran waren
  * (vom Nutzer gemeldet, 01.12.2026).
@@ -33,7 +33,7 @@ export function stapelGeoeffnet(setId, zeit = Date.now()) {
  * Startseite, core/weitermachen.js): `modus` (karteikarten | abrufen),
  * `karteId` und beim Abrufen der `weg` zurück. Ein bloßes Öffnen (leere
  * Angaben) behält, was schon gemerkt war — sonst löschte ein Blick in die
- * Stapelansicht die Stelle in den Karteikarten.
+ * Stapelseite die Stelle in den Karteikarten.
  */
 export function stapelStelle(setId, angaben = {}, zeit = Date.now()) {
   if (!setId) return;

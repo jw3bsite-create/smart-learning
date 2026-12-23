@@ -121,7 +121,7 @@ export function farbenFuer(a, hell = false) {
     grund, flaeche, leiste, gewaehlt, linie, text,
     neben: lesbar(roh[5], auf),
     akzent, aufAkzent,
-    akzentText: lesbar(akzent, auf),
+    akzentText: lesbar(akzent, [...auf, gewaehlt]),
     aufRot: kontrast(grund, lesbar(ROT[seite], auf)) >= 4.5 ? grund : "#ffffff",
     rot: lesbar(ROT[seite], auf),
   };

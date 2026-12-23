@@ -168,10 +168,8 @@ export async function erlaubnisSichern() {
   const antwort = Notification.permission === "granted"
     ? "granted" : await Notification.requestPermission();
   if (antwort !== "granted") {
-    throw new Error("Benachrichtigungen sind nicht erlaubt (Antwort des Geräts: "
-      + (antwort === "denied" ? "abgelehnt" : "nicht entschieden") + "). Auf dem iPhone: "
-      + "Einstellungen → Mitteilungen → Anchor. Hilft das nicht, nimm den Schalter "
-      + "„Auf diesem Gerät“ hier noch einmal — ohne vorher etwas anderes anzutippen.");
+    throw new Error("Mitteilungen sind auf diesem Gerät nicht erlaubt. Am iPhone änderst du das in "
+      + "dessen Einstellungen unter Mitteilungen, Anchor.");
   }
 }
 
