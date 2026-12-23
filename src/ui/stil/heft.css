@@ -8,7 +8,7 @@
 .heft-zeile .kz-auf > div { padding-left: 18px; }
 .heft-zeile .kz-antwort .frage { font-size: calc(22px * var(--fr)); }
 .heft-zeile .kz-antwort > .neben { font-size: var(--s16); line-height: 1.4; }
-.heft-zeile .kz-tun { gap: 24px; }
+.heft-zeile .kz-tun { gap: clamp(12px, 4.4vw, 24px); }
 .heft-zeile .kz-tun > button { min-height: 48px; font-size: var(--s17); font-weight: 500; }
 .heft-stapel { position: relative; font: inherit; color: inherit; text-align: left; text-decoration: underline; text-decoration-color: var(--linie); text-underline-offset: 4px; }
 .heft-stapel::after { content: ""; position: absolute; inset: -11px -4px; }
