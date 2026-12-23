@@ -76,6 +76,8 @@ Regeln, die man dem Aussehen nicht ansieht.
   23.12.2026 schienen sonst im nächsten Fach die übrigen Karten durch den Inhalt.
 - **(247)** Auf- und Zugeklapptes springt an seinen Platz, und was darunter liegt, gleitet nach
   (`ui/gleiten.js`). Höhen werden nie bewegt, jedes Bild davon ordnete die ganze Seite neu.
+- **(262)** `Knopf` nimmt keinen zweiten Tipp an, solange der erste arbeitet. Dafür muss
+  `onClick` sein Versprechen zurückgeben (`onClick={anlegen}`, nicht `() => { anlegen(); }`).
 
 ## Wege
 

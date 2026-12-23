@@ -13,6 +13,9 @@ ohne Oberfläche in `core/uebungsreihe.js`.
   außer sie stimmen wortgleich. Pflichtbegriffe (`karte.pflicht`): alle genannt heißt
   richtig, sonst falsch mit Liste. Nur in Übungen, im Abrufen bleibt Regel 1. Verbucht wird
   erst nach dem Urteil.
+- **(259)** Zahlen sind keine Tippfehler: Steht in der Antwort eine andere Zahl, ist sie falsch,
+  auch im Text („im Jahr 1798“). Ein Komma vor einer Ziffer trennt keine Antworten. Wer alles
+  hinschreibt, was auf der Karte steht, hat immer recht.
 - **(90)** Wer einen Durchgang neu beginnt, setzt auch seine Zählungen zurück.
 - **(F3)** Frische Länge beim Weiterschalten, sonst endet eine Runde zu früh.
 - **(F2)** Keine Nebenwirkungen im Zustandsaktualisierer, React ruft ihn im Prüflauf

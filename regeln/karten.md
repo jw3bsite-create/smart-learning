@@ -35,6 +35,10 @@
   (`istLeererStapel`).
 - **(197)** Zusammenführen: Karten ziehen mit Kennung und Lernstand um, jede Quelle wird ein
   Abschnitt, die leeren Quellen gehen in den Papierkorb, alles in einem Zug.
+- **(261)** Was eine Karte in Text verwandelt und zurückliest (Rechenwege im Editor,
+  Stapeldatei, Tabelle, Anki), darf nichts verlieren. Rechenwege tragen ihre Antwort in
+  `schritte`: Wer nur `definition` ausgibt, verliert sie. Seiten tauschen lassen sich nur Karten
+  mit zwei freien Seiten.
 
 ## Bilder und Masken
 

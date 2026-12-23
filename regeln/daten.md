@@ -23,6 +23,10 @@ vollständig; geprüft wird nur mit erfundenen Konten und Beispieldaten.
   (`core/auswahl.js`). Aufnahmen hängen an der Kennung und werden mitkopiert.
 - Gelöschtes bleibt als Grabstein (`deleted: true`), sonst käme es beim Abgleich zurück.
 
+- **(260)** Safari am iPhone kappt die Verbindung zur Datenbank, wenn die App länger im
+  Hintergrund war. `db.js` öffnet sie dann neu und wiederholt den Vorgang einmal. Wer an `tx`
+  arbeitet, lässt das bestehen: Ohne es ging jede Antwort bis zum Neuladen verloren.
+
 ## Sicherung und Eingelesenes
 
 - **(29)** Eine Sicherung wird geprüft, ehe sie etwas ersetzt (`core/sicherung.js`). Davor
