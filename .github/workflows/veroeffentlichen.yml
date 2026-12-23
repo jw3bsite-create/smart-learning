@@ -37,11 +37,22 @@ jobs:
       - name: Pakete laden
         run: npm ci
 
+      # Bekannte Lücken in den Paketen, aus denen die App besteht. Ab „hoch“
+      # wird nicht veröffentlicht, alles darunter steht als Hinweis am Lauf.
+      - name: Bekannte Lücken suchen
+        run: |
+          npm audit --omit=dev --audit-level=high
+          npm audit > /tmp/luecken.txt || echo "::warning::$(tail -n 5 /tmp/luecken.txt | tr '\n' ' ')"
+
       - name: Lint
         run: npm run lint
 
       - name: Prüfungen
         run: npm test
+
+      # wolke.sql an einem echten Postgres: Kein Konto kommt an ein anderes.
+      - name: Cloud prüfen
+        run: npm run test:cloud
 
       # Baut die App und klickt die Hauptwege am Handymaß durch. Der Bau in
       # dist/ ist danach genau der, der veröffentlicht wird.

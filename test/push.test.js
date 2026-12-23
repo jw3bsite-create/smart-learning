@@ -10,6 +10,7 @@ import webpush from "web-push";
 import {
   tagesplan, ortszeit, sollSenden, nachricht, geheimnisZusammensetzen, geheimnisZerlegen,
   grundOhneSenden, letzterTermin, zeitplanOrdnen, fruehesteStunde, uhrzeitOrdnen, zeitplanKurz, naechsteUhrzeit,
+  pushdienstBekannt,
 } from "../src/core/pushplan.js";
 import { senden } from "../werkzeug/push-senden.mjs";
 
@@ -144,7 +145,7 @@ const zeile = (a) => ({ endpoint: a.endpoint, abo: a, stunde: 17, zeitzone: "Eur
 test("der Absender verschlüsselt mit Browserschlüsseln und vermerkt den Tag", async () => {
   const s = await schluesselWieImBrowser();
   const geheimnis = geheimnisZusammensetzen({ token: TOKEN, ...s });
-  const a = await abonnement("https://push.beispiel/abo1");
+  const a = await abonnement("https://fcm.googleapis.com/fcm/send/abo1");
   const { holen, aufrufe } = wolkeAttrappe([zeile(a)]);
   const geschickt = [];
   const stand = await senden({
@@ -166,8 +167,8 @@ test("der Absender verschlüsselt mit Browserschlüsseln und vermerkt den Tag", 
 test("ein aufgegebenes Abonnement wird entfernt, ein Fehler bricht nicht ab", async () => {
   const s = await schluesselWieImBrowser();
   const geheimnis = geheimnisZusammensetzen({ token: TOKEN, ...s });
-  const weg = await abonnement("https://push.beispiel/weg");
-  const kaputt = await abonnement("https://push.beispiel/kaputt");
+  const weg = await abonnement("https://fcm.googleapis.com/fcm/send/weg");
+  const kaputt = await abonnement("https://fcm.googleapis.com/fcm/send/kaputt");
   const { holen, aufrufe } = wolkeAttrappe([zeile(weg), zeile(kaputt)]);
   const stand = await senden({
     url: "https://p.supabase.co", schluessel: "anon", geheimnis, zeit: um(17), holen,
@@ -183,12 +184,21 @@ test("ein aufgegebenes Abonnement wird entfernt, ein Fehler bricht nicht ab", as
 test("vor der Stunde wird nichts gesendet und nichts vermerkt", async () => {
   const s = await schluesselWieImBrowser();
   const geheimnis = geheimnisZusammensetzen({ token: TOKEN, ...s });
-  const a = await abonnement("https://push.beispiel/frueh");
+  const a = await abonnement("https://fcm.googleapis.com/fcm/send/frueh");
   const { holen, aufrufe } = wolkeAttrappe([zeile(a)]);
   const stand = await senden({ url: "https://p.supabase.co", schluessel: "anon", geheimnis,
     zeit: um(15), holen, schicken: async () => { throw new Error("darf nicht"); } });
   assert.equal(stand.gesendet, 0);
   assert.equal(aufrufe.length, 1);
+});
+
+test("der Absender ruft nur echte Push-Dienste auf", async () => {
+  for (const gut of ["https://fcm.googleapis.com/fcm/send/x", "https://jmt17.google.com/fcm/send/x", "https://web.push.apple.com/x",
+    "https://updates.push.services.mozilla.com/wpush/v2/x", "https://wns2-par02p.notify.windows.com/w/?token=x"])
+    assert.ok(pushdienstBekannt(gut), gut);
+  for (const boese of ["http://fcm.googleapis.com/x", "http://169.254.169.254/latest", "https://localhost/x", "https://example.org/x",
+    "https://evilgoogleapis.com/x", "https://fcm.googleapis.com.example.org/x", "https://a" + "@fcm.googleapis.com/x", "https://fcm.googleapis.com:8443/x", "", null])
+    assert.ok(!pushdienstBekannt(boese), String(boese));
 });
 
 /* ============================== wolke.sql =============================== */
@@ -219,7 +229,7 @@ test("der Grund, wenn nichts gesendet wird", () => {
 test("die Zählung der Gründe kommt im Ergebnis an", async () => {
   const s = await schluesselWieImBrowser();
   const geheimnis = geheimnisZusammensetzen({ token: TOKEN, ...s });
-  const a = await abonnement("https://push.beispiel/frueh2");
+  const a = await abonnement("https://fcm.googleapis.com/fcm/send/frueh2");
   const { holen } = wolkeAttrappe([zeile(a)]);
   const stand = await senden({ url: "https://p.supabase.co", schluessel: "anon", geheimnis,
     zeit: um(15), holen, schicken: async () => {} });

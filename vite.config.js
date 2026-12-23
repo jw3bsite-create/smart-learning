@@ -62,8 +62,10 @@ function dienstArbeiter() {
  * Die Anmeldung bei der Cloud liegt im Browser; ein eingeschleustes Skript
  * könnte sie sonst samt allen Karten und Noten mitnehmen.
  *
- * Verbindungen bleiben offen (https, http, ws): Die Cloud-Adresse trägt jeder
- * selbst ein, LM Studio läuft im eigenen Netz. Stile dürfen eingebettet sein,
+ * Verbindungen gehen verschlüsselt überallhin, denn die Adressen von Cloud und
+ * Sprachmodell trägt jeder selbst ein; unverschlüsselt nur zum eigenen Rechner
+ * (LM Studio). Bilder kommen nie aus dem Netz: Eine Karte könnte sonst beim
+ * Ansehen verraten, wann und wo gelernt wird. Stile dürfen eingebettet sein,
  * weil KaTeX und MathLive sie so setzen. Nur im Bau: Der Entwicklungsserver
  * braucht ein eingebettetes Skript für das Neuladen.
  */
@@ -71,13 +73,14 @@ export const SICHERHEITSREGEL = [
   "default-src 'self'",
   "script-src 'self'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https:",
+  "img-src 'self' data: blob:",
   "media-src 'self' data: blob:",
   "font-src 'self' data:",
-  "connect-src 'self' https: http: ws: wss:",
+  "connect-src 'self' https: http://localhost:* http://127.0.0.1:*",
   "worker-src 'self' blob:",
   "manifest-src 'self'",
   "object-src 'none'",
+  "frame-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
 ].join("; ");

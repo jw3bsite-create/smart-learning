@@ -13,7 +13,7 @@
  */
 
 import webpush from "web-push";
-import { geheimnisZerlegen, sollSenden, nachricht, grundOhneSenden } from "../src/core/pushplan.js";
+import { geheimnisZerlegen, sollSenden, nachricht, grundOhneSenden, pushdienstBekannt } from "../src/core/pushplan.js";
 
 const ABSENDER = "https://jw3bsite-create.github.io/smart-learning/";
 
@@ -48,6 +48,11 @@ export async function senden({ url, schluessel, geheimnis, zeit = Date.now(),
     if (!faellig) {
       const grund = grundOhneSenden({ abo: a, plan: a.plan, zeit });
       if (grund) stand.gruende[grund] += 1;
+      continue;
+    }
+    if (!pushdienstBekannt(a.abo?.endpoint) || a.abo.endpoint !== a.endpoint) {
+      stand.fehler += 1;
+      console.log("::warning::Ein Abonnement nennt keinen bekannten Push-Dienst; es wurde übergangen.");
       continue;
     }
     const inhalt = JSON.stringify({ ...nachricht(faellig.anzahl), weg: "./#/abrufen" });

@@ -264,6 +264,18 @@ export function nachricht(anzahl) {
  * Schlüssel, durch Punkte getrennt. Alle drei sind base64url und enthalten
  * darum selbst keinen Punkt.
  */
+/**
+ * Gehört die Adresse zu einem der Push-Dienste der Browser? Sie kommt aus der
+ * Datenbank, also von einem Gerät, und der Absender ruft sie auf. Er soll sich
+ * dabei nirgendwo anders hinschicken lassen.
+ */
+export function pushdienstBekannt(adresse) {
+  let a;
+  try { a = new URL(String(adresse)); } catch { return false; }
+  return a.protocol === "https:" && !a.username && !a.password && (!a.port || a.port === "443")
+    && /(^|\.)(googleapis\.com|google\.com|push\.apple\.com|push\.services\.mozilla\.com|notify\.windows\.com)$/.test(a.hostname);
+}
+
 export function geheimnisZusammensetzen({ token, oeffentlich, privat }) {
   return ["anchor1", token, oeffentlich, privat].join(".");
 }
