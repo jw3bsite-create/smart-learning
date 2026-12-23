@@ -38,6 +38,7 @@ const Mehr = spaeter(() => import("./Mehr.jsx"));
 const Fehlerheft = spaeter(() => import("./Fehlerheft.jsx"));
 const Einschaetzung = spaeter(() => import("./rueckblick/Einschaetzung.jsx"));
 const Auswertung = spaeter(() => import("./rueckblick/Auswertung.jsx"));
+const Aehnliche = spaeter(() => import("./stapel/Aehnliche.jsx"));
 const Punkte = spaeter(() => import("./punkte/Punkte.jsx"));
 const Hilfe = spaeter(() => import("./Hilfe.jsx"));
 const Fragen = spaeter(() => import("../modes/Fragen.jsx"));
@@ -164,6 +165,7 @@ function seite(teile, abgleichen, zwei, stapel) {
   else if (teile[0] === "start") inhalt = <Startseite />;
   else if (teile[0] === "ohnefach") inhalt = <Uebersicht mitFilter="ohneFach" />;
   else if (teile[0] === "ordner") inhalt = <Ordner ordnerId={teile[1] || null} />;
+  else if (teile[0] === "aehnlich") inhalt = <Aehnliche a={teile[1] || null} b={teile[2] || null} />;
   else if (teile[0] === "suche") inhalt = <Suche begriff={decodeURIComponent(teile[1] || "")} />;
   else if (teile[0] === "stapel" && teile[2] === "bearbeiten") inhalt = <Bearbeiten setId={teile[1]} zielKarte={teile[3] || null} />;
   else if (teile[0] === "stapel" && teile[1]) inhalt = <Stapelseite key={teile[1]} setId={teile[1]} zielKarte={teile[2] === "karte" ? teile[3] : null} />;

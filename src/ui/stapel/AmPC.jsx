@@ -10,7 +10,7 @@ import { useDaten } from "../../core/store.jsx";
 import { filterFuer, stapelGruppen, unterordner, NACH_FACH, STAPEL_SORTIERUNGEN } from "../../core/stapelliste.js";
 import { gehe, ersetze, erstellenOeffnen } from "../wege.js";
 import { zuletztLesen } from "../zuletzt.js";
-import { HakenZeile, Menue, SymbolKnopf } from "../basis.jsx";
+import { HakenZeile, Menue, MenuePunkt, SymbolKnopf } from "../basis.jsx";
 import BeispielRest from "../BeispielRest.jsx";
 import StapelListe, { OrdnerZeile, useStapelliste } from "./Liste.jsx";
 import { useStapelAktionen } from "./Aktionen.jsx";
@@ -51,6 +51,8 @@ export default function StapelAmPC({ setId = null, zielKarte = null, mitFilter =
             {STAPEL_SORTIERUNGEN.map((s) => <HakenZeile key={s.id} name={s.name} an={s.id === sortierung} tun={() => setSortierung(s.id)} />)}
             {wahl.length > 1 && <hr />}
             {wahl.length > 1 && wahl.map((f) => <HakenZeile key={f.id} name={f.id === "alle" ? "Alle Stapel" : f.name} an={f.id === gilt} tun={() => setFilter(f.id)} />)}
+            <hr />
+            <MenuePunkt symbol="stapel" onClick={() => gehe("/aehnlich")}>Ähnliche Stapel vergleichen</MenuePunkt>
           </Menue>
           <SymbolKnopf symbol="plus" titel="Neuer Stapel" groesse={26} onClick={() => erstellenOeffnen({ neu: true })} />
         </div>

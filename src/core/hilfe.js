@@ -152,6 +152,15 @@ export const FRAGEN = [
     ],
   },
   {
+    id: "aehnlich", gruppe: "karten",
+    frage: "Habe ich einen Stapel doppelt?",
+    antwort: [
+      "Ganz unten im Reiter „Stapel“ steht „Ähnliche Stapel“, am PC im Menü über der Liste. Anchor vergleicht dort die Wörter der Karten und zeigt Paare, die sich gleichen, auch wenn sie anders formuliert sind.",
+      "Ein Tipp auf ein Paar stellt beide nebeneinander: wann sie angelegt wurden, wie oft du sie abgerufen hast, welche Karten es nur in einem gibt.",
+      "Gelöscht wird dort nichts. Bleiben sollte meist der Stapel mit den Abrufen, denn an ihm hängt dein Lernstand. „Andere Stapel hierher holen“ in seinem Menü holt die Karten des anderen dazu.",
+    ],
+  },
+  {
     id: "erstellen", gruppe: "karten",
     frage: "Wie lege ich etwas Neues an?",
     antwort: [
@@ -237,6 +246,7 @@ export const FRAGEN = [
       "Im besten Fall hängt „Sicher“ tief und „Keine Ahnung“ kurz. Sind alle drei Linien etwa gleich lang, sagt dein Gefühl noch wenig aus. Horch dann genauer hin, ehe du aufdeckst.",
       "Wer nach dem Antworten einschätzt, hat es leichter als davor. Beides steht darum getrennt.",
       "Was zu schnell beantwortet ist, um gelesen zu sein, wird festgehalten, zählt aber weder für den Plan noch für die Tage in Folge.",
+      "Wie die Lerntage auf der Startseite aussehen, wählst du unter Einstellungen, Aussehen: als Woche oder als Strichliste über alle Tage am Stück. Gezählt wird dasselbe.",
     ],
   },
   {
@@ -288,6 +298,15 @@ export const FRAGEN = [
       "Der Halbjahresschnitt ist der Durchschnitt aller Fächer mit Punkten, jedes zählt einmal. Der Schnitt über alles mittelt alle Halbjahresleistungen, nicht die vier Halbjahresschnitte.",
       "Eingeklammerte Fächer sind gestrichelt und zählen in keinen Schnitt und nicht ins Abi. Sichtbar bleiben sie.",
       "Umgerechnet wird mit Note = (17 − Punkte) / 3. Das ist nicht die Abiturnote: Die entsteht aus Block I und Block II mit Einbringungspflichten, und die kennt Anchor nicht.",
+    ],
+  },
+  {
+    id: "abitur", gruppe: "punkte",
+    frage: "Bis wann zählt „noch … Tage“?",
+    antwort: [
+      "Bis zum ersten schriftlichen Prüfungstag deines Jahrgangs. Für 2027 ist das der 16. April, für 2028 der 25. April. Spätere Termine stehen noch nicht fest, darum heißt es dort „etwa“.",
+      "Jahr und Tag änderst du unter Einstellungen, Abitur. Dort lässt sich das Zählen auch beenden.",
+      "Auf deinen Lernplan wirkt das nicht. Der richtet sich nach den Klausuren, die du in den Fächern einträgst.",
     ],
   },
   {

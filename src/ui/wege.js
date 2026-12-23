@@ -12,7 +12,7 @@ import { wuenschen } from "./uebergang.js";
  * verschiedenen Tiefen schiebt sich die Seite am Handy herein oder hinaus.
  * Alles Übrige (Lernen, Fach, Stapel) hat seine eigene Bewegung oder keine.
  */
-const UNTERSEITEN = new Set(["einstellungen", "hilfe", "fehler", "papierkorb", "statistik", "kalibrierung", "auswertung", "punkte", "erklaeren", "pruefung", "suche"]);
+const UNTERSEITEN = new Set(["einstellungen", "hilfe", "fehler", "papierkorb", "statistik", "kalibrierung", "auswertung", "punkte", "erklaeren", "pruefung", "suche", "aehnlich"]);
 function tiefeVon(weg) {
   const [a, b, c] = weg.split("/").filter(Boolean);
   if (!a || ["start", "faecher", "mehr", "ohnefach"].includes(a)) return 0;

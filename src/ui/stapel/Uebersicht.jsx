@@ -11,7 +11,7 @@ import { fachStil } from "../../core/aussehen.js";
 import { gehe, erstellenOeffnen } from "../wege.js";
 import { aufgehen } from "../aufgehen.js";
 import { bestaetigen } from "../Rueckfragen.jsx";
-import { Knopf, Pillen, SymbolKnopf } from "../basis.jsx";
+import { Knopf, Pillen, SymbolKnopf, Zeile } from "../basis.jsx";
 import { Lote } from "../Lote.jsx";
 import Seite from "../Seite.jsx";
 import BeispielRest from "../BeispielRest.jsx";
@@ -102,6 +102,8 @@ export default function Uebersicht({ mitFilter = null }) {
               <h3 className={"stapel-gruppe-kopf" + (sortierung === NACH_FACH ? "" : " oben-24")}>Ordner</h3>
               {ablagen.map((a) => <OrdnerZeile key={a.ordner.id} ordner={a.ordner} zahl={a.stapel} aufTipp={() => gehe("/ordner/" + a.ordner.id)} />)}
             </section>)}
+          {filter === "alle" && stapel.filter((s) => !s.deleted).length > 1 && (
+            <Zeile className="oben-24" name="Ähnliche Stapel" unter="Doppeltes finden und vergleichen" pfeil onClick={() => gehe("/aehnlich")} />)}
           <BeispielRest />
         </>)}
       {blatt}

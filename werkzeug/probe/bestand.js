@@ -128,7 +128,7 @@ function ungeprueftes(fach, jetzt) {
 }
 
 /** `heute`: so viele fällige Karten sind heute schon abgerufen (Ende der Tagesrunde). */
-export function probebestand({ jetzt = Math.floor(Date.now() / 300000) * 300000, vielfach = 1, heute = 0, schwierig = false, gross = false, neue = false, einstellungen = {} } = {}) {
+export function probebestand({ jetzt = Math.floor(Date.now() / 300000) * 300000, vielfach = 1, heute = 0, schwierig = false, gross = false, neue = false, doppelt = false, einstellungen = {} } = {}) {
   const w = zufall(7), vorabend = lerntagBeginn(jetzt) - 12 * 3600000;      // heute ist noch nichts gelernt
   const subjects = FAECHER.map(([n, f], i) => ({ ...model.neuesFach(n, f), id: "f" + i, reihenfolge: i, neuProTag: 4 }));
   const fachVon = (n) => subjects.find((f) => f.name === n);
@@ -238,6 +238,13 @@ export function probebestand({ jetzt = Math.floor(Date.now() / 300000) * 300000,
   if (schwierig) {
     const hart = schwieriges(fachVon("Mathe"), jetzt);
     sets.push(hart.set); cards.push(...hart.cards); media = hart.media;
+  }
+  if (doppelt) {        // dasselbe Blatt fünf Tage früher schon einmal eingelesen, anders formuliert
+    const von = sets.find((s) => s.title === "Lobbyismus"), set = { ...model.neuerStapel("Lobbyismus"), id: "sd", subjectId: von.subjectId, createdAt: von.createdAt - 5 * TAG };
+    sets.push(set);
+    [["Was versteht man unter einem Lobbyverband?", "Er vertritt gegenüber der Politik die Interessen seiner Mitglieder."], ["Welche Argumente sprechen für Lobbyarbeit?", "Politiker bekommen Fachwissen, Gruppen bekommen eine Stimme."],
+      ["Was spricht dagegen?", "Wer Geld hat, wird eher gehört."], ["Was ist mit der Drehtür gemeint?", "Der schnelle Wechsel zwischen Amt und Wirtschaft."]]
+      .forEach(([term, definition], i) => cards.push({ ...model.neueKarte(set.id, term, definition, i), id: "sdk" + i }));
   }
   let drafts = [];
   if (neue) {

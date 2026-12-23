@@ -202,3 +202,17 @@
   html:has(.zwei-rechts) { scroll-padding: 550px 0 40px; }
 }
 .zwei-rechts > .mitte .stapel-knoepfe { max-width: 420px; }
+
+/* Zwei ähnliche Stapel nebeneinander (ui/stapel/Aehnliche.jsx). */
+.aehnliche > .seite-titel { padding-top: 12px; }      /* die Punkte des Ä reichen sonst unter den Kopf */
+.vergleich-kopf { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 8px -6px 18px; }
+.vergleich-stapel { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-height: 210px; padding: 18px 16px; border-radius: 28px; background: var(--f); color: var(--f-text); box-shadow: var(--f-ring, none); text-align: left; font-size: var(--s16); line-height: 1.35; }
+.vergleich-stapel strong { margin-bottom: auto; padding-bottom: 14px; font-size: var(--s19); font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto; }
+.vergleich-teil { margin-top: 40px; }
+.vergleich-teil > h2 { margin-bottom: 10px; } .vergleich-teil > h2 .neben { font-variant-numeric: lining-nums; }
+.vergleich-karte { display: grid; gap: 4px; padding: 14px 0; border-top: 1px solid var(--linie); font-size: var(--s18); line-height: 1.38; overflow-wrap: anywhere; }
+.vergleich-karte > .neben { font-size: var(--s16); } .vergleich-karte.zweimal > span + span { padding-top: 6px; color: var(--neben); }
+@media (min-width: 861px) {
+  .vergleich-kopf { gap: 16px; margin-inline: 0; } .vergleich-stapel { padding: 24px; }
+  .vergleich-karte.zweimal { grid-template-columns: 1fr 1fr; gap: 4px 32px; } .vergleich-karte.zweimal > span + span { padding: 0; color: inherit; }
+}

@@ -1,4 +1,5 @@
 /* Stapel: Übersicht, Suche, Ordner und die Stapelseite mit allem, was man dort tut. */
+export const lage = { bestand: { doppelt: true } };
 export async function pruefen({ seite, schritt, soll, warte, gehe, weg, knopf, text, neuLaden, ausDb }) {
   const karte = async (id) => (await ausDb("cards")).find((k) => k.id === id);
   const stapel = async (id) => (await ausDb("sets")).find((s) => s.id === id);
@@ -131,6 +132,17 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, weg, knopf, t
     await gehe("/stapel/s0_0", 700);
     await knopf("Karten hinzufügen").click(); await imBlatt("Selbst schreiben").click(); await warte(900);
     soll(/^\/stapel\/s0_0\/bearbeiten\//.test(await weg()), "Weg: " + await weg());
+  });
+  await schritt("Ähnliche Stapel: das Paar steht da, der Vergleich ändert nichts", async () => {
+    const vorher = [await ausDb("sets"), await ausDb("cards")].map((l) => JSON.stringify(l));
+    await gehe("/", 900);
+    await seite.getByRole("button", { name: /^Ähnliche Stapel/ }).click(); await warte(500);
+    await seite.getByText("3 von 4 Karten doppelt").click(); await warte(500);
+    soll(await seite.locator(".vergleich-stapel").count() === 2, "keine zwei Stapel");
+    soll((await seite.locator(".vergleich-teil").allInnerTexts()).join("|").includes("Drehtür"), "fehlt: nur links");
+    soll(vorher.join() === [await ausDb("sets"), await ausDb("cards")].map((l) => JSON.stringify(l)).join(), "etwas hat sich geändert");
+    await seite.locator(".vergleich-stapel").first().click(); await warte(700);
+    soll(await weg() === "/stapel/sd", "Weg: " + await weg());
   });
   await schritt("Erstellen: ein Stapel aus dem Ordner landet im Ordner", async () => {
     const vorher = new Set((await ausDb("sets")).map((s) => s.id));

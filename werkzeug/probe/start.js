@@ -16,6 +16,6 @@ export async function vorbereiten() {
     for (const ablage of db.STORES) await db.clear(ablage);
     try { localStorage.clear(); } catch { /* gesperrt */ }
   }
-  if (!(await db.all("sets", { mitGeloeschten: true })).length) await rohSchreiben(probebestand({ schwierig: true, neue: true }));
+  if (!(await db.all("sets", { mitGeloeschten: true })).length) await rohSchreiben(probebestand({ schwierig: true, neue: true, doppelt: true }));
   if (neu || !window.location.hash.startsWith("#/")) window.location.hash = "#/start";
 }
