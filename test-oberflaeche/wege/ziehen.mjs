@@ -1,7 +1,7 @@
 /* Auswahlleisten und Säulen mit dem Finger. */
-import { finger } from "../hilfen.mjs";
+import { einspielen, finger } from "../hilfen.mjs";
 
-export async function pruefen({ seite, kontext, schritt, soll, warte, gehe, weg }) {
+export async function pruefen({ seite, kontext, schritt, soll, warte, gehe, weg, ausDb, neuLaden }) {
   const f = await finger(kontext, seite);
   const mitte = async (wo) => { const b = await wo.boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
   const gewaehlt = (nr = 0) => seite.locator(".pillen").nth(nr).locator('[aria-pressed="true"]').innerText();
@@ -47,5 +47,21 @@ export async function pruefen({ seite, kontext, schritt, soll, warte, gehe, weg 
     soll(await seite.locator(".saeule.gehoben").count() === 0 && await weg() === "/punkte", "nach dem Loslassen: " + await weg());
     await f.tippen(await fuss()); await warte(900);
     soll((await weg()).startsWith("/punkte/fach/"), "Tippen öffnet nicht: " + await weg());
+  });
+
+  await schritt("Stapelseite: Eine Überschrift lässt sich halten und ziehen", async () => {
+    const alle = await ausDb("cards"), dieser = (await ausDb("sets")).find((x) => alle.filter((k) => k.setId === x.id).length >= 3);
+    const hier = alle.filter((k) => k.setId === dieser.id).sort((a, b) => (a.order || 0) - (b.order || 0));
+    await einspielen(seite, { sets: [{ ...dieser, abschnitte: [{ id: "a1", titel: "Teil A" }] }],
+      cards: hier.map((k, i) => ({ ...k, abschnitt: i ? "a1" : null })) });
+    await neuLaden(); await gehe("/stapel/" + dieser.id, 1000);
+    const kopf = seite.locator(".karten-abschnitt").first();
+    await kopf.evaluate((e) => window.scrollBy(0, e.getBoundingClientRect().top - 420)); await warte(300);
+    const p = await mitte(kopf.locator("h3")), ziel = await seite.locator('[data-zieh="' + hier[1].id + '"]').boundingBox();
+    await f.auf(p); await warte(600);
+    await f.zu({ x: p.x, y: ziel.y + ziel.height - 4 }, 10); await warte(100); await f.los(); await warte(700);
+    const danach = (await ausDb("cards")).find((k) => k.id === hier[1].id);
+    soll(!danach.abschnitt, "die Karte steht noch unter der Überschrift: " + danach.abschnitt);
+    soll((await ausDb("cards")).filter((k) => k.setId === dieser.id).length === hier.length, "Karten fehlen");
   });
 }

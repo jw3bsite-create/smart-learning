@@ -115,10 +115,21 @@ export function Symbol({ name, groesse = 18, fuell = false, ...rest }) {
  * ab — der Kreuz-Knopf „Abbrechen" neben einem Namensfeld speicherte so den
  * Namen, statt die Eingabe zu verwerfen.
  */
-export function Knopf({ art = "", symbol, kinder, children, type = "button", className = "", ...rest }) {
+export function Knopf({ art = "", symbol, kinder, children, type = "button", className = "", onClick, ...rest }) {
+  /* Solange der erste Tipp noch arbeitet, zählt kein zweiter: Zwei schnelle
+     Tipps legten sonst zwei Stapel an. Mit `finally` bleibt ein Fehler
+     unbehandelt und landet weiter bei ui/Meldungen.jsx. */
+  const arbeitet = useRef(false);
+  const klick = onClick && ((e) => {
+    if (arbeitet.current) return;
+    const lauf = onClick(e);
+    if (typeof lauf?.finally !== "function") return;
+    arbeitet.current = true;
+    lauf.finally(() => { arbeitet.current = false; });
+  });
   // Eine mitgegebene Klasse kommt dazu, statt „knopf“ zu ersetzen.
   return (
-    <button type={type} className={"knopf " + art + (className ? " " + className : "")} {...rest}>
+    <button type={type} className={"knopf " + art + (className ? " " + className : "")} onClick={klick} {...rest}>
       {symbol && <Symbol name={symbol} />}
       {children || kinder}
     </button>

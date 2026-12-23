@@ -133,10 +133,13 @@ function Aufnahme({ cardId, seite, autoAbspielen = false, nurWennDa = false }) {
     if (band.current) return;            // ein zweiter Tipp während des Anlaufens
     setBreite(zeile.current?.querySelector(".knopf")?.offsetWidth || 0);
     kontext.current = audioKontext();    // noch im Tipp, sonst bleibt er am iPhone stumm
-    band.current = new Tonband();
+    const hier = new Tonband();
+    band.current = hier;
     try {
-      await band.current.start();
+      await hier.start();
+      if (hier.abgebrochen) return;      // die Karte ist inzwischen weg
     } catch (e) {
+      if (hier.abgebrochen) return;
       band.current = null;
       kontextZu();
       /* Der häufigste Fall ist die verweigerte Freigabe — und die kommt auf

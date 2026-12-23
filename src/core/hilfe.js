@@ -130,7 +130,7 @@ export const FRAGEN = [
     id: "umordnen", gruppe: "karten",
     frage: "Wie ordne ich Karten um?",
     antwort: [
-      "Im Stapel eine Karte kurz gedrückt halten und ziehen, am PC anfassen und ziehen. Das geht auch unter eine andere Überschrift.",
+      "Im Stapel eine Karte kurz gedrückt halten und ziehen, am PC anfassen und ziehen. Das geht auch unter eine andere Überschrift, und die Überschriften selbst lassen sich genauso ziehen.",
       "Es geht nur, wenn „Der Reihe nach“ gewählt ist.",
       "Beim Bearbeiten ziehst du die Karte an ihrem Griff.",
     ],

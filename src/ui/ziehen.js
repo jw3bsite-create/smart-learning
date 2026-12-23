@@ -67,6 +67,16 @@ export function useZiehen({ kennungen, aufOrdnen, abstand = 8, gitter = false })
     return () => cancelAnimationFrame(bild.current);
   }, [Boolean(zug)]);
 
+  /* Verschwindet die Liste mitten im Zug oder im Halten, darf die Seite nicht gesperrt bleiben. */
+  useEffect(() => () => {
+    clearTimeout(warten.current?.uhr);
+    warten.current = null;
+    if (!lage.current) return;
+    lage.current = null;
+    document.removeEventListener("touchmove", scrollenSperren);
+    document.documentElement.classList.remove("zieht");
+  }, []);
+
   function bewegen(clientY, clientX = null) {
     const l = lage.current;
     if (!l) return;
@@ -89,7 +99,8 @@ export function useZiehen({ kennungen, aufOrdnen, abstand = 8, gitter = false })
       geradeGezogen.current = true;
       setTimeout(() => { geradeGezogen.current = false; }, 0);
     }
-    if (uebernehmen && z && z.nach !== z.von) aufOrdnen(verschiebe(kennungen, z.von, z.nach));
+    /* Kam währenddessen etwas vom anderen Gerät, stimmen die Stellen nicht mehr. */
+    if (uebernehmen && z && z.nach !== z.von && kennungen[z.von] === z.id && kennungen.length === z.zahl) aufOrdnen(verschiebe(kennungen, z.von, z.nach));
   }
 
   /* Den Zug beginnen: Mitten aller Zeilen merken, Zeiger festhalten. */
@@ -109,7 +120,7 @@ export function useZiehen({ kennungen, aufOrdnen, abstand = 8, gitter = false })
     document.addEventListener("touchmove", scrollenSperren, { passive: false });
     document.documentElement.classList.add("zieht");
     window.getSelection?.()?.removeAllRanges?.();
-    setZug({ id, von, nach: von, dy: 0, dx: 0, hoehe: (eigene?.height || 0) + abstand });
+    setZug({ id, zahl: kennungen.length, von, nach: von, dy: 0, dx: 0, hoehe: (eigene?.height || 0) + abstand });
     return true;
   }
 

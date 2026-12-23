@@ -29,8 +29,8 @@ export function Antwort({ karte, ohneText = false }) {
       {schritte.length > 0 && <ol>{schritte.map((s, i) => (
         <li key={i}>{s.frage && <span className="neben"><Formel text={s.frage} /></span>}<span className="frage"><Formel text={s.antwort} /></span></li>))}</ol>}
       {karte.definition && !ohneText && <div className="frage"><Formel text={karte.definition} /></div>}
-      {karte.defImage && <Bild kennung={karte.defImage} />}
-      {karte.hint && <p className="neben">Hinweis: {karte.hint}</p>}
+      {karte.defImage && <Bild kennung={karte.defImage} aufgedeckt />}
+      {karte.hint && <p className="neben">Hinweis: <Formel text={karte.hint} /></p>}
     </div>
   );
 }
@@ -96,9 +96,9 @@ function Kartenliste({ stapel, folge, lote, fach, offen, setOffen, geht, auswahl
       {gezeigt.map((e, i) => {
         if (e.art === "abschnitt") {
           const zahl = folge.karten.filter((k) => k.abschnitt === e.abschnitt.id).length;
-          const kennung = abschnittKennung(e.abschnitt.id);
+          const kennung = abschnittKennung(e.abschnitt.id), zug = ziehbar ? zeile(kennung, i) : {};
           return (
-            <div key={kennung} {...(ziehbar ? zeile(kennung, i) : {})} className="karten-abschnitt">
+            <div key={kennung} {...zug} {...(ziehbar ? anfassen(kennung) : {})} className={"karten-abschnitt" + (zug.className ? " " + zug.className : "")}>
               <h3>{e.abschnitt.titel || "Ohne Titel"}</h3>
               {zahl > 0 && !waehlt && <button type="button" className="textknopf" aria-label={"„" + (e.abschnitt.titel || "Abschnitt") + "“ üben"} onClick={() => abschnittUeben(e.abschnitt)}>Üben</button>}
             </div>);

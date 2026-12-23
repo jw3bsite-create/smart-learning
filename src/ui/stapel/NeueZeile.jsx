@@ -18,8 +18,14 @@ export default function NeueZeile({ stapel, aufNeu }) {
     if (!a && artBeimEinlesen(undefined, f) !== "cloze") { hinten.current.focus(); return; }
     setFrage(""); setAntwort("");
     vorn.current.focus();
-    const [neue] = await kartenAnlegenViele(stapel.id, [{ term: f, definition: a }]);
-    aufNeu(neue.id);
+    try {
+      const [neue] = await kartenAnlegenViele(stapel.id, [{ term: f, definition: a }]);
+      aufNeu(neue.id);
+    } catch (fehler) {
+      /* Nicht gespeichert: Das Getippte kommt zurück, wenn noch nichts Neues dasteht. */
+      if (!vorn.current?.value && !hinten.current?.value) { setFrage(f); setAntwort(a); }
+      throw fehler;
+    }
   };
   return (
     <div className="neue-zeile" onKeyDown={taste}>

@@ -14,6 +14,7 @@ import { loteVon, lotText } from "../../core/lote.js";
 import { abrufKnopf, kartenFolge, naechsterSatz, nachVorn, KARTEN_FOLGEN } from "../../core/stapelseite.js";
 import { aufgabeTeile, frageText } from "../../core/aufgabenteile.js";
 import { alsKlartext } from "../../core/formel.js";
+import { seitenFuer } from "../../core/kartenseiten.js";
 import { istRelevant, kartenArt, richtungenFuer, ruht } from "../../core/model.js";
 import { neueKarten, wofuerAenderung, wofuerVorher } from "../../core/neuekarten.js";
 import { rundenOrt } from "../../core/runde.js";
@@ -92,7 +93,7 @@ function Druckbild({ stapel, karten }) {
   return (
     <div className="nur-druck">
       <h1>{stapel.title}</h1>
-      <table><tbody>{karten.map((k) => <tr key={k.id}><td><Vorderseite karte={k} /></td><td><Formel text={k.definition} /></td></tr>)}</tbody></table>
+      <table><tbody>{karten.map((k) => <tr key={k.id}><td><Vorderseite karte={k} /></td><td className="absaetze"><Formel text={kartenArt(k) === "mehrschritt" ? seitenFuer(k, "td").antwort : k.definition} /></td></tr>)}</tbody></table>
     </div>
   );
 }

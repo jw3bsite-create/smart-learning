@@ -50,8 +50,9 @@ export function OrdnerZeile({ ordner, zahl, aufTipp }) {
   const [ueber, setUeber] = useState(false);
   return (
     <button type="button" className={"listenzeile" + (ueber ? " zieh-ziel" : "")} onClick={aufTipp}
-      onDragOver={(e) => { e.preventDefault(); setUeber(true); }} onDragLeave={() => setUeber(false)}
+      onDragOver={(e) => { if (!e.dataTransfer.types.includes("text/kk")) return; e.preventDefault(); setUeber(true); }} onDragLeave={() => setUeber(false)}
       onDrop={(e) => {
+        e.preventDefault();
         setUeber(false);
         const id = e.dataTransfer.getData("text/kk");
         if (id) stapelAendern(id, ordner.subjectId ? { folderId: ordner.id, subjectId: ordner.subjectId } : { folderId: ordner.id });

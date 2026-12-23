@@ -130,9 +130,14 @@ export class Tonband {
 
   async start() {
     if (this.laeuft) return;
-    this.spur = await navigator.mediaDevices.getUserMedia({
+    this.abgebrochen = false;
+    const spur = await navigator.mediaDevices.getUserMedia({
       audio: { echoCancellation: true, noiseSuppression: true },
     });
+    /* Kommt die Erlaubnis erst, wenn die Karte schon weg ist, bliebe das
+       Mikrofon sonst offen und niemand könnte es mehr schließen. */
+    if (this.abgebrochen) { for (const s of spur.getTracks()) s.stop(); return; }
+    this.spur = spur;
     /*
      * 32 kbit/s reichen für Sprache reichlich; ohne Angabe nimmt der Browser
      * ein Mehrfaches davon. Das ist keine Kosmetik: Jede Aufnahme wandert
@@ -167,6 +172,7 @@ export class Tonband {
 
   /** Bricht ab, ohne etwas zurückzugeben — und gibt das Mikrofon frei. */
   abbrechen() {
+    this.abgebrochen = true;
     try { if (this.aufnehmer?.state !== "inactive") this.aufnehmer?.stop(); } catch (e) { /* egal */ }
     this.stuecke = [];
     this.aufraeumen();
@@ -187,13 +193,19 @@ const adressen = new Map();
 
 export async function tonAblegen(cardId, seite, blob, sekunden) {
   const kennung = tonSchluessel(cardId, seite);
-  const alte = adressen.get(kennung);
-  if (alte) { URL.revokeObjectURL(alte); adressen.delete(kennung); }
+  tonAdresseVergessen(kennung);
   await db.put("media", {
     id: kennung, blob, type: blob.type || "audio/webm",
     ton: true, cardId, seite, sekunden, updatedAt: Date.now(),
   });
   return kennung;
+}
+
+/** Die gemerkte Adresse verwerfen, wenn sich die Aufnahme unter ihr geändert hat. */
+export function tonAdresseVergessen(kennung) {
+  const alte = adressen.get(kennung);
+  if (alte) URL.revokeObjectURL(alte);
+  adressen.delete(kennung);
 }
 
 export async function tonLesen(cardId, seite) {
@@ -218,9 +230,7 @@ export async function tonAdresse(cardId, seite) {
  */
 export async function tonEntfernen(cardId, seite) {
   const kennung = tonSchluessel(cardId, seite);
-  const url = adressen.get(kennung);
-  if (url) URL.revokeObjectURL(url);
-  adressen.delete(kennung);
+  tonAdresseVergessen(kennung);
   await db.put("media", {
     id: kennung, ton: true, cardId, seite, blob: null,
     deleted: true, updatedAt: Date.now(),

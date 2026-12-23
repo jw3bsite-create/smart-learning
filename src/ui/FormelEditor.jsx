@@ -35,6 +35,8 @@ function laden() {
       m.MathfieldElement.soundsDirectory = null;
       return m;
     });
+    /* Ohne Netz gescheitert: Beim nächsten Öffnen noch einmal versuchen. */
+    geladen.catch(() => { geladen = null; });
   }
   return geladen;
 }
