@@ -4,13 +4,14 @@
  * Überschrift unter ihm verschwunden ist.
  *
  *   titel      steht im Kopf und groß darüber
- *   zurueck    Funktion; ohne sie ist es eine Hauptseite ohne Pfeil
+ *   zurueck    Weg, zu dem es ohne Verlauf ginge, oder eine Funktion; ohne ist es eine Hauptseite ohne Pfeil
  *   rechts     höchstens zwei Symboltasten
  *   gross      false: nur der Kopf nennt den Titel (Einstellungen)
  */
 
 import React, { useEffect, useRef, useState } from "react";
 import { ZurueckKnopf } from "./basis.jsx";
+import { zurueck as wegZurueck } from "./wege.js";
 
 /** Ist die Marke unter dem Kopf verschwunden? */
 export function useVorbei() {
@@ -30,7 +31,7 @@ export function useVorbei() {
 export function Kopf({ titel, zurueck, rechts, sichtbar = true, className = "" }) {
   return (
     <header className={"kopf" + (className ? " " + className : "")}>
-      <span className="kopf-platz">{zurueck && <ZurueckKnopf onClick={zurueck} />}</span>
+      <span className="kopf-platz">{zurueck && <ZurueckKnopf onClick={typeof zurueck === "string" ? () => wegZurueck(zurueck) : zurueck} />}</span>
       <span className={"kopf-titel" + (zurueck ? "" : " links") + (sichtbar ? "" : " verborgen")} aria-hidden={!sichtbar}>{titel}</span>
       <span className="kopf-platz rechts">{rechts}</span>
     </header>
