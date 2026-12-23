@@ -65,7 +65,9 @@ const FachKarte = React.memo(function FachKarte({ angabe, punkte, platz, letzte,
      dorthin: Nur so muss der Browser nicht in jedem Bild neu setzen. */
   const vorher = useRef(null);
   useLayoutEffect(() => {
-    const g = grund.current, alt = vorher.current;
+    /* Eine aufgezogene Karte war größer als beim letzten Zeichnen: Dann gilt ihr Maß beim Loslassen. */
+    const g = grund.current, alt = offen && g.losgelassen ? { ...vorher.current, ...g.losgelassen } : vorher.current;
+    g.losgelassen = null;
     const mass = { b: g.offsetWidth, h: g.offsetHeight, oben: g.offsetTop, offen };
     vorher.current = mass;
     if (!alt || alt.offen === offen || !mass.b || !bewegt()) return;
@@ -164,9 +166,12 @@ export default function Faecher({ fachId = null }) {
     if (gelandet.current && !fachId) { landen(gelandet.current); return; }
     gelandet.current?.fertig?.();                    // noch im Landen das nächste angetippt
     const weit = Math.max(-360, Math.min(360, window.scrollY - alt));
+    /* Die Karte zieht unter dem Kopf hindurch; seine Farbe hat er erst, wenn sie liegt. */
+    if (bewegt()) huelle.current?.querySelector(":scope > .kopf")?.animate([{ background: "transparent" }, { background: "transparent" }], BEWEGUNG);
     if (weit && bewegt()) stapelung.current?.animate?.([{ transform: `translateY(${weit}px)` }, { transform: "none" }], BEWEGUNG);
     griff.current = null;
     setZug(null);
+    setzeWeg(0, -1);                                 // sonst bliebe die Überschrift verschwunden
     setUnterKopf(false);
     setBlatt(false);
   }, [fachId]);
@@ -266,11 +271,14 @@ export default function Faecher({ fachId = null }) {
       g.weg = zugWeg(d);
       setzeWeg(g.weg, i);
     },
-    onPointerUp: () => {
+    onPointerUp: (e) => {
       const g = griff.current;
       if (!g?.weit) { griff.current = null; return; }
-      if (g.weg > OEFFNET_AB) { griff.current = { fertig: true }; gehe("/fach/" + sichtbar[i].fach.id); }
-      else { zuruecklegen(); griff.current = { fertig: true }; }
+      if (g.weg > OEFFNET_AB) {
+        const grund = e.currentTarget.firstChild;
+        grund.losgelassen = { b: grund.offsetWidth, h: grund.offsetHeight };
+        griff.current = { fertig: true }; gehe("/fach/" + sichtbar[i].fach.id);
+      } else { zuruecklegen(); griff.current = { fertig: true }; }
       /* Der Klick, der auf das Loslassen folgt, ist keiner. */
       setTimeout(() => { if (griff.current?.fertig) griff.current = null; }, 60);
     },

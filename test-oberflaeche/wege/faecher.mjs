@@ -29,6 +29,7 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, weg, knopf, t
     await seite.evaluate(() => window.scrollTo(0, 400)); await warte(300);
     await knopf("Zurück").click(); await warte(700);
     soll(await weg() === "/faecher" && await seite.locator(".fach-karte.ist-zu").count() === 6, "die Brieftasche ist nicht zu");
+    soll(await seite.locator(".faecher > .seite-titel").evaluate((e) => getComputedStyle(e).opacity) === "1", "die Überschrift fehlt nach dem Aufziehen");
   });
   await schritt("Mit der Tastatur: ein Fach öffnen", async () => {
     await seite.locator('[data-fach="f1"]').focus(); await seite.keyboard.press("Enter"); await warte(900);

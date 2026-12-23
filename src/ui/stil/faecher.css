@@ -76,8 +76,10 @@
 .faecher[data-zu] .ist-offen > .fk-grund { top: 0; border-radius: 0 0 36px 36px; }
 .faecher[data-zu="landet"] .fach-karte, .faecher[data-zu="landet"] .fach-karte:not([data-landet]) * { transition: none; }
 
+.faecher[data-zu="landet"] [data-landet] .fk-info { transition-duration: 0.08s; }
+
 /* Das offene Fach beginnt unter seiner Karte. */
-.fach-inhalt { position: relative; z-index: 1; animation: rein calc(0.3s * var(--wechsel)) calc(0.3s * var(--wechsel)) cubic-bezier(0.2, 0, 0.1, 1) backwards; }
+.fach-inhalt { position: relative; z-index: 1; animation: rein calc(0.3s * var(--wechsel)) calc(0.16s * var(--wechsel)) cubic-bezier(0.2, 0, 0.1, 1) backwards; }
 @keyframes rein { from { opacity: 0; transform: translateY(14px); } }
 .fach-material > :first-child { border-top: 1px solid var(--linie); }
 .fach-farbig { color: var(--f-seite); }
