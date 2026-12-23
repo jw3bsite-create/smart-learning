@@ -46,4 +46,9 @@ Zahlen schwanken von Lauf zu Lauf um einige Bilder und bis zu 50 ms.
 
 - Ziehen auf einem echten iPhone ausprobieren: kein Zurückwischen, kein Kontextmenü. Hier wurde mit
   nachgestellten Berührungen geprüft.
-- Stand vor dieser Arbeit: Commit `d7dd0db`.
+- Stand vor dieser Arbeit: Commit `d7dd0db`. Ein Zurück ist möglich, beide Fassungen benutzen Datenbankfassung 8.
+
+## Umstieg geprüft
+
+Mit erfundenem Bestand die Fassung davor geöffnet, abgerufen, dann auf `634675e` gewechselt: alle 3040
+Datensätze unverändert, keine Fehler. Danach auf main geschoben.
