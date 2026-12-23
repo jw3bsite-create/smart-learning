@@ -41,7 +41,7 @@ export default function DiagrammDialog({ setId, aufSchliessen }) {
   return (
     <Dialog titel="Was steht dort?" aufSchliessen={aufSchliessen} weit
       fuss={<>
-        <Knopf onClick={() => setZeichnet(true)}>Stellen ändern</Knopf>
+        <Knopf onClick={() => setZeichnet(true)}>Zurück</Knopf>
         <Knopf art="voll" disabled={!karten.length} onClick={async () => { await kartenAnlegenViele(setId, karten); aufSchliessen(); }}>
           {karten.length ? anzahl(karten.length, "Karte", "Karten") + " anlegen" : "Karten anlegen"}</Knopf>
       </>}>

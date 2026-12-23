@@ -45,8 +45,8 @@
 .start-genug.nichts { min-height: 0; padding: 96px 0 20px; }
 .start-genug h1 { font-size: calc(44px * var(--gr)); line-height: 1.04; }
 .start-genug > p { margin: 10px 0 22px; }
-.start-genug-zeile { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.start-genug-zeile .knopf { min-height: 54px; font-size: var(--s16); }
+.start-genug-zeile { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px 12px; }
+.start-genug-zeile .knopf { flex: none; min-height: 54px; padding-inline: 18px; font-size: var(--s16); white-space: nowrap; }
 .lote.heutige { position: absolute; top: 5px; left: 0; height: 192px; }
 .heutige > i { width: 1.5px; background: linear-gradient(transparent, var(--f-seite, var(--akzent-text))); }
 .heutige > i::after { width: 8px; height: 8px; margin-left: -4px; bottom: -4px; background: var(--text); }

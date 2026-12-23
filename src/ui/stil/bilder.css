@@ -50,7 +50,7 @@
 .masken-tun > .symbolknopf:disabled { opacity: 0.35; }
 .diagramm-bild { display: grid; place-items: center; margin-bottom: 18px; }
 .diagramm-bild img { max-width: 100%; max-height: 40dvh; border-radius: 14px; }
-.diagramm-stelle { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.diagramm-stelle { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
 .diagramm-stelle > span { flex: none; width: 24px; color: var(--neben); }
 
 /* Bilder auf Karten, und groß nach einem Tipp: so groß wie die Fläche, nie

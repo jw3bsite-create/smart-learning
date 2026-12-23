@@ -19,7 +19,7 @@
 .uhrzeit { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; }
 .uhrzeit .feld { flex: 1; min-width: 0; }
 .pillen-hoch { display: grid; gap: 8px; }
-.unterlegen { align-items: flex-start; }
+.unterlegen { flex-direction: column; align-items: flex-start; gap: 12px; padding: 16px 0; }
 
 /* Schritte einer Anleitung: die Zahl steht in der Spalte links. */
 .anleitung { counter-reset: schritt; list-style: none; margin: 0; padding: 0; }
