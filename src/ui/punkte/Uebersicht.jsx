@@ -8,7 +8,7 @@ import {
 import { abiLage, abiSatz, halbjahrLage, mitKomma, mitProbe, offeneSatz, schnittSatz } from "../../core/punkteseite.js";
 import { fachStil } from "../../core/aussehen.js";
 import { gehe, zurueck } from "../wege.js";
-import { HilfeLink, Knopf, Leer, Menue, MenuePunkt, SymbolKnopf, ZurueckKnopf } from "../basis.jsx";
+import { HilfeLink, Knopf, Leer, Menue, MenuePunkt, Pillen, SymbolKnopf, ZurueckKnopf } from "../basis.jsx";
 import Balken from "../Balken.jsx";
 import { useKurzmeldung } from "../Kurzmeldung.jsx";
 import Saeule from "./Saeule.jsx";
@@ -77,7 +77,7 @@ export default function Uebersicht({ halbjahr, waehlen, laufend, farben }) {
     text = s.name + (s.probiert ? ", ausprobiert" : s.lage === "fest" ? (s.id === 4 ? " stehen fest" : " steht fest") : s.lage === "laufend" ? " läuft noch" : ", hochgerechnet");
     if (stand.wert === null) text = "Noch keine Punkte eingetragen.";
   } else if (leer) text = lage.hinter ? "Blass dahinter: " + lage.hinter : "Noch keine Punkte in " + halbjahr + ".";
-  else text = dran?.probiert ? dran.name + ", " + dran.punkte + (dran.sonst === null ? "" : " statt " + dran.sonst) : "Ziehen probiert aus, Tippen öffnet.";
+  else text = dran?.probiert ? dran.name + ", " + dran.punkte + (dran.sonst === null ? "" : " statt " + dran.sonst) : "Halten und ziehen probiert aus, Tippen öffnet.";
 
   const eintragen = () => { setProbe({}); setBlatt("eintragen"); };
   const zielBlatt = { art: abi ? "abi" : halbjahr };
@@ -86,11 +86,7 @@ export default function Uebersicht({ halbjahr, waehlen, laufend, farben }) {
   const kopf = (
     <header className="kopf punkte-kopfzeile">
       <ZurueckKnopf onClick={() => zurueck("/mehr")} />
-      <div className="pillen" role="group" aria-label="Halbjahr">
-        {[...HALBJAHR_IDS, "abi"].map((h) => (
-          <button key={h} type="button" className="pille" aria-pressed={h === halbjahr} onClick={() => wechseln(h)}>{NAME(h)}</button>
-        ))}
-      </div>
+      <Pillen label="Halbjahr" wahl={[...HALBJAHR_IDS, "abi"].map((h) => ({ wert: h, name: NAME(h) }))} wert={halbjahr} setzen={wechseln} />
       <Menue titel="Punkte" knopf={<SymbolKnopf symbol="mehr" titel="Gewichtung, Ziele und Fächer" />}>
         {!abi && <MenuePunkt symbol="plus" onClick={() => setBlatt("anlegen")}>Fach hinzufügen</MenuePunkt>}
         {vorschlaege.length > 0 && <MenuePunkt symbol="herunter" onClick={() => setBlatt("uebernehmen")}>Fächer übernehmen</MenuePunkt>}

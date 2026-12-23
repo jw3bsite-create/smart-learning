@@ -12,9 +12,9 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, weg, knopf, t
     soll(await seite.locator(".stapel-gruppe-kopf").count() > 1, "keine Fächer als Überschrift");
   });
   await schritt("Übersicht: Filter und Sortierung", async () => {
-    await seite.locator(".marke-wahl", { hasText: "Mathe" }).click();
+    await seite.locator(".marke-wahl", { hasText: "Mathe" }).click(); await warte(300);
     soll(await seite.locator(".stapel-gruppe-kopf").count() <= 1, "mit Filter stehen noch Fächer da");
-    await seite.locator(".marke-wahl", { hasText: "Alle" }).click();
+    await seite.locator(".marke-wahl", { hasText: "Alle" }).click(); await warte(300);
     await seite.locator(".sortier-knopf").click();
     await imBlatt("Anzahl Karten").click(); await warte(400);
     soll(/\d+ Karten/.test(await text(".stapel-zeile-zusatz")), "die Kartenzahl steht nicht dabei");

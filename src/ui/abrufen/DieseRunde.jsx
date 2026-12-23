@@ -10,7 +10,7 @@ import { NOTEN, NOTEN_NAMEN } from "../../core/fsrs.js";
 import { kalibrierung, kalibrierungInWorten } from "../../core/kalibrierung.js";
 import { ersterVersuch, zusammenfassung } from "../../core/wiedervorlage.js";
 import Formel from "../Formel.jsx";
-import { Dialog, Knopf } from "../basis.jsx";
+import { Dialog, Knopf, Pillen } from "../basis.jsx";
 
 const grossAnfang = (t) => t.charAt(0).toUpperCase() + t.slice(1).replace(/\.$/, "");
 
@@ -42,12 +42,8 @@ export default function DieseRunde({ r, aufSchliessen, bearbeiten = null }) {
               <span className="zeile-wert">{NOTEN_NAMEN[e.note]}</span>
             </button>
             {offen === i && !fest && (
-              <div className="pillen unten-16" role="group" aria-label="Bewertung ändern">
-                {[1, 2, 3, 4].map((n) => (
-                  <button key={n} type="button" className="pille" aria-pressed={e.note === n} disabled={r.aendert}
-                    onClick={() => r.bewertungAendern(i, n)}>{NOTEN_NAMEN[n]}</button>
-                ))}
-              </div>
+              <Pillen label="Bewertung ändern" className="unten-16" gesperrt={r.aendert} wert={e.note} setzen={(n) => r.bewertungAendern(i, n)}
+                wahl={[1, 2, 3, 4].map((n) => ({ wert: n, name: NOTEN_NAMEN[n] }))} />
             )}
           </div>
         );

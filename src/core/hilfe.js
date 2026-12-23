@@ -305,7 +305,7 @@ export const FRAGEN = [
     id: "probe", gruppe: "punkte",
     frage: "Wie probiere ich aus, was eine Note mit meinem Schnitt macht?",
     antwort: [
-      "Zieh eine Säule hoch oder runter: Schnitt und Abi rechnen sofort mit. Das geht mit jedem Fach, im Fach mit jeder Leistung und unter „Abi“ mit jedem Halbjahr. „Zurücksetzen“ oder das Verlassen der Seite nimmt es zurück.",
+      "Halte eine Säule kurz, bis sie sich hebt, und zieh sie hoch oder runter: Schnitt und Abi rechnen sofort mit. Mit der Maus ziehst du gleich. Das geht mit jedem Fach, im Fach mit jeder Leistung und unter „Abi“ mit jedem Halbjahr. „Zurücksetzen“ oder das Verlassen der Seite nimmt es zurück.",
       "„Was brauche ich?“ stellt im Fach eine gestrichelte Säule für die nächste Leistung dazu. Sie beginnt bei der kleinsten Punktzahl, mit der das Fach eine Stufe steigt.",
       "Mit der Tastatur: eine Säule anwählen, dann Pfeil hoch und runter. Enter öffnet das Fach.",
       "Ausprobiertes wird nie gespeichert. Eingetragen ist nur, was über „Punkte eintragen“ kommt.",

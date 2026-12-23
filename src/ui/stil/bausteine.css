@@ -129,20 +129,32 @@
 @keyframes wackeln { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 
 /* -------------------------------- Pille -------------------------------- */
+.pillen, .marken { position: relative; isolation: isolate; }
 .pillen { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(max-content, 1fr); padding: 4px; border-radius: 26px;
   background: var(--flaeche); }
 .pille { min-height: 44px; padding: 0 12px; border-radius: 22px; font-size: var(--s16); font-weight: 500; color: var(--neben);
-  text-align: center; white-space: nowrap; transition: background 0.2s, color 0.2s; }
-.pille[aria-pressed="true"] { background: var(--text); color: var(--grund); }
+  text-align: center; white-space: nowrap; }
+.pillen { touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.pillen.rollt { touch-action: auto; }
+/* Die Markierung: zwei Fenster und darin die helle Reihe (Pillen.jsx). */
+.wahl-marke { position: absolute; z-index: 1; top: var(--luft, 4px); bottom: var(--luft, 4px); left: 0; width: calc(var(--w) * 1px); overflow: hidden; pointer-events: none; display: none; }
+.wahl-marke span { position: absolute; inset: 0; transition: transform calc(0.32s * var(--wechsel)) cubic-bezier(0.3, 0, 0.1, 1); }
+.im-zug > .wahl-marke span { transition: none; }
+.wahl-marke > span { overflow: hidden; border-radius: 22px 0 0 22px; transform: translateX(calc(var(--x) * 1px)); }
+.wahl-marke > span > span { overflow: hidden; border-radius: 0 22px 22px 0; transform: translateX(calc((var(--b) - var(--w)) * 1px)); }
+.wahl-marke > span > span > span { background: var(--text); color: var(--grund); transform: translateX(calc((var(--w) - var(--b) - var(--x)) * 1px)); }
+.wahl-marke i { position: absolute; top: 0; bottom: 0; display: grid; place-items: center; font-size: var(--s16); font-weight: 500; font-style: normal; white-space: nowrap; }
+.wahl-marke i::after { content: attr(data-name); }
 /* Passt eine Pille nicht nebeneinander, wird sie schiebbar statt klein. */
 .pillen { overflow-x: auto; scrollbar-width: none; }
 .pillen::-webkit-scrollbar, .marken::-webkit-scrollbar { display: none; }
 
-.marken { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 0 var(--seite); margin-left: calc(-1 * var(--seite)); margin-right: calc(-1 * var(--seite)); }
+.marken { --luft: 0px; display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 0 var(--seite); margin-left: calc(-1 * var(--seite)); margin-right: calc(-1 * var(--seite)); }
 .marken.umbruch { flex-wrap: wrap; overflow: visible; }
 .marke-wahl { flex: none; text-align: center; min-height: 44px; padding: 0 18px; border-radius: 22px; background: var(--flaeche); color: var(--text);
   font-size: var(--s16); font-weight: 500; transition: background 0.2s, color 0.2s; }
 .marke-wahl[aria-pressed="true"] { background: var(--text); color: var(--grund); }
+.wahl-marke ~ .marke-wahl { background: var(--flaeche); color: var(--text); }
 
 /* -------------------------------- Zeile -------------------------------- */
 .liste { display: block; }

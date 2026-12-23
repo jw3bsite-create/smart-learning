@@ -37,12 +37,16 @@
 .saeule-rohr > i { top: 0; bottom: 0; }
 .saeule-voll { opacity: 0.36; transform: translateY(calc(100% - var(--h))); transition: transform calc(0.6s * var(--wechsel)) cubic-bezier(0.2, 0, 0.1, 1), background 0.2s, opacity 0.2s; }
 .saeule-geist { opacity: 0.2; transform: translateY(calc(100% - var(--geist))); transition: transform calc(0.3s * var(--wechsel)); }
-.saeule > .saeule-griff { bottom: 0; height: calc(var(--h) + 52px); max-height: 100%; touch-action: pan-x; }
+/* Lang genug gehalten: Die Säule hebt sich vom Boden und folgt dem Finger. */
+.saeule > .saeule-rohr { transform-origin: 50% 100%; transition: transform calc(0.18s * var(--wechsel)) cubic-bezier(0.3, 0, 0.1, 1); }
+.saeule.gehoben { z-index: 2; color: var(--text); }
+.saeule.gehoben > .saeule-rohr { transform: translateY(-7px) scaleX(1.14); }
+.saeule.gehoben > .saeule-kurz { font-weight: 600; }
 .saeule > .saeule-zahl { left: -4px; right: -4px; bottom: 34px; transform: translateY(calc(-1 * max(0px, var(--h) - 32px))); font-size: var(--s16); font-weight: 600; line-height: 20px; text-align: center; color: var(--text);
   transition: transform calc(0.6s * var(--wechsel)) cubic-bezier(0.2, 0, 0.1, 1); }
 .saeule > .saeule-kurz { left: -4px; right: -4px; bottom: 0; font-size: calc(14px * var(--gr)); line-height: 20px; text-align: center; white-space: nowrap; }
 .saeule.flach > .saeule-zahl { transform: translateY(calc(-1 * var(--h))); }
-.saeule:active .saeule-voll, .saeule:active > .saeule-zahl { transition-duration: calc(0.12s * var(--wechsel)); }
+.saeule:active .saeule-voll, .saeule:active > .saeule-zahl, .saeule.gehoben .saeule-voll, .saeule.gehoben > .saeule-zahl { transition-duration: calc(0.12s * var(--wechsel)); }
 .waechst .saeule { --h: 4px !important; --geist: 4px !important; }
 
 .punkte .saeule:is(.an, .gewaehlt, :active) { color: var(--text); }

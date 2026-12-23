@@ -13,7 +13,10 @@ import { NurAnsehen, nurImKopf } from "./korbprobe.js";
 import { bildUrl } from "../core/media.js";
 import { fachStil } from "../core/aussehen.js";
 import { useMaskenVerzeichnis } from "../core/store.jsx";
+import Pillen from "./Pillen.jsx";
 import { auflegen, obenauf, anzahlOffen, fokusZiele, naechstesZiel } from "./dialogstapel.js";
+
+export { Pillen };
 
 /* ------------------------------ Sinnbilder ----------------------------- */
 
@@ -589,18 +592,6 @@ export function Zeile({ vorn, name, unter, wert, hinten, pfeil = false, onClick,
     return <div className={"listenzeile " + className} {...KLICKBAR} onClick={onClick} {...rest}>{inhalt}</div>;
   }
   return <button type="button" className={"listenzeile " + className} onClick={onClick} {...rest}>{inhalt}</button>;
-}
-
-/** Pillen: nur zum Wählen und Filtern. `wahl` = [{ wert, name }]. */
-export function Pillen({ wahl, wert, setzen, label, className = "" }) {
-  return (
-    <div className={"pillen " + className} role="group" aria-label={label}>
-      {wahl.map((w) => (
-        <button key={String(w.wert)} type="button" className="pille" aria-pressed={w.wert === wert}
-          onClick={() => setzen(w.wert)}>{w.name}</button>
-      ))}
-    </div>
-  );
 }
 
 export function Stern({ an, aufKlick, groesse = 18 }) {

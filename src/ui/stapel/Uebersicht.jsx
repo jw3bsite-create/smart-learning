@@ -11,7 +11,7 @@ import { fachStil } from "../../core/aussehen.js";
 import { gehe, erstellenOeffnen } from "../wege.js";
 import { aufgehen } from "../aufgehen.js";
 import { bestaetigen } from "../Rueckfragen.jsx";
-import { Knopf, SymbolKnopf } from "../basis.jsx";
+import { Knopf, Pillen, SymbolKnopf } from "../basis.jsx";
 import { Lote } from "../Lote.jsx";
 import Seite from "../Seite.jsx";
 import BeispielRest from "../BeispielRest.jsx";
@@ -93,10 +93,7 @@ export default function Uebersicht({ mitFilter = null }) {
             <SortierKnopf sortierung={sortierung} setSortierung={setSortierung} />
           </div>
           {filterWahl.length > 2 && (
-            <div className="marken" role="group" aria-label="Welche Stapel">
-              {filterWahl.map((f) => (
-                <button key={f.id} type="button" className="marke-wahl" aria-pressed={f.id === filter} onClick={() => setGewaehlt(f.id)}>{f.name}</button>))}
-            </div>)}
+            <Pillen art="marken" label="Welche Stapel" wahl={filterWahl.map((f) => ({ wert: f.id, name: f.name }))} wert={filter} setzen={setGewaehlt} />)}
           {AUFRAEUMEN[filter] && <p className="neben stapel-hinweis">{AUFRAEUMEN[filter]}</p>}
           <StapelListe gruppen={gruppen} angaben={angaben} sortierung={sortierung} aufHalten={aufHalten} />
           {AUFRAEUMEN[filter] && gezeigt.length > 1 && <Knopf art="breit gefahr" className="oben-24" onClick={alleWeg}>Alle {gezeigt.length} in den Papierkorb</Knopf>}

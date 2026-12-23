@@ -62,14 +62,17 @@ export default function Eintragen({ faecher, fachId, leistung = null, beginn = n
     await leistungLoeschen(fach.id, leistung.id);
     melden?.(name + " gelöscht", { zurueck: () => leistungZurueck(fach.id, leistung, stelle) });
   };
+  const fachWaehlen = (neu) => {
+    const arten2 = eintragsArten(faecher.find((f) => f.id === neu));
+    setId(neu);
+    setArt((a) => (arten2.some((x) => x.id === a) ? a : arten2[0].id));
+  };
   return (
     <Dialog titel={fach.fach || "Ohne Namen"} rechts={<span aria-live="polite">{folge}</span>} aufSchliessen={aufSchliessen} klasse="punkte-blatt"
       fuss={<Knopf art="voll breit" disabled={zahl === null && !leistung} onClick={speichern}>{leistung ? "Speichern" : "Eintragen"}</Knopf>}>
       {leistung && <p className="neben punkte-folge">{leistungsName(fach, leistung)}</p>}
       {!leistung && faecher.length > 1 && (
-        <div className="marken" role="group" aria-label="Fach">
-          {faecher.map((f) => <button key={f.id} type="button" className="marke-wahl" aria-pressed={f.id === fach.id} onClick={() => { setId(f.id); setArt((a) => (eintragsArten(f).some((x) => x.id === a) ? a : eintragsArten(f)[0].id)); }}>{f.fach || "Ohne Namen"}</button>)}
-        </div>
+        <Pillen art="marken" label="Fach" wahl={faecher.map((f) => ({ wert: f.id, name: f.fach || "Ohne Namen" }))} wert={fach.id} setzen={fachWaehlen} />
       )}
       <Arten arten={arten} wert={eintrag.id} setzen={(a) => { setArt(a); setGewicht(null); }} />
       <Zahlen wert={zahl} setzen={(n) => setZahl(n === zahl ? null : n)} name="Punkte" />
