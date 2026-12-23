@@ -19,32 +19,105 @@ export async function pruefen(w) {
     soll(!(await seite.locator(".fortsetzen").count()), "die Runde ließ sich nicht beenden");
   };
 
-  await schritt("Fehler von gestern: einer nach dem anderen, unter ihrem Namen", async () => {
+  const kleineFrage = ".tagesfrage-frage .frage";
+  await schritt("Fehler von gestern: einer nach dem anderen, gleich auf der Startseite", async () => {
     await gehe("/start");
-    const los = seite.locator(".tagesfrage-fehler");
-    const n = Number((await los.innerText()).match(/\d+/)[0]);
-    await los.click();
+    const n = Number((await text(".tagesfrage-fehler")).match(/\d+/)[0]);
+    await seite.locator(".tagesfrage-fehler").click();
+    soll((await text(".tagesfrage-stelle")).startsWith("Fehler 1 von " + n), await text(".tagesfrage-stelle"));
+    const frage = await text(kleineFrage);
     await denken();
     await knopf(/^Unsicher/).click();
-    await seite.locator(".abruf-loesung").waitFor();
-    /* Kurze Runden haben ein Stück je Karte, lange nennen die Zahl daneben. */
-    const noch = seite.locator(".abruf-noch"), da = await noch.count() ? Number((await noch.innerText()).match(/\d+/)[0]) : await seite.locator(".abruf-balken > span").count();
-    soll(da === n, "nicht alle " + n + " Fehler in der Runde, sondern " + da);
-    await knopf("Runde verlassen").click();
+    await seite.locator(".tagesfrage .abruf-loesung").waitFor();
+    await warte(300);
+    await seite.locator(NOTE(3)).click();
+    await seite.locator(".tagesfrage .einschaetzung").waitFor();
+    soll((await text(kleineFrage)) !== frage && (await text(".tagesfrage-stelle")).startsWith("Fehler 2"), "nicht weiter: " + await text(".tagesfrage-stelle"));
+    soll(!(await seite.locator(".fortsetzen").count()), "die Runde wartet, obwohl sie da steht");
+    await gehe("/mehr");
     soll(/Fehler von gestern/.test(await text(".fortsetzen-los")), await text(".fortsetzen-los"));
     await rundeBeenden();
     await gehe("/start");
+    soll(!(await seite.locator(".tagesfrage-stelle").count()), "noch bei den Fehlern");
   });
 
-  await schritt("Startseite: einschätzen führt mit derselben Karte zur Lösung", async () => {
-    const frage = await text(".tagesfrage .frage");
+  await schritt("Nur geöffnet ist keine unterbrochene Runde", async () => {
+    await gehe("/abrufen/alle");
+    await seite.locator(".einschaetzung").waitFor();
+    await knopf("Runde verlassen").click();
+    await gehe("/mehr");
+    soll(!(await seite.locator(".fortsetzen").count()), "„Fortsetzen“ ohne eine Antwort");
+    await gehe("/start");
+  });
+
+  await schritt("Startseite: einschätzen, Lösung und bewerten an einem Platz, dann die nächste Frage", async () => {
+    const vor = (await heute()).length, frage = await text(kleineFrage);
+    const platz = await seite.locator(".tagesfrage .antwortpille").boundingBox();
+    await denken();
+    await knopf(/^Unsicher/).click();
+    await seite.locator(".tagesfrage .abruf-loesung").waitFor();
+    soll((await text(kleineFrage)) === frage, "andere Frage");
+    soll(Math.abs((await seite.locator(".tagesfrage .antwortpille").boundingBox()).y - platz.y) < 1, "die Antworten sprangen");
+    await warte(300);
+    await seite.locator(NOTE(3)).click();
+    await seite.locator(".tagesfrage .einschaetzung").waitFor({ timeout: 400 });
+    soll((await text(kleineFrage)) !== frage, "keine neue Frage");
+    soll((await w.weg()) === "/start", "nicht mehr auf der Startseite");
+    await warte(300);
+    const [r] = (await heute()).sort((a, b) => b.zeit - a.zeit);
+    soll((await heute()).length === vor + 1 && r.bewertung === 3 && r.konfidenz === 2 && r.flag === "normal", "verbucht: " + JSON.stringify(r));
+    soll(!(await seite.locator(".fortsetzen").count()), "„Fortsetzen“ neben derselben Runde");
+    await knopf("Rückgängig").click();
+    await seite.locator(".tagesfrage .bewertung").waitFor();
+    soll((await text(kleineFrage)) === frage, "falsche Karte zurück");
+    await warte(300);
+    soll((await heute()).length === vor, "die Bewertung steht noch da");
+  });
+
+  await schritt("Tipp auf die Frage öffnet sie groß, mit derselben Karte und demselben Stand", async () => {
+    const frage = await text(kleineFrage);
+    await seite.locator(".tagesfrage-frage").click();
+    await seite.locator(".abrufen .abruf-loesung").waitFor();
+    soll((await text(FRAGE)) === frage, "groß eine andere Frage: " + (await text(FRAGE)));
+    await knopf("Runde verlassen").click();
+    await seite.locator(".tagesfrage .bewertung").waitFor();
+    soll((await text(kleineFrage)) === frage, "zurück auf der Startseite eine andere Frage");
+    await warte(300);
+    await seite.locator(NOTE(3)).click();
+    await seite.locator(".tagesfrage .einschaetzung").waitFor();
+    await knopf("Lieber tippen").click();
+    await seite.keyboard.type("halb");
+    const zweite = await text(kleineFrage);
+    await seite.locator(".reiter.abruf").click();
+    await seite.locator(".abrufen .abruf-feld input").waitFor();
+    soll((await text(FRAGE)) === zweite && (await seite.locator(".abrufen .abruf-feld input").inputValue()) === "halb", "der Anker nahm den Stand nicht mit");
+    await knopf("Lieber im Kopf").click();
+  });
+
+  await schritt("Tipp auf „noch …“: die Runde wird größer und wieder kleiner, Beantwortetes zählt mit", async () => {
+    const noch = async () => Number((await text(".abruf-noch")).match(/\d+/)[0]);
+    const frage = await text(FRAGE);
+    soll((await noch()) === 4, "anfangs noch " + await noch());
+    await seite.locator(".abruf-noch").click();
+    const knoepfe = await seite.locator(".mengen .knopf").allInnerTexts();
+    const alle = Number(knoepfe.at(-1).match(/\d+/)[0]);
+    soll(knoepfe[0] === "5" && /^Alle/.test(knoepfe.at(-1)) && alle > 5, knoepfe.join(", "));
+    await seite.locator(".mengen .knopf").last().click();
+    await warte(300);
+    soll((await noch()) === alle - 1 && (await text(FRAGE)) === frage, "alle " + alle + ", aber noch " + await noch());
+    await seite.locator(".abruf-noch").click();
+    await seite.locator(".mengen .knopf").first().click();
+    await warte(300);
+    soll((await noch()) === 4 && (await text(FRAGE)) === frage, "nicht wieder fünf: noch " + await noch());
     await denken();
     await knopf(/^Sicher/).click();
     await seite.locator(".abruf-loesung").waitFor();
-    soll((await text(FRAGE)) === frage, "andere Frage: " + (await text(FRAGE)));
   });
 
+  let davor = 0;
+  const neueste = async () => (await heute()).sort((a, b) => b.zeit - a.zeit)[0];
   await schritt("Bewerten: Die nächste Frage steht sofort da, ihre Lösung noch nicht", async () => {
+    davor = (await heute()).length;
     const alt = await text(FRAGE);
     /* Jedes Bild ansehen: Mit der neuen Frage darf nie eine Lösung im Bild sein. */
     await seite.evaluate((vorige) => {
@@ -62,8 +135,8 @@ export async function pruefen(w) {
     await warte(500);
     soll(!(await seite.evaluate(() => { cancelAnimationFrame(window.sieht); return window.blitzte; })), "die Lösung blitzte auf");
     soll((await text(FRAGE)) !== alt, "die Runde ging nicht weiter");
-    const [r] = await heute();
-    soll(r?.bewertung === 3 && r.konfidenz === 1 && r.flag === "normal", "verbucht: " + JSON.stringify(r));
+    const r = await neueste();
+    soll((await heute()).length === davor + 1 && r.bewertung === 3 && r.konfidenz === 1 && r.flag === "normal", "verbucht: " + JSON.stringify(r));
   });
 
   await schritt("Rückgängig bringt dieselbe Karte zurück, nichts bleibt verbucht", async () => {
@@ -72,10 +145,10 @@ export async function pruefen(w) {
     await seite.locator(NOTE(1)).waitFor();
     soll((await text(FRAGE)) !== jetzt, "falsche Karte");
     await warte(300);
-    soll((await heute()).length === 0, "die Bewertung steht noch da");
+    soll((await heute()).length === davor, "die Bewertung steht noch da");
     await seite.locator(NOTE(1)).click();
     await lesen();
-    soll((await heute())[0]?.bewertung === 1, "die neue Bewertung fehlt");
+    soll((await neueste()).bewertung === 1, "die neue Bewertung fehlt");
   });
 
   await schritt("Verlassen und fortsetzen: dieselbe Karte, der getippte Text ist da", async () => {
@@ -83,6 +156,9 @@ export async function pruefen(w) {
     await seite.keyboard.type("halb getippt");
     const frage = await text(FRAGE);
     await knopf("Runde verlassen").click();
+    await seite.locator(".tagesfrage .abruf-feld input").waitFor();
+    soll((await seite.locator(".tagesfrage .abruf-feld input").inputValue()) === "halb getippt", "auf der Startseite fehlt der Text");
+    await gehe("/mehr");
     const leiste = seite.locator(".fortsetzen-los");
     await leiste.waitFor();
     soll(/noch \d von 5/.test(await leiste.innerText()), await leiste.innerText());
@@ -98,7 +174,7 @@ export async function pruefen(w) {
     await w.rundeSpielen(0);
     await seite.getByText("Genug für heute.").waitFor();
     const r = await heute();
-    soll(r.length === 6, "sechs Antworten erwartet (eine Karte zweimal), da sind " + r.length);
+    soll(r.length === davor + 5, "fünf weitere Antworten erwartet (eine Karte zweimal), da sind " + (r.length - davor));
     soll(r.find((x, i) => r.findIndex((y) => y.cardId === x.cardId) !== i), "keine Karte kam wieder");
     await knopf("Fertig").click();
     await warte(500);
@@ -123,7 +199,7 @@ export async function pruefen(w) {
     soll(runde.aufgaben.length > 0 && !fremd.length, "fremde Karten: " + fremd.length + " von " + runde.aufgaben.length);
     await knopf("Runde verlassen").click();
     await warte(400);
-    await rundeBeenden();
+    soll(!(await seite.locator(".fortsetzen").count()), "„Fortsetzen“ ohne eine Antwort");
   });
 
   await schritt("Rechenweg: Schritt für Schritt, falscher Schritt mit Notiz", async () => {

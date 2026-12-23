@@ -67,9 +67,9 @@ export function rundenOrt({ fachId = null, faecherIds = null, ordnerAuswahl = nu
   };
 }
 
-/** Wohin der Anker führt: in seine letzte offene Runde, sonst in eine neue. */
+/** Wohin der Anker führt: in seine letzte begonnene Runde, sonst in die über alles. */
 export function ankerWeg(liste, zeit = Date.now()) {
-  const offen = (Array.isArray(liste) ? liste : []).find((s) => rundeOffen(s, { zeit }) && /^\/abrufen\/alle($|\/faecher\/)/.test(s.weg || ""));
+  const offen = (Array.isArray(liste) ? liste : []).find((s) => rundeOffen(s, { zeit }) && rundeBegonnen(s) && /^\/abrufen\/alle($|\/faecher\/)/.test(s.weg || ""));
   return offen?.weg || "/abrufen/alle";
 }
 
@@ -85,6 +85,9 @@ export function rundeOffen(s, { basis = null, zeit = Date.now() } = {}) {
 /** Geht es genau dort weiter? Nur am selben Lerntag. */
 export const rundeGilt = (s, wahl = {}) =>
   rundeOffen(s, wahl) && s.lerntag === tagesSchluessel(wahl.zeit ?? Date.now());
+
+/** Begonnen heißt: mindestens eine Karte ist beantwortet. Eine nur geöffnete Runde ist keine unterbrochene. */
+export const rundeBegonnen = (s) => Boolean(s?.ergebnisse?.length);
 
 /**
  * Die offene Karte einer Runde von einem früheren Tag, mit dem schon

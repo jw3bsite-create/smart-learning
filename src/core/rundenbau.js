@@ -66,13 +66,13 @@ export function mitErster(sitzung, schluessel, { karten, zustaende, stapelVon, a
  * blieb, sonst mit einer neuen. `plan` sind die Angaben für rundeBauen.
  *
  * `gespeichert`  der Schnappschuss dieses Orts (runde.js) oder null
- * `uebergabe`    der Stand der Frage auf der Startseite: Einschätzung, Text, Uhren
+ * `start`        womit eine neue Runde beginnt (Frage der Startseite)
  *
  * Eine Runde von einem früheren Tag geht mit ihrer offenen Karte weiter,
  * danach gilt der heutige Plan. Ergebnis: Lauf, Kennung der Runde (null: neu)
  * und die schon gelaufenen Uhren.
  */
-export function rundeBeginnen(plan, { gespeichert = null, uebergabe = null, start = null, danach = false, zeit = Date.now() } = {}) {
+export function rundeBeginnen(plan, { gespeichert = null, start = null, danach = false, zeit = Date.now() } = {}) {
   if (rundeGilt(gespeichert, { zeit })) {
     const stapelVon = gespeichert.cram ? endspurtStapel(plan.stapelVon, plan.fach, plan.stapel, plan.ordner) : plan.stapelVon;
     const sitzung = rundeWiederherstellen(gespeichert, { karten: plan.karten, zustaende: plan.zustaende, stapelVon });
@@ -87,14 +87,6 @@ export function rundeBeginnen(plan, { gespeichert = null, uebergabe = null, star
   let sitzung = rundeBauen(plan);
   if (zuerst) sitzung = mitErster(sitzung, zuerst, { ...plan, alsUebung: !start });
   const erste = sitzung.aufgaben[0]?.schluessel;
-  let lauf = neuerLauf(sitzung, { danach, groesse: plan.groesse, eingabe: offene && erste === offene.schluessel ? offene.eingabe : "" });
-  const uhren = { beginn: null, erinnert: null };
-  if (uebergabe && erste && uebergabe.schluessel === erste) {
-    const auf = Boolean(uebergabe.aufgedeckt && uebergabe.konfidenz);
-    lauf = { ...lauf, eingabe: uebergabe.eingabe || "", konfidenz: uebergabe.konfidenz || null,
-      phase: auf ? "aufgedeckt" : uebergabe.konfidenz && !danach ? "tippen" : lauf.phase };
-    uhren.beginn = uebergabe.beginn || null;
-    if (auf) uhren.erinnert = uebergabe.erinnert ?? (uebergabe.beginn ? zeit - uebergabe.beginn : null);
-  }
-  return { lauf, id: alt?.id || null, uhren };
+  const lauf = neuerLauf(sitzung, { danach, groesse: plan.groesse, eingabe: offene && erste === offene.schluessel ? offene.eingabe : "" });
+  return { lauf, id: alt?.id || null, uhren: { beginn: null, erinnert: null } };
 }

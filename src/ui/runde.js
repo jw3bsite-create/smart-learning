@@ -13,7 +13,7 @@
 import { useSyncExternalStore } from "react";
 import { gleicheStelle } from "../core/stellen.js";
 import { stelleMerken, STELLEN_EREIGNIS } from "./stellen.js";
-import { rundenEinfuegen, rundenOhne, rundeAusListe } from "../core/runde.js";
+import { rundenEinfuegen, rundenOhne, rundeAusListe, rundeBegonnen } from "../core/runde.js";
 
 const SCHLUESSEL = "kk:abrufRunden";
 const ALT = "kk:abrufRunde";
@@ -70,7 +70,7 @@ function juengste() {
   let roh = null;
   try { roh = localStorage.getItem(SCHLUESSEL) ?? localStorage.getItem(ALT); } catch (e) { /* gesperrt */ }
   if (gelesen.roh !== roh) gelesen = { roh, liste: rundenLaden() };
-  return rundeAusListe(gelesen.liste);
+  return rundeAusListe(gelesen.liste.filter(rundeBegonnen));
 }
 const hoeren = (fn) => {
   window.addEventListener(EREIGNIS, fn);
@@ -78,5 +78,5 @@ const hoeren = (fn) => {
   return () => { window.removeEventListener(EREIGNIS, fn); window.removeEventListener(STELLEN_EREIGNIS, fn); };
 };
 
-/** Die jüngste offene Runde, stets aktuell, auch auf einer Seite, die verborgen im Speicher lag. */
+/** Die jüngste unterbrochene Runde (mindestens eine Karte beantwortet), stets aktuell, auch auf einer Seite, die verborgen im Speicher lag. */
 export const useRunde = () => useSyncExternalStore(hoeren, juengste);

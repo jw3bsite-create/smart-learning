@@ -1,6 +1,7 @@
 /*
  * Die Antworten unten: Feld, „Wie sicher bist du?“, dann die Bewertung. Immer
- * am selben Platz, damit der Daumen nicht suchen muss.
+ * am selben Platz, damit der Daumen nicht suchen muss. `aufStart`: unter der
+ * Frage der Startseite, ohne „Kommt nicht dran“ und „Warum lag ich falsch?“.
  */
 
 import React, { useEffect, useState } from "react";
@@ -23,7 +24,7 @@ const abstand = (ms) => {
   return tage < 365 ? Math.round(tage / 30.44) + " Monate" : (tage / 365.25).toFixed(1).replace(".", ",").replace(",0", "") + " Jahre";
 };
 
-export default function Unten({ r, feld, feldOffen, wahlfrei, tippen, imKopf, waehlen, fertig, breit }) {
+export default function Unten({ r, feld, feldOffen, wahlfrei, tippen, imKopf, waehlen, fertig, breit, aufStart = false }) {
   const { lauf, teile, rechenweg, wo } = r;
   const [zeichen, setZeichen] = useMerker("abrufZeichen", false);
   const schutz = useTippSchutz(lauf.phase + wo + lauf.schrittNr);
@@ -32,13 +33,14 @@ export default function Unten({ r, feld, feldOffen, wahlfrei, tippen, imKopf, wa
   if (lauf.phase === "aufgedeckt") {
     return (
       <footer className="abruf-unten">
-        {lauf.innehalten ? <Innehalten r={r} /> : (
+        {lauf.innehalten ? <Innehalten r={r} aufStart={aufStart} /> : (
           <>
-            {breit && <p className="abruf-frage-dazu">Wie gut wusstest du es?</p>}
+            {aufStart ? <div className="abruf-zeile"><span>Wie gut wusstest du es?</span></div>
+              : breit && <p className="abruf-frage-dazu">Wie gut wusstest du es?</p>}
             <Bewertung r={r} wenn={wenn} breit={breit} />
           </>
         )}
-        {!lauf.innehalten && !r.probe && <button type="button" className="abruf-leise" onClick={wenn(r.ausnehmen)}>Kommt nicht dran</button>}
+        {!lauf.innehalten && !r.probe && !aufStart && <button type="button" className="abruf-leise" onClick={wenn(r.ausnehmen)}>Kommt nicht dran</button>}
       </footer>
     );
   }
@@ -90,7 +92,7 @@ function Bewertung({ r, wenn, breit }) {
 }
 
 /* Sicher, aber falsch: einen Augenblick nur die Lösung (core/abruflauf.js). */
-function Innehalten({ r }) {
+function Innehalten({ r, aufStart }) {
   const { ab } = r.lauf.innehalten;
   const [frei, setFrei] = useState(Date.now() >= ab);
   useEffect(() => {
@@ -102,7 +104,7 @@ function Innehalten({ r }) {
     <>
       <p className="abruf-innehalten">Du warst dir sicher. Lies die Lösung in Ruhe.</p>
       <Knopf art="voll breit" disabled={!frei} onClick={r.nachInnehalten}>Weiter</Knopf>
-      {!r.probe && (
+      {!r.probe && !aufStart && (
         <button type="button" className="abruf-leise" disabled={!frei} onClick={() => { r.nachInnehalten(); r.warumFalsch(aufgabe); }}>
           Warum lag ich falsch?</button>)}
     </>

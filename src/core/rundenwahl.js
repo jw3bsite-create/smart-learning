@@ -15,9 +15,9 @@ export function umfangVon(id) {
   return Number.isFinite(z) ? z : 100000;
 }
 
-/** Was zur Wahl steht, wenn noch `offen` Karten da sind: zu große Mengen fallen weg. */
-export function mengenFuer(offen) {
-  const wahl = MENGEN.filter((m) => m.zahl < offen).map((m) => ({ ...m, name: String(m.zahl) }));
+/** Was zur Wahl steht, wenn `offen` Karten da sind: zu große Mengen fallen weg, und was nicht über `schon` hinausgeht. */
+export function mengenFuer(offen, schon = 0) {
+  const wahl = MENGEN.filter((m) => m.zahl > schon && m.zahl < offen).map((m) => ({ ...m, name: String(m.zahl) }));
   return [...wahl, { id: "frei", zahl: offen, name: offen === 1 ? "Eine" : "Alle " + offen }];
 }
 

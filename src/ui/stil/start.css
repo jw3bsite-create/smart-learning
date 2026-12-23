@@ -15,20 +15,31 @@
 .luecke { display: inline-block; min-width: 2.2em; padding: 0 0.15em; border-bottom: 2px solid var(--akzent-text); line-height: 1.05; }
 .luecke.offen { color: var(--akzent-text); }
 
-.tagesfrage { margin: 0 -6px; }
+/* Die Runde auf der Startseite: ein Platz fester Höhe für Frage und Lösung,
+   darunter die Antworten aus dem Abrufen (abrufen.css). Sie bleiben stehen,
+   wo sie sind, von der Frage über die Lösung bis zur nächsten Frage. */
+.tagesfrage { position: relative; margin: 0 -6px; }
 /* Auf kleinen Schirmen rückt die Frage zusammen, damit die Antworten über der Leiste stehen. */
-.tagesfrage-platz { height: clamp(190px, 100dvh - 538px, 306px); padding: 14px 8px; }
-.tagesfrage.tippt .tagesfrage-platz { height: clamp(120px, 100dvh - 608px, 236px); }
+.tagesfrage-platz { display: flex; flex-direction: column; height: clamp(190px, 100dvh - 546px, 306px); animation: frage-da calc(0.18s * var(--wechsel)) ease-out; }
+@keyframes frage-da { from { opacity: 0; } }
+.tagesfrage-frage { flex: 1; padding: 14px 8px; border-radius: 24px; cursor: pointer; }
+.tagesfrage.tippt .tagesfrage-platz { height: clamp(120px, 100dvh - 612px, 240px); }
 @media (max-height: 520px) and (min-width: 861px) { .tagesfrage .tagesfrage-platz { height: max(96px, 100dvh - 318px); } }
 .tagesfrage-stelle { display: block; margin-bottom: 14px; font-family: var(--schriftart); font-size: var(--s16); }
-/* Das Feld blendet ein, während die Frage nach oben gleitet (Tagesfrage.jsx). */
-.tagesfrage-feld-huelle { height: 0; overflow: hidden; opacity: 0; padding: 0 4px; margin: 0 -4px; transition: opacity calc(0.25s * var(--wechsel)); }
-.tagesfrage.tippt .tagesfrage-feld-huelle { height: 74px; opacity: 1; }
-.tagesfrage-feld { height: 56px; margin: 4px 0 14px; padding: 0 24px; border-radius: 28px; }
-.tagesfrage-zeile { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin: 0 6px 4px; }
+.tagesfrage.auf .tagesfrage-frage { flex: 0 1 auto; min-height: 56px; max-height: 45%; padding: 22px 8px 6px; }
+.tagesfrage.auf .tagesfrage-frage .passend-text { width: var(--frage-breite, 100%); opacity: 0.8; }
+.tagesfrage-frage.wandert { overflow: visible; }
+.tagesfrage .abruf-loesung { padding: 8px 8px 24px; }
+.tagesfrage .abruf-unten { max-width: none; min-height: 126px; padding: 0; }
+.tagesfrage .abruf-feld { margin: 4px 0 6px; }
+.tagesfrage .abruf-innehalten { display: grid; place-items: center; min-height: 48px; margin: 0; }
+/* Die Meldung steht gleich unter den Antworten, solange an der Stelle der Fehler von gestern. */
+.tagesfrage-meldung { position: relative; z-index: 2; height: 0; display: flex; justify-content: center; }
+.tagesfrage-meldung > .abruf-meldung { flex: none; height: fit-content; margin: 10px 0 0; }
 .tagesfrage-fehler { display: flex; justify-content: center; width: 100%; min-height: 56px; margin-top: 6px; gap: 10px; }
+.tagesfrage-fehler.weg { visibility: hidden; }
 .tagesfrage-fehler.zurueck svg { order: -1; transform: rotate(180deg); }
-.tagesfrage > .knopf.breit { margin-top: 26px; }
+.tagesfrage > .knopf.breit { margin: 26px 0; }
 
 /* Die Pille der Antworten: Einschätzung und Bewertung. */
 .antwortpille { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); padding: 5px; border-radius: 36px; background: var(--flaeche); }
@@ -119,17 +130,14 @@
   .start-ziele .zielbalken { height: 8px; margin-top: 9px; --rund: 4px; }
 
   .tagesfrage { margin: 0; }
-  .tagesfrage-platz { height: 296px; padding: 20px 8px; transition-duration: calc(0.25s * var(--wechsel)); }
-  .tagesfrage.tippt .tagesfrage-platz { height: 222px; }
+  .tagesfrage-platz { height: 316px; }
+  .tagesfrage-frage { padding: 20px 8px; }
+  .tagesfrage.tippt .tagesfrage-platz { height: 242px; }
   .tagesfrage-platz .passend-text .frage { line-height: 1.12; letter-spacing: -0.02em; }
   .tagesfrage-stelle { margin-bottom: 12px; font-size: var(--s17); }
-  .tagesfrage-feld-huelle { width: 648px; max-width: 100%; margin: 0 auto; transition-duration: calc(0.25s * var(--wechsel)); }
-  .tagesfrage.tippt .tagesfrage-feld-huelle { height: 78px; }
-  .tagesfrage-feld { height: 60px; padding: 0 28px; border-radius: 30px; font-size: calc(20px * var(--gr)); }
-  .tagesfrage-zeile { width: 592px; max-width: calc(100% - 48px); min-height: 48px; margin: 4px auto; font-size: var(--s18); }
-  .tagesfrage-zeile .textknopf { min-height: 48px; font-size: var(--s18); }
-  .tagesfrage .antwortpille { max-width: 640px; margin: 0 auto; padding: 6px; border-radius: 40px; }
-  .tagesfrage .antwortpille > button { min-height: 68px; border-radius: 34px; font-size: var(--s19); }
+  .tagesfrage .abruf-unten { max-width: 640px; min-height: 132px; }
+  .tagesfrage .abruf-loesung .passend-text { margin-block: auto; }
+  .tagesfrage .abruf-feld { margin: 0 0 14px; }
   .antwortpille.einschaetzung { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.25fr); }
   .antwortpille kbd { background: var(--gewaehlt); color: var(--text); font-weight: 600; font-size: 15px; }
   .tagesfrage > .knopf.breit { display: flex; width: 420px; margin: 26px auto 0; }

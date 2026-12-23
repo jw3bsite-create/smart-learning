@@ -7,10 +7,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { neuerLauf, aktuelle, einschaetzen, antwortFertig, weiterschreiben, schrittPruefen, hakenUm, stimmtGenau, haeltInne,
-  flagFuer, nachBewertung, verbuchtNachtragen, spaeterErneut, karteHeraus, karteErneuern, balkenStuecke } from "../src/core/abruflauf.js";
+  flagFuer, nachBewertung, verbuchtNachtragen, spaeterErneut, karteHeraus, karteErneuern, balkenStuecke, beantwortet, umfangSetzen, nochDazu } from "../src/core/abruflauf.js";
 import { rundeBauen, rundeBeginnen, mitErster } from "../src/core/rundenbau.js";
 import { rundenLinien, rundenSatz, tageKurz } from "../src/core/rundenende.js";
-import { rundeSchnappschuss, rundenOrt, ankerWeg } from "../src/core/runde.js";
+import { rundeSchnappschuss, rundenOrt, ankerWeg, rundeBegonnen } from "../src/core/runde.js";
 import { NOTEN, KONFIDENZ, neuerZustand } from "../src/core/fsrs.js";
 import { WERTE } from "../src/core/wiedervorlage.js";
 import { lerntagBeginn } from "../src/core/util.js";
@@ -153,14 +153,32 @@ test("Die Karte der Startseite steht vorn, auch wenn der Plan sie nicht zog", ()
   assert.deepEqual(mitErster({ aufgaben: [aufgabe("a"), aufgabe("b")] }, "b:td", plan).aufgaben.map((a) => a.schluessel), ["b:td", "a:td"]);
 });
 
-test("Beginnen mit der Übergabe: Einschätzung, Text und Uhren kommen mit", () => {
-  const r = rundeBeginnen(plan, { start: "c:td", danach: true, zeit: JETZT,
-    uebergabe: { schluessel: "c:td", konfidenz: 2, eingabe: "mein Text", aufgedeckt: true, beginn: JETZT - 8000, erinnert: 7000 } });
-  assert.equal(aktuelle(r.lauf).schluessel, "c:td");
-  assert.deepEqual([r.lauf.phase, r.lauf.konfidenz, r.lauf.eingabe], ["aufgedeckt", 2, "mein Text"]);
-  assert.deepEqual(r.uhren, { beginn: JETZT - 8000, erinnert: 7000 });
-  const fremd = rundeBeginnen(plan, { start: "c:td", danach: true, uebergabe: { schluessel: "a:td", konfidenz: 2, aufgedeckt: true } });
-  assert.equal(fremd.lauf.phase, "tippen", "eine andere Karte übernimmt nichts");
+const schluessel = (l) => l.aufgaben.map((a) => a.schluessel[0] + (a.wiederholung ? "+" : "")).join("");
+
+test("Umfang mitten in der Runde: Beantwortetes zählt mit, offene Karte und Wiedervorlagen bleiben", () => {
+  let l = { ...lauf(["a", "b", "c", "d", "e"]), stelle: 0, phase: "aufgedeckt" };
+  l = { ...bewerten(l, NOTEN.NOCHMAL), phase: "aufgedeckt" };
+  l = { ...bewerten(l, NOTEN.GUT), eingabe: "halb" };
+  assert.equal(schluessel(l), "abcdea+");
+  assert.equal(beantwortet(l), 2);
+  const klein = umfangSetzen(l, 3);
+  assert.equal(schluessel(klein), "abca+", "zwei beantwortet, die offene und was noch einmal kommt");
+  assert.deepEqual([klein.eingabe, klein.stelle, klein.wv.folge.map((x) => x.id)], ["halb", 2, ["a:td", "b:td", "c:td", "a:td"]]);
+  assert.equal(schluessel(umfangSetzen(l, 1)), "abca+", "die offene Karte bleibt immer");
+  const gross = umfangSetzen(l, 100, [aufgabe("f")], "frei");
+  assert.equal(schluessel(gross), "abcdea+f");
+  assert.equal(gross.wv.folge.length, gross.aufgaben.length);
+  assert.equal(gross.groesse, "frei");
+  assert.equal(schluessel(bewerten({ ...gross, phase: "aufgedeckt" }, NOTEN.GUT)), "abcdea+f", "die Runde geht normal weiter");
+  assert.equal(schluessel(umfangSetzen(lauf(["a"]), 2, [aufgabe("b"), aufgabe("c")])), "ab", "auch vor der ersten Antwort");
+});
+
+test("Größer wird die Runde nur aus dem Plan, und neue Karten nur bis zum Tageslimit", () => {
+  const alt = { state: 2, last_review: 1, reps: 3 };
+  const l = lauf(["a"]);                                  // a ist neu und noch offen
+  const plan = { aufgaben: [aufgabe("b", { zustand: alt }), aufgabe("c"), aufgabe("d")] };   // heute zwei neue erlaubt
+  assert.deepEqual(nochDazu(l, plan).map((a) => a.schluessel), ["b:td", "c:td"]);
+  assert.deepEqual(nochDazu(lauf(["a", "b"]), { aufgaben: [aufgabe("a"), aufgabe("b")] }), []);
 });
 
 test("Heute geht es genau dort weiter, morgen mit der offenen Karte", () => {
@@ -192,8 +210,12 @@ test("Orte: Die Basis behält die Form gespeicherter Runden", () => {
   assert.equal(rundenOrt({ faecherIds: ["ma", "de"] }).weg, "/abrufen/alle/faecher/ma,de");
 });
 
-test("Der Anker nimmt seine eigene offene Runde, nicht die eines Stapels", () => {
-  const l = neuerLauf({ aufgaben: [aufgabe("a")] }, { danach: true });
+test("Der Anker nimmt seine eigene begonnene Runde, nicht die eines Stapels und keine nur geöffnete", () => {
+  let l = lauf(["a", "b"]);
+  const nur = rundeSchnappschuss({ id: "0", ...rundenOrt({ faecherIds: ["ma"] }), titel: "x", sitzung: l, ...l, zeit: JETZT });
+  assert.equal(rundeBegonnen(nur), false);
+  assert.equal(ankerWeg([nur], JETZT), "/abrufen/alle");
+  l = bewerten({ ...l, phase: "aufgedeckt" }, NOTEN.GUT);
   const s = (id, ort) => rundeSchnappschuss({ id, ...rundenOrt(ort), titel: "x", sitzung: l, ...l, zeit: JETZT });
   assert.equal(ankerWeg([s("1", { fachId: "ma", stapelAuswahl: ["s1"] })], JETZT), "/abrufen/alle");
   assert.equal(ankerWeg([s("1", { bruecke: ["a:td"] }), s("2", { faecherIds: ["ma"] })], JETZT), "/abrufen/alle/faecher/ma");

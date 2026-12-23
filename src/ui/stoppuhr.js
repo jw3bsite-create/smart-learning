@@ -24,11 +24,17 @@ export function useStoppuhr() {
       } else if (u.seit === null) u.seit = jetzt();
     };
     document.addEventListener("visibilitychange", wechsel);
-    return () => document.removeEventListener("visibilitychange", wechsel);
+    /* Auch eine Seite, die nur verborgen im Speicher liegt, misst nicht weiter. */
+    wechsel();
+    return () => {
+      document.removeEventListener("visibilitychange", wechsel);
+      const u = uhr.current;
+      if (u.seit !== null) { u.summe += jetzt() - u.seit; u.seit = null; }
+    };
   }, []);
 
-  /** Von vorn, für eine neue Frage. */
-  const starten = () => { uhr.current = { summe: 0, seit: versteckt() ? null : jetzt(), steht: false }; };
+  /** Von vorn, für eine neue Frage; `schon` ist, was anderswo schon gemessen ist. */
+  const starten = (schon = 0) => { uhr.current = { summe: schon || 0, seit: versteckt() ? null : jetzt(), steht: false }; };
 
   /** Anhalten (beim Aufdecken) und die Millisekunden zurückgeben. Ein
       zweites Anhalten ändert nichts mehr. */
@@ -49,5 +55,8 @@ export function useStoppuhr() {
     u.steht = false; u.seit = versteckt() ? null : jetzt();
   };
 
-  return { starten, anhalten, fortsetzen };
+  /** Wie lange sie bisher lief, ohne sie anzuhalten. */
+  const gelaufen = () => Math.round(uhr.current.summe + (uhr.current.seit === null ? 0 : jetzt() - uhr.current.seit));
+
+  return { starten, anhalten, fortsetzen, gelaufen };
 }

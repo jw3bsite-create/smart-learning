@@ -13,6 +13,7 @@ test("angeboten wird nur, was es noch gibt", () => {
   assert.deepEqual(namen(48), ["5", "10", "20", "Alle 48"]);
   assert.deepEqual(namen(10), ["5", "Alle 10"]);
   assert.equal(mengenFuer(3).length, 1);
+  assert.deepEqual(mengenFuer(39, 6).map((m) => m.name), ["10", "20", "Alle 39"], "nichts, was schon beantwortet ist");
 });
 
 test("Fehler von gestern: alles Falsche des Vortags, heute schon Geübtes fällt heraus", () => {

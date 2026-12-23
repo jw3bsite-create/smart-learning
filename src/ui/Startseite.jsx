@@ -1,7 +1,7 @@
 /*
- * Start: die Zielbalken, eine Frage, Fehler von gestern, Weitermachen, zuletzt
- * gelernte Fächer, die Gleichung des Tages, Vorschläge und die Lernwoche. Ist
- * die Runde des Tages geschafft, steht statt der Frage „Genug für heute.“
+ * Start: die Zielbalken, die Runde des Tages, Fehler von gestern, Weitermachen,
+ * zuletzt gelernte Fächer, die Gleichung des Tages, Vorschläge und die
+ * Lernwoche. Ist die Runde geschafft, steht dort „Genug für heute.“
  *
  * Gerechnet wird in core/startseite.js; die Teile stehen in ui/start/.
  */
@@ -27,6 +27,7 @@ import { useLernvorschlaege } from "./vorschlaege.js";
 import Ziele from "./start/Ziele.jsx";
 import { useBreit } from "./bedienung.js";
 import Tagesfrage, { FehlerKarten, useFehlerVonGestern } from "./start/Tagesfrage.jsx";
+import RundenBlatt from "./RundenBlatt.jsx";
 import Weitermachen from "./start/Weitermachen.jsx";
 
 const Reaktion = spaeter(() => import("./Reaktion.jsx"));
@@ -82,9 +83,10 @@ export default function Startseite() {
   const heute = woche[3].zahl;
   const breit = useBreit();
   const fehler = useFehlerVonGestern();
-  const [stelle, setStelle] = useState(-1);            // −1: Tagesfrage, sonst der wievielte Fehler
-  /* Die Seite bleibt im Speicher (Buehne.jsx); wer wiederkommt, findet die Tagesfrage. */
-  useEffect(() => () => setStelle(-1), []);
+  const [fehlerAb, setFehlerAb] = useState(null);      // null: Tagesrunde, sonst ab diesem Fehler von gestern
+  const [mehr, setMehr] = useState(false);
+  /* Die Seite bleibt im Speicher (Buehne.jsx); wer wiederkommt, findet die Tagesrunde. */
+  useEffect(() => () => setFehlerAb(null), []);
 
   if (!stapel.some((s) => !s.deleted)) {
     return (
@@ -103,7 +105,7 @@ export default function Startseite() {
   return (
     <div className="mitte startseite">
       <Ziele />
-      {lage === "frage" || fehler[stelle] ? <Tagesfrage schon={schon} zuletztIds={zuletztIds} fehler={fehler} stelle={stelle} setStelle={setStelle} /> : (
+      <Tagesfrage offen={lage === "frage"} schon={schon} zuletztIds={zuletztIds} fehler={fehler} ab={fehlerAb} setAb={setFehlerAb} geschafft={
         <section className={"start-genug" + (lage === "nichts" ? " nichts" : "")}>
           {lage === "genug" && <Heutige gelernt={gelernt} />}
           <h1>{lage === "genug" ? "Genug für heute." : "Heute ist nichts fällig."}</h1>
@@ -111,13 +113,13 @@ export default function Startseite() {
             : morgen ? "Morgen " + (morgen === 1 ? "wartet eine Karte." : "warten " + morgen + " Karten.") : "Neue Karten kommen dazu, sobald du welche anlegst."}</p>
           <div className="start-genug-zeile">
             <Woche tage={woche} />
-            {offen.gesamt > 0 ? <Knopf onClick={() => gehe("/abrufen/alle")}>Noch eine</Knopf>
+            {offen.gesamt > 0 ? <Knopf onClick={() => setMehr(true)}>Noch eine</Knopf>
               : <Knopf onClick={() => gehe("/fragen")}>Fragen üben</Knopf>}
           </div>
-        </section>
-      )}
+        </section>} />
+      {mehr && <RundenBlatt aufSchliessen={() => setMehr(false)} />}
 
-      {breit && <FehlerKarten fehler={fehler} stelle={stelle} setStelle={setStelle} />}
+      {breit && <FehlerKarten fehler={fehler} ab={fehlerAb} setAb={setFehlerAb} />}
       <Weitermachen zuletzt={zuletzt} />
       {lernfaecher.length > 0 && (
         <div className="start-faecher">

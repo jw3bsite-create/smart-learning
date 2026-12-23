@@ -13,7 +13,7 @@
  */
 
 import { startPhase, nachTippen, nachKonfidenz, eingabeWiederOffen } from "./ablauf.js";
-import { NOTEN, KONFIDENZ } from "./fsrs.js";
+import { NOTEN, KONFIDENZ, istNeu } from "./fsrs.js";
 import { fortschrittAnteil, inStuecke, KURZE_RUNDE } from "./fortschritt.js";
 import { gleichwertig } from "./text.js";
 import { schrittBilanz } from "./model.js";
@@ -137,6 +137,38 @@ export function karteHeraus(lauf, kartenId, { danach }) {
   const neu = { ...lauf, aufgaben: lauf.aufgaben.filter((_, i) => behalten[i]),
     wv: lauf.wv ? { ...lauf.wv, folge: lauf.wv.folge.filter((_, i) => behalten[i]) } : null };
   return war ? zurStelle(neu, lauf.stelle, { danach }) : neu;
+}
+
+const schluesselVon = (liste) => new Set(liste.map((a) => a.schluessel));
+
+/** Wie viele verschiedene Karten der Runde schon beantwortet sind. */
+export const beantwortet = (lauf) => schluesselVon(lauf.aufgaben.slice(0, lauf.stelle)).size;
+
+/**
+ * Was der Plan über diese Runde hinaus noch hergibt. `sitzung` ist die Runde
+ * mit allem, was heute ansteht (rundeBauen). Neue Karten zieht sie jedes Mal
+ * anders; die noch offenen neuen dieser Runde zählen darum vom Tageslimit ab.
+ */
+export function nochDazu(lauf, sitzung) {
+  const drin = schluesselVon(lauf.aufgaben);
+  const alle = sitzung?.aufgaben || [];
+  const istNeue = (a) => istNeu(a.zustand);
+  const offeneNeue = lauf.aufgaben.slice(lauf.stelle).filter((a) => !a.wiederholung && istNeue(a)).length;
+  let frei = Math.max(0, alle.filter(istNeue).length - offeneNeue);
+  return alle.filter((a) => !drin.has(a.schluessel) && (!istNeue(a) || frei-- > 0));
+}
+
+/**
+ * Die Runde mitten darin auf `zahl` Karten bringen. Beantwortetes zählt mit,
+ * die offene Karte und was noch einmal kommt bleiben. Wird sie größer, kommt
+ * das Übrige aus `dazu` ans Ende; wird sie kleiner, fallen die letzten weg.
+ */
+export function umfangSetzen(lauf, zahl, dazu = [], groesse = lauf.groesse) {
+  let frei = Math.max(0, zahl - beantwortet(lauf));
+  const bleibt = lauf.aufgaben.map((a, i) => i < lauf.stelle || a.wiederholung > 0 || frei-- > 0 || i === lauf.stelle);
+  const neue = frei > 0 ? dazu.slice(0, frei) : [];
+  const wv = lauf.wv && { ...lauf.wv, folge: [...lauf.wv.folge.filter((_, i) => bleibt[i]), ...neue.map((a) => ({ id: a.schluessel, grund: "erst" }))] };
+  return { ...lauf, groesse, wv, aufgaben: [...lauf.aufgaben.filter((_, i) => bleibt[i]), ...neue] };
 }
 
 /** Eine bearbeitete Karte überall in der Runde erneuern. */

@@ -18,6 +18,7 @@ import { rundenLaden, useRunde, rundeLoeschen } from "./runde.js";
 import { bestaetigen } from "./Rueckfragen.jsx";
 import { SymbolKnopf } from "./basis.jsx";
 import RundenBlatt from "./RundenBlatt.jsx";
+import { bereitWeg, useBereitWeg } from "./abrufen/bereit.js";
 import { bewegt } from "./uebergang.js";
 import { useLeistenzug } from "./leistenzug.js";
 
@@ -69,7 +70,8 @@ export default function Leiste({ weg, geht = false }) {
   const ort = hin ?? gewaehlt;
 
   const oeffnen = (i) => {
-    const ziel = i === 2 ? ankerWeg(rundenLaden()) : REITER[i].ziel;
+    /* Auf der Startseite öffnet der Anker genau die Frage, die dort steht. */
+    const ziel = i !== 2 ? REITER[i].ziel : (jetzigerWeg() === START && bereitWeg()) || ankerWeg(rundenLaden());
     if (ziel === jetzigerWeg()) { setHin(null); window.scrollTo({ top: 0, behavior: bewegt() ? "smooth" : "auto" }); return; }
     setHin(i);
     gehe(ziel);
@@ -97,13 +99,16 @@ export default function Leiste({ weg, geht = false }) {
 }
 
 /**
- * Eine unterbrochene Runde wartet hier, auf jeder Seite außer beim Lernen.
+ * Eine unterbrochene Runde wartet hier, auf jeder Seite außer beim Lernen und
+ * außer dort, wo sie selbst steht.
  * Ein Tipp führt zu der Karte zurück, an der man war. Das Kreuz beendet sie:
  * Bewertetes bleibt verbucht, nur Reihenfolge und Wiedervorlagen verfallen.
  */
-export function Fortsetzen() {
+export function Fortsetzen({ weg }) {
   const runde = useRunde();
-  const sichtbar = rundeOffen(runde);
+  /* Steht sie gerade auf der Startseite, wartet sie nirgends. */
+  const steht = useBereitWeg() === runde?.weg && weg === START;
+  const sichtbar = rundeOffen(runde) && !steht;
   useEffect(() => {
     document.documentElement.classList.toggle("mit-runde", sichtbar);
     return () => document.documentElement.classList.remove("mit-runde");

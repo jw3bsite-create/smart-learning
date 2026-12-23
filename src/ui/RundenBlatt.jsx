@@ -12,11 +12,12 @@ import { gehe } from "./wege.js";
 import { Dialog, Knopf } from "./basis.jsx";
 import { groesseFuerRunde } from "./rundenwahl.js";
 
-export function Mengen({ offen, waehlen }) {
+/** `schon`: so viele sind in dieser Runde beantwortet; `ist`: so groß ist sie gerade. */
+export function Mengen({ offen, waehlen, schon = 0, ist = null }) {
   return (
     <div className="mengen">
-      {mengenFuer(offen).map((m) => (
-        <button key={m.id} type="button" className="knopf" onClick={() => waehlen(m.id)}>{m.name}</button>
+      {mengenFuer(offen, schon).map((m) => (
+        <button key={m.id} type="button" className="knopf" aria-pressed={ist === null ? undefined : m.zahl === ist} onClick={() => waehlen(m.id)}>{m.name}</button>
       ))}
     </div>
   );

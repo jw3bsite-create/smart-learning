@@ -11,6 +11,7 @@ import { gehe } from "../wege.js";
 import Tonaufnahme from "../Tonaufnahme.jsx";
 import { useBreit } from "../bedienung.js";
 import { Dialog, Menue, MenuePunkt, SymbolKnopf, useTastatur } from "../basis.jsx";
+import { Mengen } from "../RundenBlatt.jsx";
 import DieseRunde from "./DieseRunde.jsx";
 
 /* Muss zu den Tasten in modes/Abrufen.jsx passen. */
@@ -26,13 +27,24 @@ const KUERZEL = [
   [["Esc"], "Runde verlassen, sie bleibt offen"],
 ];
 
+/* Umfang, keine Auswahl (Regel 7): Welche Karten dazukommen, sagt der Plan. */
+function Umfang({ r, gesamt, aufSchliessen }) {
+  const [{ schon, alle, setzen }] = useState(r.umfang);
+  return (
+    <Dialog titel="Wie viele Karten?" aufSchliessen={aufSchliessen}>
+      {schon > 0 && <p className="neben unten-16">{schon === 1 ? "Eine hast du schon, sie zählt mit." : schon + " hast du schon, sie zählen mit."}</p>}
+      <Mengen offen={alle} schon={schon} ist={gesamt} waehlen={(id) => { setzen(id); aufSchliessen(); }} />
+    </Dialog>
+  );
+}
+
 export default function Kopf({ r, aufSchliessen, bearbeiten }) {
   const { einstellungen, fachVon } = useDaten();
   const { lauf, aufgabe, teile } = r;
   const auf = lauf.phase === "aufgedeckt";
   const balken = useMemo(() => balkenStuecke(lauf), [lauf.ergebnisse, lauf.aufgaben, lauf.stelle]);
   const breit = useBreit();
-  const [fenster, setFenster] = useState(null);        // "runde" | "tasten" | "ton"
+  const [fenster, setFenster] = useState(null);        // "umfang" | "runde" | "tasten" | "ton"
   useTastatur({ "?": () => setFenster("tasten") });
   const vorlesen = (text, seite) => sprich(text, seite === "dt" ? aufgabe.stapel?.defLang : aufgabe.stapel?.termLang, einstellungen.sprechTempo);
   /* Woher die Karte kommt, erst nach der Lösung: Vorher verriete es oft schon das Verfahren. */
@@ -44,7 +56,7 @@ export default function Kopf({ r, aufSchliessen, bearbeiten }) {
         aria-valuenow={Math.round(100 * balken.stuecke.reduce((a, b) => a + b, 0) / balken.stuecke.length)}>
         {balken.stuecke.map((anteil, i) => <span key={i}><i style={{ transform: `scaleX(${anteil})` }} /></span>)}
       </div>
-      {balken.lang && <span className="abruf-noch">noch {balken.noch}</span>}
+      <button type="button" className="abruf-noch" aria-label={"Noch " + balken.noch + ", Umfang ändern"} onClick={() => setFenster("umfang")}>noch {balken.noch}</button>
       <Menue titel={auf ? herkunft : "Diese Karte"} knopf={<SymbolKnopf symbol="mehr" titel="Mehr zu dieser Karte" />}>
         {auf && <p className="neben abruf-richtung">{richtungName(aufgabe.richtung, aufgabe.stapel)}</p>}
         <MenuePunkt symbol="laut" onClick={() => vorlesen(frageText(teile), aufgabe.richtung)}>Frage vorlesen</MenuePunkt>
@@ -57,6 +69,7 @@ export default function Kopf({ r, aufSchliessen, bearbeiten }) {
         {breit && <MenuePunkt symbol="tastatur" onClick={() => setFenster("tasten")}>Tasten</MenuePunkt>}
         <MenuePunkt symbol="zahnrad" onClick={() => gehe("/einstellungen/lernen")}>Einstellungen</MenuePunkt>
       </Menue>
+      {fenster === "umfang" && <Umfang r={r} gesamt={balken.gesamt} aufSchliessen={() => setFenster(null)} />}
       {fenster === "runde" && <DieseRunde r={r} aufSchliessen={() => setFenster(null)} />}
       {fenster === "ton" && (
         <Dialog titel="Selbst sprechen" aufSchliessen={() => setFenster(null)}>

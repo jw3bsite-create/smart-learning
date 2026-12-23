@@ -101,15 +101,16 @@ export async function finger(kontext, seite) {
 /** Spielt eine Runde im Abrufen zu Ende; jede `falsch`-te Karte beim ersten Mal falsch. */
 export const rundeSpielen = (seite, falsch = 0) => seite.evaluate(async (jede) => {
   const pause = (ms) => new Promise((r) => { setTimeout(r, ms); });
+  /* Die Startseite liegt verborgen daneben und zeigt dieselben Bausteine: nur in `.abrufen` suchen. */
   /* Wer in 0,3 Sekunden antwortet, klickt nur durch, und das zählt nicht: Die Uhr läuft vor. */
   const uhr = Date.now; let vor = 0;
   Date.now = () => uhr() + vor;
   for (let i = 0, karte = 0; i < 2000 && !document.querySelector(".abruf-ende"); i += 1) {
-    const noten = document.querySelectorAll(".bewertung button");
-    const knopf = [...document.querySelectorAll(".abruf-unten .knopf")].find((k) => !k.disabled);
-    const wieder = document.querySelector(".abruf-lage");
+    const noten = document.querySelectorAll(".abrufen .bewertung button");
+    const knopf = [...document.querySelectorAll(".abrufen .abruf-unten .knopf")].find((k) => !k.disabled);
+    const wieder = document.querySelector(".abrufen .abruf-lage");
     if (noten.length) { karte += 1; noten[jede && karte % jede === 0 && !wieder ? 0 : 2].click(); }
-    else ([...document.querySelectorAll(".einschaetzung button:nth-of-type(2)")].find((k) => k.offsetParent) || knopf)?.click();
+    else ([...document.querySelectorAll(".abrufen .einschaetzung button:nth-of-type(2)")].find((k) => k.offsetParent) || knopf)?.click();
     vor += 4000;
     await pause(280);
   }

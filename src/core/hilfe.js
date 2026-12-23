@@ -24,7 +24,7 @@ export const FRAGEN = [
     antwort: [
       "Welche Karten fällig sind, entscheidet der Plan. Aus den fälligen wird für jede Runde gezogen, und zwar gewichtet: Je näher die Klausur eines Fachs rückt, desto öfter kommen seine Karten, höchstens doppelt so oft. Gehören zur Klausur nur bestimmte Stapel, kommen nur diese öfter. Lange Überfälliges bekommt einen kleinen Zuschlag.",
       "Was in einer Runde nicht gezogen wird, bleibt fällig und kommt beim nächsten Mal.",
-      "Die Frage auf der Startseite stammt aus den Stapeln, die du zuletzt gelernt hast. Ist dort nichts fällig, aus allem anderen.",
+      "Auf der Startseite beginnt die Runde mit einer Karte aus den Stapeln, die du zuletzt gelernt hast. Ist dort nichts fällig, mit einer anderen.",
     ],
   },
   {
@@ -33,6 +33,7 @@ export const FRAGEN = [
     antwort: [
       "Abrufen ist der Weg, der den Lernplan bewegt: Hier entscheidet sich, wann eine Karte wiederkommt.",
       "Frage lesen, Antwort im Kopf bilden oder tippen, dann sagen, wie sicher du bist. Damit deckst du auf. Danach bewertest du dich selbst. „Lieber tippen“ gilt für die eine Karte.",
+      "Das geht gleich auf der Startseite, Frage für Frage an derselben Stelle. Ein Tipp auf die Frage oder auf den Anker zeigt dieselbe Runde groß.",
       "Mit der Zeit zeigt deine Sicherheit, ob dein Gefühl stimmt: Wie oft war „sicher“ wirklich richtig? Das steht unter Mehr, Einschätzung.",
       "Die Bewertung gibst du immer selbst, auch wenn das Getippte Zeichen für Zeichen stimmt. Ehrlich bewerten ist Teil des Lernens.",
     ],
@@ -53,6 +54,7 @@ export const FRAGEN = [
     frage: "Wie groß ist eine Runde beim Abrufen?",
     antwort: [
       "So groß, wie du es unter Einstellungen, Lernen bei „Karten je Runde“ festlegst. Für eine einzelne Runde hältst du den Anker unten gedrückt: Dort wählst du die Menge und bei Bedarf die Fächer.",
+      "Mitten in der Runde tippst du oben auf „noch 5“ und machst sie größer oder kleiner. Was du schon beantwortet hast, zählt mit.",
       "Karten, die du falsch hattest, kommen obendrauf: Eine Runde mit fünf hat fünf verschiedene Karten und ihre Wiederholungen.",
       "Danach ist genug für heute. Ist noch mehr fällig, steht es dabei, und „Noch eine Runde“ macht weiter. Ist gar nichts mehr fällig, kannst du neue Karten nehmen oder vorziehen. Vorgezogene zählen als Übung und verschieben keinen Termin.",
     ],
@@ -163,7 +165,7 @@ export const FRAGEN = [
     frage: "Wie komme ich zurück?",
     antwort: [
       "Auf jeder Seite, in die du hineingegangen bist, steht oben links ein Pfeil. Er bleibt beim Scrollen stehen und führt dorthin, wo du herkamst, auch an dieselbe Stelle der Liste.",
-      "Eine Runde verlässt du mit dem Kreuz. Sie bleibt offen, und unten steht „Fortsetzen“.",
+      "Eine Runde verlässt du mit dem Kreuz. Sie bleibt offen, und sobald du eine Karte beantwortet hast, steht unten „Fortsetzen“.",
       "Am iPhone geht auch die Wischgeste vom Rand, am PC die Seitentaste der Maus.",
     ],
   },

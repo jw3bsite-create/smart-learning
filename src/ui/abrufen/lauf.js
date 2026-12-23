@@ -23,10 +23,10 @@ import { maskenAntwort } from "../../core/masken.js";
 import { gewichtNachKlausur, klausurHoechst } from "../../core/klausuren.js";
 import { abrufStapel } from "../../core/fachordner.js";
 import { aktiv } from "../../core/massnahmen.js";
-import { VORGABE_MENGE } from "../../core/rundenwahl.js";
+import { VORGABE_MENGE, umfangVon } from "../../core/rundenwahl.js";
 import { gewuenschteGroesse, groesseVergessen } from "../rundenwahl.js";
 import { rundeLaden, rundeSpeichern, rundeLoeschen } from "../runde.js";
-import { uebernehmen, uebergabeErledigt } from "../uebergang.js";
+import { bereitlegen, bereitNehmen } from "./bereit.js";
 import { stapelGeoeffnet, stapelStelle } from "../zuletzt.js";
 import { erstesMal } from "../bedienung.js";
 import { useStoppuhr } from "../stoppuhr.js";
@@ -44,7 +44,7 @@ const neueKennung = () => "r" + Date.now().toString(36) + Math.random().toString
 
 export function useAbruflauf(orte) {
   const { fachId = null, faecherIds = null, ordnerAuswahl = null, stapelAuswahl = null, startSchluessel = null,
-    brueckeSchluessel = null, ganzerStapel = false } = orte;
+    brueckeSchluessel = null, ganzerStapel = false, aufStart = false } = orte;
   const daten = useDaten();
   const { karten, zustaende, stapelVon: alleStapelVon, faecher, fachVon, einstellungen, stapel, ordner, reviews, probe, offen,
     abrufVerbuchen, abrufZuruecknehmen, karteAendern, sitzungMerken, erklaerungAnlegen } = daten;
@@ -68,18 +68,20 @@ export function useAbruflauf(orte) {
   });
 
   const [anfang] = useState(() => {
-    const gewuenscht = gewuenschteGroesse();
-    const erste = startSchluessel || brueckeSchluessel?.[0];
-    const uebergabe = erste ? uebernehmen(erste) : null;
-    /* Eine Frage der Startseite oder eine gewählte Menge beginnt neu. */
-    const neu = probe || startSchluessel || uebergabe || gewuenscht;
+    const gewuenscht = aufStart ? null : gewuenschteGroesse();
+    /* Eine mitgegebene Startkarte oder eine gewählte Menge beginnt neu. */
+    const neu = probe || (startSchluessel && !aufStart) || gewuenscht;
+    const bereit = neu || aufStart ? null : bereitNehmen(ort.basis, daten);
+    if (bereit) return bereit;
     const gespeichert = neu ? null : rundeLaden(ort.basis);
-    return { titel: uebergabe?.name || gespeichert?.titel, ...rundeBeginnen(plan({ groesse: gewuenscht || vorgabe, bruecke: brueckeSchluessel, ...(gewuenscht ? { portion: null } : {}),
+    return { titel: gespeichert?.titel || orte.titel, ...rundeBeginnen(plan({ groesse: gewuenscht || vorgabe, bruecke: brueckeSchluessel, ...(gewuenscht ? { portion: null } : {}),
       ganzerStapel: ganzerStapel && stapelAuswahl?.length === 1 ? alleStapelVon(stapelAuswahl[0]) : null }), {
-      gespeichert, uebergabe, start: startSchluessel, danach }) };
+      gespeichert, start: startSchluessel, danach }) };
   });
   useEffect(() => {
+    if (aufStart) return;
     groesseVergessen();
+    bereitlegen(null);              // ab jetzt führt diese Seite die Runde
     /* Neuladen soll diese Runde fortsetzen, nicht die Startkarte neu fragen. */
     if (startSchluessel && !probe) ersetze(ort.weg);
   }, []);
@@ -105,7 +107,7 @@ export function useAbruflauf(orte) {
     const v = uhrVorgabe.current;
     uhrVorgabe.current = null;
     uhr.current = { wo, beginn: v?.beginn || Date.now(), erinnert: v?.erinnert ?? null, antwort: v?.antwort ?? null };
-    if (uhr.current.erinnert === null) stoppuhr.starten();
+    if (uhr.current.erinnert === null) stoppuhr.starten(v?.gelaufen);
   }, [wo]);
   useEffect(() => {
     if (wo && erinnerungVorbei(lauf.phase, { danach }) && uhr.current.erinnert === null) uhr.current.erinnert = stoppuhr.anhalten();
@@ -171,7 +173,6 @@ export function useAbruflauf(orte) {
   const verbuchen = (note) => {
     if (lauf.phase !== "aufgedeckt" || !aufgabe || bewertet.current === wo) return;
     bewertet.current = wo;
-    uebergabeErledigt(aufgabe.schluessel);
     const zeit = Date.now();
     const umbau = note === NOTEN.NOCHMAL && aktiv(einstellungen, "m5b") && istProblemkarte(reviews, aufgabe.schluessel);
     const zeiten = zeitenAusVerlauf(reviews, aufgabe.karte.setId);
@@ -258,6 +259,14 @@ export function useAbruflauf(orte) {
     karteHeraus(k.id);
   };
 
+  /** Mitten in der Runde: wie viele schon beantwortet sind, wie viele es höchstens würden, und auf eine Menge setzen. */
+  const umfang = () => {
+    const fest = lauf.cram || lauf.zusatz || brueckeSchluessel || ganzerStapel;
+    const dazu = fest ? [] : ablauf.nochDazu(lauf, rundeBauen(plan({ groesse: "frei", portion: null })));
+    return { schon: ablauf.beantwortet(lauf), alle: new Set(lauf.aufgaben.map((a) => a.schluessel)).size + dazu.length,
+      setzen: (groesse) => { setMeldung(null); setLauf((l) => ablauf.umfangSetzen(l, umfangVon(groesse), dazu, groesse)); } };
+  };
+
   /* Selbsterklärung nach „sicher, aber falsch“; die Runde bleibt offen. */
   const warumFalsch = async (a) => {
     const frage = frageText(aufgabeTeile(a.karte, a.richtung)).trim();
@@ -267,9 +276,14 @@ export function useAbruflauf(orte) {
   };
 
   /* ------------------------------- Merken -------------------------------- */
+  /* Unverändert heißt: nichts zu schreiben. Die Startseite liegt verborgen
+     weiter im Speicher und überschriebe beim Wiederkommen sonst den neueren
+     Stand des großen Abrufens. Und bloßes Ansehen ist noch keine Runde. */
+  const gemerkt = useRef(aufStart ? anfang.lauf : null);
   const merken = useRef(() => {});
   merken.current = () => {
-    if (probe || !lauf.aufgaben.length) return;
+    if (probe || !lauf.aufgaben.length || gemerkt.current === lauf) return;
+    gemerkt.current = lauf;
     if (lauf.fertig) { if (rundenId.current) rundeLoeschen(rundenId.current); return; }
     rundenId.current ??= neueKennung();
     rundeSpeichern(rundeSchnappschuss({ id: rundenId.current, ...ort, titel: name, sitzung: lauf, ...lauf, erinnert: uhr.current.erinnert }));
@@ -296,8 +310,11 @@ export function useAbruflauf(orte) {
       stapelStelle(einStapel, { modus: "abrufen", karteId: aufgabe.karte.id, richtung: aufgabe.richtung, weg: ort.weg });
   }, [aufgabe?.schluessel]);
 
+  const gezaehlt = useRef(null);
   useEffect(() => {
-    if (!lauf.fertig || !lauf.ergebnisse.length) return;
+    const letztes = lauf.ergebnisse.at(-1)?.zeit;
+    if (!lauf.fertig || !letztes || gezaehlt.current === letztes) return;
+    gezaehlt.current = letztes;
     const erste = lauf.ergebnisse.filter(ersterVersuch);
     sitzungMerken({ setId: null, subjectId: fachId, modus: "abrufen", gesamt: erste.length,
       richtig: erste.filter((e) => e.note >= NOTEN.GUT).length, dauer: Date.now() - rundeSeit.current });
@@ -329,14 +346,21 @@ export function useAbruflauf(orte) {
     ...weitereZaehlung(weitere),
   } : null), [lauf.fertig, lauf.aufgaben.length, zustaende]);
 
+  /* Warum diese Karte gerade kommt, wenn es nicht der Plan ist. */
+  const anlass = lauf.cram ? "Endspurt, ändert keine Termine" : probe ? "Probe, nichts wird gespeichert"
+    : aufgabe?.wiederholung ? (aufgabe.grund === "langsam" ? "Zur Festigung" : "Noch einmal")
+      : lauf.zusatz === "vorziehen" || aufgabe?.vorgezogen ? "Vorgezogen, zählt als Übung" : null;
+
   return {
-    lauf, aufgabe, teile, rechenweg, wo, danach, uebungsRunde: Boolean(lauf.cram || lauf.zusatz === "vorziehen"),
+    lauf, aufgabe, teile, rechenweg, wo, anlass, danach, ort, anfang, uebungsRunde: Boolean(lauf.cram || lauf.zusatz === "vorziehen"),
     einTippOffen: ablauf.einTippOffen(lauf, opt), getippt, punkte, genau, leicht, vorschlag, abstaende,
     hinweis: hinweisText, hinweisDa: hinweisFrei({ hinweis: hinweisText, sichtbarMs: hinweisMs, phase: lauf.phase }),
     uhr, schreiben, maskeSchreiben, einschaetzen, antwortFertig, weiterschreiben, schrittPruefen, hakenUm, hinweisZeigen,
     bewerten, nachInnehalten, meldung, meldungWeg: () => setMeldung(null), rueckgaengig, bewertungAendern, aendert,
-    ausnehmen, karteHeraus, karteErneuert, warumFalsch, nochEineRunde, weiterMit, endspurt, ausblick,
+    ausnehmen, karteHeraus, karteErneuert, warumFalsch, nochEineRunde, umfang, weiterMit, endspurt, ausblick,
     seit: rundeSeit,
+    /** Alles, womit dieselbe Runde anderswo weitergeht (bereit.js). */
+    stand: () => ({ titel: name, lauf, id: rundenId.current, uhren: { ...uhr.current, gelaufen: stoppuhr.gelaufen() } }),
     markieren: () => aufgabe && karteAendern(aufgabe.karte.id, { starred: !markiert(aufgabe.karte) }),
     markiert: Boolean(aufgabe && markiert(aufgabe.karte)), probe, fach,
   };

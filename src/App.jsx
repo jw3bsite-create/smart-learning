@@ -91,7 +91,7 @@ export default function App() {
       <Buehne lage={lage} setLage={setLage} wechsel={wechsel} abgleichen={abgleichen} />
       {/* Die Marke gleitet schon beim Tipp, nicht erst, wenn die Seite steht. */}
       {leisteDa && <Leiste weg={teileVon(kommt ?? weg)} geht={ohneLeiste} />}
-      {!ohneLeiste && <><Fortsetzen /><Erstellen teile={teile} weg={weg} /></>}
+      {!ohneLeiste && <><Fortsetzen weg={weg} /><Erstellen teile={teile} weg={weg} /></>}
     </>
   );
 }

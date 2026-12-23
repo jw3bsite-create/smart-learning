@@ -331,6 +331,7 @@ html.zieht, html.zieht * { user-select: none; -webkit-user-select: none; cursor:
 @media print { .hauptleiste, .leiste-verlauf, .fortsetzen, .kopf, .knopf { display: none; } body { background: #fff; color: #000; } }
 .mengen { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; padding-bottom: 6px; }
 .mengen .knopf { min-height: 60px; padding: 0 8px; border-radius: 30px; font-size: var(--s19); white-space: nowrap; }
+.mengen .knopf[aria-pressed="true"] { box-shadow: inset 0 0 0 1.5px var(--text); }
 /* Lückentexte in Listen: die Lösung als nummerierte Marke (Formel.jsx). */
 .luecke-marke { padding: 1px 8px; border-radius: 8px; background: var(--gewaehlt); color: var(--text); }
 .luecke-marke b { font-size: 0.85em; font-weight: 500; }

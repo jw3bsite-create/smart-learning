@@ -11,13 +11,13 @@ import Tonaufnahme from "../Tonaufnahme.jsx";
 import Abhaken from "./Abhaken.jsx";
 import { WegLoesung } from "./Rechenweg.jsx";
 
-export default function Loesung({ r, breit }) {
+export default function Loesung({ r, breit, gross = breit ? 32 : 30 }) {
   const { einstellungen } = useDaten();
   const { lauf, aufgabe, teile, punkte } = r;
   if (r.rechenweg) return <div className="abruf-loesung"><WegLoesung r={r} /></div>;
   const text = punkte.length ? ohneKernpunkte(teile.loesung) : teile.loesung;
   return (
-    <Passend className={"abruf-loesung" + (punkte.length ? " punkte" : "")} gross={breit ? 32 : punkte.length ? 26 : 30} klein={19}>
+    <Passend className={"abruf-loesung" + (punkte.length ? " punkte" : "")} gross={!breit && punkte.length ? 26 : gross} klein={19}>
       {r.genau ? <p className="abruf-getippt">Genau richtig</p>
         : r.getippt && <p className="abruf-getippt neben">Deine Antwort: <Formel text={r.getippt} /></p>}
       {text && <div className="frage"><Formel text={text} /></div>}

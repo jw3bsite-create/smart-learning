@@ -13,7 +13,7 @@
  * wenn sie aufgedeckt wird.
  */
 
-import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { rundenOrt } from "../core/runde.js";
 import { useAbruflauf } from "../ui/abrufen/lauf.js";
@@ -25,10 +25,10 @@ import Meldung from "../ui/abrufen/Meldung.jsx";
 import Ende from "../ui/abrufen/Ende.jsx";
 import NichtsFaellig from "../ui/abrufen/NichtsFaellig.jsx";
 import KarteBearbeiten from "../ui/KarteBearbeiten.jsx";
-import { Passend, FrageInhalt, textStelle } from "../ui/Frage.jsx";
+import { Passend, FrageInhalt } from "../ui/Frage.jsx";
 import Formel from "../ui/Formel.jsx";
 import { useBreit } from "../ui/bedienung.js";
-import { uebernehmen } from "../ui/uebergang.js";
+import { useWandern, KLEINSTE } from "../ui/abrufen/wandern.js";
 import { useTastatur } from "../ui/basis.jsx";
 
 export default function Abrufen({ aufSchliessen, ...orte }) {
@@ -49,18 +49,6 @@ function Runde({ orte, aufSchliessen }) {
   return <Karte r={r} aufSchliessen={aufSchliessen} />;
 }
 
-/* Warum diese Karte gerade kommt, wenn es nicht der Plan ist. */
-function lage(r) {
-  if (r.lauf.cram) return "Endspurt, ändert keine Termine";
-  if (r.probe) return "Probe, nichts wird gespeichert";
-  if (r.aufgabe.wiederholung) return r.aufgabe.grund === "langsam" ? "Zur Festigung" : "Noch einmal";
-  if (r.lauf.zusatz === "vorziehen" || r.aufgabe.vorgezogen) return "Vorgezogen, zählt als Übung";
-  return null;
-}
-
-/* So klein wird die Frage beim Aufdecken, nie unter lesbare 17 Punkte. */
-const KLEINER = 0.56, KLEINSTE = 17;
-
 function Karte({ r, aufSchliessen }) {
   const { lauf, aufgabe, teile, wo, rechenweg } = r;
   const breit = useBreit();
@@ -74,26 +62,8 @@ function Karte({ r, aufSchliessen }) {
   const mitte = useRef(null);
   const [bearbeitet, setBearbeitet] = useState(null);
 
-  /* Beim Aufdecken wandert die Frage nach oben und wird klein, mit denselben
-     Umbrüchen: Schrift und Breite schrumpfen gemeinsam. */
-  const vorher = useRef(null);
-  if (vorher.current === null) vorher.current = { wo, stelle: auf ? uebernehmen(aufgabe.schluessel)?.lage || null : null };
-  const aufdecken = (fn) => { vorher.current = { wo, stelle: textStelle(mitte.current) }; fn(); };
-  const von = vorher.current.wo === wo ? vorher.current.stelle : null;
-  const klein = rechenweg ? 40 * KLEINER : von ? Math.max(KLEINSTE, von.schrift * KLEINER) : 40 * KLEINER;
-  const gewandert = useRef(null);
-  useLayoutEffect(() => {
-    if (!auf || !von || gewandert.current === wo) return;
-    gewandert.current = wo;
-    const nach = textStelle(mitte.current);
-    const wechsel = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--wechsel"));
-    const text = mitte.current.querySelector(".abruf-frage .passend-text");
-    if (!nach || !(wechsel > 0) || !text.animate) return;
-    const platz = text.parentNode;
-    platz.classList.add("wandert");
-    text.animate([{ transform: `translate(${von.x - nach.x}px, ${von.y - nach.y}px) scale(${von.schrift / nach.schrift})`, opacity: 1 }, {}],
-      { duration: 240, easing: "cubic-bezier(.3,0,.1,1)" }).finished.catch(() => {}).finally(() => platz.classList.remove("wandert"));
-  }, [wo, auf]);
+  const vonStart = r.anfang.wo === wo ? r.anfang.lage : null;
+  const { aufdecken, klein, stil } = useWandern(mitte, { wo, auf, fest: rechenweg, anfang: vonStart });
 
   /* Synchron, sonst öffnet das iPhone die Tastatur nicht. */
   const tippen = (zeichen = "") => {
@@ -146,16 +116,15 @@ function Karte({ r, aufSchliessen }) {
     return () => window.removeEventListener("keydown", taste);
   });
 
-  const grund = lage(r);
   const kleiner = !breit && (auf || rechenweg);
   return (
     <div className={"abrufen" + (auf ? " auf" : "") + (feldOffen ? " schreibt" : "") + (rechenweg ? " weg" : "")}>
       <Kopf r={r} aufSchliessen={aufSchliessen} bearbeiten={() => setBearbeitet(aufgabe.karte)} />
-      <main ref={mitte} className="abruf-mitte" key={wo}>
+      <main ref={mitte} className={"abruf-mitte" + (vonStart ? " von-start" : "")} key={wo}>
         <Passend className={"abruf-frage" + (teile.frageBild ? " bild" : "")}
-          style={von && kleiner && !rechenweg ? { "--frage-breite": Math.ceil(von.breite * klein / von.schrift + 1) + "px" } : undefined}
+          style={kleiner ? stil : undefined}
           gross={breit ? 46 : kleiner ? klein : 40} klein={kleiner ? KLEINSTE : 22}>
-          {grund && !auf && <span className="neben abruf-lage">{grund}</span>}
+          {r.anlass && !auf && <span className="neben abruf-lage">{r.anlass}</span>}
           <FrageInhalt teile={teile} aufgedeckt={auf} eingabe={lauf.eingabe} bild={{
             vergroessern: auf, eingaben: lauf.masken,
             aufEingabe: tippPhase && !rechenweg && !aufgabe.karte.diagramm ? r.maskeSchreiben : undefined }} />
