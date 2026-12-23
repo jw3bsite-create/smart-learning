@@ -50,11 +50,20 @@ Regeln, die man dem Aussehen nicht ansieht.
 - **(248)** Die untere Leiste lässt sich ziehen (`ui/leistenzug.js`): Die Markierung folgt dem
   Finger, gewechselt wird beim Loslassen, nach oben weg heißt doch nicht. Das Gerät darf dabei
   weder zurückwischen noch ein Menü öffnen, darum `touch-action: none` und ein eigenes
-  `touchstart` am Rand. Tippen und Halten gehen wie immer.
+  `touchstart` am Rand. Tippen und Halten gehen wie immer. Die Markierung ist **eine** Form mit
+  einer Farbe (`core/leistenform.js`): Nahe am Anker wächst ein Hals, dann umschließt sie ihn.
+  Nie wieder mehrere Kreise übereinander, durchscheinend sah man jeden davon.
 - **(249)** Eins von wenigen wählt man mit `Pillen` (`ui/Pillen.jsx`), nie mit einer eigenen Reihe:
   Die helle Markierung gleitet und lässt sich ziehen. Scrollt die Reihe seitlich
   (`art="marken"`, oder sie passt nicht), gehört der Finger dem Scrollen. Was daraus folgt,
-  zeichnet React nachrangig, sonst ruckelt die Markierung.
+  zeichnet React nachrangig, sonst ruckelt die Markierung. Antworten sind keine Schalter und
+  stehen in `Antworten` (256).
+- **(257)** **Was dem Finger folgt, zeichnet sich selbst**, gleich in `pointermove`: kein
+  React-Zustand der Seite, kein Layout. Die Markierung sitzt genau unter dem Finger, nur der erste
+  Abstand wird weich aufgeholt. Gemessen wird beim Aufsetzen, nie unterwegs. Die Stelle, an der
+  man gerade ist, steht in `ui/stelle.js`, und nur `AnStelle` zeichnet sich neu. Text, der sich
+  dabei ändert, hat feste Zeilen und eine feste Höhe, auch wo er leer ist: Sonst springt, was
+  darunter steht. Nachgemessen wird mit `test-oberflaeche/gesten.mjs`.
 - **(247)** Auf- und Zugeklapptes springt an seinen Platz, und was darunter liegt, gleitet nach
   (`ui/gleiten.js`). Höhen werden nie bewegt, jedes Bild davon ordnete die ganze Seite neu.
 

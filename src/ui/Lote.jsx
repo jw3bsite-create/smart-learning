@@ -12,7 +12,7 @@
  */
 
 import React, { useId, useLayoutEffect, useMemo, useRef } from "react";
-import { gebuendelt, linienPfade, HOECHSTENS, KLEIN_HOECHSTENS } from "../core/lote.js";
+import { gebuendelt, linienEinzeln, linienPfade, HOECHSTENS, KLEIN_HOECHSTENS } from "../core/lote.js";
 import { bewegt } from "./uebergang.js";
 
 const HERAB = { duration: 700, easing: "cubic-bezier(0.2, 0, 0.1, 1)" };
@@ -21,18 +21,26 @@ export const herablassen = (el) => { if (el && bewegt()) el.animate([{ transform
 
 const zuletzt = new Map();
 
-/** Alle Linien als ein Bild, das sich auf seinen Platz streckt. */
-export const Linienbild = React.memo(function Linienbild({ linien, ohne = null, klasse = "" }) {
+/**
+ * Alle Linien als ein Bild, das sich auf seinen Platz streckt. `einzeln`
+ * zeichnet jede für sich, damit das Linienfeld eine davon ausblenden kann,
+ * ohne das Bild neu zu setzen.
+ */
+export const Linienbild = React.memo(function Linienbild({ linien, einzeln = false }) {
   const verlauf = useId();
-  const { faeden, enden } = useMemo(() => linienPfade(linien, ohne), [linien, ohne]);
+  const pfade = useMemo(() => {
+    if (einzeln) return linienEinzeln(linien);
+    const { faeden, enden } = linienPfade(linien);
+    return [{ faden: faeden, ende: enden }];
+  }, [linien, einzeln]);
   return (
-    <svg className={"linienbild" + (linien.length > 60 ? " viele" : linien.length > 30 ? " mehrere" : "") + klasse}
+    <svg className={"linienbild" + (linien.length > 60 ? " viele" : linien.length > 30 ? " mehrere" : "")}
       viewBox="0 0 1000 1000" preserveAspectRatio="none" fill="none" aria-hidden="true">
       <linearGradient id={verlauf} gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="0" y2="1000">
         <stop offset="0" stopColor="currentColor" stopOpacity="0" /><stop offset=".45" stopColor="currentColor" stopOpacity=".72" />
         <stop offset="1" stopColor="currentColor" />
       </linearGradient>
-      <path className="faden" d={faeden} stroke={`url(#${verlauf})`} /><path className="ende" d={enden} stroke="currentColor" />
+      {pfade.map((p, i) => <React.Fragment key={i}><path className="faden" d={p.faden} stroke={`url(#${verlauf})`} /><path className="ende" d={p.ende} stroke="currentColor" /></React.Fragment>)}
     </svg>
   );
 });

@@ -49,9 +49,9 @@
 .stapel-ort button { position: relative; font: inherit; color: inherit; text-align: left; }
 .stapel-ort button::after { content: ""; position: absolute; inset: -12px -4px; }
 @media (hover: hover) { .stapel-ort button:hover { text-decoration: underline; text-underline-offset: 4px; } }
-.stapel-karte-stand { margin: 10px 0 6px; font-size: var(--s16); line-height: 1.3; color: var(--f-ton); }
+.stapel-karte-stand { height: 1.3em; margin: 10px 0 6px; contain: strict; font-size: var(--s16); line-height: 1.3; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--f-ton); }
 .stapel-karte-frage { display: block; width: 100%; color: inherit; text-align: left; }
-.stapel-karte-frage .passend { height: calc(95px * var(--fr)); }
+.stapel-karte-frage .passend { height: calc(95px * var(--fr)); contain: strict; }
 .stapel-karte-frage .passend-text { margin: 0; text-align: left; }
 .stapel-karte-frage .frage { line-height: 1.16; letter-spacing: -0.014em; }
 .stapel-karte-frage .luecke { border-color: currentColor; }
@@ -60,16 +60,17 @@
   -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .linienfeld:focus-visible { outline: 2px solid var(--f-text); outline-offset: -4px; border-radius: 22px; }
 /* Was sich herablässt, kommt unter dem Rand hervor (Linienfeld.jsx). */
-.linienfeld { clip-path: inset(-4px 0 -20px); }
+.linienfeld { clip-path: inset(-4px 0 -20px); overflow-x: clip; }
 .linien-alle { position: absolute; inset: 0; pointer-events: none; }
 .linien-flaeche { position: absolute; left: 30px; right: 30px; top: 0; height: var(--tief); }
 .linien-flaeche > .linienbild:not(.mehrere, .viele) > .faden { stroke-width: 1.5px; } .linien-flaeche > .linienbild:not(.mehrere, .viele) > .ende { stroke-width: 6px; }
-/* Die gewählte: Der Faden wächst über transform, der Anker wandert mit seinem Ende. */
-.linien-alle > i { position: absolute; top: 0; left: calc(30px + (100% - 60px) * var(--p)); width: 0; height: var(--tief); color: var(--f-text); }
-.linien-alle > i::before { content: ""; position: absolute; top: 0; left: -1.25px; width: 2.5px; height: 100%; transform-origin: 0 0;
-  background: linear-gradient(transparent, currentColor 70%); transform: scaleY(var(--l)); transition: transform calc(var(--sinkt) * var(--wechsel)) cubic-bezier(0.2, 0, 0.1, 1); }
-.linien-alle > i > svg { position: absolute; left: -12px; top: -2px; overflow: visible; transform: translateY(calc(var(--l) * var(--tief))) scale(0.86); transform-origin: 12px 2px;
-  transition: transform calc(var(--sinkt) * var(--wechsel)) cubic-bezier(0.2, 0, 0.1, 1); }
+/* Die gewählte liegt einzeln darüber (Linienfeld.jsx): so breit wie das Feld, verschoben um ihren Anteil.
+   Rechts ragt sie dadurch hinaus, darum das `overflow-x` am Feld: Sonst ließe sich die Seite seitlich scrollen. */
+.linienbild > [data-weg] { visibility: hidden; }
+.linien-alle > i { position: absolute; top: 0; left: 30px; right: 30px; height: var(--tief); color: var(--f-text); }
+.linien-alle > i > b { position: absolute; top: 0; left: -1.25px; width: 2.5px; height: 100%; transform-origin: 0 0; background: linear-gradient(transparent, currentColor 70%); }
+.linien-alle > i > svg { position: absolute; left: -12px; top: -2px; overflow: visible; transform-origin: 12px 2px; }
+.linien-alle > .sinkt > * { transition: transform calc(var(--sinkt) * var(--wechsel)) cubic-bezier(0.2, 0, 0.1, 1); }
 
 @media (max-height: 740px) { .linienfeld { --tief: 104px; } .stapel-karte-frage .passend { height: calc(64px * var(--fr)); } }
 
@@ -168,11 +169,10 @@
 .stapel-kopf-zeile .knopf.farbig { background: color-mix(in srgb, var(--f-text) 12%, transparent); color: var(--f-text); font-weight: 500; }
 .stapel-kopf-zeile .symbolknopf { margin: 6px -12px 0 0; color: var(--f-text); }
 .zwei-rechts .linienfeld { margin: 16px -28px 0 -36px; height: 186px; }
-.zwei-rechts .linien-alle > i { left: calc(40px + (100% - 80px) * var(--p)); }
-.zwei-rechts .linien-flaeche { left: 40px; right: 40px; }
+.zwei-rechts .linien-alle > :is(i, .linien-flaeche) { left: 40px; right: 40px; }
 .stapel-saetze { margin-top: 14px; color: var(--f-ton); }
 .stapel-saetze .stapel-satz { margin: 0 0 4px; color: inherit; font-size: var(--s16); }
-.zwei-rechts .stapel-karte-stand { margin: auto 0 4px; padding-top: 12px; }
+.zwei-rechts .stapel-karte-stand { height: auto; margin: auto 0 4px; padding-top: 12px; contain: none; }
 .stapel-karte-zeile { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(30px * var(--fr)); line-height: 1.2; }
 .stapel-karte-zeile .frage { display: inline; line-height: inherit; letter-spacing: -0.014em; }
 .stapel-karte-zeile .frage * { white-space: nowrap; }

@@ -16,6 +16,7 @@ import { anzahl, datumKurz, zeitLang } from "../../core/util.js";
 import { MODI } from "../../modes/modi.js";
 import { gehe } from "../wege.js";
 import { useBreit } from "../bedienung.js";
+import { AnStelle, useStelle } from "../stelle.js";
 import { Dialog, Knopf, Leer, Zeile } from "../basis.jsx";
 import Seite from "../Seite.jsx";
 import Linienfeld from "../Linienfeld.jsx";
@@ -33,20 +34,21 @@ const MODUS_NAME = { ...Object.fromEntries(MODI.map((m) => [m.id, m.name])), auf
 function Reihe() {
   const { reviews, einstellungen } = useDaten();
   const mindest = Number(einstellungen.mindesttagAbrufe) || MINDESTTAG;
-  const [wahl, setWahl] = useState(null);
+  const stelle = useStelle();
   const amPC = useBreit();
   const { s, beste, tage } = useMemo(() => ({
     s: straehne(reviews, { mindest }), beste: laengsteStraehne(reviews, TAGESPENSUM, mindest),
     tage: tageszeile(abrufeJeTag(reviews), { pensum: TAGESPENSUM, mindest }),
   }), [reviews, mindest]);
-  const der = tage.find((t) => t.id === wahl) || tage[tage.length - 1];
+  const heute = tage[tage.length - 1];
+  const tag = (id) => tage.find((t) => t.id === id) || heute;
   return (
     <section>
       <h2>In Folge</h2>
       <p className="rueck-zahl">{anzahl(s.laenge, "Tag", "Tage")}</p>
       <p className="neben">{reiheText(s, { pensum: TAGESPENSUM, mindest, beste })}</p>
-      <Linienfeld name="Die letzten drei Monate durchgehen" klasse="tage" lote={tage} wahl={der.id} setWahl={setWahl} text={der.text} beimZeigen={amPC} />
-      <p className="rueck-achse">{der.text}</p>
+      <Linienfeld name="Die letzten drei Monate durchgehen" klasse="tage" lote={tage} stelle={stelle} ersatz={heute.id} text={(id) => tag(id).text} beimZeigen={amPC} />
+      <div className="rueck-tag"><AnStelle stelle={stelle}>{(id) => <><p>{tag(id).tag}</p><p>{tag(id).was}</p></>}</AnStelle></div>
     </section>
   );
 }

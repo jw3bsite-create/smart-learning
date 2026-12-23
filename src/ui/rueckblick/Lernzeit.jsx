@@ -7,10 +7,11 @@
 import React, { useMemo, useState } from "react";
 import { useDaten } from "../../core/store.jsx";
 import { GELOESCHT, dauerText, jahresBeginn, jeFach, monatsBeginn, wochenBeginn } from "../../core/lernzeit.js";
-import { EINHEITEN, jahrText, raumText, rueckblick } from "../../core/rueckblick.js";
+import { EINHEITEN, jahrText, raumText, raumZeilen, rueckblick } from "../../core/rueckblick.js";
 import { fachStil } from "../../core/aussehen.js";
 import { gehe } from "../wege.js";
 import { useBreit } from "../bedienung.js";
+import { AnStelle, useStelle } from "../stelle.js";
 import { Dialog, HilfeLink, Pillen, Zeile, useMerker } from "../basis.jsx";
 import Linienfeld from "../Linienfeld.jsx";
 
@@ -22,20 +23,25 @@ const ZEITRAEUME = [
 export function Lernzeit({ bloecke }) {
   const { reviews } = useDaten();
   const [einheit, setEinheit] = useMerker("lernzeitEinheit", "tag");
-  const [wahl, setWahl] = useState(null);
+  const stelle = useStelle();
   const [tabelle, setTabelle] = useState(false);
   const amPC = useBreit();
   const raeume = useMemo(() => rueckblick(bloecke, reviews, einheit), [bloecke, reviews, einheit]);
-  const der = raeume.find((r) => r.id === wahl) || raeume[raeume.length - 1];
+  const letzter = raeume[raeume.length - 1];
+  const raum = (id) => raeume.find((r) => r.id === id) || letzter;
   return (
     <section>
       <h2 className="nur-vorlesen">Lernzeit</h2>
-      <Pillen label="Eine Linie steht für" wahl={EINHEITEN} wert={einheit} setzen={(e) => { setWahl(null); setEinheit(e); }} />
-      <p className="rueck-zahl">{dauerText(der.lernen)}</p>
-      <p className="neben">{der.lang}<br />{raumText(der)}</p>
-      <Linienfeld key={einheit} name="Lernzeit durchgehen" lote={raeume} wahl={der.id} setWahl={setWahl} beimZeigen={amPC}
-        text={der.lang + ": " + dauerText(der.lernen) + ", " + raumText(der)} />
-      <p className="rueck-achse" aria-hidden="true"><span>{raeume[0].kurz}</span><span>{raeume[raeume.length - 1].kurz}</span></p>
+      <Pillen label="Eine Linie steht für" wahl={EINHEITEN} wert={einheit} setzen={(e) => { stelle.setzen(null); setEinheit(e); }} />
+      <div className="rueck-stand">
+        <AnStelle stelle={stelle}>{(id) => {
+          const der = raum(id), [abrufe, geschrieben] = raumZeilen(der);
+          return <><p className="rueck-zahl">{dauerText(der.lernen)}</p><p>{der.lang}</p><p>{abrufe}</p><p>{geschrieben}</p></>;
+        }}</AnStelle>
+      </div>
+      <Linienfeld key={einheit} name="Lernzeit durchgehen" lote={raeume} stelle={stelle} ersatz={letzter.id} beimZeigen={amPC}
+        text={(id) => { const der = raum(id); return der.lang + ": " + dauerText(der.lernen) + ", " + raumText(der); }} />
+      <p className="rueck-achse" aria-hidden="true"><span>{raeume[0].kurz}</span><span>{letzter.kurz}</span></p>
       <p className="neben oben-16">{jahrText(bloecke)} <HilfeLink frage="lernzeit" titel="Was als Lernzeit zählt" /></p>
       <Zeile className="oben-8" name="Als Tabelle" pfeil onClick={() => setTabelle(true)} />
       {tabelle && (

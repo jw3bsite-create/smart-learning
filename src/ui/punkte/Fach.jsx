@@ -121,7 +121,8 @@ export default function Fach({ notenfach, farben }) {
           <Knopf art="gross" onClick={() => notenfachAendern(notenfach.id, { eingeklammert: !klammer })}>{klammer ? "Mitzählen" : "Einklammern"}</Knopf>
         </div>
       </div>
-      {!lage.probiert && <p className="neben pf-bedarf">{bedarfSatz(notenfach, hier, ziel)}</p>}
+      {/* Beim Ausprobieren stimmt der Satz nicht mehr. Er behält seinen Platz, sonst rutschte alles darunter hoch. */}
+      <p className={"neben pf-bedarf" + (lage.probiert ? " unsichtbar" : "")}>{bedarfSatz(notenfach, hier, ziel)}</p>
       </div>
 
       <div className="spalte-rechts">

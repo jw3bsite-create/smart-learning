@@ -68,18 +68,20 @@ export function lotText(tage) {
 }
 
 /**
- * Alle Linien als zwei Pfade in einem Feld von 1000 × 1000: die Fäden und
- * ihre Enden. Gezeichnet wird das Feld auf jede Größe gestreckt, ohne dass
- * Striche und Punkte mitwachsen. `ohne`: diese Linien trägt die Fläche nicht.
+ * Die Linien in einem Feld von 1000 × 1000, je Linie ihr Faden und ihr Ende.
+ * Gezeichnet wird das Feld auf jede Größe gestreckt, ohne dass Striche und
+ * Punkte mitwachsen.
  */
-export function linienPfade(linien, ohne = null) {
+export function linienEinzeln(linien) {
   const n = linien.length;
-  let faeden = "", enden = "";
-  linien.forEach((l, i) => {
-    if (ohne?.(l, i)) return;
+  return linien.map((l, i) => {
     const x = n === 1 ? 500 : Math.round((i / (n - 1)) * 10000) / 10, y = Math.round(l.laenge * 10000) / 10;
-    faeden += `M${x} 0V${y}`;
-    enden += `M${x} ${y}h.01`;
+    return { faden: `M${x} 0V${y}`, ende: `M${x} ${y}h.01` };
   });
-  return { faeden, enden };
+}
+
+/** Dasselbe als zwei Pfade: alle Fäden, alle Enden. */
+export function linienPfade(linien) {
+  const alle = linienEinzeln(linien);
+  return { faeden: alle.map((l) => l.faden).join(""), enden: alle.map((l) => l.ende).join("") };
 }

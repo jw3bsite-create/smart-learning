@@ -23,11 +23,17 @@ export function Ausblick({ ohneKarten, aufKalender, aufWeg, amPC = false }) {
   const hoechst = Math.max(1, ...tage.map((t) => t.zahl));
   const sekunden = useMemo(() => sekundenJeAbfrage(reviews), [reviews]);
   const minuten = sekunden && offen.gesamt ? Math.max(1, Math.round((sekunden * offen.gesamt) / 60)) : null;
-  const da = tage[tag];
+  const satz = (t) => {
+    if (t.tag) return t.text;
+    const lage = lageSatz(offen);
+    return t.text + (minuten ? (minuten === 1 ? ", etwa eine Minute" : ", etwa " + minuten + " Minuten") : "") + (lage ? ". " + lage : "");
+  };
+  /* Der längste Satz hält den Platz frei, unsichtbar: Sonst rückten die Balken beim Wechseln (Regel 257). */
+  const laengster = tage.map(satz).reduce((a, b) => (b.length > a.length ? b : a), "");
   const klausuren = useMemo(() => (amPC ? faecher.flatMap((f) => kommendeKlausuren(f).map((k) => ({ k, f }))).sort((a, b) => a.k.datum - b.k.datum) : []), [amPC, faecher]);
   return (
     <>
-      <p className="neben ausblick-text" aria-live="polite">{da.text}{tag === 0 && minuten ? (minuten === 1 ? ", etwa eine Minute" : ", etwa " + minuten + " Minuten") : ""}{tag === 0 && lageSatz(offen) ? ". " + lageSatz(offen) : ""}</p>
+      <p className="neben ausblick-text"><span aria-hidden="true">{laengster}</span><span aria-live="polite">{satz(tage[tag])}</span></p>
       <div className="ausblick" role="group" aria-label="Die nächsten vier Wochen">
         {tage.map((t) => (
           <button key={t.tag} type="button" className={t.klausuren.length ? "klausur" : undefined} aria-pressed={t.tag === tag} aria-label={t.text} onClick={() => setTag(t.tag)}>

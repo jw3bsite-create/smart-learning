@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { lotLaenge, loteVon, gebuendelt, linienPfade, tageBisTermin, lotText, HOECHSTENS } from "../src/core/lote.js";
+import { lotLaenge, loteVon, gebuendelt, linienEinzeln, linienPfade, tageBisTermin, lotText, HOECHSTENS } from "../src/core/lote.js";
 import { neuerZustand } from "../src/core/fsrs.js";
 
 const JETZT = new Date(2026, 11, 22, 18).getTime();
@@ -48,6 +48,6 @@ test("in Worten", () => {
 test("alle Linien werden zwei Pfade, die gewählte lässt sich auslassen", () => {
   const linien = [{ laenge: 0.5 }, { laenge: 0.24 }, { laenge: 1 }];
   assert.deepEqual(linienPfade(linien), { faeden: "M0 0V500M500 0V240M1000 0V1000", enden: "M0 500h.01M500 240h.01M1000 1000h.01" });
-  assert.equal(linienPfade(linien, (_, i) => i === 1).enden, "M0 500h.01M1000 1000h.01");
+  assert.deepEqual(linienEinzeln(linien)[1], { faden: "M500 0V240", ende: "M500 240h.01" }, "jede auch für sich");
   assert.equal(linienPfade([{ laenge: 0.3 }]).faeden, "M500 0V300");
 });

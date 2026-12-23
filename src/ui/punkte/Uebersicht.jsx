@@ -77,7 +77,7 @@ export default function Uebersicht({ halbjahr, waehlen, laufend, farben }) {
     text = s.name + (s.probiert ? ", ausprobiert" : s.lage === "fest" ? (s.id === 4 ? " stehen fest" : " steht fest") : s.lage === "laufend" ? " läuft noch" : ", hochgerechnet");
     if (stand.wert === null) text = "Noch keine Punkte eingetragen.";
   } else if (leer) text = lage.hinter ? "Blass dahinter: " + lage.hinter : "Noch keine Punkte in " + halbjahr + ".";
-  else text = dran?.probiert ? dran.name + ", " + dran.punkte + (dran.sonst === null ? "" : " statt " + dran.sonst) : "Halten und ziehen probiert aus, Tippen öffnet.";
+  else text = dran?.probiert ? dran.name + ", " + dran.punkte + (dran.sonst === null ? "" : " statt " + dran.sonst) : probiert ? "Nur ausprobiert" : "Halten und ziehen probiert aus, Tippen öffnet.";
 
   const eintragen = () => { setProbe({}); setBlatt("eintragen"); };
   const zielBlatt = { art: abi ? "abi" : halbjahr };

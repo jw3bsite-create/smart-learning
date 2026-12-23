@@ -3,8 +3,15 @@
 .rueckblick h2 { margin: 44px 0 10px; }
 .rueckblick > :is(.spalte-links, .spalte-rechts) > h2:first-child { margin-top: 0; }
 .rueckblick .pillen { margin: 0 -6px 26px; }
-.rueck-zahl { font-family: var(--titelschrift); font-size: var(--s46); line-height: 1.1; letter-spacing: -0.02em; }
-.rueck-zahl + p { margin: 6px 0 0; min-height: calc(var(--s17) * 1.45 * 2); }
+.rueck-zahl { font-family: var(--titelschrift); font-size: var(--s46); line-height: 1.1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+/* Was sich beim Wischen über die Linien ändert, hat feste Zeilen und eine feste
+   Höhe: Nichts springt, und der Browser setzt nur diesen Kasten neu (Regel 257). */
+.rueck-stand, .rueck-tag { --z: calc(var(--s17) * 1.45); contain: strict; font-variant-numeric: tabular-nums; color: var(--neben); }
+.rueck-stand p, .rueck-tag p { height: var(--z); margin: 0; font-size: min(var(--s17), 4.9vw); line-height: var(--z); white-space: nowrap; }
+.rueck-stand { --gross: min(var(--s46), 11.4vw); height: calc(var(--gross) * 1.1 + 6px + 3 * var(--z)); }
+.rueck-stand .rueck-zahl { height: calc(var(--gross) * 1.1); margin-bottom: 6px; font-size: var(--gross); line-height: 1.1; color: var(--text); }
+.rueck-tag { height: calc(2 * var(--z)); margin-top: 6px; }
+.rueck-zahl + p { margin: 6px 0 0; }
 .rueckblick .linienfeld { --tief: 150px; }
 .rueck-achse { display: flex; justify-content: space-between; margin: 6px 0 0; font-size: var(--s15); color: var(--neben); }
 .rueckblick .linienfeld.tage { --tief: 96px; }

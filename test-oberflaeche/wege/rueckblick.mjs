@@ -17,6 +17,23 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, knopf }) {
     soll(await seite.locator(".dialog .listenzeile").count() === 12, "die Tabelle hat nicht zwölf Zeilen");
     await seite.keyboard.press("Escape");
   });
+  await schritt("Beim Durchgehen springt nichts, und die Seite wird nicht breiter", async () => {
+    await gehe("/statistik", 900);
+    const stand = await seite.evaluate(async () => {
+      const feld = document.querySelector(".linienfeld"), lagen = new Set(), texte = new Set();
+      const druck = (key) => feld.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
+      druck("Home");
+      for (let i = 0; i < 14; i += 1) {
+        await new Promise((x) => { requestAnimationFrame(x); });
+        lagen.add(Math.round(feld.getBoundingClientRect().top)); texte.add(document.querySelector(".rueck-stand").innerText);
+        druck("ArrowRight");
+      }
+      return { lagen: [...lagen], texte: [...texte], breit: document.scrollingElement.scrollWidth - innerWidth };
+    });
+    soll(stand.lagen.length === 1, "die Linien rücken: " + stand.lagen);
+    soll(stand.texte.length > 10 && stand.texte.some((t) => /an Karten geschrieben/.test(t)), "der Text wechselt nicht: " + stand.texte[0]);
+    soll(stand.breit <= 0, "seitlich zu breit um " + stand.breit);
+  });
   await schritt("Zeit je Fach führt ins Fach, Stapel in den Stapel", async () => {
     await seite.locator(".zeit-fach").first().click();
     await seite.locator(".fach-lote, .fach-kopf, h1").first().waitFor();

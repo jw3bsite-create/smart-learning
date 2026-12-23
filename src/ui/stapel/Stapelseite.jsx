@@ -26,6 +26,7 @@ import { groesseFuerRunde } from "../rundenwahl.js";
 import { gehe, zurueck, erstellenOeffnen } from "../wege.js";
 import { zugehen } from "../aufgehen.js";
 import { useStets } from "../bedienung.js";
+import { AnStelle, useStelle } from "../stelle.js";
 import { bestaetigen } from "../Rueckfragen.jsx";
 import { useKurzmeldung } from "../Kurzmeldung.jsx";
 import { Kopf, useVorbei } from "../Seite.jsx";
@@ -103,7 +104,7 @@ export default function Stapelseite({ setId, zielKarte = null, amPC = false }) {
   const [marke, vorbei] = useVorbei();
   const [folge, setFolge] = useState("eigen");
   const [nurMarkierte, setNurMarkierte] = useState(false);
-  const [wahl, setWahl] = useState(zielKarte);
+  const stelle = useStelle(zielKarte);             // die Karte, über der der Finger steht
   const [offen, setOffen] = useState(zielKarte);
   const [alle, setAlle] = useState(Boolean(zielKarte));
   const [geht, setGeht] = useState(null);
@@ -127,18 +128,25 @@ export default function Stapelseite({ setId, zielKarte = null, amPC = false }) {
   const zumZiel = (id) => document.getElementById("karte-" + id)?.scrollIntoView({ block: "center" });
   useEffect(() => { if (zielKarte) requestAnimationFrame(() => zumZiel(zielKarte)); }, [zielKarte]);
   /* Ohne eigene Wahl beginnt es bei der ersten Karte, die heute dran ist. */
-  const gewaehlt = loteNach.get(wahl) || lote.find((l) => l.tage === 0) || lote[0] || null;
+  const erste = lote.find((l) => l.tage === 0) || lote[0] || null;
+  const lotBei = (id) => loteNach.get(id) || erste;
   /* Am PC trägt die gewählte Karte auch in der Liste ein Kennzeichen. Direkt
      am Element: Die Liste neu zu zeichnen, während man über die Linien
      fährt, wäre bei vielen Karten zu langsam. */
   useEffect(() => {
-    if (!amPC || !gewaehlt) return undefined;
-    const zeile = document.getElementById("karte-" + gewaehlt.id);
-    zeile?.setAttribute("data-gezeigt", "");
-    return () => zeile?.removeAttribute("data-gezeigt");
-  }, [amPC, gewaehlt?.id, f]);
+    if (!amPC || !erste) return undefined;
+    let da = null;
+    const zeigen = () => {
+      da?.removeAttribute("data-gezeigt");
+      da = document.getElementById("karte-" + lotBei(stelle.wert()).id);
+      da?.setAttribute("data-gezeigt", "");
+    };
+    zeigen();
+    const weg = stelle.hoeren(zeigen);
+    return () => { weg(); da?.removeAttribute("data-gezeigt"); };
+  }, [amPC, loteNach, f]);
   const tunStets = useStets((was, k) => tun(was, k));
-  const oeffnen = useStets((id) => { setOffen(id); if (id) setWahl(id); });
+  const oeffnen = useStets((id) => { setOffen(id); if (id) stelle.setzen(id); });
 
   if (!der) {
     return (
@@ -152,13 +160,20 @@ export default function Stapelseite({ setId, zielKarte = null, amPC = false }) {
   const fach = fachVon(der.subjectId);
   const stufen = stapelHerkunft(der, ordner, faecher);
   const hinauf = () => zugehen("/stapel/" + setId, () => zurueck(stufen.length ? stufen[stufen.length - 1].weg : "/"));
-  const karte = gewaehlt && karten.find((k) => k.id === gewaehlt.id);
-  const teile = karte && aufgabeTeile(karte, richtungenFuer(karte, der)[0] || "td");
-  const zeile = gewaehlt ? "Karte " + (nummer.get(gewaehlt.id) || 1) + ", " + lotText(gewaehlt.tage) : "";
+  const teileVon = (lot) => {
+    const karte = karten.find((k) => k.id === lot.id);
+    return karte && aufgabeTeile(karte, richtungenFuer(karte, der)[0] || "td");
+  };
+  const zeileVon = (lot) => "Karte " + (nummer.get(lot.id) || 1) + ", " + lotText(lot.tage);
+  const frageVon = (lot) => {
+    const teile = teileVon(lot);
+    return teile && <FrageInhalt teile={{ ...teile, frageBild: null, frage: teile.frage || (teile.stuecke ? "" : "Ein Bild") }} />;
+  };
   const markierte = karten.filter((k) => k.starred).length;
   const zurListe = () => {
-    flushSync(() => { setOffen(karte.id); setAlle(true); });
-    zumZiel(karte.id);
+    const { id } = lotBei(stelle.wert());
+    flushSync(() => { setOffen(id); setAlle(true); });
+    zumZiel(id);
   };
 
   async function tun(was, k) {
@@ -197,12 +212,11 @@ export default function Stapelseite({ setId, zielKarte = null, amPC = false }) {
   const auswahlLeiste = auswahl && <Auswahlleiste setId={setId} ausgewaehlt={auswahl} alleKennungen={f.karten.map((k) => k.id)} setAusgewaehlt={setAuswahl} aufBeenden={() => setAuswahl(null)} />;
   const titel = <h1 ref={marke} className={(der.title || "").length > 34 ? "lang" : undefined}>{der.title || "Ohne Titel"}</h1>;
   const linien = lote.length > 0 && (
-    <Linienfeld key={setId} lote={lote} wahl={gewaehlt.id} setWahl={setWahl} merken={setId + ":" + tagesSchluessel()} aufTipp={zurListe} beimZeigen={amPC}
-      text={zeile + ": " + (alsKlartext(frageText(teile)) || "Ein Bild")} />);
+    <Linienfeld key={setId} lote={lote} stelle={stelle} ersatz={erste.id} merken={setId + ":" + tagesSchluessel()} aufTipp={zurListe} beimZeigen={amPC}
+      text={(id) => zeileVon(lotBei(id)) + ": " + (alsKlartext(frageText(teileVon(lotBei(id)))) || "Ein Bild")} />);
   /* Karten, die schon mitlernen; ein frisch eingelesener Stapel hat noch keine. */
   const gelernt = karten.some(istRelevant);
   const zuPruefen = neue.length > 0 && !auswahl && <NeuePruefen setId={setId} neue={neue} zuerst={!gelernt} melden={melden} bisWann={bisWann} />;
-  const gezeigteFrage = teile && <FrageInhalt teile={{ ...teile, frageBild: null, frage: teile.frage || (teile.stuecke ? "" : "Ein Bild") }} />;
 
   return (
     <div className={"stapel-seite fach " + (amPC ? "zwei-rechts" : "mitte")} style={fachStil(fach?.farbe)}>
@@ -217,9 +231,9 @@ export default function Stapelseite({ setId, zielKarte = null, amPC = false }) {
             </div>
             {linien}
             {(satz || der.description) && <div className="stapel-saetze">{satz}{der.description && <p className="stapel-satz">{der.description}</p>}</div>}
-            {lote.length > 0 && <><p className="stapel-karte-stand">{zeile}</p><p className="stapel-karte-zeile">{gezeigteFrage}</p></>}
+            {lote.length > 0 && <AnStelle stelle={stelle}>{(id) => <><p className="stapel-karte-stand">{zeileVon(lotBei(id))}</p><p className="stapel-karte-zeile">{frageVon(lotBei(id))}</p></>}</AnStelle>}
           </header>
-          {auswahlLeiste || <NeueZeile stapel={der} aufNeu={(id) => { setFrisch(id); setWahl(id); }} />}
+          {auswahlLeiste || <NeueZeile stapel={der} aufNeu={(id) => { setFrisch(id); stelle.setzen(id); }} />}
         </div>
       ) : (
         <>
@@ -230,9 +244,9 @@ export default function Stapelseite({ setId, zielKarte = null, amPC = false }) {
             {linien}
             {linien && (
               <>
-                <p className="stapel-karte-stand">{zeile}</p>
+                <p className="stapel-karte-stand"><AnStelle stelle={stelle}>{(id) => zeileVon(lotBei(id))}</AnStelle></p>
                 <button type="button" className="stapel-karte-frage" aria-label="Diese Karte in der Liste zeigen" onClick={zurListe}>
-                  <Passend key={gewaehlt.id} gross={27} klein={18}>{gezeigteFrage}</Passend>
+                  <AnStelle stelle={stelle}>{(id) => <Passend key={lotBei(id).id} gross={27} klein={18}>{frageVon(lotBei(id))}</Passend>}</AnStelle>
                 </button>
               </>)}
           </header>
@@ -269,7 +283,7 @@ export default function Stapelseite({ setId, zielKarte = null, amPC = false }) {
             </>)}
           {(gelernt || amPC) && zuPruefen}
           <Kartenliste stapel={der} folge={f} lote={loteNach} fach={fach} offen={offen} geht={geht} auswahl={auswahl} alle={alle} setAlle={setAlle} tun={tunStets} abschnittUeben={setUebt}
-            setOffen={oeffnen} zeigen={amPC ? setWahl : null} />
+            setOffen={oeffnen} zeigen={amPC ? stelle.setzen : null} />
           {f.heraus.length > 0 && !auswahl && (
             <div className="karten-heraus">
               <button type="button" className="textknopf ruhig" aria-expanded={zeigtHeraus} onClick={() => setZeigtHeraus((x) => !x)}>

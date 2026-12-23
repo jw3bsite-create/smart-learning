@@ -70,7 +70,7 @@
 .fach-farbig { color: var(--f-seite); }
 
 /* Was kommt: vier Wochen, zwei im Bild. */
-.ausblick-text { min-height: calc(var(--s17) * 1.45 * 2); }
+.ausblick-text { display: grid; font-variant-numeric: tabular-nums; } .ausblick-text > span { grid-area: 1 / 1; } .ausblick-text > [aria-hidden] { visibility: hidden; }
 .ausblick { display: grid; grid-auto-flow: column; grid-auto-columns: calc(100% / 14); margin: 12px -7px 0; overflow-x: auto; scrollbar-width: none; }
 .ausblick::-webkit-scrollbar { display: none; }
 .ausblick button { position: relative; height: 158px; color: var(--neben); font-size: 14px; text-align: center; }
@@ -107,7 +107,7 @@
 .fach-spalten .stapel-zeile { background: none; }
 .zwei-rechts > .mitte { max-width: none; padding-top: 28px; }
 .was-kommt { max-width: 900px; padding-top: 46px; }
-.was-kommt .ausblick-text { min-height: 0; margin: 10px 0 0; font-size: var(--s18); }
+.was-kommt .ausblick-text { margin: 10px 0 0; font-size: var(--s18); }
 .was-kommt .ausblick { grid-auto-columns: calc(100% / 28); margin: 28px 0 0; }
 .was-kommt .ausblick button { height: 176px; }
 .was-kommt .ausblick i { width: 12px; margin-left: -6px; border-radius: 0 0 6px 6px; }

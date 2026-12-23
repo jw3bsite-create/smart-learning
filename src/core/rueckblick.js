@@ -35,11 +35,15 @@ export function rueckblick(bloecke, reviews, einheit = "tag", jetzt = Date.now()
   return raeume.map((r, i) => ({ ...r, laenge: laengen[i] }));
 }
 
-/** „24 Abrufe, 10 Min. an Karten geschrieben“ */
-export function raumText(r) {
-  return [r.abrufe ? anzahl(r.abrufe, "Abruf", "Abrufe") : "", r.erstellen ? dauerText(r.erstellen) + " an Karten geschrieben" : ""]
-    .filter(Boolean).join(", ") || (r.lernen ? "Nur geübt" : "Nichts gelernt");
-}
+/**
+ * Was in der Zeit war, in zwei Zeilen: „24 Abrufe“ und „10 Min. an Karten
+ * geschrieben“. Die zweite kann leer sein, ihren Platz behält sie (Regel 257).
+ */
+export const raumZeilen = (r) => [
+  r.abrufe ? anzahl(r.abrufe, "Abruf", "Abrufe") : r.lernen ? "Nur geübt" : "Nichts gelernt",
+  r.erstellen ? dauerText(r.erstellen) + " an Karten geschrieben" : "",
+];
+export const raumText = (r) => raumZeilen(r).filter(Boolean).join(", ");
 
 export function jahrText(bloecke, jetzt = Date.now()) {
   const s = summe(bloecke || [], jahresBeginn(jetzt));
@@ -61,8 +65,8 @@ export function tageszeile(jeTag, { pensum, mindest, jetzt = Date.now() }) {
     const art = tagesArt(zahl, pensum, mindest);
     const tag = d.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" });
     d.setDate(d.getDate() + 1);
-    return { id, zahl, art,
-      text: tag + ", " + (zahl ? anzahl(zahl, "Abruf", "Abrufe") : "nichts") + (art === "gehalten" ? ", Tag gehalten" : "") };
+    const was = (zahl ? anzahl(zahl, "Abruf", "Abrufe") : "nichts") + (art === "gehalten" ? ", Tag gehalten" : "");
+    return { id, zahl, art, tag, was, text: tag + ", " + was };
   });
   const erster = tage.findIndex((t) => t.zahl);
   const ab = erster < 0 ? TAGE_ZURUECK - TAGE_MINDESTENS : Math.min(erster, TAGE_ZURUECK - TAGE_MINDESTENS);
