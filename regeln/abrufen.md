@@ -73,7 +73,8 @@ und `ui/abrufen/*` zeichnen. Prüfungen: `abruflauf`, `ablauf`, `runde`,
   Abrufen. Enter springt ins nächste, im letzten gilt es der Seite. Diagrammkarten
   bekommen keine Felder (198).
 - **(92)** `useTippSchutz(zustand)`: Nach jedem Wechsel zählen Tipps auf neue Knöpfe
-  kurz nicht, ein ignorierter wackelt. Der Schlüssel muss die Karte enthalten. Nur für
+  kurz nicht, ein ignorierter wackelt. Der Schlüssel muss die Karte enthalten. Auch
+  „Rückgängig“ in der Meldung: Es erscheint dort, wo eben „Doch zählen“ stand. Nur für
   Klicks, nicht für Tasten. `ANTWORTFELD`: ohne Autokorrektur und Vorschläge, sonst
   liefert die Tastatur die Antwort mit. „Schwer“ heißt gewusst mit Mühe, nicht falsch.
 - **(214)** Ziffern über `code` (`Digit1` …, Ziffernblock), ohne Fokus im Feld direkt,

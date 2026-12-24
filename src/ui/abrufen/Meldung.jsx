@@ -3,6 +3,7 @@
 import React, { useRef, useState } from "react";
 import { NOTEN_NAMEN } from "../../core/fsrs.js";
 import { gehe } from "../wege.js";
+import { useTippSchutz } from "../bedienung.js";
 import { Dialog, MenuePunkt, SymbolKnopf } from "../basis.jsx";
 
 export default function Meldung({ r, umbauen }) {
@@ -10,6 +11,9 @@ export default function Meldung({ r, umbauen }) {
   const zuletzt = useRef(null);
   if (r.meldung) zuletzt.current = { meldung: r.meldung, wo: r.wo };
   const da = Boolean(r.meldung), meldung = r.meldung || (zuletzt.current?.wo === r.wo ? zuletzt.current.meldung : null);
+  /* Nach „Doch zählen“ steht dort „Rückgängig“: Ein Doppeltipp nähme sonst gleich wieder alles zurück. */
+  const schutz = useTippSchutz([meldung?.zeit, meldung?.zuSchnell].join());
+  const zurueck = (e) => { if (schutz.gilt(e)) r.rueckgaengig(); };
   const [umbau, setUmbau] = useState(null);
   const zu = () => setUmbau(null);
   return (
@@ -21,9 +25,9 @@ export default function Meldung({ r, umbauen }) {
           {meldung.zuSchnell ? (
             <>
               <button type="button" className="textknopf" onClick={() => r.dochZaehlen(meldung.zeit)}>Doch zählen</button>
-              <SymbolKnopf symbol="zurueckSetzen" titel="Rückgängig" onClick={r.rueckgaengig} />
+              <SymbolKnopf symbol="zurueckSetzen" titel="Rückgängig" onClick={zurueck} />
             </>
-          ) : <button type="button" className="textknopf" onClick={r.rueckgaengig}>Rückgängig</button>}
+          ) : <button type="button" className="textknopf" onClick={zurueck}>Rückgängig</button>}
         </div>
       )}
       {umbau && (

@@ -120,11 +120,25 @@ export async function pruefen(w) {
     });
   }
 
+  await schritt("Doppeltipp auf „Doch zählen“: Der zweite trifft „Rückgängig“ und nimmt nichts zurück", async () => {
+    for (const [wo, id] of [[KLEIN, "fehler"], [GROSS, "lang"]]) {
+      await stellen(id, "bild", "punkte");
+      if (wo === GROSS) { await seite.locator(".tagesfrage-frage").click(); await seite.locator(GROSS + " .einschaetzung").waitFor(); }
+      await schnell(wo); await warte(400);
+      const b = await seite.locator(wo).getByRole("button", { name: "Doch zählen" }).boundingBox(), hier = [b.x + b.width * 0.2, b.y + b.height / 2];
+      await seite.mouse.click(...hier); await warte(60); await seite.mouse.click(...hier);
+      await warte(500);
+      const da = await antworten(id);
+      soll((await frage(wo)) !== KARTEN[id][0] && da.length === 1 && da[0].flag === "normal", wo + " steht wieder: " + await frage(wo) + ", " + JSON.stringify(da));
+    }
+    await knopf("Runde verlassen").click();
+  });
+
   await schritt("Doch gezählt lässt sich auch noch zurücknehmen", async () => {
     await stellen("fehler", "lang", "punkte");
     const { reps, due } = await stand("fehler");
     await schnell(KLEIN);
-    await seite.locator(KLEIN).getByRole("button", { name: "Doch zählen" }).click();
+    await seite.locator(KLEIN).getByRole("button", { name: "Doch zählen" }).click(); await schutzVorbei();
     await seite.locator(KLEIN).getByRole("button", { name: "Rückgängig" }).click();
     await seite.locator(KLEIN + " .bewertung").waitFor();
     soll((await frage(KLEIN)) === KARTEN.fehler[0] && !(await antworten("fehler")).length && (await stand("fehler")).reps === reps && (await stand("fehler")).due === due, JSON.stringify([await antworten("fehler"), await stand("fehler")]));
