@@ -38,6 +38,9 @@ export function Kopf({ titel, zurueck, rechts, sichtbar = true, className = "" }
   );
 }
 
+/** Seiten ohne Titel oben (Start): derselbe ruhige Rand unter Uhr und Kerbe, ohne Inhalt. */
+export const Rand = () => <div className="kopf nur-rand" aria-hidden="true" />;
+
 export default function Seite({ titel, ueberschrift, zurueck, rechts, gross = true, className = "", children }) {
   const [marke, vorbei] = useVorbei();
   const text = ueberschrift ?? titel;

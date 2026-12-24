@@ -27,4 +27,19 @@ export async function pruefen({ seite, schritt, soll, warte, gehe }) {
   }
   await schritt(SEITEN.length + " Seiten gehen auf", () => soll(!kaputt.length, "abgestürzt oder leer: " + kaputt.join(", ")));
   await schritt("keine ragt bei 360 Punkten über den Rand", () => soll(!breit.length, "zu breit: " + breit.join("; ")));
+  /* Unter Uhr und Kerbe liegt ein ruhiger Rand, was auch gerade dahinter rollt. */
+  await gehe("/start", 900);
+  await seite.evaluate(() => window.scrollTo(0, 500)); await warte(400);
+  const oben = await seite.evaluate(() => {
+    const probe = document.body.appendChild(Object.assign(document.createElement("i"), { style: "position:fixed;top:0;height:var(--oben)" }));
+    const rand = probe.offsetHeight;
+    probe.remove();
+    const frei = [2, rand / 2, rand - 2].flatMap((y) => [30, 180, 330].map((x) => document.elementFromPoint(x, y)))
+      .filter((e) => !e?.closest(".kopf")).map((e) => (e?.className || e?.tagName) + "");
+    return { rand, frei, gerollt: window.scrollY };
+  });
+  await schritt("Startseite: beim Rollen läuft nichts unter die Uhr", () => {
+    soll(oben.rand > 0 && oben.gerollt > 300, "nicht prüfbar: " + JSON.stringify(oben));
+    soll(!oben.frei.length, "unter der Uhr steht: " + oben.frei.join(", "));
+  });
 }

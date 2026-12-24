@@ -1,5 +1,6 @@
 /* Start (ui/Startseite.jsx, ui/start/). */
-.startseite { padding-top: max(20px, calc(var(--oben) + 13px)); }
+.startseite > .kopf.nur-rand { height: max(20px, calc(var(--oben) + 13px)); padding: 0; }
+.startseite:not(:has(> .nur-rand)) { padding-top: max(20px, calc(var(--oben) + 13px)); }
 .start-ziele { display: flex; flex-direction: column; gap: 17px; width: 100%; color: var(--text); text-align: left; }
 .start-ziel { display: flex; justify-content: space-between; align-items: baseline; font-size: var(--s15); line-height: 1.3; }
 .start-ziel b { font-weight: 600; }
@@ -149,7 +150,8 @@
 
 /* ----------------------------------- PC ---------------------------------- */
 @media (min-width: 861px) and (pointer: fine) {
-  .startseite { max-width: calc(900px + 2 * var(--seite)); padding-top: 40px; padding-bottom: 90px; }
+  .startseite { max-width: calc(900px + 2 * var(--seite)); padding-bottom: 90px; }
+  .startseite > .kopf.nur-rand { height: 40px; }
   .start-ziele { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; }
   .start-ziel { font-size: var(--s17); }
   .start-ziele .zielbalken { height: 8px; margin-top: 9px; --rund: 4px; }
