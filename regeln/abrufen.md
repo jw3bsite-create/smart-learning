@@ -111,7 +111,7 @@ und `ui/abrufen/*` zeichnen. Prüfungen: `abruflauf`, `ablauf`, `runde`,
   „noch 9 von 9“ war keine Runde, sondern ein geöffnetes Fenster (Regel 9). Die Leiste
   zählt „1 geschafft, noch 40“ (geschafft: was einmal saß, auch wenn es wiederkommt), nennt das
   Gestartete (`rundenName`) und zeigt an, wenn mehrere Runden offen sind; nach dem Beenden sagt sie,
-  welche jetzt da ist. Wo eine Seite die Runde selbst mit „Runde fortsetzen“ anbietet, meldet sie
+  welche jetzt da ist. Auch „Runde fortsetzen“ auf Stapel- und Fachseite heißt es erst dann. Wo eine Seite die Runde selbst mit „Runde fortsetzen“ anbietet, meldet sie
   das (`useRundeHier`), und nur diese Runde fehlt in der Leiste. Am Handy
   wird sie beim Runterrollen zum runden Knopf (`schrumpfStand`; das Nachfedern am Seitenende zählt
   nicht), in den Einstellungen bleibt es beim Knopf.

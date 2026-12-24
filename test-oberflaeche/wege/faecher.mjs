@@ -45,6 +45,12 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, weg, knopf, t
     const runde = await seite.evaluate(() => JSON.parse(localStorage.getItem("kk:abrufRunden"))[0].aufgaben.length);
     soll(runde === zahl, "versprochen " + zahl + ", gekommen " + runde);
     await seite.goBack(); await warte(700);
+    /* Nur geöffnet ist keine unterbrochene Runde (Regel 252), erst eine Antwort macht sie dazu. */
+    soll((await text(".fach-inhalt .knopf.voll")) !== "Runde fortsetzen", "angeboten, obwohl nichts beantwortet ist");
+    await seite.locator(".fach-inhalt .knopf.voll").click(); await warte(1700);
+    await seite.getByRole("button", { name: /^Unsicher/ }).click(); await warte(900);
+    await seite.getByRole("button", { name: /^Gut/ }).first().click(); await warte(700);
+    await seite.goBack(); await warte(700);
     soll((await text(".fach-inhalt .knopf.voll")) === "Runde fortsetzen", "die offene Runde wird nicht angeboten");
     await seite.evaluate(() => localStorage.removeItem("kk:abrufRunden"));
   });

@@ -17,7 +17,7 @@ import { alsKlartext } from "../../core/formel.js";
 import { seitenFuer } from "../../core/kartenseiten.js";
 import { istRelevant, kartenArt, richtungenFuer, ruht } from "../../core/model.js";
 import { neueKarten, wofuerAenderung, wofuerVorher } from "../../core/neuekarten.js";
-import { rundenOrt } from "../../core/runde.js";
+import { rundenOrt, rundeBegonnen } from "../../core/runde.js";
 import { fachStil } from "../../core/aussehen.js";
 import { tagesSchluessel } from "../../core/util.js";
 import { sprich } from "../../core/speech.js";
@@ -65,7 +65,7 @@ function useAbrufen(stapel, karten) {
   const dran = useMemo(() => (fach ? heuteAnstehend({ karten, zustaende, fach, faecherVon: () => faecher,
     stapelVon: (id) => (id === stapel.id ? stapel : null) }) : null), [karten, zustaende, fach, faecher, stapel]);
   const hier = stapel && fach && !ruht(stapel) ? rundenOrt({ fachId: fach.id, stapelAuswahl: [stapel.id] }).basis : null;
-  useRundeHier(hier && rundeLaden(hier) ? hier : null);
+  useRundeHier(hier && rundeBegonnen(rundeLaden(hier)) ? hier : null);
   if (!stapel) return null;
   if (!fach) {
     return { satz: "Ohne Fach kommt dieser Stapel im Abrufen nicht dran.", text: "Fach wählen", tun: () => setFachWahl(true),
@@ -83,7 +83,7 @@ function useAbrufen(stapel, karten) {
     text: "Zurück ins Abrufen holen", tun: () => stapelAendern(stapel.id, { ruht: null }) };
   }
   const { basis, weg } = rundenOrt({ fachId: fach.id, stapelAuswahl: [stapel.id] });
-  const offen = Boolean(rundeLaden(basis));
+  const offen = rundeBegonnen(rundeLaden(basis));
   const { text, menge } = abrufKnopf(dran.gesamt);
   return { text: offen ? "Runde fortsetzen" : text, darunter: true,
     satz: offen ? "" : knopfSatz({ ...dran, heute: dran.gesamt, naechste: stapelStand(karten, zustaende, stapel).naechste }),

@@ -9,7 +9,7 @@ import { spaeter } from "../spaeter.js";
 import { useDaten } from "../../core/store.jsx";
 import { abrufKnopf, knopfSatz } from "../../core/stapelseite.js";
 import { fachordnerListe, stapelImFach } from "../../core/fachordner.js";
-import { rundenOrt } from "../../core/runde.js";
+import { rundenOrt, rundeBegonnen } from "../../core/runde.js";
 import { chemieFach } from "../../core/ordnen.js";
 import { rundeLaden, useRundeHier } from "../runde.js";
 import { groesseFuerRunde } from "../rundenwahl.js";
@@ -34,7 +34,7 @@ const nachTitel = (a, b) => (a.title || "").localeCompare(b.title || "", "de");
 /** Der große Knopf für ein Fach oder einen Ordner darin. */
 export function AbrufKnopf({ ort, angabe, amPC = false }) {
   const { basis, weg } = rundenOrt(ort);
-  const offen = Boolean(rundeLaden(basis));
+  const offen = rundeBegonnen(rundeLaden(basis));
   useRundeHier(offen ? basis : null);
   const { text, menge } = abrufKnopf(angabe.heute), satz = amPC || offen ? "" : knopfSatz(angabe);
   return (

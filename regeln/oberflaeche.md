@@ -89,7 +89,7 @@ Regeln, die man dem Aussehen nicht ansieht.
 - **(262)** `Knopf` nimmt keinen zweiten Tipp an, solange der erste arbeitet. Dafür muss
   `onClick` sein Versprechen zurückgeben (`onClick={anlegen}`, nicht `() => { anlegen(); }`).
 
-- **(neu)** Markieren ist an der Wurzel aus (`grund.css`), an ist es nur an benannten Stellen:
+- **(266)** Markieren ist an der Wurzel aus (`grund.css`), an ist es nur an benannten Stellen:
   Eingaben, Kartentext (nicht beim Abrufen), eigene lange Texte und Rückmeldungen darauf, Hilfe,
   Links, Schlüssel, Meldungen. Wer neuen Text
   zum Abschreiben zeigt, trägt ihn dort ein. In Knöpfen bleibt es aus.
@@ -125,7 +125,7 @@ Regeln, die man dem Aussehen nicht ansieht.
 
 - **(204)** Ab 1200 Punkten mit feinem Zeiger stehen Liste und Offenes nebeneinander
   (`useZweiSpalten`, `ui/stapel/AmPC.jsx`, `ui/faecher/AmPC.jsx`, `.zwei` in `pc.css`).
-- **(neu)** Am PC beginnen alle Seiten mit Leiste an derselben Kante (144) und ihre Überschrift in
+- **(265)** Am PC beginnen alle Seiten mit Leiste an derselben Kante (144) und ihre Überschrift in
   derselben Höhe (80, darüber liegt der Pfeil zurück): `pc.css`, gemessen im Klicktest `pc`. Keine
   Seite wird für sich zentriert, schmale bleiben schmal. Flächen ohne Leiste (Abrufen, Üben) stehen
   in der Mitte.
