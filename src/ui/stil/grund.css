@@ -117,6 +117,8 @@ input, textarea, select, math-field, [contenteditable="true"],
 .hilfe-antwort, .anleitung, .code, a[href]:not(.knopf), .auskunft, .hinweis p, .meldung span, .notfall, .warnt:not(button), .fehlt,
 :is(.eigener-text, .gespraech, .kriterium, .punkte-gruppe) p, .aufgabe-text, .luecken li {
   -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+/* Mit der Maus lässt sich die aufgedeckte Lösung auf der Startseite markieren; am Finger bliebe nur das Menü beim Halten. */
+@media (pointer: fine) { .tagesfrage .abruf-loesung :not(button, button *) { -webkit-user-select: text; user-select: text; } }
 :focus-visible { outline: 2px solid var(--akzent-text); outline-offset: 3px; }
 :focus:not(:focus-visible) { outline: none; }
 
