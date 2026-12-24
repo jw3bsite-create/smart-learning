@@ -58,7 +58,11 @@ Die Skripte liegen in der Arbeitskopie unter
 | Punkte eintragen, während der Abgleich läuft | örtlich kurz verdrängt, der nächste Abgleich führt beide zusammen |
 | Abgleich reißt ab (bei Anfrage 1 bis 10) | Speicher auf beiden Geräten vollständig; Anzeige teils veraltet (D4) |
 | Abrufen nach abgebrochenem Abgleich | beide Antworten stecken im Termin |
-| App geschlossen mitten in der Runde oder beim Schreiben | nur im Quelltext geprüft (`ui/runde.js` schreibt sofort, `db.js` schließt den Zug ab) |
+| Gebaute App: Reiter stürzt 0 bis 50 ms nach dem Bewerten ab (6 Läufe) | Antwort und Termin gespeichert und passend, Runde an der nächsten Karte |
+| Gebaute App: Browser hart beendet 0 bis 50 ms nach dem Bewerten (6 Läufe) | Antwort und Termin gespeichert und passend; die Runde stand noch vor dem Tipp, und Abrufen begann danach eine neue Runde (siehe „Nicht belegt“) |
+| Gebaute App: Browser hart beendet nach der Einschätzung, vor der Bewertung (2 Läufe) | nichts verbucht, richtig; Abrufen begann eine neue Runde (siehe „Nicht belegt“) |
+| Gebaute App: Karte im Editor tippen, dann beendet | 100 ms nach dem letzten Zeichen: Getipptes weg; nach 700 ms: da; Seite regulär geschlossen: da. Gespeichert wird nach einer halben Sekunde Ruhe (`bearbeiten/kartentexte.js`) |
+| Gebaute App: Punkte eintragen, 0 bis 200 ms nach dem Tipp beendet (5 Läufe) | Eintrag jedes Mal da |
 | Einspielen bricht mittendrin ab | Stand unverändert |
 | Speicher voll beim Bewerten | Meldung erscheint; Antwort sichtbar, aber nicht gespeichert |
 | Speicher voll beim Einspielen | Abbruch, Stand unverändert |
@@ -93,3 +97,4 @@ Die Skripte liegen in der Arbeitskopie unter
 ## Nicht belegt
 
 - Eine gelöschte und aus der Sicherung zurückgeholte Aufnahme dürfte beim Abgleich des anderen Geräts droben wieder gelöscht werden (`medienPlan`, nur gelesen).
+- Nach hartem Beenden des ganzen Browsers setzt die Runde nicht fort. Gesehen in Chromium ohne Fenster; nach Neuladen, regulärem Schließen und Absturz nur des Reiters stimmt sie. Vermutung: Der Browser hat den schnellen Speicher (`localStorage`) noch nicht geschrieben, und die Kopie aus der Datenbank kommt für die Startseite zu spät (`ui/stellen.js`, `ui/start/Tagesfrage.jsx`). Ob das am iPhone vorkommt, ist offen. Skripte: `probe/schliessen.mjs`, `probe/neustart.mjs`.
