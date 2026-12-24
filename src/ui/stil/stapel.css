@@ -2,10 +2,13 @@
 
 /* ------------------------------ Übersicht ------------------------------ */
 .heute-kopf { margin: 0 0 14px; }
-.heute-reihe { display: flex; gap: 10px; padding: 0 var(--seite); overflow-x: auto; scrollbar-width: none; }
+/* Rechts so viel Platz, dass auch am Ende eine Karte links am Rand steht (166: Karte samt Abstand). */
+.heute-reihe { display: flex; gap: 10px; padding: 0 var(--seite); padding-right: calc(var(--seite) + mod(100% + 10px, 166px));
+  overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: var(--seite); scrollbar-width: none; }
 .heute-reihe::-webkit-scrollbar { display: none; }
 .heute-karte { flex: none; position: relative; width: 156px; height: 206px; border-radius: 26px; overflow: hidden; text-align: left;
-  background: var(--f); color: var(--f-text); box-shadow: var(--f-ring, none); -webkit-touch-callout: none; }
+  background: var(--f); color: var(--f-text); box-shadow: var(--f-ring, none); -webkit-touch-callout: none;
+  scroll-snap-align: start; scroll-snap-stop: always; }
 .heute-lote { position: absolute; left: 0; right: 0; top: 0; height: 92px; color: var(--f-ton); }
 .heute-text { position: absolute; left: 15px; right: 8px; bottom: 15px; display: grid; gap: 4px; font-size: var(--s15); color: var(--f-ton); }
 .heute-text strong { font-size: var(--s18); font-weight: 600; line-height: 1.2; color: var(--f-text); overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto;

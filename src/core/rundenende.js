@@ -70,7 +70,7 @@ export function rundenSatz(alle, { offen = 0, morgen = 0, uebung = false } = {})
   const linien = uebung ? alle : alle.filter((l) => l.gezaehlt !== false);
   const n = linien.length;
   const anzahl = (k, eins, viele) => gross(zahlwort(k)) + " " + (k === 1 ? "Karte " + eins : "Karten " + viele);
-  const rest = offen ? " " + gross(zahlwort(offen)) + (offen === 1 ? " ist" : " sind") + " noch fällig."
+  const rest = offen ? " " + gross(zahlwort(offen)) + (offen === 1 ? " ist" : " sind") + " heute noch dran."
     : morgen ? " Morgen " + (morgen === 1 ? "wartet eine." : "warten " + zahlwort(morgen) + ".") : "";
   if (!n) return ((alle.length ? anzahl(alle.length, "ging zu schnell und zählt nicht", "gingen zu schnell und zählen nicht") + "." : "") + rest).trim();
   if (uebung) return anzahl(n, "geübt", "geübt") + ". Deine Termine bleiben, wie sie sind.";

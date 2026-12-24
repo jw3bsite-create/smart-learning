@@ -1,6 +1,6 @@
 /* Das große Abrufen steht offen, und inzwischen geschieht etwas: am anderen Gerät, über Nacht, durch Neuladen.
    Auf der Startseite steht danach die Runde, wie sie gespeichert ist, nicht die vom Bildschirm davor. */
-import { cloudAnschliessen, oeffnen, warte, CLOUD_ADRESSE, CLOUD_SCHLUESSEL } from "../hilfen.mjs";
+import { cloudAnschliessen, oeffnen, warte, vorstellen, UHR, CLOUD_ADRESSE, CLOUD_SCHLUESSEL } from "../hilfen.mjs";
 import { mitEigenen, rundeStellen, KARTEN } from "./abrufen-gross.mjs";
 import { mitBekannter } from "./abrufen-bewertung.mjs";
 import { terminKurz } from "../../src/core/rundenende.js";
@@ -9,12 +9,6 @@ export const lage = { roh: mitEigenen };
 
 const KLEIN = ".tagesfrage", GROSS = ".abrufen";
 
-/** Lässt die Uhr der Seite vorgehen, auch über ein Neuladen hinweg. */
-const UHR = () => {
-  const Echt = Date, vor = () => Number(sessionStorage.getItem("vor") || 0);
-  window.Date = class extends Echt { constructor(...a) { if (a.length) super(...a); else super(Echt.now() + vor()); } static now() { return Echt.now() + vor(); } };
-};
-const vorstellen = (seite, ms) => seite.evaluate((plus) => { sessionStorage.setItem("vor", String(Number(sessionStorage.getItem("vor") || 0) + plus)); }, ms);
 /** Weg gewesen und wieder da; danach gleicht die App ab. */
 const wiederDa = async (seite) => { await seite.evaluate(() => { document.dispatchEvent(new Event("visibilitychange")); }); await warte(2500); };
 /** Dieselben Griffe wie in `w`, für ein zweites Fenster. */

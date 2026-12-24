@@ -7,7 +7,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   tonSchluessel, tonTeile, seitenFuerRichtung, waehleTyp, TYPEN,
-  dauerAnzeige, HOECHSTDAUER,
+  dauerAnzeige, tonZeit, HOECHSTDAUER,
 } from "../src/core/ton.js";
 import { verwaisteMedien } from "../src/core/media.js";
 
@@ -99,4 +99,15 @@ test("pegel: Stille ist 0, lautes Sprechen schlägt aus, nie über 1", () => {
   const laut = pegel(Uint8Array.from({ length: 256 }, (_, i) => 128 + Math.round(60 * Math.sin(i / 4))));
   assert.ok(leise > 0.2 && leise < laut, `leise ${leise}, laut ${laut}`);
   assert.ok(pegel(Uint8Array.from({ length: 256 }, (_, i) => (i % 2 ? 255 : 0))) <= 1);
+});
+
+/* Eine abgeglichene Aufnahme bringt keine Länge mit, und Safari meldet die
+   eigene erst spät oder als unendlich: Dann steht keine Zeit da, auch kein 0:00. */
+test("die Zeit einer Aufnahme steht nur da, wenn sie bekannt ist", () => {
+  for (const unbekannt of [undefined, null, NaN, Infinity, 0, -1]) assert.equal(tonZeit(unbekannt), "", String(unbekannt));
+  assert.equal(tonZeit(2.4), "0:02");
+  assert.equal(tonZeit(0.3), "0:01", "eine sehr kurze Aufnahme ist nicht 0:00");
+  assert.equal(tonZeit(undefined, 2.4), "0:02", "die Länge aus der Datei springt ein");
+  assert.equal(tonZeit(5, Infinity), "0:05", "die gemerkte Länge geht vor");
+  assert.equal(tonZeit(0, NaN), "");
 });

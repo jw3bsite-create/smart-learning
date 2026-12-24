@@ -164,6 +164,8 @@ JSON ungültig.
 
 - Hoch- und Tiefzahlen bei einfachem Text lieber als Unicode (x², H₂O, a₁) —
   das lässt sich auch beim Antworten eintippen.
+- Eine Formel allein auf ihrer Zeile, größer und mittig: `$$…$$`. Sie darf über
+  mehrere Zeilen gehen. Immer paarweise.
 - Dezimalkomma in Formeln: `$0{,}5$`.
 - Ein echtes Dollarzeichen: `\\$` im JSON.
 - Chemische Formeln ohne Formelsatz: H₂SO₄, Fe³⁺, SO₄²⁻.

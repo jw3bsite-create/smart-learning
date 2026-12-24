@@ -7,6 +7,36 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, weg, knopf, t
   const imBlatt = (n) => seite.locator(".dialog, .menue").last().getByRole("button", { name: n }).first();
   const menue = async (punkt) => { await knopf("Mehr zum Stapel").click(); await warte(300); await imBlatt(punkt).click(); await warte(400); };
 
+  await schritt("Weitermachen: ohne Stelle steht da, was heute wartet, und der Tipp ruft es ab", async () => {
+    const vektoren = (await ausDb("sets")).find((x) => x.title === "Vektoren");
+    await gehe("/stapel/" + vektoren.id, 900);
+    await gehe("/start", 900);
+    const feld = seite.locator(".weiter-karte", { hasText: "Vektoren" }).first();
+    const zeile = await feld.locator(".weiter-stelle").innerText();
+    soll(!/Karte 1 von/.test(zeile), "behauptet eine Stelle: " + zeile);
+    soll(await feld.locator(".weiter-frage-text").count() === 0, "zeigt eine Frage, die so nicht kommen muss");
+    await gehe("/", 900);
+    const dort = await seite.locator(".heute-karte", { hasText: "Vektoren" }).locator(".heute-text span").innerText();
+    soll(zeile.endsWith(dort), "Start sagt „" + zeile + "“, die Seite Stapel „" + dort + "“");
+    await gehe("/start", 900);
+    await feld.click(); await warte(1200);
+    soll((await weg()).startsWith("/abrufen/") && (await weg()).includes(vektoren.id), "öffnet " + await weg());
+    /* Jetzt liegt die Runde offen: Was die Karte zeigt, wird auch gefragt. */
+    const gefragt = (await seite.locator(".abruf-frage .frage").first().innerText()).trim();
+    await knopf("Runde verlassen").click(); await warte(700);
+    await gehe("/start", 900);
+    const gezeigt = (await feld.locator(".weiter-frage-text").innerText()).trim();
+    soll(gezeigt === gefragt, "Start zeigt „" + gezeigt + "“, gefragt wird „" + gefragt + "“");
+    /* Nur geöffnet ist keine unterbrochene Runde (Regel 252). */
+    const nurGeoeffnet = async (ort, wahl) => {
+      await gehe(ort, 900);
+      soll((await text(wahl)) !== "Runde fortsetzen", ort + " bietet eine Runde an, in der nichts beantwortet ist");
+    };
+    await nurGeoeffnet("/stapel/" + vektoren.id, ".stapel-knoepfe .knopf.voll");
+    await gehe("/abrufen/" + vektoren.subjectId, 1700);
+    await knopf("Runde verlassen").click(); await warte(700);
+    await nurGeoeffnet("/fach/" + vektoren.subjectId, ".fach-inhalt .knopf.voll");
+  });
   await schritt("Übersicht: heute dran, nach Fach gegliedert", async () => {
     await gehe("/", 900);
     soll(await seite.locator(".heute-karte").count() > 1, "keine Karten unter „Heute dran“");
@@ -53,6 +83,15 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, weg, knopf, t
     await seite.goBack(); await warte(500);
     soll(await seite.locator(".such-feld").inputValue() === "tangente steigung", "der Begriff ist weg");
   });
+  await schritt("Suche öffnen: der Cursor steht im Feld, ein Tippfehler findet trotzdem", async () => {
+    await gehe("/mehr", 700);
+    await knopf("Suchen").click();
+    await warte(700);
+    soll(await seite.evaluate(() => document.activeElement?.classList.contains("such-feld")), "der Cursor steht nicht im Feld");
+    await seite.keyboard.type("tangentte steigung");
+    await warte(600);
+    soll(await seite.locator(".such-karte").count() > 0, "mit Tippfehler nichts gefunden");
+  });
   await schritt("Stapelseite: Linien wählen mit Finger und Tasten", async () => {
     await gehe("/stapel/s0_0", 900);
     const b = await seite.locator(".linienfeld").boundingBox();
@@ -68,6 +107,12 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, weg, knopf, t
     soll(await weg() === "/abrufen/f0/stapel/s0_0", "Weg: " + await weg());
     const runde = await seite.evaluate(() => JSON.parse(localStorage.getItem("kk:abrufRunden"))[0].aufgaben.length);
     soll(runde === zahl, "versprochen " + zahl + ", gekommen " + runde);
+    await seite.goBack(); await warte(700);
+    /* Nur geöffnet ist keine unterbrochene Runde (Regel 252), erst eine Antwort macht sie dazu. */
+    soll((await text(".stapel-knoepfe .knopf.voll")) !== "Runde fortsetzen", "angeboten, obwohl nichts beantwortet ist");
+    await seite.locator(".stapel-knoepfe .knopf.voll").click(); await warte(1700);
+    await seite.getByRole("button", { name: /^Unsicher/ }).click(); await warte(900);
+    await seite.getByRole("button", { name: /^Gut/ }).first().click(); await warte(700);
     await seite.goBack(); await warte(700);
     soll((await text(".stapel-knoepfe .knopf.voll")) === "Runde fortsetzen", "die offene Runde wird nicht angeboten");
     await seite.evaluate(() => localStorage.removeItem("kk:abrufRunden"));
@@ -151,5 +196,21 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, weg, knopf, t
     await imBlatt("Stapel").click(); await imBlatt("Selbst schreiben").click(); await warte(800);
     const neu = (await ausDb("sets")).find((s) => !vorher.has(s.id));
     soll(neu?.folderId === "o1" && neu.subjectId === "f1", "liegt in " + neu?.folderId + ", Fach " + neu?.subjectId);
+  });
+  await schritt("Ordner: Stapel in Unterordnern zählen mit, unter Mehr wie im Fach", async () => {
+    await gehe("/fach/f1/ordner/o1", 700);
+    await seite.evaluate(() => window.dispatchEvent(new CustomEvent("anchor:erstellen")));
+    await imBlatt("Ordner").click(); await warte(300);
+    await seite.locator(".dialog input").fill("Wahlrecht"); await seite.keyboard.press("Enter"); await warte(600);
+    const drunter = (await ausDb("folders")).find((o) => o.name === "Wahlrecht");
+    soll(drunter?.parentId === "o1", "liegt in " + drunter?.parentId);
+    await gehe("/fach/f1/ordner/" + drunter.id, 700);
+    await seite.evaluate(() => window.dispatchEvent(new CustomEvent("anchor:erstellen")));
+    await imBlatt("Stapel").click(); await imBlatt("Selbst schreiben").click(); await warte(800);
+    const sets = (await ausDb("sets")).filter((s) => !s.deleted && s.subjectId === "f1" && ["o1", drunter.id].includes(s.folderId)).length;
+    const zahl = async () => (await seite.getByRole("button", { name: /^Wahlen und Parteien/ }).first().innerText()).replace(/\s+/g, " ").trim();
+    await gehe("/ordner", 700); const unterMehr = await zahl();
+    await gehe("/fach/f1", 900); const imFach = await zahl();
+    soll(unterMehr === imFach && unterMehr.endsWith(sets + " Stapel"), "unter Mehr „" + unterMehr + "“, im Fach „" + imFach + "“, wirklich " + sets);
   });
 }

@@ -15,7 +15,7 @@ import React, { useContext, useEffect, useRef, useState } from "react";
 import { NurAnsehen } from "./korbprobe.js";
 import {
   Tonband, HOECHSTDAUER, tonMoeglich, tonAblegen, tonLesen, tonAdresse,
-  tonEntfernen, dauerAnzeige,
+  tonEntfernen, dauerAnzeige, tonZeit,
 } from "../core/ton.js";
 import { Knopf, Symbol, SymbolKnopf } from "./basis.jsx";
 import Tonwelle, { audioKontext } from "./Tonwelle.jsx";
@@ -31,6 +31,7 @@ function Aufnahme({ cardId, seite, autoAbspielen = false, nurWennDa = false }) {
   const [dauer, setDauer] = useState(0);
   const [sekunden, setSekunden] = useState(0);
   const [spielt, setSpielt] = useState(false);
+  const [ausDerDatei, setAusDerDatei] = useState(NaN);   // Länge laut Klangelement
   const [fehler, setFehler] = useState("");
   const band = useRef(null);
   const klang = useRef(null);
@@ -53,7 +54,7 @@ function Aufnahme({ cardId, seite, autoAbspielen = false, nurWennDa = false }) {
      damit das Mikrofon nicht offen bleibt. */
   useEffect(() => {
     let aus = false;
-    setZustand("lade"); setFehler(""); setSpielt(false);
+    setZustand("lade"); setFehler(""); setSpielt(false); setDauer(0); setAusDerDatei(NaN);
     tonLesen(cardId, seite).then((rec) => {
       if (aus) return;
       setDauer(rec?.sekunden || 0);
@@ -88,6 +89,7 @@ function Aufnahme({ cardId, seite, autoAbspielen = false, nurWennDa = false }) {
       if (!klang.current) klang.current = new Audio();
       const a = klang.current;
       a.preload = "auto";
+      a.onloadedmetadata = a.ondurationchange = () => setAusDerDatei(a.duration);
       a.onended = () => setSpielt(false);
       a.onpause = () => setSpielt(false);
       a.onplay = () => setSpielt(true);
@@ -95,7 +97,8 @@ function Aufnahme({ cardId, seite, autoAbspielen = false, nurWennDa = false }) {
         setSpielt(false);
         setFehler("Diese Aufnahme lässt sich auf diesem Gerät nicht abspielen. Nimm sie hier neu auf.");
       };
-      if (a.src !== url) { a.src = url; a.load(); }
+      if (a.src !== url) { setAusDerDatei(NaN); a.src = url; a.load(); }
+      else setAusDerDatei(a.duration);
       if (autoAbspielen) a.play().catch(() => setSpielt(false));
     });
     return () => { aus = true; };
@@ -181,7 +184,10 @@ function Aufnahme({ cardId, seite, autoAbspielen = false, nurWennDa = false }) {
         </button>
       ) : zustand === "vorhanden" ? (
         <>
-          <Knopf symbol={spielt ? "stopp" : "abspielen"} onClick={abspielen} aria-label={spielt ? "Eigene Stimme anhalten" : "Eigene Stimme abspielen"}>{dauerAnzeige(dauer)}</Knopf>
+          <Knopf symbol={spielt ? "stopp" : "abspielen"} onClick={abspielen} aria-label={spielt ? "Eigene Stimme anhalten" : "Eigene Stimme abspielen"}>
+            {/* Der Platz bleibt auch leer stehen: Kommt die Länge erst beim Abspielen, springt nichts. */}
+            <span className="ton-zeit">{tonZeit(dauer, ausDerDatei)}</span>
+          </Knopf>
           {!nurWennDa && <SymbolKnopf symbol="mikro" titel="Neu aufnehmen" onClick={aufnehmen} />}
           {!nurWennDa && <SymbolKnopf symbol="muell" titel="Aufnahme löschen" onClick={loeschen} />}
         </>

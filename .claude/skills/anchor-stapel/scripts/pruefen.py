@@ -57,34 +57,56 @@ def cloze_stuecke(t):
     return [x for x in re.split(r"\{\{(.+?)\}\}", t or "") if x]
 
 
-def dollar_zahl(t):
-    return len(re.findall(r"(^|[^\\])\$", t))
+def offen(t):
+    """Geht ein Paar nicht auf? `$$` und `$` je für sich gezählt, ohne `\\$`."""
+    s = str(t).replace("\\$", "")
+    return s.count("$$") % 2 == 1 or s.replace("$$", "").count("$") % 2 == 1
+
+
+def schluss(s, ab, zeichen):
+    for j in range(ab, len(s)):
+        if s.startswith(zeichen, j) and s[j - 1] != "\\":
+            return j
+    return -1
+
+
+def formel_bei(s, i):
+    """Wie `formelBei` in core/formel.js: (Ende, Inhalt oder None, abgesetzt)."""
+    if s[i + 1:i + 2] == "$":
+        j = schluss(s, i + 2, "$$")
+        inhalt = "" if j < 0 else s[i + 2:j].strip()
+        return (j + 2, inhalt, True) if inhalt else (i + 2, None, False)
+    j = schluss(s, i + 1, "$")
+    vor_block = j > 0 and s[j + 1:j + 2] == "$" and s[j - 1].isspace()
+    if j < 0 or vor_block:
+        return (i + 1, None, False)
+    return (j + 1, s[i + 1:j], False)
 
 
 def teile(s):
-    """Wie `teile` in core/formel.js: [(ist_formel, inhalt), ...]."""
+    """Wie `teile` in core/formel.js: [(ist_formel, inhalt, abgesetzt), ...]."""
     s = str(s or "")
     stuecke, rest, i = [], "", 0
     while i < len(s):
-        if s[i] == "\\" and i + 1 < len(s) and s[i + 1] == "$":
+        if s[i] == "\\" and s[i + 1:i + 2] == "$":
             rest += "$"
             i += 2
             continue
-        if s[i] == "$":
-            j = i + 1
-            while j < len(s) and not (s[j] == "$" and s[j - 1] != "\\"):
-                j += 1
-            if j < len(s) and j > i + 1:
-                if rest:
-                    stuecke.append((False, rest))
-                    rest = ""
-                stuecke.append((True, s[i + 1:j]))
-                i = j + 1
-                continue
-        rest += s[i]
-        i += 1
+        if s[i] != "$":
+            rest += s[i]
+            i += 1
+            continue
+        ende, inhalt, block = formel_bei(s, i)
+        if inhalt is None:
+            rest += s[i:ende]
+        else:
+            if rest:
+                stuecke.append((False, rest, False))
+                rest = ""
+            stuecke.append((True, inhalt, block))
+        i = ende
     if rest:
-        stuecke.append((False, rest))
+        stuecke.append((False, rest, False))
     return stuecke
 
 
@@ -181,11 +203,13 @@ def text_pruefen(wo, inhalt, warnungen):
                              + " mit einfachem Backslash. In JSON jeden Backslash doppelt schreiben (\\\\).")
             return
     stuecke = teile(inhalt)
-    for formel, s in stuecke:
-        if formel and "\n" in s:
+    for formel, s, block in stuecke:
+        if formel and (re.search(r"\n(u|eq|abla|ot|otin)(?![a-zA-Z])", s) if block else "\n" in s):
             warnungen.append(wo + ": Zeilenumbruch in einer Formel — wohl \\n… (\\nu, \\neq, \\not) mit einfachem Backslash.")
-    uebrig = "".join(s for formel, s in stuecke if not formel).replace("\\$", "")
-    if dollar_zahl(inhalt) % 2 == 1 and "$" in uebrig:
+    uebrig = "".join(s for formel, s, _ in teile(inhalt.replace("\\$", "")) if not formel)
+    if "$$" in uebrig:
+        warnungen.append(wo + ": $$ ohne Gegenstück. Eine abgesetzte Formel steht zwischen $$ und $$.")
+    elif offen(inhalt) and "$" in uebrig:
         warnungen.append(wo + ": ein einzelnes $ ohne Gegenstück. Formeln stehen zwischen zwei $, ein echtes Dollarzeichen ist \\$.")
 
 
@@ -328,7 +352,7 @@ def pruefen(inhalt, dateiname=""):
                 warnungen.append(wo + ": Erwartungshorizont ohne Punkte. Schreibweise: „• (3) …“.")
             if not k["operator"]:
                 warnungen.append(wo + ": Aufgabe ohne Operator (nenne, erläutere, berechne …).")
-        if k["art"] == "cloze" and any(dollar_zahl(x) % 2 == 1 for x in cloze_stuecke(k["term"])):
+        if k["art"] == "cloze" and any(offen(x) for x in cloze_stuecke(k["term"])):
             warnungen.append(wo + ": eine Lücke steht mitten in einer Formel. Die ganze Formel in die Lücke: {{$…$}}.")
         if k["art"] == "mehrschritt" and len(k["schritte"]) < 2:
             warnungen.append(wo + ": Rechenweg mit nur einem Schritt — dann besser eine gewöhnliche Karte.")

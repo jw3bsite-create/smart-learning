@@ -82,7 +82,7 @@ export async function probe() {
   if (erlaubnis !== "granted") return erlaubnis;
   await zeigen("Anchor", {
     body: "So sieht die Tageserinnerung aus.",
-    tag: "karteikasten-probe", icon: "./symbol-192.png", badge: "./symbol-192.png",
+    tag: "karteikasten-probe", icon: "./symbol-192.png", badge: "./marke-96.png",
   });
   return "gezeigt";
 }
@@ -114,7 +114,7 @@ export async function vielleichtErinnern({ faellig, text }) {
       tag: "karteikasten-tag",                         // ersetzt die vorige
       silent: true,
       icon: "./symbol-192.png",
-      badge: "./symbol-192.png",
+      badge: "./marke-96.png",
     });
     await einstellungSchreiben({ ...e, zuletzt: t.termin });
     return true;

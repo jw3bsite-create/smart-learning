@@ -1,4 +1,6 @@
 /* Fächer: Brieftasche, offenes Fach, Ausblick, Ordner, Klausuren und die Einstellungen eines Fachs. */
+import { einspielen } from "../hilfen.mjs";
+
 export async function pruefen({ seite, schritt, soll, warte, gehe, weg, knopf, text, neuLaden, ausDb }) {
   const fach = async (id) => (await ausDb("subjects")).find((f) => f.id === id);
   const imBlatt = (n) => seite.locator(".dialog, .menue").last().getByRole("button", { name: n }).first();
@@ -42,6 +44,12 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, weg, knopf, t
     soll(await weg() === "/abrufen/f0", "Weg: " + await weg());
     const runde = await seite.evaluate(() => JSON.parse(localStorage.getItem("kk:abrufRunden"))[0].aufgaben.length);
     soll(runde === zahl, "versprochen " + zahl + ", gekommen " + runde);
+    await seite.goBack(); await warte(700);
+    /* Nur geöffnet ist keine unterbrochene Runde (Regel 252), erst eine Antwort macht sie dazu. */
+    soll((await text(".fach-inhalt .knopf.voll")) !== "Runde fortsetzen", "angeboten, obwohl nichts beantwortet ist");
+    await seite.locator(".fach-inhalt .knopf.voll").click(); await warte(1700);
+    await seite.getByRole("button", { name: /^Unsicher/ }).click(); await warte(900);
+    await seite.getByRole("button", { name: /^Gut/ }).first().click(); await warte(700);
     await seite.goBack(); await warte(700);
     soll((await text(".fach-inhalt .knopf.voll")) === "Runde fortsetzen", "die offene Runde wird nicht angeboten");
     await seite.evaluate(() => localStorage.removeItem("kk:abrufRunden"));
@@ -128,5 +136,25 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, weg, knopf, t
     await menue("Fach löschen"); await imBlatt("Fach löschen").click(); await warte(700);
     soll((await ausDb("subjects")).length === 6, "das Fach ist noch da");
     soll(await weg() === "/faecher", "Weg: " + await weg());
+  });
+  await schritt("Lange Fachnamen stehen ganz da, auch schmal und mit großer Schrift", async () => {
+    const lang = ["Gemeinschaftskunde", "Informationstechnik", "Medientechnik", "Mathematik"], alle = await ausDb("subjects"), fenster = seite.viewportSize();
+    await einspielen(seite, { subjects: alle.map((f, i) => ({ ...f, name: lang[i] || f.name, klausuren: i === 1 ? f.klausuren : [], pruefungsdatum: null })) });
+    await neuLaden(); await gehe("/faecher", 700);
+    for (const [breite, gr] of [[360, 1], [360, 1.12], [390, 1], [390, 1.12]]) {
+      await seite.setViewportSize({ width: breite, height: fenster.height });
+      await seite.evaluate((x) => document.documentElement.style.setProperty("--gr", x), gr); await warte(500);
+      const schlecht = await seite.evaluate(() => [...document.querySelectorAll(".brieftasche .fach-karte")].flatMap((k) => {
+        const mass = (el) => { const r = document.createRange(); r.selectNodeContents(el); return r.getBoundingClientRect(); };
+        const name = mass(k.querySelector(".fk-name")), zahl = mass(k.querySelector(".fk-rechts")), hier = k.getBoundingClientRect();
+        const unten = k.nextElementSibling ? k.nextElementSibling.getBoundingClientRect().top : hier.bottom;
+        const gut = name.right <= hier.right - 20 && zahl.bottom <= unten && name.top >= hier.top && (zahl.top >= name.bottom - 6 || zahl.left >= name.right + 8);
+        return gut ? [] : [k.querySelector(".fk-name").textContent + " / " + k.querySelector(".fk-rechts").textContent];
+      }));
+      soll(!schlecht.length, "bei " + breite + " Punkten, Schrift " + gr + ": " + schlecht.join(", "));
+    }
+    await seite.setViewportSize(fenster);
+    await seite.evaluate(() => document.documentElement.style.setProperty("--gr", 1));
+    await einspielen(seite, { subjects: alle }); await neuLaden();
   });
 }

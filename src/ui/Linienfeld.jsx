@@ -25,7 +25,7 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "re
 import { gebuendelt, HOECHSTENS } from "../core/lote.js";
 import { gesunken, karteBei } from "../core/stapelseite.js";
 import { useStets } from "./bedienung.js";
-import { Linienbild, herablassen } from "./Lote.jsx";
+import { AnkerForm, Linienbild, herablassen } from "./Lote.jsx";
 
 /** So weit muss der Finger seitlich gehen, bevor er wählt: vorher könnte er scrollen. */
 const SEITLICH = 5;
@@ -120,8 +120,8 @@ export default function Linienfeld({ name = "Karten durchgehen", lote, stelle, e
         <span ref={flaeche} className="linien-flaeche"><Linienbild linien={linien} einzeln /></span>
         <i ref={marke} style={{ "--sinkt": je + "ms" }}>
           <b />
-          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <circle cx="12" cy="3.7" r="2" /><path d="M12 5.7V19M8.6 9.2h6.8M5 12.2c.2 4.2 3 6.8 7 6.8s6.8-2.6 7-6.8" /></svg>
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <g transform="translate(12 1.7)"><AnkerForm w={2.4} /></g></svg>
         </i>
       </span>
     </div>

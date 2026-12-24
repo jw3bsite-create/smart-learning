@@ -10,7 +10,7 @@
 import { istNeu, istFaellig } from "./fsrs.js";
 import { istRelevant, richtungenFuer, ruht } from "./model.js";
 import { stapelDerKlausur, ganzesFach, tageBis, tageText, KLAUSUR_VORLAUF_TAGE } from "./klausuren.js";
-import { heuteAnstehend } from "./warteschlange.js";
+import { dranText, heuteAnstehend } from "./warteschlange.js";
 import { loteVon, lotLaenge } from "./lote.js";
 import { abrufeJeTag, tagesArt, MINDESTTAG, TAGESPENSUM } from "./straehne.js";
 import { lerntagBeginn, tagesSchluessel } from "./util.js";
@@ -79,9 +79,10 @@ export function tagesLageStart({ gelernt = 0, offen = 0, menge = "klein" } = {})
   return gelernt >= umfangVon(menge) ? "genug" : "frage";
 }
 
-/** „Fünf abgerufen, morgen warten sechs.“ */
-export function genugSatz({ gelernt, offen = 0, morgen = 0 }) {
+/** „Fünf abgerufen, morgen warten sechs.“ `neu`: so viele von `offen` sind neue Karten. */
+export function genugSatz({ gelernt, offen = 0, neu = 0, morgen = 0 }) {
   const anfang = gross(zahlwort(gelernt)) + " abgerufen, ";
+  if (neu) return anfang + "heute noch " + dranText({ faellig: offen - neu, neu }) + ".";
   if (offen) return anfang + zahlwort(offen) + (offen === 1 ? " ist" : " sind") + " noch fällig.";
   if (!morgen) return anfang + "morgen ist frei.";
   return anfang + "morgen " + (morgen === 1 ? "wartet" : "warten") + " " + zahlwort(morgen) + ".";
@@ -153,12 +154,13 @@ export function weitermachenKarten({ zuletzt, feldVon, ordner = [], fachVon = ()
     if (!feld) continue;
     if (o) schon.add(o.id);
     const fach = fachVon(s.subjectId) || null;
-    const stelle = "Karte " + (feld.stelle + 1) + " von " + feld.gesamt;
+    /* Name und Zahl getrennt: Gekürzt werden darf nur der Name. */
+    const stelle = feld.offen ?? "Karte " + (feld.stelle + 1) + " von " + feld.gesamt, stelleName = o ? s.title || "Ohne Titel" : null;
     liste.push({
       art: o ? "ordner" : "stapel", id: (o || s).id, stapel: s, fach, zeit, feld, weg: feld.weg,
       kopf: o ? "Ordner" + (fach ? " in " + fach.name : "") : "Stapel",
       titel: (o ? o.name : s.title) || "Ohne Titel",
-      stelle: o ? (s.title || "Ohne Titel") + ", " + stelle : stelle,
+      stelle: stelleName ? stelleName + ", " + stelle : stelle, stelleName, stelleZahl: stelle,
     });
   }
   const platz = hoechstens - (klausur ? 1 : 0);

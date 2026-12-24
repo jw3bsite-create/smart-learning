@@ -1,0 +1,56 @@
+# Stand des Feinschliffs
+
+Sammelzweig `feinschliff`, begonnen am 24.12.2026. Nichts davon ist auf `main` oder veröffentlicht.
+Reihenfolge: A, B, E, C, D (nur vorbereiten), dann der Suchtrupp mit `AUFGABEN.md`.
+
+## Wo es gerade steht
+
+| Block | Stand |
+|---|---|
+| A Wünsche (A1 bis A3) | zusammengeführt, alle Prüfungen bestanden; die Nachbesserung zu A1 kommt mit `bau/abruf` |
+| B Fehler (B1 bis B19) | zusammengeführt bis auf B1, B2, B12, B18: die werden auf `bau/abruf` nachgebessert |
+| E Anker und Anglerfisch | Anker, Angel und alle Symbole neu (Wunsch vom 24.12. abends), überall eine Zeichnung. Der Fisch selbst (`ui/Fisch.jsx`, pendelnd) ist fertig, aber noch auf keiner Seite: „Genug für heute“, Licht und Laune, Fortschritt und Widgetbilder folgen |
+| C Klarer machen (C1 bis C25) | offen |
+| D Adresse | verschoben: wird ein eigener Auftrag (Wunsch vom 24.12.), siehe „Später“ |
+| Teil 2, Suchtrupp | Funde vom ersten Durchgang liegen in `funde/`, sie werden am neuen Stand nachgeprüft |
+
+**Als Nächstes:** `bau/abruf` durchsehen und zusammenführen, dann den Fisch auf seine Seiten bringen (E2 bis E6).
+
+Bilder: [Handy](stand/a-handy.webp), [PC](stand/a-pc.webp) für Block A, [Anker vorher und nachher](stand/e-anker.webp).
+
+## Entscheidungen, wo der Auftrag offen war
+
+- **Vorlagen.** Das Zip lag auch beim zweiten Mal nicht bei, die Symbole sind darum aus denselben Zeichnungen erzeugt. Die Vorlage im Netz enthält alle Zeichnungen, Zeiten und
+  Formeln als Code, sie sind von dort Zeichen für Zeichen übernommen. Nur die Android-Fassung mit
+  mehr Rand entsteht hier aus demselben Bild, kleiner gesetzt.
+- **Widget (E6).** Eine Scriptable-Aufgabe gibt es im Projekt nicht. Es entstehen nur die Bilder.
+- **Schläft (E4).** Zwei Vorgaben treffen sich: Er schläft, wenn alles erledigt ist, und Lernen weckt
+  ihn für eine Stunde. Es gilt erst die Stunde nach der letzten Karte, danach schläft er.
+- **App-Symbol (E1, D6).** Das neue Symbol liegt im Sammelzweig. Am iPhone zeigt es sich erst, wenn
+  Anchor neu zum Home-Bildschirm kommt. Der Nutzer möchte es unabhängig vom Umzug. Nach dem
+  Veröffentlichen gibt es dafür eine Anleitung: erst Abgleich und Sicherung prüfen, dann das neue
+  neben das alte legen und die Zahlen vergleichen.
+
+- **„Leicht“ mit Punkten zum Abhaken (B18).** Bisher blieb „Leicht“ bei solchen Karten immer weg, wenn
+  im Kopf geantwortet wurde, auch mit allen Häkchen. Jetzt gilt: alle abgehakt, dann geht es.
+- **Tippfehler in der Suche (B13)** gelten ab fünf Buchstaben und nie in Zahlen.
+- **„Ein Wisch ist eine Karte“ (A2)** gilt für den Schwung. Wer mit dem Finger selbst über mehrere
+  Karten zieht, kommt so weit, wie er zieht.
+
+## Am iPhone zu prüfen
+
+- Geht beim Tipp auf die Lupe die Tastatur gleich auf?
+- Weitermachen und „Heute dran“ schnell wischen, auch senkrecht auf einer Karte beginnen.
+- Neues Symbol im Browser-Reiter und beim Laden; Anker in der Leiste und in der Strichliste.
+- Tonkarte vom anderen Gerät: Erscheint die Zeit beim Abspielen?
+
+## Später, als eigener Auftrag
+
+- **Neue Adresse und Nutzung durch die Klasse.** Wunschadresse: anchor-abi.web.app, es eilt nicht.
+  Adresse, Anbieter und fremde Konten zusammen betrachten. Vorher zu klären: Rechte und
+  Mengengrenzen der Cloud mit mehreren Konten, Datenschutz, wer die Daten der anderen verwaltet, und
+  ob Fächer und Vorgaben für andere passen. Ausgangspunkt für den Umzug ist Abschnitt D des Auftrags.
+
+## Offen für dich
+
+- Bisher nichts, was aufhält.

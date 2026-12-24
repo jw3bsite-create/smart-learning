@@ -47,3 +47,34 @@ export function strichliste(tage) {
   }
   return { breite: r(Math.max(40, x - 8)), mehr: ab > 0, da: da.join(""), kreuz: kreuz.join(""), offen: offen.join(""), letzter };
 }
+
+/*
+ * „Hängend“: gerade Striche, die wie die Karten von einer Leine hängen, der
+ * fünfte quer. Am heutigen hängt der Anker. Gezeichnet wird nur, was war,
+ * dazu heute; wie oben höchstens vier Bündel.
+ */
+
+export const HAENGEND = 40;
+const ABSTAND = 10, BUENDELSCHRITT = 52, EIN_BUENDEL = 52;
+
+/**
+ * `heute`: Zählt der heutige Tag schon zu den `tage`? Wenn nicht, ist sein
+ * Strich der nächste und nur vorgezeichnet. → { breite, mehr, da, letzter }
+ *   letzter  { d, x, y, quer, da }: der heutige Strich, der Anker hängt mit dem Ring bei x, y
+ */
+export function haengend(tage, heute) {
+  const n = Math.max(0, Math.floor(tage) || 0), fertig = heute && n > 0;
+  const m = fertig ? n : n + 1;
+  const ab = Math.max(0, Math.ceil(m / 5) * 5 - BUENDEL * 5);
+  const da = [];
+  let letzter = null, rechts = 0;
+  for (let i = ab; i < m; i += 1) {
+    const platz = i % 5, x0 = 8 + Math.floor((i - ab) / 5) * BUENDELSCHRITT, quer = platz === 4;
+    const x = quer ? x0 + 40 : x0 + platz * ABSTAND, heutiger = i === m - 1, y = quer ? 13 : 21;
+    /* Am heutigen endet die Linie im Strich des Rings, sonst ragte ihr rundes Ende in sein Loch. Vom queren hängt der Anker an einem kurzen Stück senkrecht. */
+    const d = quer ? weg("M", x0 - 7, 27, "L", x, 9, ...(heutiger ? ["V", y - 0.4] : [])) : weg("M", x, 1, "V", heutiger ? y - 0.4 : 32);
+    if (heutiger) letzter = { d, x, y, quer, da: fertig }; else da.push(d);
+    rechts = x;
+  }
+  return { breite: Math.max(EIN_BUENDEL, rechts + 9), mehr: ab > 0, da: da.join(""), letzter };
+}

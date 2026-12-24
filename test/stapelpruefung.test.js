@@ -25,6 +25,16 @@ test("eine gute Datei hat weder Fehler noch Warnungen", () => {
   assert.equal(r.stapel.karten.length, 5);
 });
 
+test("$$ wird nicht angemahnt, ein offenes $$ schon, auch über eine Lücke hinweg", () => {
+  const gut = stapelPruefen(datei([{ vorderseite: "Formel\n$$\n\\frac{a}{b}\n$$", rueckseite: "$$x$$ und $y$" },
+    { art: "cloze", vorderseite: "Es gilt {{$$E = mc^2$$}}." },
+    { vorderseite: "Preisstufe", rueckseite: "\\$\\$ heißt teuer" }]), { katex });
+  assert.deepEqual(gut.warnungen, []);
+  const schlecht = stapelPruefen(datei([{ vorderseite: "a $$x$", rueckseite: "$$ fehlt" },
+    { art: "cloze", vorderseite: "$$E = {{mc^2}}$$" }, { vorderseite: "c", rueckseite: "$$a \neq b$$" }]), { katex });
+  assert.equal(schlecht.warnungen.length, 4, schlecht.warnungen.join("\n"));
+});
+
 test("ein einfacher Backslash vor f, t, b, r wird zum Steuerzeichen und gemeldet", () => {
   // So steht es in einer Datei, die ein Sprachmodell mit einfachem Backslash schrieb:
   const roh = '{"karten":[{"vorderseite":"$\\frac{1}{2}$","rueckseite":"$\\theta$"},'
@@ -130,6 +140,9 @@ test("der Python-Prüfer des Skills sagt dasselbe wie der Kern", async (t) => {
       { vorderseite: "Ohne {{Art}}", rueckseite: "Art" }] }),
     "luecke-tabelle.csv": "Frage;Antwort\nDie {{Lücke}} $a{{b}}$;Lücke\n",
     "ohnekopf.csv": "A\tx\ty\n\tz\tw\n",
+    "abgesetzt.json": datei([{ vorderseite: "F\n$$\nx\n$$", rueckseite: "$$x$$ und $y$" },
+      { vorderseite: "a $$x$", rueckseite: "$$ fehlt" }, { art: "cloze", vorderseite: "$$E = {{mc^2}}$$" }]),
+    "nu.json": '{"karten":[{"vorderseite":"$$a \\neq b$$","rueckseite":"x"}]}',
   };
   for (const [name, inhalt] of Object.entries(faelle)) fs.writeFileSync(path.join(ordner, name), inhalt);
   const skript = new URL("../.claude/skills/anchor-stapel/scripts/pruefen.py", import.meta.url);

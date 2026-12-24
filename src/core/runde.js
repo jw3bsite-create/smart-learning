@@ -21,6 +21,7 @@
  */
 
 import { istRelevant } from "./model.js";
+import { NOTEN } from "./fsrs.js";
 import { tagesSchluessel } from "./util.js";
 import { standGilt } from "./weitermachen.js";
 
@@ -147,6 +148,41 @@ export function rundeRest(s) {
   return { offen: verschieden(s.aufgaben.slice(s.stelle)), gesamt: verschieden(s.aufgaben) };
 }
 
+/**
+ * Was die Leiste „Fortsetzen“ nennt. `geschafft` zählt wie die vollen Punkte
+ * des Balkens: Karten, die einmal saßen, auch wenn sie noch wiederkommen.
+ */
+export function rundeFortschritt(s) {
+  const sitzt = new Set((s.ergebnisse || []).filter((e) => e.note !== NOTEN.NOCHMAL).map((e) => e.schluessel));
+  return { geschafft: sitzt.size, noch: rundeRest(s).offen };
+}
+
+/**
+ * Wie die Runde heißt: nach dem, was man gestartet hat, nicht nach dem Fach
+ * darüber. Ohne passenden Namen (Fehler von gestern, Gelöschtes) gilt ihr Titel.
+ */
+export function rundenName(s, { stapel = [], ordner = [], faecher = [] } = {}) {
+  const titel = String(s.titel || "Abrufen").replace(/^Abrufen — /, "").replace(/^alle Fächer$/, "Alle Fächer");
+  const [, fach, art, ids = ""] = String(s.weg || "").split("/").filter(Boolean);
+  const name = (liste, id) => { const x = liste.find((e) => e.id === id && !e.deleted); return x?.title || x?.name || null; };
+  const alle = ids.split(",").filter(Boolean);
+  if (art === "bruecke") return titel;
+  if (fach === "alle") {
+    if (art !== "faecher") return "Alle Fächer";
+    const namen = alle.map((id) => name(faecher, id)).filter(Boolean);
+    return namen.length === 0 ? titel : namen.length > 2 ? namen.length + " Fächer" : namen.join(", ");
+  }
+  if (art === "stapel" || art === "ordner") {
+    if (alle.length > 1) return alle.length + (art === "stapel" ? " Stapel" : " Ordner");
+    return name(art === "stapel" ? stapel : ordner, alle[0]) || titel;
+  }
+  return name(faecher, fach) || titel;
+}
+
+/** Was nach „Runde beenden“ gesagt wird. Nachrückende sind älter; bei gleichem Namen sagt nur das, welche es ist. */
+export const beendetSatz = (name, naechster, noch) => "„" + name + "“ beendet. Jetzt unten: "
+  + (naechster === name ? "die ältere Runde, noch " + noch : "„" + naechster + "“");
+
 /*
  * Mehrere Runden nebeneinander (17.12.2026, Nutzer: eine Runde mit 95 Karten
  * war weg, nachdem eine 5er-Runde begonnen hatte). Vorher gab es nur einen
@@ -166,6 +202,10 @@ export function rundenEinfuegen(liste, s) {
 export function rundenOhne(liste, id) {
   return (Array.isArray(liste) ? liste : []).filter((x) => x && x.id !== id);
 }
+
+/** Alle offenen Runden, in denen etwas beantwortet ist, die neueste vorn. */
+export const rundenBegonnen = (liste, zeit = Date.now()) =>
+  (Array.isArray(liste) ? liste : []).filter((s) => rundeBegonnen(s) && rundeOffen(s, { zeit }));
 
 /** Die jüngste offene Runde (für einen Ort, wenn `basis` gesetzt). */
 export function rundeAusListe(liste, { basis = null, zeit = Date.now() } = {}) {

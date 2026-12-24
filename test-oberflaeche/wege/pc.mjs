@@ -57,4 +57,27 @@ export async function pruefen(w) {
     await seite.locator(".fach-material .stapel-zeile").first().click(); await warte(300);
     soll((await weg()).startsWith("/stapel/"), "der Stapel öffnet nicht");
   });
+  /* Alle Seiten mit Leiste beginnen an derselben Kante (20 Punkte neben ihr) und in derselben Höhe.
+     Die Flächen ohne Leiste (Abrufen, Üben, neue Karten) stehen für sich in der Mitte. */
+  const SEITEN = ["/start", "/stapel/s0_0", "/faecher", "/fach/f0", "/fach/f1/ordner/o1", "/ordner", "/suche", "/mehr", "/einstellungen", "/einstellungen/aussehen",
+    "/statistik", "/auswertung", "/fehler", "/punkte", "/kalibrierung", "/pruefung", "/erklaeren", "/tutor", "/papierkorb", "/aehnlich", "/hilfe/klausurgewicht"];
+  for (const breite of [1440, 1200]) {
+    await seite.setViewportSize({ width: breite, height: 900 });
+    const falsch = [];
+    for (const s of SEITEN) {
+      await gehe(s, 900);
+      const m = await seite.evaluate(() => {
+        window.scrollTo(0, 0);
+        const sicht = (e) => e.getClientRects().length && !e.closest('.nur-vorlesen, .kopf, [style*="display: none"]');
+        const erste = (wahl) => [...document.querySelectorAll(wahl)].filter(sicht).map((e) => e.getBoundingClientRect());
+        const links = erste("main :is(h1, h2, .start-ziele, .punkte-stand > *)"), rechts = erste(".zwei-rechts :is(h1, h2), .punkte .spalte-rechts :is(h1, h2)");
+        const oben = (r) => (r.length ? Math.round(Math.min(...r.map((x) => x.top))) : null);
+        return { x: links.length ? Math.round(Math.min(...links.map((r) => r.left))) : null, y: oben(links), rechts: oben(rechts) };
+      });
+      const hoch = (y) => y === null || (y >= 74 && y <= 90);
+      if (m.x !== 144 || !hoch(m.y) || !hoch(m.rechts)) falsch.push(s + " " + m.x + "," + m.y + (m.rechts === null ? "" : "/" + m.rechts));
+    }
+    await schritt("Bei " + breite + " beginnen alle Seiten an derselben Kante und Höhe", () => soll(!falsch.length, falsch.join(" · ")));
+  }
+  await seite.setViewportSize({ width: 1440, height: 900 });
 }

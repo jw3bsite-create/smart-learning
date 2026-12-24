@@ -58,6 +58,7 @@ export const FRAGEN = [
     frage: "Wie groß ist eine Runde beim Abrufen?",
     antwort: [
       "So groß, wie du es unter Einstellungen, Lernen bei „Karten je Runde“ festlegst. Für eine einzelne Runde hältst du den Anker unten gedrückt: Dort wählst du die Menge und bei Bedarf die Fächer.",
+      "Dort steht auch, was heute dran ist, etwa „58 fällig, 74 neu“. Fällig sind Karten, die du schon kennst und jetzt wiederholen sollst. Neu sind Karten, die du noch nie hattest; davon kommen jeden Tag nur so viele, wie du je Fach festgelegt hast.",
       "Mitten in der Runde tippst du oben auf „noch 5“ und machst sie größer oder kleiner. Was du schon beantwortet hast, zählt mit.",
       "Karten, die du falsch hattest, kommen obendrauf: Eine Runde mit fünf hat fünf verschiedene Karten und ihre Wiederholungen.",
       "Danach ist genug für heute. Ist noch mehr fällig, steht es dabei, und „Noch eine Runde“ macht weiter. Ist gar nichts mehr fällig, kannst du neue Karten nehmen oder vorziehen. Vorgezogene zählen als Übung und verschieben keinen Termin.",
@@ -180,6 +181,7 @@ export const FRAGEN = [
       "Auf jeder Seite, in die du hineingegangen bist, steht oben links ein Pfeil. Er bleibt beim Scrollen stehen und führt dorthin, wo du herkamst, auch an dieselbe Stelle der Liste.",
       "Am Handy ziehst du ein Fach, einen Stapel oder ein Blatt auch einfach nach unten zu, wenn du ganz oben stehst.",
       "Eine Runde verlässt du mit dem Kreuz. Sie bleibt offen, und sobald du eine Karte beantwortet hast, steht unten „Fortsetzen“.",
+      "Sind mehrere Runden offen, steht darüber, wie viele. Beendest du die vordere mit dem Kreuz, rückt die nächste nach. Auf der Seite, von der eine Runde stammt, heißt der Knopf stattdessen „Runde fortsetzen“. Am Handy wird „Fortsetzen“ beim Runterrollen zu einem runden Knopf rechts über der Leiste; rollst du hoch, ist es wieder ganz.",
       "Am iPhone geht auch die Wischgeste vom Rand, am PC die Seitentaste der Maus.",
     ],
   },
@@ -239,7 +241,9 @@ export const FRAGEN = [
     frage: "Was zählt als Lernzeit?",
     antwort: [
       "Gezählt wird nur, solange du beim Abrufen, Üben oder Schreiben von Karten wirklich etwas tust und die App vorn ist. Nach eineinhalb Minuten ohne Tippen steht die Uhr, das nächste Tippen setzt sie fort.",
+      "Auf der Startseite zählt nur, was du an der Frage tust: tippen, einschätzen, bewerten. Steht irgendwo „nicht gemessen“, hast du geantwortet, ohne dass die Uhr lief. Bis Weihnachten 2026 war das auf der Startseite so.",
       "Abrufe sind nur, was du im Abrufen bewertet hast. Übungen zählen zur Zeit, aber nicht zu den Abrufen.",
+      "Unter „Zeit je Fach“ zählt die Zeit jeder Karte zu ihrem Fach, auch in einer Runde über alle Fächer. „Gemischt“ heißt, was sich keinem Fach sicher zuordnen lässt, etwa eine Runde ohne Antwort. Balken und Reihenfolge zeigen, wie lange du gelernt hast. Was du an Karten geschrieben hast, steht klein darunter.",
       "Eine Linie steht für einen Tag, eine Woche oder einen Monat. Zieh mit dem Finger darüber, dann steht oben, was in der Zeit war.",
     ],
   },
@@ -251,7 +255,7 @@ export const FRAGEN = [
       "Im besten Fall hängt „Sicher“ tief und „Keine Ahnung“ kurz. Sind alle drei Linien etwa gleich lang, sagt dein Gefühl noch wenig aus. Horch dann genauer hin, ehe du aufdeckst.",
       "Wer nach dem Antworten einschätzt, hat es leichter als davor. Beides steht darum getrennt.",
       "Was zu schnell beantwortet ist, um gelesen zu sein, wird festgehalten, zählt aber weder für den Plan noch für die Tage in Folge, außer du sagst „Doch zählen“.",
-      "Wie die Lerntage auf der Startseite aussehen, wählst du unter Einstellungen, Aussehen: als Woche oder als Strichliste über alle Tage am Stück. Gezählt wird dasselbe.",
+      "Wie die Lerntage auf der Startseite aussehen, wählst du unter Einstellungen, Aussehen: als Woche, als Strichliste über alle Tage am Stück oder als hängende Strichliste. Gezählt wird dasselbe.",
     ],
   },
   {

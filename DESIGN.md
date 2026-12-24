@@ -73,7 +73,8 @@ wird höchstens dieses: beim ersten Öffnen und wenn sie seither anders hängen.
 sie still. Einzeln bewegt waren es auf „Stapel“ über vierhundert Bewegungen zugleich, und der
 Wechsel dorthin lief mit 11 Bildern in der Sekunde.
 
-Die Lerntage stehen als sieben Striche da oder, wer will, als Strichliste (`ui/Lerntage.jsx`).
+Die Lerntage stehen als sieben Striche da oder, wer will, als Strichliste (`ui/Lerntage.jsx`),
+gezeichnet wie mit dem Stift oder hängend: gerade Striche an einer Leine, am heutigen der Anker.
 
 ## Bewegung (226)
 

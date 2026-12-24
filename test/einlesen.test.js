@@ -35,3 +35,12 @@ test("Leeres fällt weg, Seiten lassen sich alle tauschen", () => {
   assert.equal(mitInhalt([{ term: " ", definition: "" }, { term: "a", definition: "" }]).length, 1);
   assert.deepEqual(alleTauschen([{ term: "a", definition: "b" }]), [{ term: "b", definition: "a" }]);
 });
+
+test("Eine Formel über mehrere Zeilen zerschneidet keine Karte", () => {
+  const text = "Mitternachtsformel\t$$\nx = \\frac{-b}{2a}\n$$\nPythagoras\t$$a^2 + b^2 = c^2$$";
+  assert.deepEqual(listeLesen(text).paare, [
+    { term: "Mitternachtsformel", definition: "$$x = \\frac{-b}{2a}$$" },
+    { term: "Pythagoras", definition: "$$a^2 + b^2 = c^2$$" },
+  ]);
+  assert.equal(listeLesen("teuer\t$$\nbillig = gut\t$$").paare.length, 2, "zwei Preisstufen sind keine Formel");
+});

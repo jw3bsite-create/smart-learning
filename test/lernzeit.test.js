@@ -6,9 +6,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  Stoppuhr, taetigkeitFuer, LEERLAUF, MINDEST, summe, verlauf, jeFach, GELOESCHT,
-  dauerText, wochenBeginn, kalenderwoche,
+  Stoppuhr, taetigkeitFuer, anDerFrage, STARTRUNDE, LEERLAUF, MINDEST, summe, verlauf,
+  dauerText, zeitLang, wochenBeginn, kalenderwoche,
 } from "../src/core/lernzeit.js";
+import { GELOESCHT, GEMISCHT, jeFach } from "../src/core/fachzeit.js";
 
 const SEK = 1000;
 const MIN = 60 * SEK;
@@ -31,10 +32,32 @@ test("Lernmodi zählen als Lernen, Bearbeiten als Erstellen", () => {
   assert.equal(taetigkeitFuer(["stapel", "s1", "entwuerfe"]).art, "erstellen");
 });
 
+test("Erklären, Prüfung und Tutor kennen ihr Fach aus dem, was offen ist", () => {
+  const fachZu = (bereich, id) => ({ "erklaeren:x1": "f1", "pruefung:p1": "f2", "tutor:mathe": "f3" })[bereich + ":" + id];
+  const fach = (...weg) => taetigkeitFuer(weg, (s) => (s === "s1" ? "f4" : null), fachZu).subjectId;
+  assert.deepEqual([fach("erklaeren", "x1"), fach("pruefung", "p1"), fach("tutor", "mathe")], ["f1", "f2", "f3"]);
+  assert.deepEqual([fach("erklaeren", "neu", "s1"), fach("pruefung", "neu", "s1"), fach("pruefung", "neu", "fach", "f5")], ["f4", "f4", "f5"]);
+  assert.deepEqual([fach("erklaeren"), fach("erklaeren", "x9"), fach("pruefung", "neu"), taetigkeitFuer(["tutor", "mathe"]).subjectId], [null, null, null, null]);
+});
+
 test("Übersichten zählen nicht", () => {
   for (const weg of [[], ["start"], ["faecher"], ["fach", "f1"], ["stapel", "s1"], ["ordner", "o1"],
     ["statistik"], ["punkte"], ["einstellungen"], ["papierkorb"], ["suche", "x"], ["kalibrierung"]])
     assert.equal(taetigkeitFuer(weg), null, "/" + weg.join("/"));
+});
+
+test("Auf der Startseite zählt nur, was an der Frage selbst geschieht", () => {
+  const ja = (h) => anDerFrage({ frage: true, ...h });
+  for (const art of ["pointerdown", "touchstart", "input", "keydown"]) assert.ok(ja({ art, antwort: true }), art);
+  for (const art of ["pointerdown", "touchstart", "scroll", "wheel", "keydown"]) assert.ok(!ja({ art }), art + " neben der Frage");
+  assert.ok(!ja({ art: "scroll", antwort: true }), "Schauen ist kein Antworten");
+  for (const taste of ["1", "2", "3", "4", "Enter", "w", "Ä"]) assert.ok(ja({ art: "keydown", taste }), "am PC antworten: " + taste);
+  for (const taste of ["5", "Tab", "Escape", "ArrowDown", " ", "Shift", undefined]) assert.ok(!ja({ art: "keydown", taste }), String(taste));
+  assert.ok(!anDerFrage({ art: "keydown", taste: "2", frage: false }), "ohne Frage kein Kürzel");
+  const weg = taetigkeitFuer(["abrufen", "alle"]), uhr = neueUhr();
+  assert.deepEqual(STARTRUNDE, weg, "groß geöffnet läuft derselbe Block weiter");
+  uhr.regung(0, STARTRUNDE); uhr.regung(40 * SEK, STARTRUNDE); uhr.regung(60 * SEK, weg);
+  assert.equal(uhr.anhalten()[0].sekunden, 60);
 });
 
 /* ============================== Die Stoppuhr ============================ */
@@ -190,25 +213,29 @@ test("je Fach, das meiste zuerst, ohne Fach für sich", () => {
     block(tag(16), 100, "lernen", { subjectId: "a" }),
     block(tag(16), 500, "lernen", { subjectId: "b" }),
     block(tag(16), 50, "erstellen", { subjectId: "a" }),
-    block(tag(16), 70, "lernen", { subjectId: null }),
+    block(tag(16), 70, "lernen", { setId: "s", subjectId: null }),
     block(tag(1), 9999, "lernen", { subjectId: "a" }),
   ];
   const liste = jeFach(bloecke, tag(10));
   assert.deepEqual(liste.map((f) => f.subjectId), ["b", "a", null]);
   assert.deepEqual(liste[1], { subjectId: "a", lernen: 100, erstellen: 50 });
   assert.equal(summe(bloecke).lernen, 10669);
-  const ohneB = jeFach([...bloecke, block(tag(16), 30, "lernen", { subjectId: "c" })], tag(10), Infinity, (id) => id === "a");
+  const ohneB = jeFach([...bloecke, block(tag(16), 30, "lernen", { subjectId: "c" })], tag(10), Infinity, { gibtEs: (id) => id === "a" });
   assert.deepEqual(ohneB, [{ subjectId: GELOESCHT, lernen: 530, erstellen: 0, anzahl: 2 }, { subjectId: "a", lernen: 100, erstellen: 50 },
     { subjectId: null, lernen: 70, erstellen: 0 }], "gelöschte Fächer in einer Zeile");
 });
 
 test("Dauern lesen sich natürlich", () => {
   assert.equal(dauerText(0), "0 Min.");
+  assert.equal(dauerText(0.3), "unter 1 Min.", "auch ein Bruchteil ist nicht nichts");
+  assert.deepEqual([dauerText(0, 1), dauerText(0, 9), dauerText(300, 9)], ["unter 1 Min.", "nicht gemessen", "5 Min."]);
   assert.equal(dauerText(40), "unter 1 Min.");
   assert.equal(dauerText(90), "2 Min.");
   assert.equal(dauerText(3600), "1 Std.");
   assert.equal(dauerText(3900), "1 Std. 5 Min.");
   assert.equal(dauerText(12 * 3600 + 600), "12 Std.");
+  assert.equal(zeitLang(0) + zeitLang(40) + zeitLang(undefined), "", "da war nichts zu messen");
+  assert.deepEqual([1000, 33600, 59400, 59600, 89000, 95000, 3900000].map(zeitLang), ["1 Sek.", "34 Sek.", "59 Sek.", "1 Min.", "1 Min.", "2 Min.", "1 Std. 5 Min."]);
 });
 
 test("„alle“ und das Fehlerheft sind kein Fach", () => {
@@ -218,5 +245,5 @@ test("„alle“ und das Fehlerheft sind kein Fach", () => {
   assert.equal(taetigkeitFuer(["fragen", "fehler", "f1", "woche"]).subjectId, "f1");
   assert.equal(taetigkeitFuer(["fragen", "f1"]).subjectId, "f1");
   const alt = [{ id: "x", art: "lernen", beginn: 1000, ende: 61000, subjectId: "alle" }];   // so liegt es noch in der Datenbank
-  assert.deepEqual(jeFach(alt, 0, Infinity, () => null).map((z) => z.subjectId), [null]);
+  assert.deepEqual(jeFach([{ ...alt[0], sekunden: 60 }], 0, Infinity, { gibtEs: () => null }).map((z) => z.subjectId), [GEMISCHT]);
 });

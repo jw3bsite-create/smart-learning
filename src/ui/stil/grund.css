@@ -104,6 +104,19 @@ button:disabled { cursor: default; }
 a { color: inherit; }
 img, svg { display: block; }
 ::selection { background: var(--gewaehlt); color: var(--text); }
+/*
+ * Markieren ist aus: Wer Titel, Knöpfe oder Leisten hält, soll kein Menü wie
+ * auf einer Webseite bekommen. An ist es nur, wo man etwas abschreiben oder
+ * weitergeben will: Eingaben, Kartentext (nicht beim Abrufen), eigene lange
+ * Texte und Rückmeldungen darauf, Hilfe, Links,
+ * Schlüssel und Meldungen.
+ */
+html { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input, textarea, select, math-field, [contenteditable="true"],
+:is(.absaetze, .frage, .test-loesung):not(button *, .abrufen:not(.ueben) *, .tagesfrage *),
+.hilfe-antwort, .anleitung, .code, a[href]:not(.knopf), .auskunft, .hinweis p, .meldung span, .notfall, .warnt:not(button), .fehlt,
+:is(.eigener-text, .gespraech, .kriterium, .punkte-gruppe) p, .aufgabe-text, .luecken li {
+  -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
 :focus-visible { outline: 2px solid var(--akzent-text); outline-offset: 3px; }
 :focus:not(:focus-visible) { outline: none; }
 

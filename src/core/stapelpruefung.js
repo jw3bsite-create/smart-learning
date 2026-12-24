@@ -11,7 +11,7 @@
  *    Andere (`\c`, `\s`) machen das JSON ungültig.
  *  - Formeln, die KaTeX nicht setzen kann (der Prüfer nimmt KaTeX, wenn es
  *    übergeben wird; der Kern lädt es nicht selbst).
- *  - Ein einzelnes `$`, wodurch der Rest der Zeile als Text erscheint.
+ *  - Ein `$` oder `$$` ohne Gegenstück, das dann als Zeichen dasteht.
  *  - Ein Erwartungshorizont ohne `• (n)`, Karten doppelt, ein Rechenweg mit
  *    nur einem Schritt — keine Fehler, aber selten gewollt.
  *
@@ -29,8 +29,11 @@ import { kernpunkte } from "./kernpunkte.js";
 import { erwartungshorizont } from "./aufgabe.js";
 import { clozeTeile } from "./model.js";
 
-/* Dollarzeichen, die eine Formel öffnen oder schließen (ohne \$). */
-const dollarZahl = (t) => (String(t).match(/(^|[^\\])\$/g) || []).length;
+/* Geht ein Paar nicht auf? `$$` und `$` je für sich gezählt, ohne `\$`. */
+const offen = (t) => {
+  const s = String(t).replace(/\\\$/g, "");
+  return (s.split("$$").length - 1) % 2 === 1 || (s.replaceAll("$$", "").split("$").length - 1) % 2 === 1;
+};
 
 /* Steuerzeichen, die nur aus einem verschluckten Backslash stammen können,
    mit dem Befehl, der wohl gemeint war. */
@@ -80,20 +83,23 @@ function textPruefen(wo, inhalt, katex, warnungen) {
   const stuecke = teile(inhalt);
   for (const s of stuecke) {
     if (!s.formel) continue;
-    if (s.inhalt.includes("\n"))
+    /* In einer abgesetzten Formel sind Umbrüche erlaubt, ein verschlucktes \nu nicht. */
+    if (s.block ? /\n(u|eq|abla|ot|otin)(?![a-zA-Z])/.test(s.inhalt) : s.inhalt.includes("\n"))
       warnungen.push(wo + ": Zeilenumbruch in einer Formel — wohl \\n… (\\nu, \\neq, \\not) mit einfachem Backslash.");
     else if (katex) {
-      try { katex.renderToString(s.inhalt, { throwOnError: true, strict: "ignore" }); }
+      try { katex.renderToString(s.inhalt, { throwOnError: true, strict: "ignore", displayMode: !!s.block }); }
       catch (e) {
         const grund = String(e?.message || e).replace(/^KaTeX parse error:\s*/, "").split("\n")[0];
-        warnungen.push(wo + ": Formel $" + s.inhalt + "$ lässt sich nicht setzen (" + grund + ").");
+        const zeichen = s.block ? "$$" : "$";
+        warnungen.push(wo + ": Formel " + zeichen + s.inhalt + zeichen + " lässt sich nicht setzen (" + grund + ").");
       }
     }
   }
-  /* Ein übriges Dollarzeichen: `teile` lässt es als Text stehen. */
-  const uebrig = stuecke.filter((s) => !s.formel).map((s) => s.inhalt).join("")
-    .replace(/\\\$/g, "");
-  if (dollarZahl(inhalt) % 2 === 1 && uebrig.includes("$"))
+  /* Übrige Dollarzeichen: `teile` lässt sie als Text stehen. */
+  const uebrig = teile(inhalt.replace(/\\\$/g, "")).filter((s) => !s.formel).map((s) => s.inhalt).join("");
+  if (uebrig.includes("$$"))
+    warnungen.push(wo + ": $$ ohne Gegenstück. Eine abgesetzte Formel steht zwischen $$ und $$.");
+  else if (offen(inhalt) && uebrig.includes("$"))
     warnungen.push(wo + ": ein einzelnes $ ohne Gegenstück. Formeln stehen zwischen zwei $, ein echtes Dollarzeichen ist \\$.");
 }
 
@@ -142,7 +148,7 @@ export function stapelPruefen(inhalt, { dateiname = "", katex = null } = {}) {
     }
     /* Eine Lücke mitten in einer Formel zerreißt sie: Text und Lücke werden
        getrennt gesetzt, beide Hälften erscheinen als roher Text. */
-    if (k.art === "cloze" && clozeTeile(k.term).some((s) => dollarZahl(s.text) % 2 === 1))
+    if (k.art === "cloze" && clozeTeile(k.term).some((s) => offen(s.text)))
       warnungen.push(wo + ": eine Lücke steht mitten in einer Formel. Die ganze Formel in die Lücke: {{$…$}}.");
     if (k.art === "mehrschritt" && k.schritte.length < 2)
       warnungen.push(wo + ": Rechenweg mit nur einem Schritt — dann besser eine gewöhnliche Karte.");

@@ -25,14 +25,19 @@ export function zeitGenau(ms) {
   return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0") + "," + rest;
 }
 
-/** „12,3 s“ oder „4:05 min“; leer unter einer Sekunde, da war nichts zu messen. */
-export function zeitLang(ms) {
-  const s = Math.round(ms / 100) / 10;
-  if (!(s >= 1)) return "";
-  if (s < 60) return s.toFixed(1).replace(".", ",") + " s";
-  const m = Math.floor(s / 60);
-  return m + ":" + String(Math.floor(s % 60)).padStart(2, "0") + " min";
+/** Teilt eine ganze Zahl nach Gewichten in ganze Teile, die zusammen wieder sie ergeben (größter Rest). */
+export function aufteilen(zahl, gewichte) {
+  const summe = gewichte.reduce((a, b) => a + b, 0);
+  if (!(summe > 0)) return gewichte.map((_, i) => (i ? 0 : zahl));
+  if (gewichte.length === 1) return [zahl];
+  const genau = gewichte.map((g) => (zahl * g) / summe), ganz = genau.map(Math.floor);
+  const reste = genau.map((g, i) => ({ i, rest: g - ganz[i] })).sort((a, b) => b.rest - a.rest || a.i - b.i);
+  for (let fehlt = zahl - ganz.reduce((a, b) => a + b, 0), k = 0; k < fehlt; k += 1) ganz[reste[k].i] += 1;
+  return ganz;
 }
+
+/** Anteile in ganzen Prozent, die zusammen hundert ergeben; ohne Bestand überall 0. */
+export const aufHundert = (zahlen) => (zahlen.some(Boolean) ? aufteilen(100, zahlen) : zahlen.map(() => 0));
 
 const TAGE = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
 
