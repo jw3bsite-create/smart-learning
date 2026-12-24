@@ -42,4 +42,22 @@ export async function pruefen({ seite, schritt, soll, warte, gehe }) {
     soll(oben.rand > 0 && oben.gerollt > 300, "nicht prüfbar: " + JSON.stringify(oben));
     soll(!oben.frei.length, "unter der Uhr steht: " + oben.frei.join(", "));
   });
+
+  /* Markierbar ist nur, was man abschreiben oder weitergeben will. */
+  const markierbar = async (weg, wahl) => {
+    await gehe(weg, 900);
+    return seite.locator(wahl).first().evaluate((e) => getComputedStyle(e).userSelect !== "none").catch(() => "fehlt");
+  };
+  const falsch = [];
+  for (const [soll_, weg, wahl] of [
+    [false, "/stapel/s0_0/lernen", "h1"], [false, "/mehr", "h1.seite-titel"], [false, "/mehr", ".zeile-name, .listenzeile"], [false, "/mehr", ".hauptleiste"],
+    [false, "/fehler", ".kopf-titel"], [false, "/einstellungen/lernen", ".beschriftung, h2, .listenzeile"], [false, "/abrufen/alle", ".abruf-frage .frage"], [false, "/start", ".tagesfrage .frage"],
+    [true, "/suche/tangente", "input"], [true, "/hilfe/tasten", ".hilfe-antwort p"]]) {
+    const ist = await markierbar(weg, wahl);
+    if (ist !== soll_) falsch.push(weg + " " + wahl + (ist === "fehlt" ? " fehlt" : soll_ ? " lässt sich nicht markieren" : " lässt sich markieren"));
+  }
+  await gehe("/stapel/s0_0/schreiben", 900);
+  await seite.getByRole("button", { name: /Karten schreiben$/ }).click(); await warte(900);
+  if (!await seite.locator(".frage").first().evaluate((e) => getComputedStyle(e).userSelect === "text").catch(() => false)) falsch.push("Kartentext beim Üben lässt sich nicht markieren");
+  await schritt("Titel, Knöpfe und Leisten sind nicht markierbar, Eingaben, Hilfe und Kartentext schon", () => soll(!falsch.length, falsch.join(" · ")));
 }

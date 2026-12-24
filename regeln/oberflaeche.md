@@ -87,6 +87,10 @@ Regeln, die man dem Aussehen nicht ansieht.
 - **(262)** `Knopf` nimmt keinen zweiten Tipp an, solange der erste arbeitet. Dafür muss
   `onClick` sein Versprechen zurückgeben (`onClick={anlegen}`, nicht `() => { anlegen(); }`).
 
+- **(neu)** Markieren ist an der Wurzel aus (`grund.css`), an ist es nur an benannten Stellen:
+  Eingaben, Kartentext (nicht beim Abrufen), Hilfe, Links, Schlüssel, Meldungen. Wer neuen Text
+  zum Abschreiben zeigt, trägt ihn dort ein. In Knöpfen bleibt es aus.
+
 ## Wege
 
 - **(38)** Zurück geht über den Verlauf (`zurueck`, `zurueckZu`, `ersetze` in `ui/wege.js`). Ein

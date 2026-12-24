@@ -71,7 +71,7 @@
 }
 .leiste-form { position: absolute; inset: 0; pointer-events: none; }
 .anker-kreis { position: absolute; width: 36px; height: 36px; margin: -18px; border-radius: 50%; background: var(--ankerkreis); pointer-events: none; }
-.hauptleiste { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.hauptleiste { touch-action: none; }
 /* Die Frage steht schon, dann erst sinkt die Leiste weg. */
 .hauptleiste.geht { pointer-events: none; opacity: 0; transform: translate(-50%, 110px);
   transition: transform calc(0.22s * var(--wechsel)) calc(0.09s * var(--wechsel)) cubic-bezier(0.4, 0, 0.6, 1), opacity calc(0.18s * var(--wechsel)) calc(0.13s * var(--wechsel)); }
@@ -169,7 +169,7 @@
   background: var(--flaeche); }
 .pille { min-height: 44px; padding: 0 12px; border-radius: 22px; font-size: var(--s16); font-weight: 500; color: var(--neben);
   text-align: center; white-space: nowrap; }
-.pillen { touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.pillen { touch-action: pan-y; }
 .pillen.rollt { touch-action: auto; }
 /* Die Markierung: zwei Fenster und darin die helle Reihe (Pillen.jsx). */
 .wahl-marke { position: absolute; z-index: 1; top: var(--luft, 4px); bottom: var(--luft, 4px); left: 0; overflow: hidden; pointer-events: none; display: none; }
@@ -390,7 +390,6 @@ html.zieht, html.zieht * { user-select: none; -webkit-user-select: none; cursor:
 .zieh-ziel { outline: 2px solid var(--akzent-text); outline-offset: 2px; }
 /* Finger weggezogen: Der Tipp gilt nicht (main.jsx). */
 .druck-weg { opacity: 1 !important; scale: 1 !important; }
-@media (pointer: coarse) { .knopf, .listenzeile, .reiter, .symbolknopf, .pille, .marke-wahl { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; } }
 @media print { .hauptleiste, .leiste-verlauf, .fortsetzen, .fortsetzen-dahinter, .fortsetzen-knopf, .kopf, .knopf { display: none; } body { background: #fff; color: #000; } }
 .mengen { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; padding-bottom: 6px; }
 .mengen .knopf { min-height: 60px; padding: 0 8px; border-radius: 30px; font-size: var(--s19); white-space: nowrap; }
