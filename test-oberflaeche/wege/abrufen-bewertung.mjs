@@ -151,4 +151,21 @@ export async function pruefen(w) {
     soll(unter.length === 2 && /^\d+ (Tage|Min\.)$/.test(unter[0]) && unter[1] === "10 Min.", unter.join(", "));
     await knopf("Fertig").click();
   });
+
+  await schritt("Behaltensziel geändert, während die Karte aufgedeckt liegt: Der Knopf zeigt den neuen Abstand, und der wird gespeichert", async () => {
+    await seite.evaluate(() => localStorage.setItem("kk:abrufGroesse", '"frei"'));   // sonst steht hier „Genug für heute“
+    await rundeStellen(w, "punkte", "kurz", "lang");
+    await aufdecken(KLEIN);
+    const vorher = await wann(KLEIN), fach = (await ausDb("sets")).find((x) => x.id === "gk").subjectId;
+    await w.gehe("/fach/" + fach);
+    await knopf("Mehr zum Fach").click();
+    await seite.locator(".dialog").getByText("Abrufen einstellen").click();
+    await seite.getByRole("slider", { name: "So sicher willst du sein" }).press("End"); await warte(300);
+    await seite.locator(".dialog").getByRole("button", { name: "Fertig" }).click(); await warte(300);
+    await w.gehe("/start"); await seite.locator(KLEIN + " .bewertung").waitFor(); await schutzVorbei();
+    const steht = await wann(KLEIN);
+    soll(steht !== vorher, "noch der alte Abstand: " + steht);
+    await seite.locator(KLEIN + " .bewertung button").nth(2).click();
+    soll((await gespeichert("punkte")) === steht.split(" | ")[2], "gespeichert: " + await gespeichert("punkte") + ", auf dem Knopf: " + steht);
+  });
 }

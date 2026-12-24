@@ -188,7 +188,7 @@ export function useAbruflauf(orte) {
       const inRunde = note !== NOTEN.NOCHMAL && zaehlt && termine[note] >= TAG ? null : ablauf.wiederInRunde(lauf, note, opt);
       return [note, inRunde || (zaehlt ? terminKurz(jetzt + termine[note], jetzt) : standKurz(stand, jetzt))];
     }));
-  }, [wo, lauf.phase, lauf.aufgaben, zustaende[aufgabe?.schluessel], verlaufDa, tagesSchluessel()]);
+  }, [wo, lauf.phase, lauf.aufgaben, zustaende[aufgabe?.schluessel], faecher, einstellungen, verlaufDa, tagesSchluessel()]);
 
   /* ------------------------------- Schritte ------------------------------ */
   const opt = { danach, einTipp, rechenweg };
