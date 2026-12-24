@@ -97,7 +97,11 @@ und `ui/abrufen/*` zeichnen. Prüfungen: `abruflauf`, `ablauf`, `runde`,
   dazwischen geht über `ui/abrufen/bereit.js` mit und gilt nur, solange Bestand und Rundengröße
   dieselben sind.
 - **(252)** Fortsetzen lässt sich nur eine Runde, in der etwas beantwortet ist (`rundeBegonnen`).
-  „noch 9 von 9“ war keine Runde, sondern ein geöffnetes Fenster (Regel 9).
+  „noch 9 von 9“ war keine Runde, sondern ein geöffnetes Fenster (Regel 9). Die Leiste
+  zählt „1 geschafft, noch 40“ (geschafft: was einmal saß, auch wenn es wiederkommt), nennt das
+  Gestartete (`rundenName`) und zeigt an, wenn mehrere Runden offen sind; nach dem Beenden sagt sie,
+  welche jetzt da ist. Wo eine Seite die Runde selbst mit „Runde fortsetzen“ anbietet, meldet sie
+  das (`useRundeHier`), und nur diese Runde fehlt in der Leiste.
 - **(253)** Die Größe lässt sich mitten in der Runde ändern (`umfangSetzen`, Tipp auf „noch 39“).
   Beantwortetes bleibt gezählt, hinzu kommt nur, was ohnehin fällig ist (Regel 7).
 - **(70)** Wiedervorlage nach Erinnerungszeit (`core/wiedervorlage.js`, Zahlen in `WERTE`):

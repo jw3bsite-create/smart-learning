@@ -112,3 +112,30 @@ test("Rest der Runde: eine wiederkommende Karte zählt nur einmal", async () => 
   assert.deepEqual(rundeRest(schnapp()), { offen: 2, gesamt: 3 });
   assert.deepEqual(rundeRest(schnapp({ stelle: 0 })), { offen: 3, gesamt: 3 });
 });
+
+test("die Leiste „Fortsetzen“ zählt Geschafftes wie der Balken", async () => {
+  const { rundeFortschritt } = await import("../src/core/runde.js");
+  const auf = (s) => ({ s });
+  /* „Schwer“ (2): sitzt, kommt aber wieder. */
+  const s = { aufgaben: [auf("a"), auf("b"), auf("c"), auf("a")], stelle: 1, ergebnisse: [{ schluessel: "a", note: 2 }] };
+  assert.deepEqual(rundeFortschritt(s), { geschafft: 1, noch: 3 });
+  /* „Nochmal“ ist noch nicht geschafft; dieselbe Karte zählt nur einmal. */
+  const t = { aufgaben: [auf("a"), auf("b"), auf("a")], stelle: 2, ergebnisse: [{ schluessel: "a", note: 1 }, { schluessel: "b", note: 3 }] };
+  assert.deepEqual(rundeFortschritt(t), { geschafft: 1, noch: 1 });
+});
+
+test("die Runde heißt nach dem, was man gestartet hat", async () => {
+  const { rundenName, rundenOrt } = await import("../src/core/runde.js");
+  const bestand = { faecher: [{ id: "de", name: "Deutsch" }, { id: "m", name: "Mathe" }],
+    stapel: [{ id: "s1", title: "Schwarze Romantik" }], ordner: [{ id: "o1", name: "KA Nr. 1" }] };
+  const name = (wahl, titel = "Deutsch") => rundenName({ weg: rundenOrt(wahl).weg, titel }, bestand);
+  assert.equal(name({ fachId: "de", stapelAuswahl: ["s1"] }), "Schwarze Romantik");
+  assert.equal(name({ fachId: "de", stapelAuswahl: ["s1"], ganz: true }), "Schwarze Romantik");
+  assert.equal(name({ fachId: "de", ordnerAuswahl: ["o1"] }), "KA Nr. 1");
+  assert.equal(name({ fachId: "de" }), "Deutsch");
+  assert.equal(name({}, "Abrufen — alle Fächer"), "Alle Fächer");
+  assert.equal(name({ faecherIds: ["de", "m"] }), "Deutsch, Mathe");
+  assert.equal(name({ fachId: "de", stapelAuswahl: ["s1", "s2"] }), "2 Stapel");
+  assert.equal(name({ bruecke: ["k:td"] }, "Fehler von gestern"), "Fehler von gestern");
+  assert.equal(name({ fachId: "de", stapelAuswahl: ["weg"] }), "Deutsch", "Gelöschtes: der Titel der Runde");
+});

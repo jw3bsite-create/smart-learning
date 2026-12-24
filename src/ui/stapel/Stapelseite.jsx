@@ -22,7 +22,7 @@ import { fachStil } from "../../core/aussehen.js";
 import { tagesSchluessel } from "../../core/util.js";
 import { sprich } from "../../core/speech.js";
 import { stapelGeoeffnet } from "../zuletzt.js";
-import { rundeLaden } from "../runde.js";
+import { rundeLaden, useRundeHier } from "../runde.js";
 import { groesseFuerRunde } from "../rundenwahl.js";
 import { gehe, zurueck, erstellenOeffnen } from "../wege.js";
 import { zugehen } from "../aufgehen.js";
@@ -64,6 +64,8 @@ function useAbrufen(stapel, karten) {
   const fach = faecher.find((f) => f.id === stapel?.subjectId);
   const heute = useMemo(() => (fach ? heuteAnstehend({ karten, zustaende, fach, faecherVon: () => faecher,
     stapelVon: (id) => (id === stapel.id ? stapel : null) }).gesamt : 0), [karten, zustaende, fach, faecher, stapel]);
+  const hier = stapel && fach && !ruht(stapel) ? rundenOrt({ fachId: fach.id, stapelAuswahl: [stapel.id] }).basis : null;
+  useRundeHier(hier && rundeLaden(hier) ? hier : null);
   if (!stapel) return null;
   if (!fach) {
     return { satz: "Ohne Fach kommt dieser Stapel im Abrufen nicht dran.", text: "Fach wählen", tun: () => setFachWahl(true),

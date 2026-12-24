@@ -13,8 +13,9 @@
 import React, { useEffect, useState } from "react";
 import { useDaten } from "../core/store.jsx";
 import { gehe, jetzigerWeg, reiterVon, START } from "./wege.js";
-import { ankerWeg, rundeOffen, rundeRest } from "../core/runde.js";
-import { rundenLaden, useRunde, rundeLoeschen } from "./runde.js";
+import { ankerWeg, rundeFortschritt, rundenName } from "../core/runde.js";
+import { rundenLaden, useRunden, useRundenDort, rundeLoeschen } from "./runde.js";
+import { useKurzmeldung } from "./Kurzmeldung.jsx";
 import { bestaetigen } from "./Rueckfragen.jsx";
 import { SymbolKnopf } from "./basis.jsx";
 import { AnkerForm } from "./Lote.jsx";
@@ -90,39 +91,55 @@ export default function Leiste({ weg, geht = false }) {
 
 /**
  * Eine unterbrochene Runde wartet hier, auf jeder Seite außer beim Lernen und
- * außer dort, wo sie selbst steht.
+ * außer dort, wo sie selbst steht. Liegen mehrere, zeigt es eine zweite Kante
+ * darüber an; nach dem Beenden sagt eine Meldung, welche jetzt da ist.
  * Ein Tipp führt zu der Karte zurück, an der man war. Das Kreuz beendet sie:
  * Bewertetes bleibt verbucht, nur Reihenfolge und Wiedervorlagen verfallen.
  */
 export function Fortsetzen({ weg }) {
-  const runde = useRunde();
+  const { stapel, ordner, faecher } = useDaten();
+  const runden = useRunden(), dort = useRundenDort();
   /* Steht sie gerade auf der Startseite, wartet sie nirgends. */
-  const steht = useBereitWeg() === runde?.weg && weg === START;
-  const sichtbar = rundeOffen(runde) && !steht;
+  const bereit = useBereitWeg();
+  const wartend = runden.filter((r) => !dort.includes(r.basis) && !(weg === START && r.weg === bereit));
+  const runde = wartend[0], mehr = wartend.length;
+  const [melden, meldung] = useKurzmeldung();
   useEffect(() => {
-    document.documentElement.classList.toggle("mit-runde", sichtbar);
-    return () => document.documentElement.classList.remove("mit-runde");
-  }, [sichtbar]);
-  if (!sichtbar) return null;
-  const { offen, gesamt } = rundeRest(runde);
-  const name = String(runde.titel || "Abrufen").replace(/^Abrufen — /, "").replace(/^alle Fächer$/, "Abrufen");
+    const k = document.documentElement.classList;
+    k.toggle("mit-runde", Boolean(runde));
+    k.toggle("mit-runden", mehr > 1);
+    return () => k.remove("mit-runde", "mit-runden");
+  }, [Boolean(runde), mehr > 1]);
+  if (!runde) return meldung || null;
+  const name = rundenName(runde, { stapel, ordner, faecher });
+  const { geschafft, noch } = rundeFortschritt(runde);
   const beenden = async () => {
     const ja = await bestaetigen({
-      titel: "Runde beenden?",
+      titel: "Runde „" + name + "“ beenden?",
       text: "Was du bewertet hast, bleibt gespeichert. Die übrigen Karten kommen, wenn sie wieder dran sind.",
       ja: "Beenden", nein: "Offen lassen",
     });
-    if (ja) rundeLoeschen(runde.id);
+    if (!ja) return;
+    const naechste = wartend[1];
+    rundeLoeschen(runde.id);
+    if (naechste) melden("„" + name + "“ beendet. Jetzt unten: „" + rundenName(naechste, { stapel, ordner, faecher }) + "“");
   };
   return (
-    <div className="fortsetzen" role="region" aria-label="Offene Runde">
-      <button type="button" className="fortsetzen-los" onClick={() => gehe(runde.weg)}>
-        <span className="fortsetzen-zeichen"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M6.5 4.2v11.6L15.8 10z" /></svg></span>
-        <span className="nur-vorlesen">Fortsetzen: </span>
-        <span className="fortsetzen-name">{name}</span>
-        <span className="fortsetzen-rest">noch {offen} von {gesamt}</span>
-      </button>
-      <SymbolKnopf symbol="kreuz" groesse={18} titel="Runde beenden" onClick={beenden} />
-    </div>
+    <>
+      {mehr > 1 && <div className="fortsetzen-dahinter" aria-hidden="true">{mehr} Runden offen</div>}
+      {/* Mit neuer Kennung neu eingesetzt: Die nachrückende Runde kommt sichtbar von hinten. */}
+      <div key={runde.id} className="fortsetzen" role="region" aria-label={mehr > 1 ? "Offene Runde, " + mehr + " Runden offen" : "Offene Runde"}>
+        <button type="button" className="fortsetzen-los" onClick={() => gehe(runde.weg)}>
+          <span className="fortsetzen-zeichen"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M6.5 4.2v11.6L15.8 10z" /></svg></span>
+          <span className="nur-vorlesen">Fortsetzen: </span>
+          <span className="fortsetzen-worte">
+            <span className="fortsetzen-name">{name}</span>
+            <span className="fortsetzen-rest">{geschafft > 0 ? geschafft + " geschafft, noch " + noch : "noch " + noch}</span>
+          </span>
+        </button>
+        <SymbolKnopf symbol="kreuz" groesse={18} titel="Runde beenden" onClick={beenden} />
+      </div>
+      {meldung}
+    </>
   );
 }

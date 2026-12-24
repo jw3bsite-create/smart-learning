@@ -163,7 +163,7 @@ export async function pruefen(w) {
     await gehe("/mehr");
     const leiste = seite.locator(".fortsetzen-los");
     await leiste.waitFor();
-    soll(/noch \d von 5/.test(await leiste.innerText()), await leiste.innerText());
+    soll(/\d geschafft, noch \d|^\D*noch \d/.test(await leiste.innerText()), await leiste.innerText());
     await leiste.click();
     await seite.locator(".abruf-feld input").waitFor();
     soll((await text(FRAGE)) === frage, "andere Karte");
@@ -270,4 +270,44 @@ export async function pruefen(w) {
     await lesen();
     soll((await heute()).length === vorher + 1, "nach dem Lesen nicht verbucht");
   });
+
+  await schritt("Zwei offene Runden: man sieht es vorher, sie heißen wie gestartet, das Kreuz sagt, was nachrückt", async () => {
+    /* Was von oben noch offen ist, erst beenden; aus dem Speicher gelöscht käme es aus der Ablage zurück. */
+    await gehe("/mehr", 900);
+    while (await seite.locator(".fortsetzen").count()) {
+      await knopf("Runde beenden").click();
+      await seite.getByRole("button", { name: "Beenden", exact: true }).click(); await warte(600);
+    }
+    /* Ein Stapel, der noch etwas bringt: die vorderste Karte unter „Heute dran“. */
+    await gehe("/", 900);
+    const id = (await seite.locator(".heute-karte").first().getAttribute("data-auf")).split("/").pop();
+    const stapel = (await ausDb("sets")).find((x) => x.id === id), fach = (await ausDb("subjects")).find((x) => x.id === stapel.subjectId);
+    const eine = async (weg) => {
+      await gehe(weg, 1200);
+      await denken();
+      await knopf(/^Unsicher/).click();
+      await seite.locator(NOTE(3)).waitFor();
+      await schutzVorbei();
+      await seite.locator(NOTE(3)).click(); await warte(600);
+      await knopf("Runde verlassen").click(); await warte(900);
+    };
+    await eine("/abrufen/" + fach.id);
+    await eine("/abrufen/" + fach.id + "/stapel/" + stapel.id);
+    await gehe("/mehr", 900);
+    const leiste = () => seite.locator(".fortsetzen-los").innerText();
+    soll((await leiste()).includes(stapel.title) && /1 geschafft, noch \d+/.test(await leiste()), "Leiste: " + await leiste());
+    soll((await seite.locator(".fortsetzen-dahinter").innerText()) === "2 Runden offen", "man sieht die zweite Runde nicht");
+    await gehe("/stapel/" + stapel.id, 900);
+    soll((await text(".stapel-knoepfe .knopf.voll")) === "Runde fortsetzen", "kein Knopf auf der Stapelseite");
+    soll((await leiste()).includes(fach.name) && !(await seite.locator(".fortsetzen-dahinter").count()), "auf der Stapelseite: " + await leiste());
+    await gehe("/fach/" + fach.id, 900);
+    soll((await leiste()).includes(stapel.title), "auf der Fachseite: " + await leiste());
+    await gehe("/mehr", 900);
+    await knopf("Runde beenden").click();
+    await seite.getByRole("button", { name: "Beenden", exact: true }).click(); await warte(500);
+    const meldung = await seite.locator(".meldung").innerText();
+    soll(meldung.includes("„" + stapel.title + "“ beendet") && meldung.includes("„" + fach.name + "“"), "Meldung: " + meldung);
+    soll((await leiste()).includes(fach.name) && !(await seite.locator(".fortsetzen-dahinter").count()), "danach: " + await leiste());
+  });
 }
+

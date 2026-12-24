@@ -95,12 +95,19 @@
 .fortsetzen-los { flex: 1; min-width: 0; height: 60px; padding: 0 4px 0 8px; display: flex; align-items: center; gap: 14px; }
 .fortsetzen-zeichen { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
   background: var(--akzent); color: var(--auf-akzent); }
-.fortsetzen-name { flex: 1; min-width: 0; font-size: var(--s18); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.fortsetzen-rest { flex: none; font-size: var(--s16); }
+.fortsetzen-worte { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.fortsetzen-name { font-size: var(--s18); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fortsetzen-rest { font-size: var(--s16); color: var(--neben); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Die zweite Kante: Dahinter liegt noch eine Runde. */
+.fortsetzen-dahinter { position: fixed; z-index: 38; bottom: calc(var(--leiste-unten) + var(--leiste-hoehe) + 52px); left: 50%; transform: translateX(-50%);
+  width: min(calc(100vw - 76px), 372px); height: 42px; border-radius: 20px 20px 0 0; padding-top: 3px;
+  background: var(--leiste); color: var(--neben); font-size: var(--s13); line-height: 14px; text-align: center; pointer-events: none; }
+.fortsetzen { animation: runde-da calc(0.3s * var(--wechsel)) cubic-bezier(0.3, 0, 0.1, 1); }
+@keyframes runde-da { from { opacity: 0; translate: 0 -16px; scale: 0.92; } }
 .fortsetzen .symbolknopf { width: 44px; margin-right: 6px; color: var(--neben); }
 
 /* Bei offener Tastatur treten die festen Leisten beiseite (tastatur.js). */
-.tastatur-offen :is(.hauptleiste, .fortsetzen, .leiste-verlauf) { display: none; }
+.tastatur-offen :is(.hauptleiste, .fortsetzen, .fortsetzen-dahinter, .leiste-verlauf) { display: none; }
 
 /* -------------------------------- Knopf -------------------------------- */
 .knopf { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 6px 20px;
@@ -351,11 +358,14 @@ main[data-hinten] { position: fixed; inset: 0; z-index: 0; overflow: hidden; }
   .hauptleiste.geht { transform: translate(-110px, -50%); }
   .leiste-verlauf { display: none; }
   .fortsetzen { left: calc(50% + 62px); bottom: 24px; }
+  .fortsetzen-dahinter { left: calc(50% + 62px); bottom: 68px; }
+  .mit-runden .meldung { bottom: 116px; }
   .meldung { left: calc(50% + 62px); bottom: 28px; }
   .mit-runde .meldung { bottom: 96px; }
 }
 @media (min-width: 861px) and (max-height: 430px) { .hauptleiste { transform: translateY(-50%) scale(0.85); transform-origin: 0 50%; } }
 .mit-runde .meldung { bottom: calc(var(--leiste-unten) + var(--leiste-hoehe) + 82px); }
+@media (max-width: 860px) { .mit-runden .meldung { bottom: calc(var(--leiste-unten) + var(--leiste-hoehe) + 100px); } }
 
 /* Ziehen (ziehen.js): Nichts markieren, die Zeile hebt sich ab. */
 html.zieht, html.zieht * { user-select: none; -webkit-user-select: none; cursor: grabbing !important; }
@@ -364,7 +374,7 @@ html.zieht, html.zieht * { user-select: none; -webkit-user-select: none; cursor:
 /* Finger weggezogen: Der Tipp gilt nicht (main.jsx). */
 .druck-weg { opacity: 1 !important; scale: 1 !important; }
 @media (pointer: coarse) { .knopf, .listenzeile, .reiter, .symbolknopf, .pille, .marke-wahl { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; } }
-@media print { .hauptleiste, .leiste-verlauf, .fortsetzen, .kopf, .knopf { display: none; } body { background: #fff; color: #000; } }
+@media print { .hauptleiste, .leiste-verlauf, .fortsetzen, .fortsetzen-dahinter, .kopf, .knopf { display: none; } body { background: #fff; color: #000; } }
 .mengen { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; padding-bottom: 6px; }
 .mengen .knopf { min-height: 60px; padding: 0 8px; border-radius: 30px; font-size: var(--s19); white-space: nowrap; }
 .mengen .knopf[aria-pressed="true"] { box-shadow: inset 0 0 0 1.5px var(--text); }

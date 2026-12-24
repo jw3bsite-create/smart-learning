@@ -11,7 +11,7 @@ import { abrufKnopf, naechsterSatz } from "../../core/stapelseite.js";
 import { ordnerImFach, stapelImFach, fachordnerZweig } from "../../core/fachordner.js";
 import { rundenOrt } from "../../core/runde.js";
 import { chemieFach } from "../../core/ordnen.js";
-import { rundeLaden } from "../runde.js";
+import { rundeLaden, useRundeHier } from "../runde.js";
 import { groesseFuerRunde } from "../rundenwahl.js";
 import { gehe, erstellenOeffnen } from "../wege.js";
 import { useZweiSpalten } from "../bedienung.js";
@@ -35,6 +35,7 @@ const nachTitel = (a, b) => (a.title || "").localeCompare(b.title || "", "de");
 export function AbrufKnopf({ ort, heute, naechste, amPC = false }) {
   const { basis, weg } = rundenOrt(ort);
   const offen = Boolean(rundeLaden(basis));
+  useRundeHier(offen ? basis : null);
   const { text, menge } = abrufKnopf(heute);
   return (
     <>
