@@ -172,7 +172,7 @@ export function tagesLage(reviews, faellig, pensum = TAGESPENSUM) {
     text: s.heuteGeschafft
       ? "Heute erledigt."
       : faellig > 0
-        ? faellig + (faellig === 1 ? " Karte wartet" : " Karten warten")
+        ? (faellig === 1 ? "Eine Karte ist fällig." : faellig + " Karten sind fällig.")
         : s.fehlendHeute + " Abrufe fehlen für heute",
   };
 }

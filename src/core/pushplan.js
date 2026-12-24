@@ -255,7 +255,7 @@ export function grundOhneSenden({ abo, plan, zeit = Date.now() }) {
 export function nachricht(anzahl) {
   return {
     titel: "Anchor",
-    text: anzahl === 1 ? "Heute wartet eine Karte." : "Heute warten " + anzahl + " Karten.",
+    text: anzahl === 1 ? "Heute ist eine Karte fällig." : "Heute sind " + anzahl + " Karten fällig.",
   };
 }
 

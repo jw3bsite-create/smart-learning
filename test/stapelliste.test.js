@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { heuteDran, stapelAngaben, filterFuer, stapelGruppen, stapelZusatz, unterordner, stapelImOrdner, ordnerPfad, suche } from "../src/core/stapelliste.js";
-import { kartenFolge, anfangDavon, abrufKnopf, gesunken, karteBei, kartenTage } from "../src/core/stapelseite.js";
+import { kartenFolge, anfangDavon, abrufKnopf, knopfSatz, gesunken, karteBei, kartenTage } from "../src/core/stapelseite.js";
 
 const TAG = 86400000;
 const zeit = new Date(2026, 11, 22, 12).getTime();
@@ -25,7 +25,7 @@ const heute = heuteDran({ stapel, kartenVon, zustaende, faecher, zeit });
 const angaben = stapelAngaben({ stapel, kartenVon, faecher, ordner, reviews, heute, zeit });
 
 test("Heute dran: das Meiste zuerst, ohne Ruhende und ohne Stapel ohne Fach", () => {
-  assert.deepEqual(heute.map((x) => [x.stapel.id, x.heute]), [["a", 2], ["k", 1]]);
+  assert.deepEqual(heute.map((x) => [x.stapel.id, x.heute, x.faellig, x.neu]), [["a", 2, 2, 0], ["k", 1, 1, 0]]);
 });
 
 test("Filter: nur Fächer mit Stapeln, Aufräumen nur bei Bedarf", () => {
@@ -63,7 +63,7 @@ test("Die kleine Zeile nennt, wonach sortiert ist, und immer Klausur und Ruhe", 
   assert.equal(stapelZusatz(stapel[4], mit.get("r"), "fach"), "Ruht im Abrufen");
   assert.equal(stapelZusatz(stapel[1], mit.get("k"), "fach"), "");
   assert.equal(stapelZusatz(stapel[1], mit.get("k"), "karten"), "Eine Karte");
-  assert.equal(stapelZusatz(stapel[1], mit.get("k"), "faellig"), "1 heute");
+  assert.equal(stapelZusatz(stapel[1], mit.get("k"), "faellig"), "1 fällig");
   assert.equal(stapelZusatz(stapel[3], mit.get("o"), "gelernt"), "Noch nie gelernt");
 });
 
@@ -124,6 +124,10 @@ test("Der Anfang der Liste endet nie auf einer Überschrift", () => {
 });
 
 test("Der große Knopf hält, was er sagt", () => {
+  /* Darunter steht, woraus die Zahl besteht, sobald neue dabei sind. */
+  assert.equal(knopfSatz({ heute: 12, faellig: 8, neu: 4 }), "8 fällig, 4 neu");
+  assert.equal(knopfSatz({ heute: 8, faellig: 8, neu: 0 }), "");
+  assert.equal(knopfSatz({ heute: 0, faellig: 0, neu: 0, naechste: zeit + TAG }, zeit), "Heute ist hier nichts fällig. Die nächste Karte kommt morgen.");
   assert.deepEqual(abrufKnopf(0), { text: "Noch eine Runde", menge: null });
   assert.deepEqual(abrufKnopf(1), { text: "Eine Karte abrufen", menge: "frei" });
   assert.deepEqual(abrufKnopf(6), { text: "6 Karten abrufen", menge: "frei" });

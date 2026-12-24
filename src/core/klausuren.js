@@ -150,7 +150,7 @@ export const FLACH = new Set(["faellig", "klausur"]);
 
 /**
  * Sortiert Stapel. `info(s)` liefert, was die Sortierung braucht:
- * { karten, faellig, gelernt, klausurDatum }. Bei Gleichstand: Name.
+ * { karten, faellig, neu, gelernt, klausurDatum }. Bei Gleichstand: Name.
  */
 export function stapelSortieren(liste, art, info) {
   const name = (s) => (s.title || "").toLocaleLowerCase("de");
@@ -162,7 +162,7 @@ export function stapelSortieren(liste, art, info) {
     karten: (a, b) => info(b).karten - info(a).karten,
     gelernt: (a, b) => zahl(info(b).gelernt, -1) - zahl(info(a).gelernt, -1),
     erstellt: (a, b) => (b.createdAt || 0) - (a.createdAt || 0),
-    faellig: (a, b) => info(b).faellig - info(a).faellig,
+    faellig: (a, b) => info(b).faellig - info(a).faellig || (info(b).neu || 0) - (info(a).neu || 0),
     klausur: (a, b) => zahl(info(a).klausurDatum, Infinity) - zahl(info(b).klausurDatum, Infinity),
   }[art] || (() => 0);
   return [...liste].sort((a, b) => vergleich(a, b) || nachName(a, b));

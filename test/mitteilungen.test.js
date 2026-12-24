@@ -49,7 +49,7 @@ test("lange nicht abgerufen zählt nur echte Abrufe, nicht Übung", () => {
 test("die Prüfung steht vorn", () => {
   const liste = mitteilungenBilden(bestand({ pruefungIn: 4, ruhtSeit: 60, letzterAbruf: 30 }));
   assert.deepEqual(liste.map((m) => m.art), ["pruefung", "ruht", "lange"]);
-  assert.equal(liste[0].text, "Deutsch: Prüfung in 4 Tagen, 2 Karten offen.", "der ruhende Stapel zählt nicht mit");
+  assert.equal(liste[0].text, "Deutsch: Prüfung in 4 Tagen, 2 fällig.", "der ruhende Stapel zählt nicht mit");
   assert.ok(liste.length <= HOECHSTENS);
 });
 

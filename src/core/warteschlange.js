@@ -253,6 +253,15 @@ export function heuteAnstehend({
 }
 
 /**
+ * So heißt es überall, was dran ist: „58 fällig, 74 neu“, ohne den Teil, den
+ * es nicht gibt; "", wenn nichts wartet. „Fällig“ ist nie die Summe: Neue
+ * Karten waren noch nie dran.
+ */
+export function dranText({ faellig = 0, neu = 0 }) {
+  return [faellig ? faellig + " fällig" : "", neu ? neu + " neu" : ""].filter(Boolean).join(", ");
+}
+
+/**
  * Zieht `anzahl` Einträge zufällig, aber gewichtet, ohne Zurücklegen
  * (Efraimidis–Spirakis: Schlüssel = Zufall^(1/Gewicht), die größten gewinnen).
  */

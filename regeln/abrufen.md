@@ -12,9 +12,12 @@ und `ui/abrufen/*` zeichnen. Prüfungen: `abruflauf`, `ablauf`, `runde`,
 - **(91)** Dieselbe Sache, dieselbe Zahl. Alles, was sagt, wie viel wartet (Leiste,
   Startseite, Fächer, Stapel, Knöpfe, Runde), rechnet mit `heuteAnstehend`
   (`core/warteschlange.js`): Fälliges plus neue Karten bis zum Tageslimit je Fach.
-  Nie eine eigene Formel daneben. Stapel ohne Fach kommen nirgends vor. „Neu“ heißt:
-  kommt heute; je Stapel heißt es „ungesehen“. „Hängt“ zählt Karten (`gesperrtKarten`),
-  im Fehlerheft ist jede Richtung eine Zeile. `test/zahlen.test.js`.
+  Nie eine eigene Formel daneben, auch keine Summe über die Fächer: Mit gemeinsamem
+  Tageslimit ergäbe sie mehr. Geschrieben wird es überall mit `dranText`: „58 fällig,
+  74 neu“. „Fällig“ ist nie die Summe; eine Summe heißt „Karten“ („132 Karten abrufen“).
+  Stapel ohne Fach kommen nirgends vor. „Neu“ heißt: kommt heute; was noch nie dran
+  war, heißt sonst „ungesehen“. „Hängt“ zählt Karten (`gesperrtKarten`), im Fehlerheft
+  ist jede Richtung eine Zeile. `test/zahlen.test.js`, `test/rundenwahl.test.js`.
 - **(F8, 136, 137)** Karte und Abfragerichtung sind nicht dasselbe: `cardstates`
   zählt je Richtung. Neben „Karten“ steht `stapelKartenStand` (schwächste Richtung).
   Richtungen nie als `td`/`dt` hart schreiben, sondern `richtungenFuer(karte, stapel)`:

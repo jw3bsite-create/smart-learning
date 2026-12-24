@@ -48,7 +48,7 @@ export default function Lernen() {
   return (
     <>
       <Wahl titel="Karten je Runde" wert={menge} setzen={setMenge}
-        wahl={MENGEN.map((m) => ({ wert: m.id, name: Number.isFinite(m.zahl) ? String(m.zahl) : "Alle fälligen" }))} />
+        wahl={MENGEN.map((m) => ({ wert: m.id, name: Number.isFinite(m.zahl) ? String(m.zahl) : "Alle von heute" }))} />
       <ZahlZeile name="Neue Karten am Tag" unter="in allen Fächern zusammen" leer="frei" wert={e.neuGesamtProTag} setzen={setzen("neuGesamtProTag")} />
       {aktiv(e, "f7") && <ZahlZeile name="Karten am Tag bei Rückstau" unter="solange ein Fach weit zurückliegt" leer={TAGESPORTION}
         wert={e.tagesportion} setzen={setzen("tagesportion")} />}

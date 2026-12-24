@@ -105,7 +105,8 @@ den Lernstand nicht an.
     gilt. Sicher, Unsicher, Keine Ahnung und Nochmal, Schwer, Gut sind Antworten: nichts ist
     vorausgewählt, die Markierung erscheint erst unter dem aufgelegten Finger.
 91. **Dieselbe Sache, dieselbe Zahl.** Was sagt, wie viel wartet, rechnet mit
-    `heuteAnstehend`, nie mit einer eigenen Formel daneben.
+    `heuteAnstehend`, nie mit einer eigenen Formel daneben, und schreibt es mit `dranText`
+    („58 fällig, 74 neu“).
 154. **Nie Daten ins Repo.** Das Projekt ist öffentlich. Vor jedem Commit mit neuen
     Dateien `git status` lesen; Schlüssel nie in `einstellungen`.
 

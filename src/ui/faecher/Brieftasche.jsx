@@ -15,6 +15,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useDaten } from "../../core/store.jsx";
 import { brieftasche, rechtsText, OEFFNET_AB, zugWeg } from "../../core/faecherseite.js";
+import { dranText } from "../../core/warteschlange.js";
 import { fachStil } from "../../core/aussehen.js";
 import { FEDER, federlauf, federrest } from "../../core/feder.js";
 import { gehe, zurueck, zurueckZu, rolleSetzen, stelleBei, erstellenOeffnen } from "../wege.js";
@@ -95,7 +96,7 @@ const FachKarte = React.memo(function FachKarte({ angabe, punkte, platz, letzte,
       <span className="fk-info" ref={info} aria-hidden={!offen}><Angaben angabe={angabe} punkte={punkte} /></span>
       {!offen && (
         <button type="button" className="fk-tipp" data-fach={fach.id} tabIndex={stand === "zu" ? 0 : -1} onClick={oeffnen}
-          aria-label={fach.name + (angabe.heute ? ", " + (angabe.heute === 1 ? "eine Karte" : angabe.heute + " Karten") + " heute" : "") + (rechts.startsWith("Klausur") ? ", " + rechts : "")} />)}
+          aria-label={[fach.name, dranText(angabe), rechts.startsWith("Klausur") ? rechts : ""].filter(Boolean).join(", ")} />)}
     </div>
   );
 });

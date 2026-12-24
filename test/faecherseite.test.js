@@ -19,7 +19,7 @@ const zustaende = { "a1:td": z(-1, 5), "a2:td": z(4, 12), "b1:td": z(9, 60), "x1
 test("Die Karte zählt nur ihr Fach und nennt dieselbe Zahl wie das Abrufen", () => {
   const a = fachAngabe({ fach: mathe, stapel, kartenVon, zustaende, faecher, zeit });
   const wie = heuteAnstehend({ karten, zustaende, stapelVon: (id) => stapel.find((s) => s.id === id), faecherVon: () => faecher, fach: mathe, zeit });
-  assert.equal(a.heute, wie.gesamt);
+  assert.deepEqual([a.heute, a.faellig, a.neu], [wie.gesamt, wie.faellig, wie.neu]);
   assert.deepEqual([a.stapel, a.zahl, a.heute], [3, 4, 1]);
   assert.equal(a.sitzt, 3 / 4);
   /* Ein ruhender Stapel hat keinen nächsten Termin. */
@@ -32,10 +32,10 @@ test("Ein leeres Fach hat keinen Anteil und keine Zahl", () => {
 });
 
 test("Rechts steht die nahe Klausur, sonst was heute wartet", () => {
-  assert.equal(rechtsText({ tage: 23, heute: 5, zahl: 9 }), "Klausur in 23 Tagen");
-  assert.equal(rechtsText({ tage: 1, heute: 5, zahl: 9 }), "Klausur morgen");
-  assert.equal(rechtsText({ tage: 60, heute: 5, zahl: 9 }), "5 heute");
-  assert.equal(rechtsText({ tage: null, heute: 0, zahl: 9 }), "");
+  assert.equal(rechtsText({ tage: 23, faellig: 5, neu: 0, zahl: 9 }), "Klausur in 23 Tagen");
+  assert.equal(rechtsText({ tage: 1, faellig: 5, neu: 0, zahl: 9 }), "Klausur morgen");
+  assert.equal(rechtsText({ tage: 60, faellig: 5, neu: 2, zahl: 9 }), "5 fällig, 2 neu");
+  assert.equal(rechtsText({ tage: null, faellig: 0, neu: 0, zahl: 9 }), "");
   assert.equal(infoText({ tage: 23, stapel: 1, zahl: 1 }), "Klausur in 23 Tagen, Ein Stapel, eine Karte");
 });
 
@@ -66,9 +66,10 @@ test("Der Zug wird nach 150 Punkten zäh und geht nie nach unten", () => {
 
 test("Ausblick: heute ist die Zahl von überall, Klausuren stehen am Tag", () => {
   const mit = [{ ...mathe, klausuren: [{ id: "k", name: "K", datum: new Date(2026, 11, 26).getTime(), ordnerIds: [], stapelIds: [] }] }];
-  const t = ausblick({ zustaende: Object.values(zustaende), faecher: mit, offen: { gesamt: 7 }, tage: 14, zeit });
+  const t = ausblick({ zustaende: Object.values(zustaende), faecher: mit, offen: { gesamt: 7, faellig: 5, neu: 2 }, tage: 14, zeit });
   assert.equal(t.length, 14);
-  assert.equal(t[0].text, "Heute, 7 Karten");
+  assert.deepEqual([t[0].zahl, t[0].text], [7, "Heute, 5 fällig, 2 neu"]);
+  assert.equal(ausblick({ zustaende: [], offen: { gesamt: 0, faellig: 0, neu: 0 }, zeit })[0].text, "Heute, nichts");
   assert.equal(t[1].text, "Morgen, eine Karte");
   assert.equal(t[4].text, "Samstag, eine Karte, Klausur in Mathe");
   assert.equal(t[8].text, "Mittwoch, 30.12., nichts");
@@ -79,4 +80,5 @@ test("Der Satz zur Lage steht nur, wenn etwas liegen blieb", () => {
   assert.equal(lageSatz({ gesamt: 9, ueberfaellig: 0 }), "");
   assert.equal(lageSatz({ gesamt: 9, ueberfaellig: 4 }), "4 davon warten schon länger.");
   assert.equal(lageSatz({ gesamt: 90, ueberfaellig: 60, portion: 40, heute: 40, rest: 50 }), "Davon genügen heute 40. Neue Karten warten, bis der Rückstand kleiner ist.");
+  assert.equal(lageSatz({ gesamt: 90, neu: 3, ueberfaellig: 60, portion: 40, heute: 40, rest: 50 }), "Davon genügen heute 40.", "in den übrigen Fächern kommen neue");
 });

@@ -83,8 +83,8 @@ test("fehlt der Tag in der Vorschau, wird nicht geraten", () => {
 });
 
 test("der Text ist ruhig und stimmt in der Einzahl", () => {
-  assert.equal(nachricht(1).text, "Heute wartet eine Karte.");
-  assert.equal(nachricht(7).text, "Heute warten 7 Karten.");
+  assert.equal(nachricht(1).text, "Heute ist eine Karte fällig.");
+  assert.equal(nachricht(7).text, "Heute sind 7 Karten fällig.");
 });
 
 /* ============================= Geheimnis ================================ */

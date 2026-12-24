@@ -40,6 +40,19 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, knopf }) {
     const teile = await abschnitt("Was sitzt").locator(".faeden dd").allInnerTexts();
     soll(teile.length === 4 && teile.reduce((n, t) => n + parseInt(t, 10), 0) === 100, "es sind " + teile.join(", "));
   });
+  await schritt("Was heute dran ist, steht unter Fortschritt und in der Rundenauswahl gleich", async () => {
+    const satz = await abschnitt("Was sitzt").locator("p.neben").innerText();
+    const dran = /Heute: (\d+ fällig(?:, (\d+) neu)?)\./.exec(satz);
+    soll(dran, satz);
+    await gehe("/start", 900);
+    await seite.locator(".abruf").dispatchEvent("contextmenu"); await warte(500);
+    const blatt = seite.getByRole("dialog");
+    soll((await blatt.locator("p.neben").innerText()) === dran[1], "im Blatt: " + await blatt.locator("p.neben").innerText() + ", sonst: " + dran[1]);
+    const alle = parseInt(dran[1], 10) + Number(dran[2] || 0);
+    soll(await blatt.getByRole("button", { name: "Alle " + alle, exact: true }).count() === 1, "kein Knopf „Alle " + alle + "“");
+    await seite.keyboard.press("Escape"); await warte(400);
+    await gehe("/statistik", 900);
+  });
   await schritt("Zeit je Fach führt ins Fach, Stapel in den Stapel", async () => {
     await seite.locator(".zeit-fach").first().click();
     await seite.locator(".fach-lote, .fach-kopf, h1").first().waitFor();

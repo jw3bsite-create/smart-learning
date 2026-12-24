@@ -138,7 +138,7 @@ try {
   gleich("Push: mit dem richtigen Geheimnis das Gerät", FREMD, "select endpoint from public.anchor_push_auftraege(repeat('g', 40))", "https://fcm.googleapis.com/a");
   gleich("Push: vermerken ohne Geheimnis ändert nichts", FREMD, "select public.anchor_push_vermerken(repeat('x', 40), 'https://fcm.googleapis.com/a', 'x', true); reset role; select count(*) from public.anchor_push_abo", 1);
   gleich("Kurzbefehl: mit falschem Schlüssel nichts", FREMD, "select coalesce(public.anchor_heute(repeat('x', 40))::text, 'nichts')", "nichts");
-  gleich("Kurzbefehl: mit dem richtigen nur Zahl und Satz", FREMD, "select public.anchor_heute(repeat('g', 40)) ->> 'text'", "Heute warten 7 Karten.");
+  gleich("Kurzbefehl: mit dem richtigen nur Zahl und Satz", FREMD, "select public.anchor_heute(repeat('g', 40)) ->> 'text'", "Heute sind 7 Karten fällig.");
   gleich("B verwaltet nicht", als(B), "select public.anchor_bin_verwalter()", "f");
   for (const f of ["anchor_einladen('d@example.org')", "anchor_einladung_entfernen('c@example.org')", "anchor_einladungen()"])
     abgewiesen("B darf nicht: " + f, als(B), "select public." + f, /ANCHOR_KEIN_VERWALTER/);

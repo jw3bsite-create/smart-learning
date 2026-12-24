@@ -18,7 +18,7 @@
  */
 
 import { ruht } from "./model.js";
-import { fachZaehlung, rueckkehrStand, tageBisPruefung } from "./warteschlange.js";
+import { dranText, fachZaehlung, heuteAnstehend, rueckkehrStand, tageBisPruefung } from "./warteschlange.js";
 
 const TAG = 86400000;
 export const HOECHSTENS = 4;
@@ -43,13 +43,12 @@ export function mitteilungenBilden({
   for (const fach of lebendeFaecher) {
     const tage = tageBisPruefung(fach, zeit);
     if (tage === null || tage < 0 || tage > PRUEFUNG_TAGE) continue;
-    const z = fachZaehlung(karten, zustaende, stapelVon, fach.id, zeit);
-    const offen = z.faellig + z.neu;
-    if (!offen) continue;
+    const dran = dranText(heuteAnstehend({ karten, zustaende, stapelVon, faecherVon: () => lebendeFaecher, fach, zeit }));
+    if (!dran) continue;
     aus.push({
       id: "pruefung:" + fach.id + ":" + fach.pruefungsdatum, art: "pruefung", weg: "/fach/" + fach.id,
       text: fach.name + ": Prüfung " + (tage === 0 ? "heute" : tage === 1 ? "morgen" : "in " + tage + " Tagen")
-        + ", " + karten1(offen, "eine Karte", "Karten") + " offen.",
+        + ", " + dran + ".",
       dringend: tage,
     });
   }

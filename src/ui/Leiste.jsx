@@ -13,6 +13,7 @@
 import React, { useEffect, useState } from "react";
 import { useDaten } from "../core/store.jsx";
 import { gehe, jetzigerWeg, START } from "./wege.js";
+import { dranText } from "../core/warteschlange.js";
 import { ankerWeg, rundeOffen, rundeRest } from "../core/runde.js";
 import { rundenLaden, useRunde, rundeLoeschen } from "./runde.js";
 import { bestaetigen } from "./Rueckfragen.jsx";
@@ -85,7 +86,7 @@ export default function Leiste({ weg, geht = false }) {
           <button key={r.name} type="button" data-i={i} style={{ "--i": i }}
             className={"reiter" + (i === ort ? " an" : "") + (i === 2 ? " abruf" : "") + (i === 2 && (ort === 2 || wahl) ? " sinkt" : "")}
             aria-current={i === gewaehlt ? "page" : undefined}
-            aria-label={i === 2 ? "Abrufen, " + (faellig ? faellig + " heute" : "nichts fällig") + ". Gedrückt halten: auswählen" : undefined}>
+            aria-label={i === 2 ? "Abrufen, " + (faellig ? (offen.rest ? faellig + " heute" : dranText(offen)) : "nichts fällig") + ". Gedrückt halten: auswählen" : undefined}>
             {i === 2 ? <Zeichen i={i} blitz={einstellungen.abrufzeichen === "blitz"} /> : <span className="reiter-bild"><Zeichen i={i} /></span>}
             <span className="reiter-wort">{r.name}</span>
           </button>

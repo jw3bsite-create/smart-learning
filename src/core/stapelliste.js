@@ -4,7 +4,7 @@
  * was die Suche findet. Reine Rechnung; gezeichnet wird in ui/stapel/.
  */
 
-import { heuteAnstehend } from "./warteschlange.js";
+import { dranText, heuteAnstehend } from "./warteschlange.js";
 import { klausurJeStapel, stapelSortieren, SORTIERUNGEN, FLACH, tageBis, tageText, KLAUSUR_VORLAUF_TAGE } from "./klausuren.js";
 import { allgemeineOrdner } from "./fachordner.js";
 import { ordnerZweig, ruht, schritteVon } from "./model.js";
@@ -16,7 +16,7 @@ export const NACH_FACH = "fach";
 export const STAPEL_SORTIERUNGEN = [{ id: NACH_FACH, name: "Nach Fach" }, ...SORTIERUNGEN];
 
 /**
- * Was heute dran ist, je Stapel: `[{ stapel, fach, heute }]`, das Meiste
+ * Was heute dran ist, je Stapel: `[{ stapel, fach, heute, faellig, neu }]`, das Meiste
  * zuerst. Gerechnet wie das Abrufen selbst (Regel 91): Stapel ohne Fach und
  * ruhende stehen nicht hier.
  */
@@ -26,9 +26,9 @@ export function heuteDran({ stapel, kartenVon, zustaende, faecher, zeit = Date.n
   for (const s of stapel) {
     const fach = !s.deleted && s.subjectId ? nachId.get(s.subjectId) : null;
     if (!fach || ruht(s)) continue;
-    const { gesamt } = heuteAnstehend({ karten: kartenVon(s.id), zustaende, fach, zeit,
+    const { gesamt, faellig, neu } = heuteAnstehend({ karten: kartenVon(s.id), zustaende, fach, zeit,
       stapelVon: (id) => (id === s.id ? s : null), faecherVon: () => faecher });
-    if (gesamt > 0) liste.push({ stapel: s, fach, heute: gesamt });
+    if (gesamt > 0) liste.push({ stapel: s, fach, heute: gesamt, faellig, neu });
   }
   return liste.sort((a, b) => b.heute - a.heute || (a.stapel.title || "").localeCompare(b.stapel.title || "", "de"));
 }
@@ -38,10 +38,10 @@ export function stapelAngaben({ stapel, kartenVon, faecher, ordner, reviews = []
   const gelernt = new Map();
   for (const r of reviews) if (!r.deleted && r.setId && (gelernt.get(r.setId) || 0) < r.zeit) gelernt.set(r.setId, r.zeit);
   const klausuren = klausurJeStapel(faecher, stapel, ordner, zeit);
-  const dran = new Map(heute.map((x) => [x.stapel.id, x.heute]));
+  const dran = new Map(heute.map((x) => [x.stapel.id, x]));
   return new Map(stapel.map((s) => {
     const k = klausuren.get(s.id);
-    return [s.id, { karten: kartenVon(s.id).length, faellig: dran.get(s.id) || 0, gelernt: gelernt.get(s.id) ?? null,
+    return [s.id, { karten: kartenVon(s.id).length, faellig: dran.get(s.id)?.faellig || 0, neu: dran.get(s.id)?.neu || 0, gelernt: gelernt.get(s.id) ?? null,
       klausurDatum: k?.klausur.datum ?? null, klausurTage: k ? tageBis(k.klausur, zeit) : null, klausurName: k?.klausur.name || "" }];
   }));
 }
@@ -71,7 +71,7 @@ const gefiltert = (stapel, filter, angaben, bekannt) => {
 export function stapelGruppen({ stapel, faecher, angaben, sortierung = NACH_FACH, filter = "alle" }) {
   const bekannt = new Set(faecher.map((f) => f.id));
   const liste = gefiltert(stapel.filter((s) => !s.deleted), filter, angaben, bekannt);
-  const leer = { karten: 0, faellig: 0, gelernt: null, klausurDatum: null };
+  const leer = { karten: 0, faellig: 0, neu: 0, gelernt: null, klausurDatum: null };
   const sortiert = stapelSortieren(liste, sortierung === NACH_FACH ? "name" : sortierung, (s) => angaben.get(s.id) || leer);
   if (sortierung !== NACH_FACH || filter !== "alle") return sortiert.length ? [{ fach: null, name: null, stapel: sortiert }] : [];
   return [...faecher.map((fach) => ({ fach, name: fach.name, stapel: sortiert.filter((s) => s.subjectId === fach.id) })),
@@ -88,7 +88,7 @@ export function stapelZusatz(stapel, angabe, sortierung) {
   const { klausurTage: tage } = angabe;
   if (tage !== null && (sortierung === "klausur" || tage <= KLAUSUR_VORLAUF_TAGE / 2)) return (angabe.klausurName || "Klausur") + " " + tageText(tage);
   if (sortierung === "karten") return angabe.karten === 1 ? "Eine Karte" : angabe.karten + " Karten";
-  if (sortierung === "faellig") return angabe.faellig ? angabe.faellig + " heute" : "";
+  if (sortierung === "faellig") return dranText(angabe);
   if (sortierung === "gelernt") return angabe.gelernt ? "Gelernt am " + datumKurz(angabe.gelernt) : "Noch nie gelernt";
   if (sortierung === "erstellt") return stapel.createdAt ? datumKurz(stapel.createdAt) : "";
   return "";

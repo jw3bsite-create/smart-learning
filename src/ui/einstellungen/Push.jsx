@@ -96,7 +96,7 @@ export default function Push({ e, setzeHier, aufSchliessen }) {
   return (
     <Dialog titel="Push-Nachricht" aufSchliessen={aufSchliessen}
       fuss={lage.stand === "bereit" && !lage.zugang && <Knopf art="voll" disabled={laeuft} onClick={einrichten}>Einrichten</Knopf>}>
-      <p className="neben unten-16">Verschickt GitHub, zu deinen Uhrzeiten und nur, wenn Karten warten. Pünktlich ist das nicht, oft läuft der Absender nur alle paar Stunden. Am iPhone sind Kurzbefehle verlässlicher.</p>
+      <p className="neben unten-16">Verschickt GitHub, zu deinen Uhrzeiten und nur, wenn Karten fällig sind. Pünktlich ist das nicht, oft läuft der Absender nur alle paar Stunden. Am iPhone sind Kurzbefehle verlässlicher.</p>
       {lage.stand === "geht nicht" && <Auskunft gut={false}>{erinnerung.istApple() && !erinnerung.alsAppGeoeffnet()
         ? "Auf dem iPhone geht das nur, wenn du Anchor vom Home-Bildschirm öffnest." : "Dieser Browser kann keine Push-Nachrichten empfangen."}</Auskunft>}
       {lage.stand === "abgemeldet" && <Auskunft gut={false}>Dafür musst du unter Cloud und Geräte angemeldet sein.</Auskunft>}

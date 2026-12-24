@@ -8,6 +8,7 @@ import React, { useMemo, useState } from "react";
 import { useDaten } from "../../core/store.jsx";
 import { MINDESTTAG, TAGESPENSUM, abrufeJeTag, laengsteStraehne, straehne } from "../../core/straehne.js";
 import { reiheText, stapelStaende, tageszeile, wasSitzt, zuletztGeuebt } from "../../core/rueckblick.js";
+import { dranText } from "../../core/warteschlange.js";
 import { eigenleistung } from "../../core/generator.js";
 import { punkteText, uebersicht } from "../../core/noten.js";
 import { anzahl, datumKurz, zeitLang } from "../../core/util.js";
@@ -58,7 +59,8 @@ function WasSitzt() {
   return (
     <section>
       <h2>Was sitzt</h2>
-      <p className="neben">{anzahl(stufen[3].anzahl, "Abfrage sitzt", "Abfragen sitzen")} fest von {gesamt}, fällig {offen.faellig === 1 ? "ist eine" : "sind " + offen.faellig}.</p>
+      <p className="neben">{stufen[3].anzahl === 1 ? "Eine" : stufen[3].anzahl} von {anzahl(gesamt, "Abfrage", "Abfragen")} {stufen[3].anzahl === 1 ? "sitzt" : "sitzen"} fest.
+        {" "}Heute: {dranText(offen) || "nichts fällig"}.</p>
       <Faeden label="Anteil je Stufe" klasse="kurz" bis={Math.max(...stufen.map((s) => s.anzahl)) / gesamt}
         werte={stufen.map((s, i) => ({ name: s.name, anteil: s.anzahl / gesamt, prozent: s.prozent, stark: i === 3 }))} />
     </section>
