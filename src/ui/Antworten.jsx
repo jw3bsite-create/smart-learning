@@ -8,7 +8,9 @@
  * unter dem aufgelegten Finger und folgt ihm. Loslassen wählt, Wegziehen
  * bricht ab.
  *
- *   wahl      [{ wert, inhalt, gesperrt }]
+ *   wahl      [{ wert, inhalt, gesperrt, blass }]
+ *             blass: gerade nicht wählbar, behält aber seinen Platz. Keine Markierung;
+ *             `waehlen` bekommt den Wert trotzdem und sagt, warum es nicht geht.
  *   waehlen   bekommt den Wert
  *   schutz    aus useTippSchutz: Ein Tipp gleich nach dem Erscheinen gilt nicht
  */
@@ -39,6 +41,7 @@ export default function Antworten({ label, klasse = "", wahl, waehlen, schutz = 
   };
   const zeigen = (i) => {
     const d = druck.current, m = marke.current;
+    if (wahl[i]?.blass) i = -1;
     if (d.i === i) return;
     const p = d.plaetze[i];
     if (p) {
@@ -84,7 +87,7 @@ export default function Antworten({ label, klasse = "", wahl, waehlen, schutz = 
         if (knopf && Date.now() - bedient.current > 400) antworten([...pille.current.querySelectorAll("button")].indexOf(knopf));
       }}>
       <i ref={marke} className="antwort-marke" aria-hidden="true" />
-      {wahl.map((w) => <button key={w.wert} type="button" disabled={w.gesperrt}>{w.inhalt}</button>)}
+      {wahl.map((w) => <button key={w.wert} type="button" disabled={w.gesperrt} aria-disabled={w.blass || undefined}>{w.inhalt}</button>)}
     </div>
   );
 }

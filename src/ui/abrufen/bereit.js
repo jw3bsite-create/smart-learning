@@ -11,7 +11,8 @@
  *
  * Zurück geht es ebenso: Schließt das große Abrufen, gibt es seinen Stand der
  * Startseite. Aus dem Schnappschuss allein finge die Uhr der Karte dort neu an,
- * und wer gleich nach dem Schließen bewertet, hätte „nur durchgeklickt“.
+ * und wer gleich nach dem Schließen bewertet, hätte „nur durchgeklickt“. Welche
+ * Karte dran ist, sagt aber immer der Schnappschuss (`mitAugenblick`).
  */
 
 import { useSyncExternalStore } from "react";
@@ -30,14 +31,14 @@ export function bereitlegen(was) {
 /** Der Stand für diesen Ort oder null. Mehrfach lesbar, weil React beim Entwickeln doppelt zeichnet. */
 export const bereitNehmen = (basis, bestand) => (gilt(bereit, basis, bestand) ? bereit.stand() : null);
 
-/** Vom großen Abrufen beim Schließen. `runde` nennt den Schnappschuss dazu (`rundenMerkmal`). */
+/** Vom großen Abrufen beim Schließen: `{ basis, bruecke, stand }` oder null. */
 export function zurueckgeben(was) { zurueck = was; }
 
-/** Dieser Stand, einmal, oder null: Er gilt nur, solange der Schnappschuss noch derselbe ist. */
-export function zurueckNehmen(basis, bestand) {
+/** Dasselbe, einmal. */
+export function zurueckNehmen() {
   const x = zurueck;
   zurueck = null;
-  return gilt(x, basis, bestand) && x.runde && x.runde === bestand.runde ? x.stand : null;
+  return x;
 }
 
 /** Wohin die Frage führt, die gerade auf der Startseite steht. */

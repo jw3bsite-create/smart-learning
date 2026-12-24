@@ -35,16 +35,23 @@ export async function server(ordner = fileURLToPath(new URL("../dist", import.me
 /** Schreibt einen Bestand unmittelbar in die Datenbank der offenen Seite. */
 export const einspielen = (seite, bestand) => seite.evaluate(rohSchreiben, bestand);
 
-/** Eine Cloud im Arbeitsspeicher unter CLOUD_ADRESSE, nur für diese Seite. */
+/** Eine Cloud im Arbeitsspeicher unter CLOUD_ADRESSE, nur für diese Seite; mit `cloud` dieselbe wie auf einem anderen Gerät. */
 export const CLOUD_ADRESSE = "https://klicktest.supabase.co", CLOUD_SCHLUESSEL = "sb_publishable_klicktest";
-export async function cloudAnschliessen(seite) {
-  const cloud = await starteCloud();
+export async function cloudAnschliessen(seite, cloud = null) {
+  cloud ??= await starteCloud();
   await seite.route(CLOUD_ADRESSE + "/**", async (weg) => {
     const a = await weg.fetch({ url: weg.request().url().replace(CLOUD_ADRESSE, "http://127.0.0.1:" + cloud.port) });
     await weg.fulfill({ response: a, headers: { ...a.headers(), "access-control-allow-origin": "*" } });
   });
   return cloud;
 }
+
+/** Als `addInitScript`: Die Uhr der Seite lässt sich vorstellen, und so bleibt sie auch nach dem Neuladen. */
+export const UHR = () => {
+  const Echt = Date, vor = () => Number(sessionStorage.getItem("vor") || 0);
+  window.Date = class extends Echt { constructor(...a) { if (a.length) super(...a); else super(Echt.now() + vor()); } static now() { return Echt.now() + vor(); } };
+};
+export const vorstellen = (seite, ms) => seite.evaluate((plus) => { sessionStorage.setItem("vor", String(Number(sessionStorage.getItem("vor") || 0) + plus)); }, ms);
 
 export async function oeffnen({ pc = false, dsf = 1, breite = null, hoehe = null, bestand = null, adresse = null, vorher = null, abitur = false } = {}) {
   const s = adresse ? null : await server();

@@ -13,13 +13,14 @@ import assert from "node:assert/strict";
 import { fsrs, createEmptyCard, generatorParameters, State } from "ts-fsrs";
 
 import {
-  neuerZustand, bewerteKarte, istFaellig, istNeu, vorschau, stufe, LEECH_AB,
+  neuerZustand, bewerteKarte, istFaellig, istNeu, stufe, LEECH_AB,
   freigeben, nachAlterRegelGesperrt,
   behaltenswahrscheinlichkeit, NOTEN, KONFIDENZ, AUFSCHLAG_MIN,
 } from "../src/core/fsrs.js";
 import {
   kalibrierung, aufschlagFuer, istPlausibel, PLAUSIBEL_AB_MS, gewusst,
 } from "../src/core/kalibrierung.js";
+import { vorschau } from "../src/core/lernstand.js";
 import {
   baueSitzung, fachZaehlung, faelligJeTag, heuteEingefuehrt, baueWeitere, weitereZaehlung,
 } from "../src/core/warteschlange.js";
@@ -178,7 +179,7 @@ test("aufeinanderfolgende Fehlversuche werden getrennt gezählt", () => {
 
 test("die Vorschau nennt für alle vier Knöpfe einen Abstand", () => {
   const z = neuerZustand("k1", "td", "s1", "f1", START);
-  const v = vorschau(z, { zeit: START });
+  const v = vorschau({ basis: z, review: neuesReview({ cardId: "k1", zeit: START }) });
   assert.equal(Object.keys(v).length, 4);
   assert.ok(v[NOTEN.LEICHT] > v[NOTEN.NOCHMAL], "Leicht muss weiter hinausschieben als Nochmal");
 });

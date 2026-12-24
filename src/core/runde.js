@@ -27,17 +27,43 @@ import { standGilt } from "./weitermachen.js";
 
 export const RUNDE_FASSUNG = 1;
 
+/** Welche Antwort auf ihre Karte die Runde kennt: die letzte, als die Karte hineinkam. */
+const bekannt = (a) => a.bekannt ?? a.zustand?.last_review ?? 0;
+
+/**
+ * Wurde die Karte anderswo beantwortet, seit sie in der Runde steht? An der
+ * Zeit des Schnappschusses sieht man es nicht: Wer sie erst danach aufdeckt und
+ * noch nichts davon weiß, speichert einen jüngeren. Eigene Antworten
+ * (`eigene`, die Zeiten der Ergebnisse) sind keine: Ihre Wiedervorlagen bleiben.
+ */
+const fremdBeantwortet = (vorher, letzte, eigene) => letzte > vorher && !eigene.has(letzte);
+
+const eigeneZeiten = (ergebnisse) => new Set((ergebnisse || []).map((e) => e.zeit));
+
+/** Dasselbe im Schnappschuss `s`. Der Aufgabe `t` eines älteren fehlt `l`, dort gilt nur die Zeit. */
+const seitherBeantwortet = (s, t, zustaende, eigene = eigeneZeiten(s.ergebnisse)) => {
+  const letzte = zustaende[t.s]?.last_review || 0;
+  return letzte > s.zeit || (Number.isFinite(t.l) && fremdBeantwortet(t.l, letzte, eigene));
+};
+
+/** Welche noch offenen Karten eines Laufs anderswo beantwortet wurden (Schlüssel). */
+export function anderswoBeantwortet(lauf, zustaende) {
+  const eigene = eigeneZeiten(lauf.ergebnisse);
+  return new Set((lauf.fertig ? [] : lauf.aufgaben.slice(lauf.stelle))
+    .filter((a) => fremdBeantwortet(bekannt(a), zustaende[a.schluessel]?.last_review || 0, eigene)).map((a) => a.schluessel));
+}
+
 /** Ein Schnappschuss der Runde, wie er gespeichert wird. */
 export function rundeSchnappschuss({
   id, basis, weg, titel, sitzung, stelle = 0, phase = "konfidenz", konfidenz = null, eingabe = "",
-  schrittNr = 0, schrittErgebnisse = [], ergebnisse = [], groesse = null, cram = false, erinnert = null,
+  schrittNr = 0, schrittErgebnisse = [], ergebnisse = [], groesse = null, cram = false, erinnert = null, beginn = null,
   haken = [], masken = {}, mitHinweis = false, vorsprung = 0, zeit = Date.now(),
 }) {
   return {
     fassung: RUNDE_FASSUNG, id, lerntag: tagesSchluessel(zeit), zeit, basis, weg, titel,
     /* v: vorgezogen (Brücke, M4) — muss das Neuladen überstehen, sonst
        würde eine noch nicht fällige Karte doch voll verbucht. */
-    aufgaben: sitzung.aufgaben.map((a) => ({ s: a.schluessel, g: a.grund || null, w: a.wiederholung || 0,
+    aufgaben: sitzung.aufgaben.map((a) => ({ s: a.schluessel, g: a.grund || null, w: a.wiederholung || 0, l: bekannt(a),
       ...(a.vorgezogen ? { v: 1 } : {}) })),
     wv: sitzung.wv || null, zusatz: sitzung.zusatz || null,
     faellig: sitzung.faellig ?? null, neu: sitzung.neu ?? null,
@@ -51,6 +77,9 @@ export function rundeSchnappschuss({
     /* Die schon gemessene Erinnerungszeit, wenn die Karte aufgedeckt ist —
        sonst mäße die Uhr nach dem Wiederkommen fast nichts. */
     erinnert: phase === "aufgedeckt" ? erinnert : null,
+    /* Ebenso, wann die Karte erschien: Wer die Lösung schon gelesen hat und
+       nach dem Neuladen gleich bewertet, hat nicht durchgeklickt. */
+    beginn: phase === "aufgedeckt" ? beginn : null,
   };
 }
 
@@ -96,7 +125,7 @@ export const rundeBegonnen = (s) => Boolean(s?.ergebnisse?.length);
  */
 export function offeneKarte(s, zustaende) {
   const schluessel = s?.aufgaben?.[s.stelle]?.s;
-  if (!schluessel || (zustaende[schluessel]?.last_review || 0) > s.zeit) return null;
+  if (!schluessel || seitherBeantwortet(s, s.aufgaben[s.stelle], zustaende)) return null;
   return { schluessel, eingabe: s.phase === "aufgedeckt" ? "" : s.eingabe || "" };
 }
 
@@ -109,16 +138,17 @@ export function offeneKarte(s, zustaende) {
  * stillgelegt worden sein und stehen noch als Wiedervorlage an.
  */
 export function rundeWiederherstellen(s, { karten, zustaende, stapelVon }) {
-  const nachId = new Map(karten.map((k) => [k.id, k]));
+  const nachId = new Map(karten.map((k) => [k.id, k])), eigene = eigeneZeiten(s.ergebnisse);
   const alle = s.aufgaben.map((t, i) => {
     /* Inzwischen anderswo abgerufen (andere Runde, anderes Gerät): nicht noch
        einmal am selben Tag, sonst wüchse der Abstand doppelt. */
-    if (i >= s.stelle && (zustaende[t.s]?.last_review || 0) > s.zeit) return null;
+    if (i >= s.stelle && seitherBeantwortet(s, t, zustaende, eigene)) return null;
     const trenner = String(t.s).lastIndexOf(":");
     const karte = nachId.get(String(t.s).slice(0, trenner));
     const stapel = karte && istRelevant(karte) ? stapelVon(karte.setId) : null;
     return stapel && {
       karte, stapel, richtung: String(t.s).slice(trenner + 1), zustand: zustaende[t.s],
+      ...(Number.isFinite(t.l) ? { bekannt: t.l } : {}),
       fachId: stapel.subjectId || null, schluessel: t.s,
       ...(t.g ? { grund: t.g } : {}), ...(t.w ? { wiederholung: t.w } : {}), ...(t.v ? { vorgezogen: true } : {}),
     };

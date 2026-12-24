@@ -21,7 +21,8 @@
  * die sieben Übungsmodi. Über Termine entscheidet ausschließlich diese Datei.
  */
 
-import { fsrs, createEmptyCard, generatorParameters, Rating, State } from "ts-fsrs";
+import { fsrs, createEmptyCard, generatorParameters, Rating, State, StrategyMode } from "ts-fsrs";
+import { tagesSchluessel } from "./util.js";
 
 /** Die vier Bewertungen nach dem Aufdecken. */
 export const NOTEN = {
@@ -85,20 +86,24 @@ export function eigeneParameterAktiv() {
   return eigeneParameter !== null;
 }
 
+/** Die feste Streuung: je Karte, Richtung und Wiederholung ein Wert. */
+function festeSaat() { return this.current.id + "_" + this.current.reps; }
+
 /**
  * Eine Planerinstanz je Ziel-Retention. Die Bibliothek ist zustandslos, das
  * Erzeugen aber nicht umsonst — darum merken wir uns die Instanzen.
  */
-function hole(zielRetention = 0.9, maximalTage = 3650) {
-  const schluessel = zielRetention + ":" + maximalTage;
+function hole(zielRetention = 0.9, maximalTage = 3650, fest = false) {
+  const schluessel = zielRetention + ":" + maximalTage + (fest ? ":fest" : "");
   if (!planer.has(schluessel)) {
-    planer.set(schluessel, fsrs(generatorParameters({
+    const neu = fsrs(generatorParameters({
       request_retention: zielRetention,
       maximum_interval: maximalTage,
       enable_fuzz: true,        // streut Termine leicht, damit keine Klumpen entstehen
       enable_short_term: true,  // Lernschritte am selben Tag
       ...(eigeneParameter ? { w: eigeneParameter } : {}),
-    })));
+    }));
+    planer.set(schluessel, fest ? neu.useStrategy(StrategyMode.SEED, festeSaat) : neu);
   }
   return planer.get(schluessel);
 }
@@ -119,6 +124,23 @@ function alsCard(zustand) {
     state: zustand.state || State.New,
     last_review: zustand.last_review ? new Date(zustand.last_review) : undefined,
   };
+}
+
+/**
+ * Ein Augenblick als Mittag seines Lerntags in Weltzeit. Die Bibliothek zählt
+ * die Tage zwischen zwei Antworten nach dem Datum in Weltzeit, der Abstand
+ * spränge also um ein oder zwei Uhr nachts mitten im Lerntag.
+ */
+const lerntagMittag = (ms) => Date.parse(tagesSchluessel(ms) + "T12:00:00Z");
+
+/** Rechnet die Bibliothek; `fest`: siehe `bewerteKarte`. */
+function rechne(zustand, note, { zielRetention, maximalTage, zeit, fest }) {
+  const p = hole(zielRetention, maximalTage, fest);
+  if (!fest) return ausCard(p.next(alsCard(zustand), new Date(zeit), note).card);
+  const heute = lerntagMittag(zeit);
+  const zuletzt = zustand.last_review ? Math.min(heute, lerntagMittag(zustand.last_review)) : null;
+  const neu = ausCard(p.next({ ...alsCard({ ...zustand, last_review: zuletzt }), id: zustand.id }, new Date(heute), note).card);
+  return { ...neu, due: neu.due - heute + zeit, last_review: zeit };
 }
 
 /** Und zurück in die ablegbare Form. */
@@ -167,18 +189,22 @@ export function neuerZustand(cardId, richtung, setId, subjectId, zeit = Date.now
  *
  * `note` ist 1–4 (siehe NOTEN). `wirksam: false` lässt den Zustand unberührt —
  * so verlangen es Pretest, Cram-Warteschlange und die Übungsmodi (§3.6, §5).
+ *
+ * `fest: true` macht den Abstand vom Augenblick unabhängig: Streuung je Karte
+ * und Wiederholung, Tage nach Lerntagen. Ohne es streut die Bibliothek nach
+ * der Millisekunde der Antwort, und der Knopf zeigte einen anderen Abstand,
+ * als gespeichert wurde. Für Antworten vor Fassung 3 bleibt es dabei, sonst
+ * käme beim Nachrechnen ein anderer Termin heraus als damals (Regel 216).
  */
 export function bewerteKarte(zustand, note, opt = {}) {
   const {
     zielRetention = 0.9, maximalTage = 3650, zeit = Date.now(),
-    wirksam = true, aufschlag = null,
+    wirksam = true, aufschlag = null, fest = false,
   } = opt;
 
   if (!wirksam) return zustand;
 
-  const planer = hole(zielRetention, maximalTage);
-  const { card } = planer.next(alsCard(zustand), new Date(zeit), note);
-  const neu = ausCard(card);
+  const neu = rechne(zustand, note, { zielRetention, maximalTage, zeit, fest });
 
   // Der Kalibrierungsaufschlag greift erst nach dem Rechnen und nur auf den
   // Termin, nie auf die Parameter. Sonst wäre die Historie für eine spätere
@@ -186,7 +212,9 @@ export function bewerteKarte(zustand, note, opt = {}) {
   const wirkenderAufschlag = aufschlag ?? zustand.aufschlag ?? AUFSCHLAG_MAX;
   if (wirkenderAufschlag < AUFSCHLAG_MAX && neu.state === State.Review) {
     const abstand = neu.due - zeit;
-    if (abstand > TAG) neu.due = zeit + Math.max(TAG, abstand * wirkenderAufschlag);
+    const gekuerzt = Math.max(TAG, abstand * wirkenderAufschlag);
+    /* `fest`: ganze Tage, sonst wären 4,4 Tage morgens vier Lerntage und abends fünf. */
+    if (abstand > TAG) neu.due = zeit + (fest ? Math.round(gekuerzt / TAG) * TAG : gekuerzt);
   }
 
   const nochmal = note === NOTEN.NOCHMAL;
@@ -234,19 +262,6 @@ export function freigeben(zustand, zeit = Date.now()) {
  */
 export function nachAlterRegelGesperrt(zustand) {
   return Boolean(zustand?.gesperrt) && rueckfaelleSeitFreigabe(zustand) < LEECH_AB;
-}
-
-/** Was die vier Knöpfe bewirken würden — für die Vorschau auf den Knöpfen. */
-export function vorschau(zustand, opt = {}) {
-  const { zielRetention = 0.9, maximalTage = 3650, zeit = Date.now() } = opt;
-  const planer = hole(zielRetention, maximalTage);
-  const ergebnis = {};
-  for (const note of [1, 2, 3, 4]) {
-    const { card } = planer.next(alsCard(zustand), new Date(zeit), note);
-    const abstand = (card.due instanceof Date ? card.due.getTime() : Number(card.due)) - zeit;
-    ergebnis[note] = abstand;
-  }
-  return ergebnis;
 }
 
 /* ------------------------------- Abfragen ------------------------------- */
