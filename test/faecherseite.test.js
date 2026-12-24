@@ -56,6 +56,15 @@ test("Punkte: laufendes Halbjahr zuerst, sonst das jüngste davor", () => {
   assert.equal(fachPunkteStand({ notenfaecher, fachId: "d", halbjahr: "12.1" }).punkte, null);
 });
 
+test("Punkte ohne Verknüpfung gehören zum Fach mit demselben Namen", () => {
+  const leistungen = [{ id: "l", art: "schriftlich", punkte: 11, gewicht: 1 }];
+  const stand = (n, fachId = "m") => fachPunkteStand({ faecher, notenfaecher: [{ id: "n1", halbjahr: "12.1", leistungen, ...n }], fachId, halbjahr: "12.1" });
+  assert.deepEqual(stand({ fach: " mathe ", subjectId: null }), { punkte: 11, ziel: null, notenfachId: "n1" });
+  assert.equal(stand({ fach: "Mathe", subjectId: "gibtsnichtmehr" }).punkte, 11);
+  assert.equal(stand({ fach: "Mathe", subjectId: "d" }).punkte, null, "die Verknüpfung sticht den Namen");
+  assert.equal(stand({ fach: "Mathe", subjectId: "d" }, "d").punkte, 11);
+});
+
 test("Die Karten rücken zusammen, erst danach wird gescrollt", () => {
   assert.deepEqual(brieftasche({ anzahl: 6, platz: 560 }), { schritt: SCHRITT, letzte: 92, hoehe: 532, scrollt: false });
   const eng = brieftasche({ anzahl: 8, platz: 560 });

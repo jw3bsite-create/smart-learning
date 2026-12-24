@@ -5,6 +5,7 @@
  */
 
 import { fachPunkte, halbjahrZiel } from "./noten.js";
+import { lernfachZu } from "./punkteseite.js";
 import { dranText, heuteAnstehend, stapelKartenStand, stapelStand, faelligJeTag } from "./warteschlange.js";
 import { kommendeKlausuren, naechsteKlausur, tageBis, tageText, KLAUSUR_VORLAUF_TAGE } from "./klausuren.js";
 import { ruht } from "./model.js";
@@ -62,9 +63,11 @@ export function infoText({ tage, stapel, zahl }) {
 /**
  * Punkte und Ziel eines Lernfachs im laufenden Halbjahr; stehen dort noch
  * keine, aus dem jüngsten Halbjahr davor. Das Ziel ist das des Halbjahres.
+ * Zugeordnet wird wie bei den Farben: verknüpft, sonst über den Namen. Punkte,
+ * die vor dem Lernfach da waren, tragen keine Verknüpfung.
  */
-export function fachPunkteStand({ notenfaecher, fachId, halbjahr, ziele = {} }) {
-  const eigene = (notenfaecher || []).filter((n) => n && !n.deleted && n.subjectId === fachId);
+export function fachPunkteStand({ notenfaecher, faecher = [], fachId, halbjahr, ziele = {} }) {
+  const eigene = (notenfaecher || []).filter((n) => n && !n.deleted && (n.subjectId === fachId || lernfachZu(n, faecher)?.id === fachId));
   const mit = eigene.map((n) => ({ notenfach: n, punkte: fachPunkte(n).punkte })).filter((x) => x.punkte !== null)
     .sort((a, b) => b.notenfach.halbjahr.localeCompare(a.notenfach.halbjahr));
   const hier = eigene.find((n) => n.halbjahr === halbjahr) || null;
