@@ -4,17 +4,26 @@
  * sich rollt, und rechts das Offene (Stapel, Fächer, Einstellungen);
  * `.spalten` ist eine Seite in zwei Spalten (Punkte, Mehr), die am Telefon
  * untereinander stehen.
+ *
+ * Alle Seiten mit Leiste beginnen an derselben Kante (20 Punkte neben ihr, bei
+ * 144) und ihre erste Überschrift in derselben Höhe (80, unter dem Kopf mit
+ * dem Pfeil). Schmale Seiten bleiben schmal, nur nicht mittig.
  */
-.zwei { display: grid; grid-template-columns: 372px minmax(0, 1fr); gap: 32px; max-width: 1540px; margin: 0 auto; padding: 0 20px 0 20px; }
+@media (min-width: 861px) {
+  .buehne > .mitte { margin-left: calc(20px - var(--seite)); margin-right: auto; }
+}
+.zwei { display: grid; grid-template-columns: 372px minmax(0, 1fr); gap: 32px; max-width: 1540px; margin: 0; padding: 0 20px; }
 .ohne-liste .zwei { grid-template-columns: minmax(0, 1fr); max-width: 1080px; }
 .ohne-liste .zwei-links { display: none; }
-.zwei-links { position: sticky; top: 0; display: flex; flex-direction: column; height: 100dvh; padding-top: 40px; }
+.zwei-links { position: sticky; top: 0; display: flex; flex-direction: column; height: 100dvh; padding-top: 80px; }
 .zwei-kopf { display: flex; align-items: center; height: 48px; margin-top: -1px; }
 .zwei-kopf h1 { flex: 1; font-size: var(--s46); line-height: 1; letter-spacing: -0.025em; }
 .zwei-kopf > .symbolknopf { margin-right: -11px; }
 .zwei-liste { flex: 1; min-height: 0; margin: 0 -4px; padding: 4px 4px 40px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
 .zwei-liste::-webkit-scrollbar { display: none; }
-.zwei-rechts { min-width: 0; min-height: 100dvh; padding-bottom: 60px; }
+.zwei-rechts { min-width: 0; min-height: 100dvh; padding-top: 32px; padding-bottom: 60px; }
+/* Ein Ordner rechts bringt seinen Kopf selbst mit. */
+.zwei-rechts:has(> .mitte) { padding-top: 0; }
 .mit-runde .zwei-rechts { padding-bottom: 130px; }
 
 .spalte-links, .spalte-rechts { display: contents; }
@@ -24,17 +33,17 @@
   .spalten > .spalte-links { display: block; grid-column: 1; min-width: 0; }
   .spalten > .spalte-rechts { display: block; grid-column: 2; min-width: 0; }
   .punkte.spalten > .spalte-links { position: sticky; top: 0; }
-  .punkte.spalten > .spalte-rechts { padding-top: 40px; }
+  .punkte.spalten > .spalte-rechts { padding-top: 80px; }
   .punkte .spalte-rechts > section:first-child > h2 { margin-top: 0; }
   .mehr-erste { margin-top: 0; }
-  .punkte-stand { padding-top: 40px; }
+  .punkte-stand { padding-top: 80px; }
 }
 
 /* Einstellungen */
 .einst-liste { margin-top: 20px; }
 .einst-liste .listenzeile { min-height: 58px; }
 .einst-liste .listenzeile.hier { background: var(--leiste); }
-.einst-rechts { max-width: 760px; padding: 0 26px 80px; }
+.einst-rechts { max-width: 760px; padding: 32px 26px 80px; }
 .einst-kopf { display: flex; align-items: center; min-height: 48px; margin: 40px 0 28px; }
 .einst-kopf > .symbolknopf { margin-left: -12px; }
 .einst-kopf h2 { font-size: var(--s32); }

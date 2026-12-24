@@ -120,8 +120,9 @@
 .fach-spalten { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 0 48px; padding: 0 28px 0 36px; }
 .zwei-rechts > section.oben-48 { padding: 0 28px 0 36px; }
 .fach-spalten .stapel-zeile { background: none; }
-.zwei-rechts > .mitte { max-width: none; padding-top: 28px; }
-.was-kommt { max-width: 900px; padding-top: 46px; }
+.zwei-rechts > .mitte { max-width: none; }
+.was-kommt { max-width: 900px; }
+.zwei-rechts.was-kommt { padding-top: 80px; }
 .was-kommt .ausblick-text { margin: 10px 0 0; font-size: var(--s18); }
 .was-kommt .ausblick { grid-auto-columns: calc(100% / 28); margin: 28px 0 0; }
 .was-kommt .ausblick button { height: 176px; }
