@@ -51,8 +51,8 @@ export function karteikartenStand(lesen, setId, lerntag) {
  *
  * - karteikarten: Ein offener Stand von heute → die Karteikarten an dieser
  *   Stelle (Vorschau zum Blättern, sie verbucht nichts).
- * - abrufen: Die zuletzt gefragte Karte, **nur ihre Frage** — die Antwort
- *   zu zeigen hieße, die Lösung vor dem Abruf zu sehen (Leitsatz). Weiter geht
+ * - abrufen: Die zuletzt gefragte Karte, ohne Antwort — sie zu zeigen hieße,
+ *   die Lösung vor dem Abruf zu sehen (Leitsatz). Weiter geht
  *   es über den gemerkten Weg; das Abrufen setzt eine gespeicherte Runde von
  *   heute dort von selbst fort (Regel 93).
  * - sonst: der Stapel ab der zuletzt gesehenen Karte, samt ihrem Abschnitt.
@@ -93,17 +93,21 @@ export function weitermachenFeld({ eintrag, kk = null, karten = [], abschnitte =
  *
  * @param dran       was der Stapel heute bringt ({ faellig, neu }), geschrieben wie überall (Regel 91)
  * @param abrufWeg   die Runde dieses Stapels, null ohne Fach oder wenn er ruht
+ * @param offeneKarte  Schlüssel „karte:richtung“, an dem die offene Runde dort steht
  * @returns { karte, richtung?, weg, stelle, gesamt } oder statt `stelle` ein `offen`
  */
-export function weitermachenStelle({ setId, eintrag, kk = null, karten = [], abschnitte = [], dran = null, abrufWeg = null, ruht = false }) {
+export function weitermachenStelle({ setId, eintrag, kk = null, karten = [], abschnitte = [], dran = null, abrufWeg = null, ruht = false, offeneKarte = null }) {
   const feld = weitermachenFeld({ eintrag: eintrag || { setId }, kk, karten, abschnitte });
   if (!feld) return null;
   if (feld.art === "karteikarten" && feld.stelle > 0)
     return { karte: feld.karten[feld.start], weg: "/stapel/" + setId + "/karten", stelle: feld.stelle, gesamt: feld.gesamt };
-  const karte = feld.art === "abrufen" ? feld.karte || karten[0] : feld.karten[feld.start];
-  const richtung = feld.art === "abrufen" && feld.karte ? feld.richtung : null;
   const wartet = dran ? dranText(dran) : "";
-  if (wartet && abrufWeg) return { karte, richtung, weg: abrufWeg, offen: wartet };
+  if (wartet && abrufWeg) {
+    /* Eine Frage nur, wenn feststeht, dass sie kommt: die der offenen Runde. Sonst wird gezogen. */
+    const trenner = String(offeneKarte).lastIndexOf(":");
+    const karte = offeneKarte ? karten.find((k) => k.id === offeneKarte.slice(0, trenner)) || null : null;
+    return { karte, richtung: karte ? offeneKarte.slice(trenner + 1) : null, weg: abrufWeg, offen: wartet };
+  }
   const offen = ruht ? "Ruht im Abrufen" : abrufWeg ? "Heute nichts fällig" : karten.length === 1 ? "1 Karte" : karten.length + " Karten";
-  return { karte, richtung, weg: "/stapel/" + setId, offen };
+  return { karte: null, weg: "/stapel/" + setId, offen };
 }

@@ -114,8 +114,8 @@ Regeln, die man dem Aussehen nicht ansieht.
 - **(28)** In der Oberfläche heißt es „Cloud“, im Code weiter `wolke`.
 - **(105)** „Zuletzt gelernt“ zählt Geöffnetes (`ui/zuletzt.js`), nicht, was im Abrufen eines
   Fachs zufällig dran war (`NICHT_GEOEFFNET`).
-- **(186, 189)** Weitermachen je Stapel (`core/weitermachen.js`): die gemerkte Stelle, vom
-  Abrufen nur die Frage. Ein bloßes Öffnen behält die Stelle. Eine Stelle gibt es nur, wo in den Karteikarten
+- **(186, 189)** Weitermachen je Stapel (`core/weitermachen.js`): die gemerkte Stelle. Eine Frage
+  ohne Stelle nur, wenn sie auch kommt: die der offenen Runde; sonst Stapel und Zahl. Ein bloßes Öffnen behält die Stelle. Eine Stelle gibt es nur, wo in den Karteikarten
   geblättert wurde; sonst steht da, was heute wartet („12 fällig, 7 neu“, `heuteDran` und `dranText`, 91), und der Tipp ruft den
   Stapel ab (`weitermachenStelle`). Nie wieder „Karte 1 von 29“ aus einer fehlenden Stelle.
 - **(192)** Vorschläge (`core/vorschlaege.js`) nennen nur Wege, nie einzelne Karten (Regel 7).

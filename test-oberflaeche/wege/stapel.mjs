@@ -14,12 +14,19 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, weg, knopf, t
     const feld = seite.locator(".weiter-karte", { hasText: "Vektoren" }).first();
     const zeile = await feld.locator(".weiter-stelle").innerText();
     soll(!/Karte 1 von/.test(zeile), "behauptet eine Stelle: " + zeile);
+    soll(await feld.locator(".weiter-frage-text").count() === 0, "zeigt eine Frage, die so nicht kommen muss");
     await gehe("/", 900);
     const dort = await seite.locator(".heute-karte", { hasText: "Vektoren" }).locator(".heute-text span").innerText();
     soll(zeile.endsWith(dort), "Start sagt „" + zeile + "“, die Seite Stapel „" + dort + "“");
     await gehe("/start", 900);
     await feld.click(); await warte(1200);
     soll((await weg()).startsWith("/abrufen/") && (await weg()).includes(vektoren.id), "öffnet " + await weg());
+    /* Jetzt liegt die Runde offen: Was die Karte zeigt, wird auch gefragt. */
+    const gefragt = (await seite.locator(".abruf-frage .frage").first().innerText()).trim();
+    await knopf("Runde verlassen").click(); await warte(700);
+    await gehe("/start", 900);
+    const gezeigt = (await feld.locator(".weiter-frage-text").innerText()).trim();
+    soll(gezeigt === gefragt, "Start zeigt „" + gezeigt + "“, gefragt wird „" + gefragt + "“");
   });
   await schritt("Übersicht: heute dran, nach Fach gegliedert", async () => {
     await gehe("/", 900);

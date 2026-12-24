@@ -7,7 +7,7 @@ import React, { useLayoutEffect, useMemo, useRef } from "react";
 import { useDaten } from "../../core/store.jsx";
 import { karteikartenStand, weitermachenStelle } from "../../core/weitermachen.js";
 import { heuteDran } from "../../core/stapelliste.js";
-import { rundenOrt } from "../../core/runde.js";
+import { rundenOrt, offeneKarte } from "../../core/runde.js";
 import { ruht } from "../../core/model.js";
 import { weitermachenKarten, klausurKarte, TERMIN_LINIE } from "../../core/startseite.js";
 import { loteVon } from "../../core/lote.js";
@@ -21,13 +21,16 @@ import { zuletztLesen } from "../zuletzt.js";
 import { useStellenStand } from "../stellen.js";
 import { Lote } from "../Lote.jsx";
 import { FrageInhalt } from "../Frage.jsx";
+import { rundeLaden } from "../runde.js";
 
 /** Was in einem Stapel als Nächstes käme, samt dem, was er heute bringt. */
-function stelleIm(s, eintrag, karten, { fach, dran }) {
+function stelleIm(s, eintrag, karten, { fach, dran, zustaende }) {
   let kk = null;
   try { kk = karteikartenStand((k) => localStorage.getItem(k), s.id, tagesSchluessel()); } catch { /* gesperrt */ }
-  const abrufWeg = fach && !ruht(s) ? rundenOrt({ fachId: fach.id, stapelAuswahl: [s.id] }).weg : null;
-  return weitermachenStelle({ setId: s.id, eintrag, kk, karten, abschnitte: s.abschnitte || [], dran, abrufWeg, ruht: ruht(s) });
+  const ort = fach && !ruht(s) ? rundenOrt({ fachId: fach.id, stapelAuswahl: [s.id] }) : null;
+  const runde = ort && rundeLaden(ort.basis);
+  return weitermachenStelle({ setId: s.id, eintrag, kk, karten, abschnitte: s.abschnitte || [], dran, abrufWeg: ort?.weg || null, ruht: ruht(s),
+    offeneKarte: (runde && offeneKarte(runde, zustaende)?.schluessel) || null });
 }
 
 /** „Karte 2 von 29“ oder „12 fällig, 7 neu“. Bei Ordnern mit dem Stapel davor; wird es eng, weicht nur sein Name. */
@@ -55,7 +58,7 @@ export default function Weitermachen({ zuletzt }) {
     return weitermachenKarten({
       zuletzt: zuletzt.map(({ s, zeit }) => ({ stapel: s, zeit })), ordner, fachVon,
       feldVon: (s) => stelleIm(s, eintraege.get(s.id), kartenVon(s.id).filter((k) => !k.deleted),
-        { fach: fachVon(s.subjectId), dran: heuteDran({ stapel: [s], kartenVon, zustaende, faecher })[0] }),
+        { fach: fachVon(s.subjectId), dran: heuteDran({ stapel: [s], kartenVon, zustaende, faecher })[0], zustaende }),
       klausur: klausurKarte({ faecher, stapel, ordner, karten, zustaende }),
     });
   }, [zuletzt, ordner, fachVon, kartenVon, faecher, stapel, karten, zustaende, stellen]);
@@ -87,7 +90,7 @@ export default function Weitermachen({ zuletzt }) {
               <strong>{x.titel}</strong>
               {x.art === "klausur"
                 ? <span className="weiter-frage-text"><span className="frage">{x.haelt === x.gesamt ? "Alle " + x.gesamt : x.haelt + " von " + x.gesamt} {x.gesamt === 1 ? "Karte hält" : "Karten halten"} schon bis zum Termin.</span></span>
-                : <Frage feld={x.feld} stapel={x.stapel} />}
+                : x.feld.karte && <Frage feld={x.feld} stapel={x.stapel} />}
             </span>
             {!breit && <span className="weiter-stelle weiter-ort weiter-ton">{x.art !== "klausur" ? <Stelle x={x} />
               : x.heute ? "Heute " + (x.heute === 1 ? "reicht eine Karte" : "reichen " + x.heute + " Karten") : "Für heute reicht es"}</span>}

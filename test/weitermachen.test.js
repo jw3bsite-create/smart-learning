@@ -88,8 +88,13 @@ test("weitermachenStelle: eine Stelle nur nach dem Blättern in den Karteikarten
     assert.equal(s.stelle, undefined);
     assert.equal(s.offen, "12 fällig, 7 neu");
     assert.equal(s.weg, "/abrufen/f/stapel/x");
-    assert.ok(s.karte);
+    assert.equal(s.karte, null, "welche Frage kommt, steht noch nicht fest");
   }
+  /* Mit offener Runde steht fest, was kommt: ihre Karte, nicht die zuletzt gesehene. */
+  const mit = von({ eintrag: { setId: "x", karteId: "c" }, offeneKarte: "b:td" });
+  assert.deepEqual([mit.karte.id, mit.richtung], ["b", "td"]);
+  assert.equal(von({ eintrag: null, offeneKarte: "weg:td" }).karte, null);
+  assert.equal(von({ dran: null, offeneKarte: "b:td" }).karte, null, "die Seite Stapel stellt keine Frage");
   assert.deepEqual([von({ dran: null }).offen, von({ dran: null }).weg], ["Heute nichts fällig", "/stapel/x"]);
   assert.equal(von({ abrufWeg: null, ruht: true }).offen, "Ruht im Abrufen");
   assert.equal(von({ abrufWeg: null }).offen, "4 Karten");
