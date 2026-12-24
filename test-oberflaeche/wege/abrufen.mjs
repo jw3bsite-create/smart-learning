@@ -227,6 +227,7 @@ export async function pruefen(w) {
     await knopf(/^Sicher/).click();
     const punkte = seite.locator(".kernpunkte button");
     await punkte.first().waitFor();
+    await schutzVorbei();
     for (let i = 0; i < 4; i += 1) await punkte.nth(i).click();
     await warte(300);
     soll(Number(await seite.locator(".bewertung .antwort-marke").evaluate((m) => getComputedStyle(m).opacity)) === 0, "eine Note ist hervorgehoben");
