@@ -4,7 +4,7 @@
  * was die Suche findet. Reine Rechnung; gezeichnet wird in ui/stapel/.
  */
 
-import { dranText, heuteAnstehend } from "./warteschlange.js";
+import { dranText, heuteAnstehend, stapelStand } from "./warteschlange.js";
 import { klausurJeStapel, stapelSortieren, SORTIERUNGEN, FLACH, tageBis, tageText, KLAUSUR_VORLAUF_TAGE } from "./klausuren.js";
 import { allgemeineOrdner, stapelImZweig } from "./fachordner.js";
 import { ordnerZweig, ruht, schritteVon } from "./model.js";
@@ -92,6 +92,12 @@ export function stapelZusatz(stapel, angabe, sortierung) {
   if (sortierung === "gelernt") return angabe.gelernt ? "Gelernt am " + datumKurz(angabe.gelernt) : "Noch nie gelernt";
   if (sortierung === "erstellt") return stapel.createdAt ? datumKurz(stapel.createdAt) : "";
   return "";
+}
+
+/** Was VoiceOver nach Name und Zusatz liest; „fällig“ zählt wie `heuteDran` und steht nicht doppelt. */
+export function vorlesText({ stapel, karten, zustaende, zusatz = "" }) {
+  const zahl = stapel.subjectId && !ruht(stapel) && !zusatz.includes("fällig") ? stapelStand(karten, zustaende, stapel).faellig : 0;
+  return [karten.length === 1 ? "eine Karte" : karten.length + " Karten", dranText({ faellig: zahl })].filter(Boolean).join(", ");
 }
 
 /** Unterordner einer Stelle, mit der Zahl aller Stapel darin; `null` = ganz oben. */

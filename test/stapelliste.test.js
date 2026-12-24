@@ -1,7 +1,7 @@
 /* Stapelliste, Suche und Stapelseite (core/stapelliste.js, core/stapelseite.js). */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { heuteDran, stapelAngaben, filterFuer, stapelGruppen, stapelZusatz, unterordner, stapelImOrdner, ordnerPfad, suche } from "../src/core/stapelliste.js";
+import { heuteDran, stapelAngaben, filterFuer, stapelGruppen, stapelZusatz, vorlesText, unterordner, stapelImOrdner, ordnerPfad, suche } from "../src/core/stapelliste.js";
 import { kartenFolge, anfangDavon, abrufKnopf, knopfSatz, gesunken, karteBei, kartenTage } from "../src/core/stapelseite.js";
 
 const TAG = 86400000;
@@ -65,6 +65,19 @@ test("Die kleine Zeile nennt, wonach sortiert ist, und immer Klausur und Ruhe", 
   assert.equal(stapelZusatz(stapel[1], mit.get("k"), "karten"), "Eine Karte");
   assert.equal(stapelZusatz(stapel[1], mit.get("k"), "faellig"), "1 fällig");
   assert.equal(stapelZusatz(stapel[3], mit.get("o"), "gelernt"), "Noch nie gelernt");
+});
+
+test("Vorgelesen wird dieselbe Zahl, die auch zu sehen ist", () => {
+  const stapel = { id: "b", subjectId: "f", title: "Vokabeln", richtungen: ["td", "dt"] };
+  const karten = [1, 2, 3].map((i) => ({ id: "v" + i, setId: "b", term: "a", definition: "b" }));
+  const dran = { reps: 2, state: 2, stability: 3, due: 1 };
+  const zustaende = { "v1:td": dran, "v1:dt": dran, "v2:td": dran };   // v2 in der einen Richtung nie gesehen, v3 in keiner
+  const [x] = heuteDran({ stapel: [stapel], kartenVon: () => karten, zustaende, faecher: [{ id: "f", name: "Spanisch", neuProTag: 0 }] });
+  assert.equal(x.faellig, 3);
+  assert.equal(vorlesText({ stapel, karten, zustaende }), "3 Karten, 3 fällig");
+  assert.equal(vorlesText({ stapel, karten, zustaende, zusatz: "3 fällig, 2 neu" }), "3 Karten", "nicht zweimal");
+  assert.equal(vorlesText({ stapel: { ...stapel, ruht: { seit: 1, tage: 9 } }, karten, zustaende }), "3 Karten", "Ruhendes kommt nicht dran");
+  assert.equal(vorlesText({ stapel, karten: karten.slice(2), zustaende }), "eine Karte");
 });
 
 test("Ordner: Fachordner fehlen oben, Unterordner zählen mit", () => {

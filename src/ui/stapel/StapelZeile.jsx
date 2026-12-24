@@ -8,6 +8,7 @@
 import React, { useMemo } from "react";
 import { fachStil } from "../../core/aussehen.js";
 import { loteVon } from "../../core/lote.js";
+import { vorlesText } from "../../core/stapelliste.js";
 import { gehe } from "../wege.js";
 import { aufgehen } from "../aufgehen.js";
 import { useHalten } from "../bedienung.js";
@@ -17,7 +18,7 @@ const FEIN = typeof window !== "undefined" && window.matchMedia?.("(pointer: fin
 
 const StapelZeile = React.memo(function StapelZeile({ stapel, karten, fach, zustaende, zusatz = "", aufHalten, hier = false, amPC = false }) {
   const lote = useMemo(() => loteVon(karten, zustaende, stapel), [karten, zustaende, stapel]);
-  const faellig = lote.filter((l) => l.tage === 0).length;
+  const vorgelesen = useMemo(() => vorlesText({ stapel, karten, zustaende, zusatz }), [karten, zustaende, stapel, zusatz]);
   const weg = "/stapel/" + stapel.id;
   const griff = useHalten((e) => (amPC ? gehe(weg) : aufgehen(e?.currentTarget, weg)), () => aufHalten?.(stapel));
   return (
@@ -28,7 +29,7 @@ const StapelZeile = React.memo(function StapelZeile({ stapel, karten, fach, zust
       <span className="stapel-zeile-name">{stapel.title || "Ohne Titel"}
         {zusatz && <span className="stapel-zeile-zusatz">{zusatz}</span>}</span>
       {amPC ? <LoteKlein lote={lote} breite={100} hoehe={46} /> : <LoteKlein lote={lote} />}
-      <span className="nur-vorlesen">, {karten.length === 1 ? "eine Karte" : karten.length + " Karten"}{faellig ? ", " + faellig + " fällig" : ""}</span>
+      <span className="nur-vorlesen">, {vorgelesen}</span>
     </button>
   );
 });
