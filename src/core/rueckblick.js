@@ -1,11 +1,10 @@
 /* Was unter Fortschritt und Einschätzung steht, ohne Oberfläche. */
 
-import { anteileNachStufe } from "./fsrs.js";
 import { behaltenskurve, kalibrierung, kalibrierungJeFach, nachReihenfolge } from "./kalibrierung.js";
 import { dauerText, jahresBeginn, summe, verlauf } from "./lernzeit.js";
 import { tagesArt, zaehltFuerTag } from "./straehne.js";
 import { anzahl, aufHundert, lerntagBeginn, tagesSchluessel } from "./util.js";
-import { fachZaehlung, stapelStand } from "./warteschlange.js";
+import { fachZaehlung, stapelKartenStand } from "./warteschlange.js";
 
 /** Tage, Wochen oder Monate, wie sie nebeneinander passen. */
 export const EINHEITEN = [
@@ -102,16 +101,21 @@ export function wasSitzt(karten, zustaende, stapelVon) {
   return { gesamt, stufen: STUFEN.map((name, i) => ({ name, anzahl: stufen[i], prozent: prozent[i] })) };
 }
 
-/** Je Stapel mit Karten, wie viel davon sitzt: { stapel, karten, fest, abfragen, anteil }. */
+/**
+ * Je Stapel, wie viele seiner Karten sitzen, das Festeste zuerst:
+ * { stapel, gesamt, fest, vertraut }. Eine Karte sitzt so gut wie ihre
+ * schwächere Richtung (Regel F8); was nicht drankommt, zählt nicht mit.
+ */
 export function stapelStaende(stapel, kartenNachStapel, zustaende) {
   return stapel.flatMap((s) => {
-    const eigene = kartenNachStapel.get(s.id) || [];
-    if (!eigene.length) return [];
-    const stand = stapelStand(eigene, zustaende, s);
-    const stufen = anteileNachStufe(stand.zustaende);
-    return [{ stapel: s, karten: eigene.length, abfragen: stand.gesamt, fest: stufen[3], anteil: (stufen[3] + stufen[2] * 0.6) / Math.max(1, stand.gesamt) }];
-  });
+    const { gesamt, anteile } = stapelKartenStand(kartenNachStapel.get(s.id) || [], zustaende, s);
+    return gesamt ? [{ stapel: s, gesamt, fest: anteile[3], vertraut: anteile[2] }] : [];
+  }).sort((a, b) => b.fest / b.gesamt - a.fest / a.gesamt || b.vertraut / b.gesamt - a.vertraut / a.gesamt
+    || (a.stapel.title || "").localeCompare(b.stapel.title || "", "de"));
 }
+
+/** „0 von 9 fest, 8 vertraut“ */
+export const standText = ({ gesamt, fest, vertraut }) => fest + " von " + gesamt + " fest" + (vertraut ? ", " + vertraut + " vertraut" : "");
 
 /** Der Abstand der Behaltenskurve: kurz für die Linie, lang für den Satz. */
 export function abstandName(tage) {

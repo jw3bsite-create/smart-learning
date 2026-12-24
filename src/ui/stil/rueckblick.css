@@ -35,6 +35,8 @@
 .zeit-fach > div { display: flex; align-items: baseline; gap: 12px; font-size: var(--s18); }
 .zeit-fach strong { flex: 1; min-width: 0; font-weight: 500; overflow-wrap: anywhere; }
 .zeit-fach > i { display: block; height: 3px; margin-top: 10px; border-radius: 2px; background: var(--f-seite, var(--akzent-text)); }
+/* Im Blatt „Alle Stapel“ liegt die Zeile auf dessen Grund. */
+.dialog .stapel-zeile { background: none; }
 
 .wirkung { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 20px; margin: 0 0 26px; }
 .wirkung h3 { grid-column: 1 / -1; margin: 0 0 6px; font-size: var(--s18); }

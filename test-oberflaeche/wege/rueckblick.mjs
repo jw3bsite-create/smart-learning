@@ -58,9 +58,16 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, knopf }) {
     await seite.locator(".fach-lote, .fach-kopf, h1").first().waitFor();
     soll((await seite.evaluate(() => location.hash)).startsWith("#/fach/"), "kein Fach offen");
     await gehe("/statistik", 900);
-    await abschnitt("Stapel").locator(".listenzeile").first().click();
+    await abschnitt("Stapel").locator(".stapel-zeile").first().click();
     await warte(500);
     soll((await seite.evaluate(() => location.hash)).startsWith("#/stapel/"), "kein Stapel offen");
+    await gehe("/statistik", 900);
+    const zeilen = await abschnitt("Stapel").locator(".stapel-zeile-zusatz").allTextContents();
+    soll(zeilen.length === 5 && zeilen.every((z) => /^\d+ von \d+ fest(, \d+ vertraut)?$/.test(z)), "es steht: " + zeilen.join(" | "));
+    soll(await abschnitt("Stapel").locator(".stapel-zeile .lote-klein").count() === 5, "keine Linien");
+    await abschnitt("Stapel").getByRole("button", { name: /^Alle Stapel/ }).click(); await warte(500);
+    await seite.locator(".dialog .stapel-zeile").last().click(); await warte(900);
+    soll((await seite.evaluate(() => location.hash)).startsWith("#/stapel/") && !await seite.locator(".dialog").count(), "aus dem Blatt kein Stapel offen");
   });
   await schritt("Einschätzung: dieselbe Zahl wie unter Mehr", async () => {
     await gehe("/mehr");

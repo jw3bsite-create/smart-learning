@@ -7,19 +7,20 @@
 import React, { useMemo, useState } from "react";
 import { useDaten } from "../../core/store.jsx";
 import { MINDESTTAG, TAGESPENSUM, abrufeJeTag, laengsteStraehne, straehne } from "../../core/straehne.js";
-import { reiheText, stapelStaende, tageszeile, wasSitzt, zuletztGeuebt } from "../../core/rueckblick.js";
+import { reiheText, standText, stapelStaende, tageszeile, wasSitzt, zuletztGeuebt } from "../../core/rueckblick.js";
 import { dranText } from "../../core/warteschlange.js";
 import { eigenleistung } from "../../core/generator.js";
 import { punkteText, uebersicht } from "../../core/noten.js";
 import { anzahl, datumKurz, zeitLang } from "../../core/util.js";
 import { MODI } from "../../modes/modi.js";
 import { gehe } from "../wege.js";
-import { useBreit } from "../bedienung.js";
+import { useBreit, useZweiSpalten } from "../bedienung.js";
 import { AnStelle, useStelle } from "../stelle.js";
 import { Dialog, Knopf, Leer, Zeile } from "../basis.jsx";
 import Seite from "../Seite.jsx";
 import Linienfeld from "../Linienfeld.jsx";
 import Faeden from "../Faeden.jsx";
+import StapelZeile from "../stapel/StapelZeile.jsx";
 import BeispielRest from "../BeispielRest.jsx";
 import { useLernzeiten } from "../lernzeiten.js";
 import { useLernvorschlaege } from "../vorschlaege.js";
@@ -67,21 +68,19 @@ function WasSitzt() {
   );
 }
 
-const StapelZeile = ({ s }) => (
-  <Zeile name={s.stapel.title || "Ohne Titel"} unter={anzahl(s.karten, "Karte", "Karten") + (s.abfragen !== s.karten ? " in " + s.abfragen + " Abfragen" : "") + ", " + s.fest + " fest"}
-    wert={Math.round(100 * s.anteil) + " %"} onClick={() => gehe("/stapel/" + s.stapel.id)} />);
-
 function JeStapel() {
-  const { stapel, kartenNachStapel, zustaende } = useDaten();
+  const { stapel, kartenNachStapel, zustaende, kartenVon, fachVon } = useDaten();
   const [alle, setAlle] = useState(false);
-  const liste = useMemo(() => stapelStaende(stapel, kartenNachStapel, zustaende).sort((a, b) => b.anteil - a.anteil), [stapel, kartenNachStapel, zustaende]);
+  const amPC = useZweiSpalten();
+  const liste = useMemo(() => stapelStaende(stapel, kartenNachStapel, zustaende), [stapel, kartenNachStapel, zustaende]);
   if (!liste.length) return null;
+  const zeile = (s) => <StapelZeile key={s.stapel.id} stapel={s.stapel} karten={kartenVon(s.stapel.id)} zustaende={zustaende} fach={fachVon(s.stapel.subjectId)} zusatz={standText(s)} amPC={amPC} />;
   return (
     <section>
       <h2>Stapel</h2>
-      {liste.slice(0, VORN).map((s) => <StapelZeile key={s.stapel.id} s={s} />)}
+      {liste.slice(0, VORN).map(zeile)}
       {liste.length > VORN && <Zeile name="Alle Stapel" wert={liste.length} onClick={() => setAlle(true)} />}
-      {alle && <Dialog titel="Alle Stapel" aufSchliessen={() => setAlle(false)}>{liste.map((s) => <StapelZeile key={s.stapel.id} s={s} />)}</Dialog>}
+      {alle && <Dialog titel="Alle Stapel" aufSchliessen={() => setAlle(false)}>{liste.map(zeile)}</Dialog>}
     </section>
   );
 }

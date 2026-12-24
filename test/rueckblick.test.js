@@ -1,7 +1,7 @@
 /* Fortschritt und Einschätzung (core/rueckblick.js). */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { abstandName, behalten, einschaetzung, gefuehlText, jahrText, raumText, raumZeit, reiheText, rueckblick, stapelStaende, tageszeile, wasSitzt, zuletztGeuebt } from "../src/core/rueckblick.js";
+import { abstandName, behalten, einschaetzung, gefuehlText, jahrText, raumText, raumZeit, reiheText, rueckblick, standText, stapelStaende, tageszeile, wasSitzt, zuletztGeuebt } from "../src/core/rueckblick.js";
 import { aufHundert, lerntagBeginn, tagesSchluessel, zeitLang } from "../src/core/util.js";
 
 const TAG = 86400000;
@@ -106,10 +106,17 @@ test("Anteile nach dem größten Rest ergeben immer hundert", () => {
   for (let i = 1; i < 300; i += 1) assert.equal(aufHundert([i, (i * 7) % 31, (i * i) % 53, 0]).reduce((a, b) => a + b, 0), 100, "bei " + i);
 });
 
-test("Stapel ohne Karten stehen nicht in der Liste", () => {
-  const s = [{ id: "a", richtung: "td" }, { id: "b", richtung: "td" }];
-  const l = stapelStaende(s, new Map([["a", [{ id: "k", setId: "a", term: "x", definition: "y" }]]]), {});
-  assert.deepEqual(l.map((x) => [x.stapel.id, x.karten, x.fest, x.anteil]), [["a", 1, 0, 0]]);
+test("Je Stapel steht, wie viele Karten fest und wie viele vertraut sind", () => {
+  const karte = (id, setId, mehr = {}) => ({ id, setId, term: "x", definition: "y", ...mehr });
+  const z = (stability) => ({ reps: 3, state: 2, stability });
+  const stapel = [{ id: "viel", title: "B" }, { id: "leer", title: "L" }, { id: "beide", title: "C", richtungen: ["td", "dt"] }, { id: "fest", title: "A" }, { id: "aufgaben", title: "D" }];
+  const karten = new Map([["viel", ["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((id) => karte("v" + id, "viel")).concat(karte("weg", "viel", { nichtRelevant: true }))],
+    ["beide", [karte("b1", "beide"), karte("b2", "beide")]], ["fest", [karte("f1", "fest"), karte("f2", "fest")]], ["aufgaben", [karte("g", "aufgaben", { art: "aufgabe" })]]]);
+  const zustaende = { ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map((i) => ["v" + i + ":td", z(12)])), "weg:td": z(90),
+    "b1:td": z(90), "b1:dt": z(12), "b2:td": z(90), "b2:dt": z(90), "f1:td": z(90) };
+  const l = stapelStaende(stapel, karten, zustaende);
+  assert.deepEqual(l.map((s) => [s.stapel.id, standText(s)]), [["beide", "1 von 2 fest, 1 vertraut"], ["fest", "1 von 2 fest"], ["viel", "0 von 9 fest, 8 vertraut"]],
+    "je Karte zählt die schwächere Richtung, das Festeste steht oben; ohne Karten und nur mit Aufgaben fehlt der Stapel");
 });
 
 test("zuletzt geübt: Gelöschtes in je einer Zeile, Runden im Abrufen beim Fach", () => {
