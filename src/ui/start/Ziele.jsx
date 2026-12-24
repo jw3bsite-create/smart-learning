@@ -26,12 +26,12 @@ export default function Ziele() {
       <span className="nur-vorlesen">Zu deinen Punkten. </span>
       <span>
         <span className="start-ziel"><span><span className="neben">Abi</span>{rest && <b className="ziel-rest">{rest}</b>}</span>
-          <span><b>{wert}</b>{abi.ziel !== null && <span className="neben"> von {abi.ziel}</span>}</span></span>
+          <span><b>{wert}</b>{abi.ziel !== null && <span className="neben">, Ziel {abi.ziel}</span>}</span></span>
         <Balken max={ABI_MAX} erreicht={abi.erreicht} verschenkt={abi.verschenkt} hochgerechnet={abi.hochgerechnet} ziel={abi.ziel} />
       </span>
       <span>
         <span className="start-ziel"><span className="neben">Halbjahr</span>
-          <span><b>{schnitt === null ? "–" : punkteText(schnitt)}</b>{hjZiel !== null && <span className="neben"> von {punkteText(hjZiel)}</span>}</span></span>
+          <span><b>{schnitt === null ? "–" : punkteText(schnitt)}</b>{hjZiel !== null && <span className="neben">, Ziel {punkteText(hjZiel)}</span>}</span></span>
         <Balken max={PUNKTE_MAX} erreicht={schnitt ?? 0} ziel={hjZiel} />
       </span>
     </button>

@@ -136,7 +136,7 @@ export default function Uebersicht({ halbjahr, waehlen, laufend, farben }) {
         <button type="button" onClick={() => setBlatt("ziel")}><b>{delta}</b><span className="neben">{unter}</span></button>
       </div>
       <button type="button" className={"punkte-abi" + (abi ? " dick" : "")} onClick={() => (abi ? setBlatt("ziel") : wechseln("abi"))}>
-        <span><span className="neben">Abi</span><span><b>{hoch}</b><span className="neben"> von {stand.ziel ?? ABI_MAX}</span></span></span>
+        <span><span className="neben">Abi</span><span><b>{hoch}</b><span className="neben">{stand.ziel === null ? " von " + ABI_MAX : ", Ziel " + stand.ziel}</span></span></span>
         <Balken max={ABI_MAX} erreicht={stand.erreicht} verschenkt={stand.verschenkt} hochgerechnet={abi ? stand.wert : stand.hochgerechnet} ziel={stand.ziel} />
       </button>
 
