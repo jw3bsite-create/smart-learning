@@ -17,7 +17,9 @@ und `ui/abrufen/*` zeichnen. Prüfungen: `abruflauf`, `ablauf`, `runde`,
   74 neu“. „Fällig“ ist nie die Summe; eine Summe heißt „Karten“ („132 Karten abrufen“).
   Stapel ohne Fach kommen nirgends vor. „Neu“ heißt: kommt heute; was noch nie dran
   war, heißt sonst „ungesehen“. „Hängt“ zählt Karten (`gesperrtKarten`), im Fehlerheft
-  ist jede Richtung eine Zeile. `test/zahlen.test.js`, `test/rundenwahl.test.js`.
+  ist jede Richtung eine Zeile. Kurzbefehl und Push zählen, was bis zum Ende des Lerntags
+  fällig wird, die App nur, was es schon ist: Darum sagen sie „Heute warten 20 Karten“ und
+  nie „fällig“. `test/zahlen.test.js`, `test/rundenwahl.test.js`.
 - **(F8, 136, 137)** Karte und Abfragerichtung sind nicht dasselbe: `cardstates`
   zählt je Richtung. Neben „Karten“ steht `stapelKartenStand` (schwächste Richtung).
   Richtungen nie als `td`/`dt` hart schreiben, sondern `richtungenFuer(karte, stapel)`:

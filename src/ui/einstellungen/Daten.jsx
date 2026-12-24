@@ -14,6 +14,7 @@ import {
 import { alsCsvMitPlan } from "../../core/importer.js";
 import { SICHERUNG_MAX, dateiPruefen, fehlerSatz } from "../../core/grenzen.js";
 import { herunterladen } from "../../core/datei.js";
+import { anzahl } from "../../core/util.js";
 import { bestaetigen } from "../Rueckfragen.jsx";
 import { Dialog, Knopf, Zeile } from "../basis.jsx";
 import Kopien from "./Kopien.jsx";
@@ -49,7 +50,7 @@ export default function Daten({ aufAbgleich }) {
 
   const alsTabelle = () => {
     const bytes = herunterladen(dateiname("karten"), "\ufeff" + alsCsvMitPlan(karten, zustaende, { stapelVon, fachVon }), "text/csv");
-    setMeldung({ gut: true, text: "Tabelle geschrieben: " + karten.length + " Karten, " + groesseText(bytes) + "." });
+    setMeldung({ gut: true, text: "Tabelle geschrieben: " + anzahl(karten.length, "Karte", "Karten") + ", " + groesseText(bytes) + "." });
   };
 
   const gewaehlt = async (f) => {
@@ -88,7 +89,7 @@ export default function Daten({ aufAbgleich }) {
   return (
     <>
       <p className="konto-name">{letzte ? letzteText(letzte).replace(/^./, (b) => b.toUpperCase()) + " gesichert" : "Noch nie gesichert"}</p>
-      <p className="neben unten-24">{stapel.length} Stapel mit {karten.length} Karten{platz ? ", " + groesseText(platz.usage || 0) + " auf diesem Gerät" : ""}{faellig && karten.length > 0 ? ". Eine neue Sicherung wäre gut." : ""}</p>
+      <p className="neben unten-24">{stapel.length} Stapel mit {anzahl(karten.length, "Karte", "Karten")}{platz ? ", " + groesseText(platz.usage || 0) + " auf diesem Gerät" : ""}{faellig && karten.length > 0 ? ". Eine neue Sicherung wäre gut." : ""}</p>
       <div className="knopfbreit unten-12"><Knopf art="voll breit" disabled={laeuft === "voll"} onClick={() => sichern(true)}>{laeuft === "voll" ? "Schreibt …" : "Alles sichern"}</Knopf></div>
       <p className="neben erklaerung unten-24">Eine Datei mit allem, auch Bildern und Aufnahmen. Leg sie an einen zweiten Ort, etwa OneDrive.</p>
       {meldung && <Auskunft gut={meldung.gut} className="unten-24">{meldung.text}</Auskunft>}

@@ -28,7 +28,7 @@ import UebenEnde from "../ui/ueben/Ende.jsx";
 import Uebung, { NichtsZuUeben, Noch } from "../ui/ueben/Rahmen.jsx";
 import { Hinweis } from "../ui/ueben/Teile.jsx";
 import { useWischen } from "../ui/wischen.js";
-import { RICHTUNGEN } from "./gemeinsam.js";
+import { RICHTUNGEN, kartenZahl } from "./gemeinsam.js";
 
 const NAME = "Karteikarten";
 /* Muss zu den Tasten in `Karte` passen. */
@@ -211,7 +211,7 @@ function Geschafft({ d, aufSchliessen }) {
         <Dialog titel="Noch eine Runde" aufSchliessen={() => setFenster(null)}>
           <div className="blatt-zeilen">
             {ende.gruppen.map((g) => <HakenZeile key={g.id} name={g.name} unter={/\d|gewusste$/.test(g.name) ? null : g.ids.length === 1 ? "Eine Karte" : g.ids.length + " Karten"} an={false} tun={() => d.beginnen(g.ids)} />)}
-            <HakenZeile name="Der ganze Stapel" unter={d.brauchbare.length + " Karten"} an={false} tun={() => d.beginnen()} />
+            <HakenZeile name="Der ganze Stapel" unter={kartenZahl(d.brauchbare.length)} an={false} tun={() => d.beginnen()} />
           </div>
         </Dialog>
       )}

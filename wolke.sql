@@ -301,8 +301,8 @@ create or replace function public.anchor_heute(schluessel text, apikey text defa
   select json_build_object(
            'anzahl', z.anzahl,
            'text', case when z.anzahl = 0 then null
-                        when z.anzahl = 1 then 'Heute ist eine Karte fällig.'
-                        else 'Heute sind ' || z.anzahl || ' Karten fällig.' end,
+                        when z.anzahl = 1 then 'Heute wartet eine Karte.'
+                        else 'Heute warten ' || z.anzahl || ' Karten.' end,
            'tag', z.tag)
     from public.anchor_kurzbefehl k
     left join public.anchor_lage l on l.user_id = k.user_id

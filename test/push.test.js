@@ -5,7 +5,7 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import webpush from "web-push";
 import {
   tagesplan, ortszeit, sollSenden, nachricht, geheimnisZusammensetzen, geheimnisZerlegen,
@@ -83,8 +83,17 @@ test("fehlt der Tag in der Vorschau, wird nicht geraten", () => {
 });
 
 test("der Text ist ruhig und stimmt in der Einzahl", () => {
-  assert.equal(nachricht(1).text, "Heute ist eine Karte fällig.");
-  assert.equal(nachricht(7).text, "Heute sind 7 Karten fällig.");
+  assert.equal(nachricht(1).text, "Heute wartet eine Karte.");
+  assert.equal(nachricht(7).text, "Heute warten 7 Karten.");
+});
+
+test("die Einstellungen sagen dasselbe wie die Nachricht, und eine einzelne Karte steht nie in der Mehrzahl", () => {
+  const ordner = new URL("../src/ui/einstellungen/", import.meta.url);
+  const zeilen = readdirSync(ordner).filter((d) => d.endsWith(".jsx"))
+    .flatMap((d) => readFileSync(new URL(d, ordner), "utf8").split("\n").map((z) => d + ": " + z.trim()));
+  const feste = zeilen.filter((z) => /(\+ "|\}) Karten\b/.test(z) && !/" von "|beispieldatenAnlegen/.test(z));
+  assert.deepEqual(feste.map((z) => z.slice(0, 90)), []);
+  assert.ok(zeilen.some((z) => z.startsWith("Push.jsx") && z.includes("nachricht(heute).text")));
 });
 
 /* ============================= Geheimnis ================================ */
