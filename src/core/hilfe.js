@@ -362,7 +362,9 @@ export const FRAGEN = [
     id: "faecher-uebernehmen", gruppe: "punkte",
     frage: "Wie übernehme ich meine Fächer ins nächste Halbjahr?",
     antwort: [
-      "Oben das leere Halbjahr antippen, dann „Fächer übernehmen“. Angeboten werden die Fächer der anderen Halbjahre und deine Lernfächer, zum Ankreuzen. Später geht es über die drei Punkte.",
+      "Oben das leere Halbjahr antippen. Beim ersten Mal fragt Anchor, ob die Fächer aus dem vorigen mitkommen, und du wählst ab, was nicht passt. Später geht es über „Fächer übernehmen“, auch hinter den drei Punkten. Dort stehen zusätzlich die Fächer der anderen Halbjahre und deine Lernfächer.",
+      "Fehlt ein Fach, das es im vorigen Halbjahr gab, steht das unter den Säulen: Übernimm es oder sag „Gehört nicht dazu“, dann fragt Anchor in diesem Halbjahr nicht mehr danach. Solange eines fehlt, steht neben der Hochrechnung, ohne welches Fach sie rechnet.",
+      "Von selbst wird nichts eingetragen, und gleich danach lässt sich beides zurücknehmen.",
       "Mit kommen Name, Sorten, Gewichte und die Verknüpfung zum Lernfach, keine Punkte.",
     ],
   },

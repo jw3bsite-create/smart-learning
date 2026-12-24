@@ -149,9 +149,21 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, weg, knopf, t
     soll((await einstellung("ziele")).abi === 780, JSON.stringify(await einstellung("ziele")));
   });
   await schritt("Leeres Halbjahr: Fächer übernehmen, ansehen macht es nicht zum laufenden", async () => {
-    await knopf("13.1").click(); await warte(500);
+    await knopf("13.1").click(); await warte(700);
+    soll((await blatt().innerText()).startsWith("Fächer aus 12.1 übernehmen?"), "es fragt nicht: " + await blatt().innerText());
+    await seite.keyboard.press("Escape"); await warte(500);
+    soll(!(await noten()).some((n) => n.halbjahr === "13.1"), "von selbst übernommen");
+    await knopf("12.1").click(); await warte(400); await knopf("13.1").click(); await warte(700);
+    soll(await seite.locator(".dialog").count() === 0, "es fragt ein zweites Mal");
     soll((await text(".punkte-stand")).includes("brauchst du") && !(await einstellung("aktuellesHalbjahr") === "13.1"), "nur ansehen hat umgestellt");
-    await knopf("12.2").click(); await warte(400); await knopf("Fächer übernehmen").click(); await warte(400);
+    await knopf("12.2").click(); await warte(700);
+    const vorher = JSON.stringify(await noten()), lief = await einstellung("aktuellesHalbjahr");
+    await imBlatt("Chemie").click(); await imBlatt("8 Fächer übernehmen").click(); await warte(900);
+    soll((await noten()).filter((n) => n.halbjahr === "12.2").length === 8, "übernommen: " + (await noten()).length);
+    soll(await seite.locator(".punkte-fehlt").count() === 0, "Abgewähltes gilt als vergessen");
+    await seite.locator(".meldung button").click(); await warte(700);
+    soll(JSON.stringify(await noten()) === vorher && (await einstellung("aktuellesHalbjahr")) === lief, "Zurücknehmen stellt den Stand nicht wieder her");
+    await knopf("Fächer übernehmen").click(); await warte(400);
     await imBlatt(/Fächer übernehmen$/).click(); await warte(900);
     const neu = (await noten()).filter((n) => n.halbjahr === "12.2");
     soll(neu.length === 9 && neu.every((n) => !n.leistungen.length), "übernommen: " + neu.length);
@@ -169,5 +181,22 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, weg, knopf, t
     await gehe("/punkte/fach/" + (await fach("Sport", "12.2")).id, 800);
     await punkt("Mehr zum Fach", "Fach entfernen"); await imBlatt("Entfernen", true).click(); await warte(700);
     soll(!(await fach("Sport", "12.2")) && Boolean(await fach("Sport")), "falsches Fach entfernt");
+  });
+  await schritt("Fehlt ein Fach, fragt eine Zeile; beide Antworten lassen sich zurücknehmen", async () => {
+    const zeile = () => text(".punkte-fehlt p"), steht = (t) => seite.locator(".punkte-balkentext", { hasText: t }).count();
+    await gehe("/punkte", 800);
+    soll((await zeile()) === "Sport fehlt hier" && await steht("Ohne Sport gerechnet.") === 1, "es steht: " + await zeile());
+    await knopf("Gehört nicht dazu").click(); await warte(400);
+    soll(await seite.locator(".punkte-fehlt").count() === 0 && await steht("Ohne") === 0, "die Zeile bleibt");
+    await seite.locator(".meldung button").click(); await warte(400);
+    soll((await zeile()) === "Sport fehlt hier", "Zurücknehmen wirkt nicht");
+    await knopf("Übernehmen").click(); await warte(700);
+    soll(Boolean(await fach("Sport", "12.2")) && !(await fach("Sport", "12.2")).leistungen.length, "nicht übernommen");
+    await seite.locator(".meldung button").click(); await warte(600);
+    soll(!(await fach("Sport", "12.2")), "Zurücknehmen lässt das Fach stehen");
+    await knopf("Gehört nicht dazu").click(); await warte(2600);
+    soll((await ausDb("stellen")).some((s) => s.id === "halbjahr:12.2:sport" && !s.deleted), "die Antwort steht nicht im Bestand");
+    await neuLaden(); await warte(900);
+    soll(await seite.locator(".punkte-fehlt").count() === 0, "nach dem Neuladen fragt es wieder");
   });
 }

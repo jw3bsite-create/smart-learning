@@ -6,14 +6,17 @@ import {
   ABI_MAX, HALBJAHR_IDS, PUNKTE_MAX, abiStand, faecherIm, fachPunkte, halbjahrBedarf, punkteAnzeige, punkteText, uebernahmeVorschlaege,
 } from "../../core/noten.js";
 import { abiLage, abiSatz, halbjahrLage, mitKomma, mitProbe, offeneSatz, schnittSatz } from "../../core/punkteseite.js";
+import { aufzaehlung, ausVorigem, fehlendeFaecher, gefragtKennung, ohneKennung, ohneSatz, vorigesHalbjahr } from "../../core/halbjahrwechsel.js";
 import { fachStil } from "../../core/aussehen.js";
 import { gehe, zurueck } from "../wege.js";
 import { HilfeLink, Knopf, Leer, Menue, MenuePunkt, Pillen, SymbolKnopf, ZurueckKnopf, useMerker } from "../basis.jsx";
 import Balken from "../Balken.jsx";
 import { useKurzmeldung } from "../Kurzmeldung.jsx";
+import { stellenGelesen } from "../stellen.js";
+import { beantworten, useBeantwortet } from "./beantwortet.js";
 import Saeule from "./Saeule.jsx";
 import Eintragen from "./Eintragen.jsx";
-import { Anzeige, FachAnlegen, FaecherUebernehmen, GewichtungAlle, ZielBlatt, Ziele } from "./Blaetter.jsx";
+import { Anzeige, FachAnlegen, FaecherUebernehmen, GewichtungAlle, ZielBlatt, Ziele, ausVorlage } from "./Blaetter.jsx";
 
 const NAME = (h) => (h === "abi" ? "Abi" : h);
 
@@ -38,13 +41,19 @@ export function useStehtDa() {
 }
 
 export default function Uebersicht({ halbjahr, waehlen, laufend, farben }) {
-  const { notenfaecher: alle, faecher, einstellungen } = useDaten();
+  const { notenfaecher: alle, faecher, einstellungen, setzeEinstellung, notenfaecherAnlegen, notenfaecherZuruecknehmen } = useDaten();
   const ziele = einstellungen.ziele || {}, anzeige = einstellungen.punkteAnzeige || "beide", abi = halbjahr === "abi";
   const [probe, setProbe] = useState({}), [zuletzt, setZuletzt] = useState(null), [blatt, setBlatt] = useState(null);
   const [melden, meldung] = useKurzmeldung();
   const da = useStehtDa();
   const zu = () => setBlatt(null);
-  const wechseln = (h) => { setProbe({}); setZuletzt(null); waehlen(h); };
+  const beantwortet = useBeantwortet();
+  const wechseln = (h) => {
+    setProbe({}); setZuletzt(null); waehlen(h);
+    /* Ein leeres Halbjahr fragt beim ersten Mal, ob die Fächer mitkommen. Erst
+       wenn der Bestand gelesen ist: Vielleicht kam die Antwort vom anderen Gerät. */
+    if (h !== "abi" && stellenGelesen() && !beantwortet[gefragtKennung(h)] && !faecherIm(alle, h).length && vorigesHalbjahr(alle, h)) setBlatt("mitnehmen");
+  };
   /* Der Satz unter den Säulen steht nur, bis man beides einmal getan hat. */
   const [getan, setGetan] = useMerker("saeulenHinweis", {});
   const merken = (was) => { if (!abi && !getan[was]) setGetan((g) => ({ ...g, [was]: true })); };
@@ -55,6 +64,29 @@ export default function Uebersicht({ halbjahr, waehlen, laufend, farben }) {
   const vorher = useMemo(() => (abi ? abiLage({ alle, ziele, laufend }).wert : lage.vorher), [abi, alle, ziele, laufend, lage]);
   const hier = useMemo(() => (abi ? [] : faecherIm(alle, halbjahr).sort((a, b) => Boolean(a.eingeklammert) - Boolean(b.eingeklammert))), [abi, alle, halbjahr]);
   const vorschlaege = useMemo(() => (abi ? [] : uebernahmeVorschlaege(alle, halbjahr, faecher)), [abi, alle, halbjahr, faecher]);
+
+  const fehlt = useMemo(() => (abi ? [] : fehlendeFaecher(alle, halbjahr, faecher, beantwortet)), [abi, alle, halbjahr, faecher, beantwortet]);
+  const ohne = useMemo(() => ohneSatz(alle, beantwortet), [alle, beantwortet]);
+
+  /* Beginnt damit ein Halbjahr, ist auch das Abgewählte beantwortet: Es fehlt dann nicht. */
+  const uebernehmen = async (vorlagen) => {
+    const war = einstellungen.aktuellesHalbjahr, abgewaehlt = hier.length ? [] : ausVorigem(alle, halbjahr, faecher)
+      .filter((v) => !vorlagen.some((x) => x.fach === v.fach)).map((v) => ohneKennung(halbjahr, v.fach)).filter((id) => !beantwortet[id]);
+    zu();
+    beantworten([...(hier.length ? [] : [gefragtKennung(halbjahr)]), ...abgewaehlt]);
+    const neu = await notenfaecherAnlegen(vorlagen.map((v) => ausVorlage(halbjahr, v)));
+    waehlen(halbjahr, true);
+    melden((neu.length === 1 ? neu[0].fach : neu.length + " Fächer") + " übernommen", { knopf: "Zurücknehmen", zurueck: async () => {
+      await notenfaecherZuruecknehmen(neu.map((n) => n.id));
+      beantworten(abgewaehlt, false);
+      if (war !== halbjahr) await setzeEinstellung("aktuellesHalbjahr", war);
+    } });
+  };
+  const gehoertNicht = () => {
+    const ids = fehlt.map((v) => ohneKennung(halbjahr, v.fach));
+    beantworten(ids);
+    melden(aufzaehlung(fehlt.map((v) => v.fach), 2) + (ids.length === 1 ? " gehört" : " gehören") + " nicht zu " + halbjahr, { knopf: "Zurücknehmen", zurueck: () => beantworten(ids, false) });
+  };
 
   const hoch = Math.round(abi ? stand.wert ?? 0 : stand.hochgerechnet ?? stand.erreicht);
   const saeulen = abi ? stand.saeulen : lage.saeulen;
@@ -80,9 +112,9 @@ export default function Uebersicht({ halbjahr, waehlen, laufend, farben }) {
     text = s.name + (s.probiert ? ", ausprobiert" : s.lage === "fest" ? (s.id === 4 ? " stehen fest" : " steht fest") : s.lage === "laufend" ? " läuft noch" : ", hochgerechnet");
     if (stand.wert === null) text = "Noch keine Punkte eingetragen.";
   } else if (leer) text = lage.hinter ? "Blass dahinter: " + lage.hinter : "Noch keine Punkte in " + halbjahr + ".";
-  else text = dran?.probiert ? dran.name + ", " + dran.punkte + (dran.sonst === null ? "" : " statt " + dran.sonst) : probiert ? "Nur ausprobiert" : getan.gezogen && getan.getippt ? "" : "Halten und ziehen probiert aus, Tippen öffnet.";
+  else text = dran?.probiert ? dran.name + ", " + dran.punkte + (dran.sonst === null ? "" : " statt " + dran.sonst) : probiert ? "Nur ausprobiert" : fehlt.length || (getan.gezogen && getan.getippt) ? "" : "Halten und ziehen probiert aus, Tippen öffnet.";
 
-  const zumBalken = Math.round(stand.verschenkt) > 0 ? "Rot holst du auch mit lauter 15 nicht mehr." : "";
+  const zumBalken = [ohne, Math.round(stand.verschenkt) > 0 && "Rot holst du auch mit lauter 15 nicht mehr."].filter(Boolean);
   const eintragen = () => { setProbe({}); setBlatt("eintragen"); };
   const zielBlatt = { art: abi ? "abi" : halbjahr };
   const bedarf = abi || !hier.length ? "" : offeneSatz(halbjahrBedarf(faecherIm(alle, halbjahr), ziel));
@@ -107,7 +139,10 @@ export default function Uebersicht({ halbjahr, waehlen, laufend, farben }) {
     <>
       {blatt === "eintragen" && <Eintragen faecher={hier} fachId={typeof zuletzt === "string" ? zuletzt : hier[0]?.id} farben={farben} aufSchliessen={zu} melden={melden} />}
       {blatt === "anlegen" && <FachAnlegen halbjahr={halbjahr} vorschlaege={vorschlaege} aufFertig={(id) => { waehlen(halbjahr, true); zu(); if (id) gehe("/punkte/fach/" + id); }} aufSchliessen={zu} />}
-      {blatt === "uebernehmen" && <FaecherUebernehmen halbjahr={halbjahr} vorschlaege={vorschlaege} aufFertig={() => { waehlen(halbjahr, true); zu(); }} aufSchliessen={zu} />}
+      {blatt === "uebernehmen" && <FaecherUebernehmen halbjahr={halbjahr} vorschlaege={vorschlaege} aufFertig={uebernehmen} aufSchliessen={zu} />}
+      {blatt === "fehlende" && <FaecherUebernehmen halbjahr={halbjahr} vorschlaege={fehlt} aufFertig={uebernehmen} aufSchliessen={zu} />}
+      {blatt === "mitnehmen" && <FaecherUebernehmen halbjahr={halbjahr} vorschlaege={ausVorigem(alle, halbjahr, faecher)} titel={"Fächer aus " + vorigesHalbjahr(alle, halbjahr) + " übernehmen?"}
+        aufFertig={uebernehmen} aufSchliessen={() => { beantworten([gefragtKennung(halbjahr)]); zu(); }} />}
       {blatt === "ziel" && <ZielBlatt {...zielBlatt} aufSchliessen={zu} />}
       {blatt === "ziele" && <Ziele aufSchliessen={zu} />}
       {blatt === "gewichtung" && <GewichtungAlle aufSchliessen={zu} />}
@@ -143,7 +178,7 @@ export default function Uebersicht({ halbjahr, waehlen, laufend, farben }) {
         <span><span className="neben">Abi</span><span><b>{hoch}</b><span className="neben">{stand.ziel === null ? " von " + ABI_MAX : ", Ziel " + stand.ziel}</span></span></span>
         <Balken max={ABI_MAX} erreicht={stand.erreicht} verschenkt={stand.verschenkt} hochgerechnet={abi ? stand.wert : stand.hochgerechnet} ziel={stand.ziel} />
       </button>
-      {zumBalken && <p className="neben punkte-balkentext">{zumBalken}</p>}
+      {zumBalken.map((satz) => <p key={satz} className="neben punkte-balkentext">{satz}</p>)}
 
       {saeulen.length > 0 && (
         <div className={"saeulen" + (abi ? " weit" : "") + (leer ? " leer" : "")} style={{ "--n": saeulen.length }}>
@@ -160,10 +195,17 @@ export default function Uebersicht({ halbjahr, waehlen, laufend, farben }) {
           </div>
         </div>
       )}
-      <div className="punkte-text">
+      {fehlt.length > 0 && (
+        <div className="punkte-fehlt">
+          <p>{aufzaehlung(fehlt.map((v) => v.fach))} {fehlt.length === 1 ? "fehlt" : "fehlen"} hier</p>
+          <button type="button" className="textknopf" onClick={() => (fehlt.length > 1 || fehlt[0].aehnlich ? setBlatt("fehlende") : uebernehmen(fehlt))}>Übernehmen</button>
+          <button type="button" className="textknopf ruhig" onClick={gehoertNicht}>Gehört nicht dazu</button>
+        </div>
+      )}
+      {(text || !fehlt.length) && <div className="punkte-text">
         <span aria-live="polite">{text}</span>
         {probiert && <button type="button" className="textknopf" onClick={() => setProbe({})}>Zurücksetzen</button>}
-      </div>
+      </div>}
       <div className="knopfbreit">
         {abi ? <Knopf art="voll breit punkte-haupt" onClick={() => setBlatt("ziel")}>{stand.ziel === null ? "Ziel setzen" : "Ziel ändern"}</Knopf>
           : hier.length ? <Knopf art="voll breit punkte-haupt" onClick={eintragen}>Punkte eintragen</Knopf>

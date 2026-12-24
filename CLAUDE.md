@@ -130,7 +130,7 @@ src/core/
   abgleichlauf.js, abgleich.js, feldzeit.js, stellen.js, cloud.js, cloudkonto.js, konto.js   Abgleich und Konto
   sicherung.js, tagessicherung.js, notsicherung.js, unterlegen.js   Kopien und Überschriebenes
   aussehen.js, farben.js, schriften.js, lote.js, strichliste.js   Farben und Kontrast; Linien und Lerntage
-  abitur.js, aehnlich.js                         Tage bis zum Abitur; ähnliche Stapel
+  abitur.js, aehnlich.js, halbjahrwechsel.js     Tage bis zum Abitur; ähnliche Stapel; Fächer ins nächste Halbjahr
   ki.js, drift.js, generator.js                  der einzige Weg zu einem Sprachmodell
   scheduler.js                                   alter Fächerplan, nur noch für die Übungen
 prompts/             die Anweisungen ans Sprachmodell, versioniert
