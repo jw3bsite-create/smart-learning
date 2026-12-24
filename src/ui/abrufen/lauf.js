@@ -18,7 +18,7 @@ import { baueWeitere, weitereZaehlung, heuteAnstehend, tageBisPruefung, CRAM_AB_
   faelligJeTag, zustaendeImPlan } from "../../core/warteschlange.js";
 import { zeitenAusVerlauf, stapelMedian, referenz, kappen, ersterVersuch, werteFuer, istProblemkarte } from "../../core/wiedervorlage.js";
 import { NOTEN, KONFIDENZ, neuerZustand } from "../../core/fsrs.js";
-import { vorschau } from "../../core/lernstand.js";
+import { vorschau, standNachAenderung } from "../../core/lernstand.js";
 import { id as neueId, neuesReview } from "../../core/model.js";
 import { kernpunkte, ohneLeicht, kernpunktDaten } from "../../core/kernpunkte.js";
 import { istPlausibel } from "../../core/kalibrierung.js";
@@ -280,30 +280,40 @@ export function useAbruflauf(orte) {
   };
 
   /**
-   * Eine Antwort dieser Runde zurücknehmen und zur selben Zeit neu verbuchen:
-   * mit anderer Note, oder damit sie zählt, obwohl sie schnell war. `speichern`
-   * ist das erste Verbuchen, falls es noch läuft.
+   * Eine Antwort dieser Runde ersetzen, zur selben Zeit: mit anderer Note, oder
+   * damit sie zählt, obwohl sie schnell war. `speichern` ist das erste
+   * Verbuchen, falls es noch läuft.
    */
   const [aendert, setAendert] = useState(false);
   const neuVerbuchen = (i, mehr, speichern = null) => {
     const e = lauf.ergebnisse[i];
     const a = lauf.aufgaben.find((x) => x.schluessel === e?.schluessel);
-    if (neu.current || !a || !(e.verbucht || speichern) || ablauf.spaeterErneut(lauf, i)) return null;
+    if (neu.current || !a || !(e.verbucht || speichern) || festWeil(i)) return null;
     const { note, zuSchnell } = { ...e, ...mehr };
     setAendert(true);
     const verbuchen = async () => {
       try {
-        await abrufZuruecknehmen(e.verbucht || await speichern);
-        return await abrufVerbuchen({ karte: a.karte, stapel: a.stapel, richtung: a.richtung, bewertung: note, konfidenz: e.konfidenz,
+        const statt = e.verbucht || await speichern;
+        const verbucht = await abrufVerbuchen({ karte: a.karte, stapel: a.stapel, richtung: a.richtung, bewertung: note, konfidenz: e.konfidenz,
           fach: fachVon(a.fachId), zeit: e.zeit, antwortzeit: e.antwortzeit, erinnerungszeit: e.erinnerungszeit, zaehlt: !zuSchnell,
           eingabeLeer: e.eingabeLeer, mitHinweis: Boolean(e.mitHinweis), flag: e.flag || "normal", modus: e.modus || "abrufen",
-          kernpunkte: e.kernpunkte ? { ...e.kernpunkte, gewaehlt: note } : null });
+          kernpunkte: e.kernpunkte ? { ...e.kernpunkte, gewaehlt: note } : null, statt });
+        return verbucht ? { note, zuSchnell, verbucht } : { verbucht: statt };
       } finally { neu.current = null; setAendert(false); }
     };
     neu.current = verbuchen();
-    speichert(e.zeit, neu.current.then((verbucht) => ({ note, zuSchnell, verbucht })));
-    nachtragen(e.zeit, unterwegs.get(e.zeit));
-    return neu.current;
+    speichert(e.zeit, neu.current);
+    nachtragen(e.zeit, neu.current);
+    return neu.current.then((x) => x.verbucht);
+  };
+  /** Warum sich eine Antwort dieser Runde nicht mehr ändern lässt, oder null. */
+  const festWeil = (i) => {
+    if (ablauf.spaeterErneut(lauf, i)) return "Kam danach noch einmal.";
+    const { review, vorher, schluessel } = lauf.ergebnisse[i].verbucht || {};
+    if (!review || !verlaufDa) return null;
+    return standNachAenderung({ stand: zustaende[schluessel], vorher, weg: review, neu: { ...review, flag: "normal" }, einstellungen,
+      antworten: reviews.filter((x) => x.cardId === review.cardId && x.richtung === review.richtung) }) ? null
+      : "Danach anderswo abgerufen, darum nicht mehr zu ändern.";
   };
   const bewertungAendern = (i, note) => { if (lauf.ergebnisse[i]?.note !== note && neuVerbuchen(i, { note })) setMeldung(null); };
   const dochZaehlen = (zeit) => {
@@ -429,7 +439,7 @@ export function useAbruflauf(orte) {
     einTippOffen: ablauf.einTippOffen(lauf, opt), getippt, punkte, genau, wann, keinLeicht: Boolean(keinLeicht), grund: gefragt?.wo === wo ? keinLeicht : null,
     hinweis: hinweisText, hinweisDa: hinweisFrei({ hinweis: hinweisText, sichtbarMs: hinweisMs, phase: lauf.phase }),
     uhr, schreiben, maskeSchreiben, einschaetzen, antwortFertig, weiterschreiben, schrittPruefen, hakenUm, hinweisZeigen,
-    bewerten, nachInnehalten, meldung, meldungWeg: () => setMeldung(null), rueckgaengig, bewertungAendern, dochZaehlen, aendert,
+    bewerten, nachInnehalten, meldung, meldungWeg: () => setMeldung(null), rueckgaengig, bewertungAendern, dochZaehlen, festWeil, aendert,
     ausnehmen, karteHeraus, karteErneuert, warumFalsch, nochEineRunde, umfang, weiterMit, endspurt, ausblick,
     seit: rundeSeit,
     stand,

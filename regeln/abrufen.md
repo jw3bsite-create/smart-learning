@@ -132,9 +132,11 @@ und `ui/abrufen/*` zeichnen. Prüfungen: `abruflauf`, `ablauf`, `runde`,
 - **(55)** `abrufZuruecknehmen` löscht die Bewertung mit Vermerk und stellt den Zustand
   davor her (Taste Z). Das Ergebnis der Runde zählt nur erste Versuche. Eine Wiedervorlage
   wegen Langsamkeit ist Übung; ist sie dann falsch, ein echter Fehler.
-- **(96)** Jede Bewertung der Runde lässt sich bis zum Rundenende ändern: zurücknehmen und
-  zum ursprünglichen Zeitpunkt neu verbuchen. Gesperrt, sobald dieselbe Karte danach noch
-  einmal bewertet wurde. Dafür trägt jedes Ergebnis `verbucht`, Zeiten, Flag und Modus.
+- **(96)** Jede Bewertung der Runde lässt sich bis zum Rundenende ändern: zum ursprünglichen
+  Zeitpunkt neu verbuchen (`statt`). Gesperrt, sobald dieselbe Karte in der Runde danach noch
+  einmal bewertet wurde. War sie seither anderswo dran, wird nachgerechnet
+  (`standNachAenderung`): Vorher fiel die spätere Antwort aus dem Plan, und die Spur verdeckte
+  es. Dafür trägt jedes Ergebnis `verbucht`, Zeiten, Flag und Modus.
   Schließt das Große, ehe gespeichert ist, trägt die Startseite `verbucht` nach (`unterwegs`).
 - **(87)** Der Balken misst, was sitzt, nicht die Stelle: richtig ein Punkt, ein
   Fehlversuch ein halber, je Karte nur der beste Stand (`core/fortschritt.js`).

@@ -1,5 +1,7 @@
 /* Schneller als 1,5 Sekunden bewertet: Es zählt nicht, die App sagt es, und wer es wirklich wusste, zählt es doch. */
 import { mitEigenen, rundeStellen, KARTEN } from "./abrufen-gross.mjs";
+import { rundeSchnappschuss, rundenOrt } from "../../src/core/runde.js";
+import { nachrechnen } from "../../src/core/lernstand.js";
 
 export const lage = { roh: mitEigenen };
 
@@ -46,6 +48,37 @@ export async function pruefen(w) {
     await knopf("Schließen").click(); await warte(300);
     soll(/^10 Min\., 10 Min\.$/.test(await unter()), "danach: " + await unter());
     await knopf("Fertig").click();
+  });
+
+  await schritt("In einer anderen Runde kam die Karte inzwischen wieder und war falsch: Doch gezählt oder umbewertet bleibt dieser Fehler im Plan", async () => {
+    await stellen("kurz", "bild", "punkte");
+    await schnell(KLEIN); await warte(400);
+    await gelassen(KLEIN); await warte(400);
+    const fachId = (await ausDb("sets")).find((s) => s.id === "gk").subjectId, ort = rundenOrt({ fachId });
+    const andere = rundeSchnappschuss({ id: "rfach", ...ort, titel: "Fach", phase: "tippen", sitzung: { aufgaben: ["kurz", "bild", "lang"].map((k) => ({ schluessel: "gk_" + k + ":td" })) } });
+    await seite.evaluate((r) => localStorage.setItem("kk:abrufRunden", JSON.stringify([r, ...JSON.parse(localStorage.getItem("kk:abrufRunden"))])), andere);
+    await w.gehe(ort.weg);
+    for (const id of ["kurz", "bild"]) {
+      soll((await frage(GROSS)) === KARTEN[id][0], "in der anderen Runde: " + await frage(GROSS));
+      await warte(1100); await seite.locator(GROSS + " .einschaetzung button").nth(1).click();
+      await seite.locator(GROSS + " .bewertung").waitFor(); await schutzVorbei();
+      await seite.locator(GROSS + " .bewertung button").nth(0).click(); await warte(400);
+    }
+    await knopf("Runde verlassen").click(); await seite.locator(KLEIN + " .einschaetzung").waitFor(); await schutzVorbei();
+    await seite.locator(".tagesfrage-frage").click(); await gelassen(GROSS);
+    await knopf("Diese Runde ansehen").click();
+    const zeile = (n) => seite.locator(".runden-zeile").nth(n);
+    await zeile(0).locator(".listenzeile").click();
+    await zeile(0).getByRole("button", { name: "Doch zählen" }).click(); await warte(400);
+    await zeile(1).locator(".listenzeile").click(); await schutzVorbei();
+    await zeile(1).getByRole("button", { name: "Schwer" }).click(); await warte(400);
+    for (const [id, noten] of [["kurz", "3,1"], ["bild", "2,1"]]) {
+      const alle = (await ausDb("reviews")).filter((r) => r.cardId === "gk_" + id).sort((a, b) => a.zeit - b.zeit), z = await stand(id);
+      soll(alle.map((r) => r.bewertung).join() === noten && alle.every((r) => r.flag === "normal"), id + ": " + JSON.stringify(alle.map((r) => [r.flag, r.bewertung])));
+      const richtig = nachrechnen({ stand: { ...z, reps: 0 }, antworten: alle });
+      soll(z.reps === 2 && z.last_review === alle[1].zeit && z.stability === richtig.stability && z.due === richtig.due, id + ": " + JSON.stringify([z.reps, z.stability, z.due - alle[1].zeit]) + " statt " + JSON.stringify([richtig.reps, richtig.stability, richtig.due - alle[1].zeit]));
+    }
+    await knopf("Schließen").click(); await knopf("Fertig").click();
   });
 
   for (const [wo, name] of [[KLEIN, "Startseite"], [GROSS, "Groß"]]) {

@@ -128,6 +128,30 @@ export function nachrechnen({ stand, grund = null, antworten, fach = null, einst
 }
 
 /**
+ * Der Stand, wenn eine Antwort zurückgenommen (`neu: null`) oder durch eine
+ * andere zur selben Zeit ersetzt wird.
+ *
+ * `vorher` ist der Stand vor ihr. Kam seither eine andere Antwort dazu, vom
+ * anderen Gerät oder aus einer anderen Runde, steckt sie in ihm nicht drin:
+ * Dann wird nachgerechnet. → null, wenn die Historie dafür nicht reicht.
+ *
+ * `stand`      der jetzige Stand
+ * `antworten`  alle Antworten dieser Karte und Richtung
+ */
+export function standNachAenderung({ stand, vorher = null, weg, neu = null, antworten, fach = null, einstellungen = {} }) {
+  const zaehlte = zaehltFuerTermin(weg), zaehlt = zaehltFuerTermin(neu);
+  if ((!zaehlte && !zaehlt) || (stand?.spur?.ab || 0) >= weg.zeit) return stand;
+  const andere = antworten.filter((r) => r.id !== weg.id), alle = zaehlt ? [...andere, neu] : andere;
+  const folgt = !andere.some((r) => zaehltFuerTermin(r) && r.zeit > (vorher?.last_review || 0));
+  const passt = vorher?.spur ? spurPasst(vorher, andere) : folgt;
+  const gerechnet = passt ? null
+    : nachrechnen({ stand: { ...stand, reps: Math.max(0, (stand.reps || 0) - (zaehlte ? 1 : 0)) }, grund: vorher, antworten: alle, fach, einstellungen });
+  if (gerechnet || (!passt && !folgt)) return gerechnet;
+  const basis = vorher || neuerZustand(weg.cardId, weg.richtung, weg.setId, weg.subjectId, weg.zeit);
+  return zaehlt ? standNachAntwort({ basis, review: neu, historie: alle, fach, einstellungen }) : basis;
+}
+
+/**
  * Für `db.lernstaendeUmrechnen`: der neue Stand, wenn der vorhandene nicht zu
  * den Antworten passt, sonst null.
  */

@@ -1,11 +1,10 @@
 /*
- * Alle Bewertungen einer Runde. Jede lässt sich ändern, solange die Karte
- * danach nicht noch einmal drankam: Sie wird zurückgenommen und zur selben
- * Zeit neu verbucht. Die Reihenfolge der Runde bleibt.
+ * Alle Bewertungen einer Runde. Jede lässt sich ändern, solange die Karte in
+ * ihr danach nicht noch einmal drankam: Sie wird zur selben Zeit neu verbucht.
+ * Die Reihenfolge der Runde bleibt.
  */
 
 import React, { useState } from "react";
-import { spaeterErneut } from "../../core/abruflauf.js";
 import { NOTEN, NOTEN_NAMEN } from "../../core/fsrs.js";
 import { kalibrierung, kalibrierungInWorten } from "../../core/kalibrierung.js";
 import { ersterVersuch, zusammenfassung } from "../../core/wiedervorlage.js";
@@ -33,8 +32,8 @@ export default function DieseRunde({ r, aufSchliessen, bearbeiten = null }) {
         </div>
       ))}
       {lauf.ergebnisse.map((e, i) => {
-        const erneut = spaeterErneut(lauf, i), fest = !e.verbucht || erneut;
-        const unter = [e.zuSchnell && "Zu schnell, zählt nicht.", e.verbucht && erneut && "Kam danach noch einmal."].filter(Boolean).join(" ");
+        const weil = e.verbucht && r.festWeil(i), fest = !e.verbucht || Boolean(weil);
+        const unter = [e.zuSchnell && "Zu schnell, zählt nicht.", weil].filter(Boolean).join(" ");
         return (
           <div key={i} className="runden-zeile">
             <button type="button" className="listenzeile" disabled={fest} aria-expanded={offen === i} onClick={() => setOffen(offen === i ? null : i)}>

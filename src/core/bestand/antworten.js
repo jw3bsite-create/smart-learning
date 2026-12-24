@@ -5,7 +5,7 @@
 
 import * as model from "../model.js";
 import { bewerte } from "../scheduler.js";
-import { standNachAntwort } from "../lernstand.js";
+import { standNachAntwort, standNachAenderung } from "../lernstand.js";
 import { neuerZustand, freigeben, eigeneParameterAktiv } from "../fsrs.js";
 import { istPlausibel } from "../kalibrierung.js";
 import { aktiveMassnahmen } from "../massnahmen.js";
@@ -74,11 +74,17 @@ export function antworten(kern) {
    *
    * `zaehlt`: Der Mensch sagt, dass er die Karte wirklich beantwortet hat,
    * auch wenn es für `istPlausibel` zu schnell ging.
+   *
+   * `statt`: ein früheres Ergebnis dieser Funktion, das durch dieses ersetzt
+   * wird (andere Note, zählt doch). Mit der `zeit` von damals bleibt die
+   * Reihenfolge, auch wenn die Karte seither schon wieder dran war. → null,
+   * wenn sich der Lernstand dann nicht mehr rechnen lässt; geschrieben ist
+   * dann nichts.
    */
   async function abrufVerbuchen({
     karte, stapel, richtung = "td", bewertung, konfidenz = null,
     antwortzeit = 0, eingabeLeer = false, flag = "normal", modus = "abrufen",
-    fach = null, zeit = jetzt(), erinnerungszeit = null, kernpunkte = null, mitHinweis = false, zaehlt = false,
+    fach = null, zeit = jetzt(), erinnerungszeit = null, kernpunkte = null, mitHinweis = false, zaehlt = false, statt = null,
   }) {
     // Der Termin rechnet mit allen früheren Antworten dieser Karte.
     if (kern.verlauf()) await kern.verlauf();
@@ -102,15 +108,19 @@ export function antworten(kern) {
     // Kernpunkt-Abgleich (M1): Zahl, abgehakt, vorbelegt, gewählt.
     if (kernpunkte) review.kernpunkte = { ...kernpunkte, gewaehlt: bewertung };
 
-    const vorher = lesen().zustaende[schluessel];
+    const derKarte = lesen().reviews.filter((r) => r.cardId === karte.id && r.richtung === richtung);
+    const da = lesen().zustaende[schluessel], vorher = statt ? statt.vorher : da;
+    const { einstellungen } = lesen();
     let neuerStand = null;
     let zuSchreiben = null;
-    if (wirklichesFlag === "normal") {
+    if (statt) {
+      const stand = standNachAenderung({ stand: da, vorher, weg: statt.review, neu: review, antworten: derKarte, fach, einstellungen });
+      if (!stand) return null;
+      zuSchreiben = { ...stand, updatedAt: jetzt() };
+      if (wirklichesFlag === "normal") neuerStand = zuSchreiben;
+    } else if (wirklichesFlag === "normal") {
       const basis = vorher || neuerZustand(karte.id, richtung, karte.setId, subjectId, zeit);
-      neuerStand = standNachAntwort({
-        basis, review, fach, einstellungen: lesen().einstellungen,
-        historie: [...lesen().reviews.filter((r) => r.cardId === karte.id && r.richtung === richtung), review],
-      });
+      neuerStand = standNachAntwort({ basis, review, fach, einstellungen, historie: [...derKarte, review] });
       zuSchreiben = neuerStand;
     } else if (!vorher) {
       // Zustand unberührt lassen, aber die Zugehörigkeit festhalten, damit
@@ -118,11 +128,12 @@ export function antworten(kern) {
       zuSchreiben = neuerZustand(karte.id, richtung, karte.setId, subjectId, zeit);
     }
 
+    const weg = statt ? [{ ...statt.review, deleted: true, updatedAt: jetzt() }] : [];
     setze({
-      reviews: [...lesen().reviews, review],
+      reviews: [...lesen().reviews.filter((r) => r.id !== statt?.review.id), review],
       ...(zuSchreiben ? { zustaende: { ...lesen().zustaende, [schluessel]: zuSchreiben } } : {}),
     });
-    await schreibe({ reviews: [review], cardstates: zuSchreiben ? [zuSchreiben] : [] });
+    await schreibe({ reviews: [...weg, review], cardstates: zuSchreiben ? [zuSchreiben] : [] });
     melde();
     // `vorher` für „Rückgängig": der Zustand vor dieser Bewertung (oder keiner).
     return { review, zustand: neuerStand, vorher: vorher || null, schluessel };
@@ -132,19 +143,21 @@ export function antworten(kern) {
    * Nimmt eine Bewertung zurück — für den Fehlgriff, „Gut" statt „Nochmal".
    *
    * Die Bewertung wird gelöscht (mit Löschvermerk, damit auch andere Geräte
-   * sie verwerfen), der Kartenzustand kehrt zu dem davor zurück. War die
-   * Karte vorher neu, wird sie wieder neu. Der zurückgeholte Zustand trägt
+   * sie verwerfen), der Kartenzustand kehrt zu dem davor zurück, samt dem, was
+   * seither anderswo dazukam. War die Karte vorher neu, wird sie wieder neu. Der zurückgeholte Zustand trägt
    * die jetzige Zeit: Er ist die jüngste Fassung, und der Abgleich soll ihn
    * übernehmen, nicht den verworfenen.
    */
   async function abrufZuruecknehmen({ review, schluessel, vorher }) {
     if (!review) return;
+    if (kern.verlauf()) await kern.verlauf();
     const zeit = jetzt();
     const weg = { ...review, deleted: true, updatedAt: zeit };
     const [cardId, richtung] = schluessel.split(":");
-    const zurueck = vorher
-      ? { ...vorher, updatedAt: zeit }
-      : neuerZustand(cardId, richtung, review.setId, review.subjectId, zeit);
+    const stand = standNachAenderung({ stand: lesen().zustaende[schluessel], vorher, weg: review,
+      antworten: lesen().reviews.filter((r) => r.cardId === cardId && r.richtung === richtung),
+      fach: lesen().faecher.find((f) => f.id === review.subjectId), einstellungen: lesen().einstellungen });
+    const zurueck = { ...(stand || vorher || neuerZustand(cardId, richtung, review.setId, review.subjectId, zeit)), updatedAt: zeit };
     setze({
       reviews: lesen().reviews.filter((r) => r.id !== review.id),
       zustaende: { ...lesen().zustaende, [schluessel]: zurueck },
