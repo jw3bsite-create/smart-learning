@@ -7,7 +7,7 @@
  * Hintergrund. Rückgängig wartet, bis das Speichern durch ist.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useDaten, useMaskenVerzeichnis } from "../../core/store.jsx";
 import * as ablauf from "../../core/abruflauf.js";
 import { rundeBauen, rundeBeginnen, endspurtStapel } from "../../core/rundenbau.js";
@@ -294,7 +294,8 @@ export function useAbruflauf(orte) {
     tippUhr.current = setTimeout(() => { tippUhr.current = null; merken.current(); }, TIPPEN_MERKEN_MS);
     return () => clearTimeout(tippUhr.current);
   }, [eingabe]);
-  useEffect(() => {
+  /* Beim Verlassen, bevor die Startseite liest, was groß zuletzt getippt war. */
+  useLayoutEffect(() => {
     const sofort = () => { if (tippUhr.current) { clearTimeout(tippUhr.current); tippUhr.current = null; merken.current(); } };
     window.addEventListener("pagehide", sofort);
     return () => { window.removeEventListener("pagehide", sofort); sofort(); };
