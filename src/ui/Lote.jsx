@@ -13,6 +13,7 @@
 
 import React, { useId, useLayoutEffect, useMemo, useRef } from "react";
 import { gebuendelt, linienEinzeln, linienPfade, HOECHSTENS, KLEIN_HOECHSTENS } from "../core/lote.js";
+import { MASS, RING, SCHAFT, STRICH, ansatzWeg } from "../core/ankerbild.js";
 import { bewegt } from "./uebergang.js";
 
 const HERAB = { duration: 700, easing: "cubic-bezier(0.2, 0, 0.1, 1)" };
@@ -80,8 +81,13 @@ export const LoteKlein = React.memo(function LoteKlein({ lote, breite = 108, hoe
   );
 });
 
-/** Der Anker im Raster 24, der Ring oben bei 12 und 1,7. Strich und Farbe setzt die Zeichnung darum. */
-export const AnkerForm = () => <><circle cx="12" cy="3.7" r="2" /><path d="M12 5.7V19M8.6 9.2h6.8M5 12.2c.2 4.2 3 6.8 7 6.8s6.8-2.6 7-6.8" /></>;
+/**
+ * Der Anker an einer Linie, die bei (0, 0) endet: Größe k, Strichstärke w. `faden`: Breite einer
+ * dünnen Linie, sie geht dann weich in den Ring über. Farbe setzt die Zeichnung darum.
+ */
+export const AnkerForm = ({ k = 1, w = 2, faden = 0 }) => <>
+  {faden > 0 && <path d={ansatzWeg(k, w, faden)} fill="currentColor" stroke="none" />}
+  <g transform={`scale(${k * MASS})`} strokeWidth={w * STRICH}><circle cy={RING.cy} r={RING.r} /><path d={SCHAFT} /></g></>;
 
 /** Eine Woche als sieben Striche, der älteste links. */
 export function Woche({ tage }) {

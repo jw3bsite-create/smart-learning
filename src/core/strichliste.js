@@ -70,9 +70,10 @@ export function haengend(tage, heute) {
   let letzter = null, rechts = 0;
   for (let i = ab; i < m; i += 1) {
     const platz = i % 5, x0 = 8 + Math.floor((i - ab) / 5) * BUENDELSCHRITT, quer = platz === 4;
-    const x = quer ? x0 + 40 : x0 + platz * ABSTAND, unten = i === m - 1 ? 22 : 32;
-    const d = quer ? weg("M", x0 - 7, 27, "L", x, 9) : weg("M", x, 1, "V", unten);
-    if (i === m - 1) letzter = { d, x, y: quer ? 9 : unten - 1, quer, da: fertig }; else da.push(d);
+    const x = quer ? x0 + 40 : x0 + platz * ABSTAND, heutiger = i === m - 1, y = quer ? 13 : 21;
+    /* Am heutigen endet die Linie im Strich des Rings, sonst ragte ihr rundes Ende in sein Loch. Vom queren hängt der Anker an einem kurzen Stück senkrecht. */
+    const d = quer ? weg("M", x0 - 7, 27, "L", x, 9, ...(heutiger ? ["V", y - 0.4] : [])) : weg("M", x, 1, "V", heutiger ? y - 0.4 : 32);
+    if (heutiger) letzter = { d, x, y, quer, da: fertig }; else da.push(d);
     rechts = x;
   }
   return { breite: Math.max(EIN_BUENDEL, rechts + 9), mehr: ab > 0, da: da.join(""), letzter };

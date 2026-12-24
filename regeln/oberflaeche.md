@@ -94,6 +94,13 @@ Regeln, die man dem Aussehen nicht ansieht.
   Links, Schlüssel, Meldungen. Wer neuen Text zum Abschreiben zeigt, trägt ihn dort ein.
   In Knöpfen und beim Abrufen bleibt es aus, auch am PC und auf der Startseite (Wunsch des Nutzers).
 
+- **(267)** Den Anker gibt es in einer Zeichnung (`core/ankerbild.js`), Fisch und Zeichen der App
+  in `core/fischbild.js`, aus der Vorlage des Nutzers. Ursprung ist die Oberkante des Rings: Dort
+  endet jede Linie senkrecht, in der Farbe des Ankers und ohne in das Ringloch zu ragen (runde
+  Enden etwas kürzer). Um diesen Punkt pendelt er, sonst risse die Verbindung auf. Dünne Linien
+  gehen mit `ansatzWeg` weich in den Ring über. Symbole schreibt `npm run symbole`; bis 64 Punkte
+  nur der Anker, der Fisch verschwämme.
+
 ## Wege
 
 - **(38)** Zurück geht über den Verlauf (`zurueck`, `zurueckZu`, `ersetze` in `ui/wege.js`). Ein

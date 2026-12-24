@@ -46,9 +46,9 @@ export const Haengend = React.memo(function Haengend({ tage, heute, neu = false 
   const h = l.letzter;
   const heutiger = (
     <g key={tage} className={"letzter" + (h.da ? "" : " offen") + (h.quer ? " quer" : "") + (neu ? " neu" : "")}
-      style={{ transformOrigin: h.x + "px " + (h.quer ? h.y : 0) + "px" }}>
+      style={{ transformOrigin: h.x + "px " + (h.quer ? 9 : 0) + "px" }}>
       <path d={h.d} />
-      <g transform={`translate(${h.x - 12} ${h.y - 1.7})`} strokeWidth="2.1"><AnkerForm /></g>
+      <g transform={`translate(${h.x} ${h.y})`}><AnkerForm k={1.05} w={2.1} /></g>
     </g>
   );
   return (
