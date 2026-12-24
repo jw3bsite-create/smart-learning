@@ -74,8 +74,9 @@ export function FehlerKarten({ fehler, ab, setAb }) {
   );
 }
 
-/* Wie weit Frage und Antwort gescrollt waren: Geht die Runde groß weiter, baut sich der Platz danach neu auf. */
-let gerollt = { wo: null };
+/* Wie der Platz zuletzt aussah: Größe der Frage und wie weit beides gescrollt war. Nach dem großen Abrufen baut er
+   sich neu auf und soll genauso dastehen. */
+let zuvor = { wo: null };
 
 /* Was im Platz einen eigenen Tipp hat. Die Frage selbst ist auch ein Knopf, sie öffnet wie der Platz. */
 const EIGENER_TIPP = "button, a, input, textarea, select, label, math-field, [role=button]:not(.tagesfrage-frage)";
@@ -168,7 +169,8 @@ function Platz({ r, oben = null, geschafft, fehler, setAb, zurueck = null }) {
   const wahlfrei = r.einTippOffen || Boolean(aufgabe?.wiederholung);
   const feldOffen = Boolean(aufgabe) && lauf.phase === "tippen" && !rechenweg && (!wahlfrei || tippt === wo || lauf.eingabe !== "");
   const feld = useRef(null), mitte = useRef(null);
-  const { aufdecken, klein, stil } = useWandern(mitte, { wo, auf });
+  const [davor] = useState(() => (zuvor.wo === wo ? zuvor : null));
+  const { aufdecken, klein, stil, von } = useWandern(mitte, { wo, auf, anfang: davor?.von, schon: Boolean(davor) });
 
   /* Mit dem Feld rückt die Frage zusammen: Der Platz springt, der Text gleitet. */
   const lageVorher = useRef(null), war = useRef({ wo, feldOffen });
@@ -203,8 +205,8 @@ function Platz({ r, oben = null, geschafft, fehler, setAb, zurueck = null }) {
   };
   useLayoutEffect(() => {
     const stellen = [".tagesfrage-frage", ".abruf-loesung"].map((x) => mitte.current?.querySelector(x));
-    if (gerollt.wo === wo) stellen.forEach((el, i) => { if (el) el.scrollTop = gerollt.stellen[i]; });
-    return () => { gerollt = { wo, stellen: stellen.map((el) => el?.scrollTop || 0) }; };
+    if (zuvor.wo === wo) stellen.forEach((el, i) => { if (el) el.scrollTop = zuvor.stellen[i]; });
+    return () => { zuvor = { wo, von, stellen: stellen.map((el) => el?.scrollTop || 0) }; };
   }, [wo, auf]);
 
   /* Synchron: Sonst öffnet das iPhone keine Tastatur, und am PC ginge der zweite Buchstabe verloren. */

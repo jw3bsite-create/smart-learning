@@ -48,7 +48,8 @@ export async function pruefen(w) {
   const { seite, schritt, soll, warte, schutzVorbei, gehe, knopf, text, ausDb } = w;
   const heute = async () => (await ausDb("reviews")).filter((r) => r.zeit > Date.now() - 600000);
   const klein = () => text(".tagesfrage-frage .frage"), gross = () => text(".abruf-frage .frage");
-  const lageJetzt = () => seite.evaluate(() => ({ seite: Math.round(window.scrollY), loesung: Math.round(document.querySelector(".tagesfrage .abruf-loesung").scrollTop) }));
+  const lageJetzt = () => seite.evaluate(() => ({ seite: Math.round(window.scrollY), loesung: Math.round(document.querySelector(".tagesfrage .abruf-loesung").scrollTop),
+    texte: [...document.querySelectorAll(".tagesfrage .passend-text")].map((t) => { const r = t.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map(Math.round).join(","); }).join(" ") }));
   const aufdecken = async (wo) => {
     await warte(1100);
     await seite.locator(wo + " .einschaetzung button").nth(1).click();
@@ -57,6 +58,7 @@ export async function pruefen(w) {
   };
   const schliessen = async () => { await knopf("Runde verlassen").click(); await seite.locator(KLEIN).waitFor(); await schutzVorbei(); };
 
+  let davor = null;
   await schritt("Tipp auf die Antwort: groß steht dieselbe Karte, aufgedeckt, mit Häkchen und Getipptem", async () => {
     await rundeStellen(w, "punkte", "lang", "kurz");
     soll((await klein()) === KARTEN.punkte[0], "falsche Karte: " + await klein());
@@ -67,6 +69,7 @@ export async function pruefen(w) {
     await seite.locator(KLEIN + " .kernpunkte button").nth(2).click();
     soll((await haken(w, KLEIN)) === "x-x" && (await w.weg()) === "/start", "ein Häkchen öffnete die Runde: " + await haken(w, KLEIN));
     await seite.evaluate(() => window.scrollTo(0, 40));
+    davor = await lageJetzt();
     await seite.getByText("Drei Merkmale").click();
     await seite.locator(GROSS + LOESUNG).waitFor({ timeout: 2000 });
     soll((await gross()) === KARTEN.punkte[0], "groß eine andere Karte: " + await gross());
@@ -80,7 +83,7 @@ export async function pruefen(w) {
     await schliessen();
     soll((await klein()) === KARTEN.punkte[0] && (await haken(w, KLEIN)) === "xxx", (await klein()) + " " + await haken(w, KLEIN));
     soll(/Reime/.test(await text(KLEIN + " .abruf-getippt")), "das Getippte fehlt");
-    soll((await lageJetzt()).seite === 40, "andere Scrollstelle: " + JSON.stringify(await lageJetzt()));
+    soll(davor.seite === 40 && JSON.stringify(await lageJetzt()) === JSON.stringify(davor), "war " + JSON.stringify(davor) + ", ist " + JSON.stringify(await lageJetzt()));
     const vor = (await heute()).length;
     /* Gleich nach dem Schließen: Die Uhr der Karte läuft weiter, sonst wäre das „nur durchgeklickt“. */
     await seite.locator(KLEIN + " .bewertung button").nth(2).click();
