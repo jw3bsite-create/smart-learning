@@ -139,12 +139,14 @@ function beschriften(linien, beste, { breite, punkt, schrift }) {
 
 /**
  * Das ganze Bild zu den Linien aus `rundenLinien`, im Maß der Vorlage.
- * `schrift` ist die Stufe Klein, Normal, Groß.
+ * `schrift` ist die Stufe Klein, Normal, Groß. `oben`: So hoch reicht, was
+ * oben über dem Bild liegt (Uhr, „···“); darunter erst beginnen die Enden.
  *
  * Den Anker trägt die festeste Karte, die zählt. Zu schnell Beantwortetes hängt
  * nie tiefer als sie, sonst feierte das Ende, was die Runde nicht gebracht hat.
  */
-export function tauchbild(alle, { breite = BREITE, halt = HALT, schrift = 1 } = {}) {
+export function tauchbild(alle, { breite = BREITE, halt = HALT, schrift = 1, oben = 0 } = {}) {
+  const versatz = Math.max(0, oben + 12 - tiefe(0));
   const gezaehlt = alle.filter((l) => l.gezaehlt !== false);
   const tiefste = Math.max(0, ...(gezaehlt.length ? gezaehlt : alle).map((l) => l.neu));
   const karten = alle.map((l) => ({ schluessel: l.schluessel, zaehlt: l.gezaehlt !== false, tage: klammer(l.neu, 0, tiefste), text: l.wann ?? tageKurz(l.neu) }));
@@ -156,13 +158,13 @@ export function tauchbild(alle, { breite = BREITE, halt = HALT, schrift = 1 } = 
     : gespitzt(auswahl([...karten].sort((a, b) => b.tage - a.tage || b.zaehlt - a.zaehlt), passen(breite)));
   const n = gezeigt.length, mitte = (n - 1) / 2;
   const schritt = n < 2 ? 0 : wenig ? Math.min(WEIT, (breite - 2 * RAND_WENIG) / (n - 1)) : (breite - 2 * RAND) / (n - 1);
-  const linien = gezeigt.map((l, i) => ({ ...l, x: glatt(breite / 2 + (i - mitte) * schritt), y: glatt(alle.length ? tiefe(l.tage) : halt) }));
+  const linien = gezeigt.map((l, i) => ({ ...l, x: glatt(breite / 2 + (i - mitte) * schritt), y: glatt(alle.length ? versatz + tiefe(l.tage) : halt) }));
   const beste = linien.filter((l) => l.tage === tiefste).sort((a, b) => b.zaehlt - a.zaehlt || Math.abs(a.x - breite / 2) - Math.abs(b.x - breite / 2))[0];
 
   const fein = feinheit(n), weg = Math.max(0, beste.y - halt);
   return {
     linien, beste, fein, ziel: glatt(weg), dauer: fahrtDauer(weg), hoehe: Math.ceil(beste.y + 60),
-    texte: alle.length ? beschriften(linien, beste, { breite, punkt: fein.punkt, schrift }) : [],
+    texte: alle.length ? beschriften(linien, beste, { breite, punkt: fein.punkt, schrift }).sort((a, b) => a.x - b.x) : [],
   };
 }
 
@@ -238,26 +240,30 @@ export function auslauf(ort, tempo, ende) {
 /* ---------------------------------- Satz --------------------------------- */
 
 /**
- * Was unter „Genug für heute.“ steht: ein Satz zur Runde, danach kurz, was noch
- * wartet. Bis zwölf Karten in Worten, darüber in Ziffern.
+ * Was unter dem Bild steht: `{ titel, satz }`. Ein Satz zur Runde, danach kurz,
+ * was noch wartet; bis zwölf Karten in Worten, darüber in Ziffern. Gelobt wird
+ * nur, was zählt: War alles zu schnell, steht das da.
  */
-export function tauchSatz(alle, { offen = 0, morgen = 0, uebung = false } = {}) {
+export function tauchText(alle, { offen = 0, morgen = 0, uebung = false } = {}) {
   const linien = uebung ? alle : alle.filter((l) => l.gezaehlt !== false), n = linien.length;
   const zahl = (k) => (Math.max(alle.length, k) > 12 ? String(k) : zahlwort(k));
   const karten = (k) => gross(zahl(k)) + (k === 1 ? " Karte" : " Karten");
-  const rest = offen ? " " + gross(zahlwort(offen)) + (offen === 1 ? " ist" : " sind") + " noch fällig."
+  const rest = offen ? " " + gross(zahlwort(offen)) + (offen === 1 ? " ist" : " sind") + " heute noch dran."
     : morgen ? " Morgen " + (morgen === 1 ? "wartet eine." : "warten " + zahlwort(morgen) + ".") : "";
-  if (!alle.length) return rest.trim();
-  if (uebung) return karten(n) + " geübt. Deine Termine bleiben, wie sie sind.";
-  if (!n) return karten(alle.length) + (alle.length === 1 ? " ging zu schnell und zählt nicht." : " gingen zu schnell und zählen nicht.") + rest;
+  const text = (titel, satz) => ({ titel, satz: (satz + rest).trim() });
+  if (!alle.length) return text("Runde zu Ende.", "Beantwortet hast du darin nichts.");
+  if (uebung) return { titel: "Geschafft.", satz: karten(n) + " geübt. Deine Termine bleiben, wie sie sind." };
+  if (!n) return text("Zu schnell.", alle.length === 1 ? "Die Karte zählt so nicht." : `Von den ${zahl(alle.length)} Karten zählt keine.`);
   const lange = linien.filter((l) => l.neu > LANG_AB_TAGEN).length, fester = linien.filter((l) => l.tiefer).length;
-  if (n === 1) {
-    const t = linien[0].neu;
-    return (t > 0 ? "Eine Karte hält jetzt " + (t === 1 ? "einen Tag" : tageKurz(t)) + "." : "Eine Karte, sie kommt heute noch einmal.") + rest;
-  }
   const davon = (k, eins, viele) => (k === n ? "alle " + viele : zahl(k) + " " + (k === 1 ? eins : viele));
-  if (lange) return `${karten(n)}, ${davon(lange, "hält", "halten")} länger als zwei Wochen.` + rest;
-  if (fester === n) return karten(n) + " sitzen fester als vorher." + rest;
-  if (fester) return `${karten(n)}, ${davon(fester, "sitzt", "sitzen")} fester als vorher.` + rest;
-  return karten(n) + " abgerufen, bald kommen sie wieder." + rest;
+  const satz = () => {
+    if (n === 1) {
+      const t = linien[0].neu;
+      return t > 0 ? "Eine Karte hält jetzt " + (t === 1 ? "einen Tag" : tageKurz(t)) + "." : "Eine Karte, sie kommt heute noch einmal.";
+    }
+    if (lange) return `${karten(n)}, ${davon(lange, "hält", "halten")} länger als zwei Wochen.`;
+    if (fester) return fester === n ? karten(n) + " sitzen fester als vorher." : `${karten(n)}, ${davon(fester, "sitzt", "sitzen")} fester als vorher.`;
+    return karten(n) + " abgerufen, bald kommen sie wieder.";
+  };
+  return text("Genug für heute.", satz());
 }

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ACHT, BREITE, HALT, WASSER, WASSER_ROLLEN, amEnde, aufwachen, auslauf, fahrtDauer, feinheit, feld, istNacht, passen, tauchSatz, tauchbild, tiefe, tiere, wachAb } from "../src/core/tauchgang.js";
+import { ACHT, BREITE, HALT, WASSER, WASSER_ROLLEN, amEnde, aufwachen, auslauf, fahrtDauer, feinheit, feld, istNacht, passen, tauchText, tauchbild, tiefe, tiere, wachAb } from "../src/core/tauchgang.js";
 import { kontrast } from "../src/core/farben.js";
 import { tageKurz } from "../src/core/rundenende.js";
 
@@ -65,7 +65,7 @@ test("Viele Karten: höchstens fünf Zahlen, keine doppelt, alle außen und im F
     const { texte, beste } = tauchbild(runde(n), { breite, schrift });
     assert.ok(texte.length > 1 && texte.length <= 5, n + ": " + texte.length);
     assert.equal(new Set(texte.map((t) => t.text)).size, texte.length);
-    for (const t of texte.slice(1)) assert.equal(t.an, t.x < beste.x ? "end" : "start");
+    for (const t of texte.filter((x) => x.von !== beste)) assert.equal(t.an, t.x < beste.x ? "end" : "start");
     for (const t of texte) assert.ok(t.x > 30 && t.x < breite - 30);
   }
   const gleich = tauchbild(Array.from({ length: 40 }, (_, i) => karte(i, 1)));
@@ -151,18 +151,31 @@ test("Schrift und Knopf bleiben auf dem Wasser lesbar, bei Tag und Nacht", () =>
 });
 
 test("Der Satz fasst zusammen und sagt danach kurz, was noch wartet", () => {
-  const n = (k, neu, mehr) => Array.from({ length: k }, (_, i) => karte(i + "." + neu, neu, mehr));
-  assert.equal(tauchSatz([...n(9, 30), ...n(41, 3)]), "50 Karten, 9 halten länger als zwei Wochen.");
-  assert.equal(tauchSatz([...n(1, 30), ...n(4, 3)], { offen: 3 }), "Fünf Karten, eine hält länger als zwei Wochen. Drei sind noch fällig.");
-  assert.equal(tauchSatz(n(5, 30)), "Fünf Karten, alle halten länger als zwei Wochen.");
-  assert.equal(tauchSatz(n(5, 3), { morgen: 1 }), "Fünf Karten sitzen fester als vorher. Morgen wartet eine.");
-  assert.equal(tauchSatz([...n(3, 3), ...n(2, 0)]), "Fünf Karten, drei sitzen fester als vorher.");
-  assert.equal(tauchSatz(n(20, 0)), "20 Karten abgerufen, bald kommen sie wieder.");
-  assert.equal(tauchSatz(n(1, 58)), "Eine Karte hält jetzt 58 Tage.");
-  assert.equal(tauchSatz(n(1, 1)), "Eine Karte hält jetzt einen Tag.");
-  assert.equal(tauchSatz(n(1, 0)), "Eine Karte, sie kommt heute noch einmal.");
-  assert.equal(tauchSatz(n(5, 9), { uebung: true, offen: 3 }), "Fünf Karten geübt. Deine Termine bleiben, wie sie sind.");
-  assert.equal(tauchSatz(n(2, 9, { gezaehlt: false }), { offen: 2 }), "Zwei Karten gingen zu schnell und zählen nicht. Zwei sind noch fällig.");
-  assert.equal(tauchSatz([], { morgen: 4 }), "Morgen warten vier.");
-  assert.equal(tauchSatz([]), "");
+  const n = (k, neu, mehr) => Array.from({ length: k }, (_, i) => karte(i + "." + neu, neu, mehr)), satz = (...a) => tauchText(...a).satz;
+  assert.equal(satz([...n(9, 30), ...n(41, 3)]), "50 Karten, 9 halten länger als zwei Wochen.");
+  assert.equal(satz([...n(1, 30), ...n(4, 3)], { offen: 3 }), "Fünf Karten, eine hält länger als zwei Wochen. Drei sind heute noch dran.");
+  assert.equal(satz(n(5, 30)), "Fünf Karten, alle halten länger als zwei Wochen.");
+  assert.equal(satz(n(5, 3), { morgen: 1 }), "Fünf Karten sitzen fester als vorher. Morgen wartet eine.");
+  assert.equal(satz([...n(3, 3), ...n(2, 0)]), "Fünf Karten, drei sitzen fester als vorher.");
+  assert.equal(satz(n(20, 0)), "20 Karten abgerufen, bald kommen sie wieder.");
+  assert.equal(satz(n(1, 58)), "Eine Karte hält jetzt 58 Tage.");
+  assert.equal(satz(n(1, 1)), "Eine Karte hält jetzt einen Tag.");
+  assert.equal(satz(n(1, 0)), "Eine Karte, sie kommt heute noch einmal.");
+  assert.equal(tauchText(n(5, 3)).titel, "Genug für heute.");
+});
+
+test("Gelobt wird nur, was zählt", () => {
+  const schnell = (k) => Array.from({ length: k }, (_, i) => karte(i, 9, { gezaehlt: false, wann: "nicht gezählt" }));
+  assert.deepEqual(tauchText(schnell(2), { offen: 2 }), { titel: "Zu schnell.", satz: "Von den zwei Karten zählt keine. Zwei sind heute noch dran." });
+  assert.equal(tauchText(schnell(1)).satz, "Die Karte zählt so nicht.");
+  assert.equal(tauchText([...schnell(3), karte("a", 2), karte("b", 2)]).satz, "Zwei Karten sitzen fester als vorher.");
+  assert.deepEqual(tauchText(schnell(5), { uebung: true, offen: 3 }), { titel: "Geschafft.", satz: "Fünf Karten geübt. Deine Termine bleiben, wie sie sind." });
+  assert.deepEqual(tauchText([], { morgen: 4, uebung: true }), { titel: "Runde zu Ende.", satz: "Beantwortet hast du darin nichts. Morgen warten vier." });
+});
+
+test("Was oben liegt, verdeckt keinen Punkt", () => {
+  const frei = tauchbild([karte(0, 0), karte(1, 5)]), eng = tauchbild([karte(0, 0), karte(1, 5)], { oben: 81 });
+  assert.equal(eng.linien[0].y, 93);
+  assert.ok(Math.abs(eng.beste.y - frei.beste.y - 23) < 0.02);
+  assert.equal(tauchbild([karte(0, 0)], { oben: 40 }).linien[0].y, 70);
 });
