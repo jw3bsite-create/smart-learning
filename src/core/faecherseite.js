@@ -135,7 +135,7 @@ export function ausblick({ zustaende, faecher = [], offen = {}, tage = AUSBLICK_
 export function lageSatz({ gesamt = 0, neu = 0, ueberfaellig = 0, portion = null, heute = 0, rest = 0 } = {}) {
   if (portion && rest > 0) {
     /* Neue gibt es trotzdem, wenn nur ein Teil der Fächer zurückliegt. */
-    return "Davon genügen heute " + heute + "." + (neu ? "" : " Neue Karten warten, bis der Rückstand kleiner ist.");
+    return (heute ? "Davon genügen heute " + heute + "." : "Genug für heute.") + (neu ? "" : " Neue Karten warten, bis der Rückstand kleiner ist.");
   }
   if (ueberfaellig > 0 && ueberfaellig < gesamt) return ueberfaellig === 1 ? "Eine davon wartet schon länger." : ueberfaellig + " davon warten schon länger.";
   return "";

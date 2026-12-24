@@ -80,5 +80,7 @@ test("Der Satz zur Lage steht nur, wenn etwas liegen blieb", () => {
   assert.equal(lageSatz({ gesamt: 9, ueberfaellig: 0 }), "");
   assert.equal(lageSatz({ gesamt: 9, ueberfaellig: 4 }), "4 davon warten schon länger.");
   assert.equal(lageSatz({ gesamt: 90, ueberfaellig: 60, portion: 40, heute: 40, rest: 50 }), "Davon genügen heute 40. Neue Karten warten, bis der Rückstand kleiner ist.");
+  assert.equal(lageSatz({ gesamt: 50, ueberfaellig: 20, portion: 40, heute: 0, rest: 50 }), "Genug für heute. Neue Karten warten, bis der Rückstand kleiner ist.", "die Tagesportion ist geschafft");
+  assert.equal(lageSatz({ gesamt: 50, neu: 3, ueberfaellig: 20, portion: 40, heute: 0, rest: 50 }), "Genug für heute.");
   assert.equal(lageSatz({ gesamt: 90, neu: 3, ueberfaellig: 60, portion: 40, heute: 40, rest: 50 }), "Davon genügen heute 40.", "in den übrigen Fächern kommen neue");
 });
