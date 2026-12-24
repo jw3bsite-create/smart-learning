@@ -4,7 +4,7 @@
  */
 
 import React, { useMemo, useRef, useState } from "react";
-import { rundenLinien, rundenSatz, tageKurz } from "../../core/rundenende.js";
+import { rundenLinien, rundenSatz } from "../../core/rundenende.js";
 import { mengenFuer } from "../../core/rundenwahl.js";
 import { lernwoche } from "../../core/startseite.js";
 import { useDaten } from "../../core/store.jsx";
@@ -28,7 +28,7 @@ export default function Ende({ r, aufSchliessen }) {
   const alle = useMemo(() => rundenLinien(lauf.ergebnisse, zustaende), [lauf.ergebnisse, zustaende]);
   const linien = useMemo(() => {
     const groesste = Math.max(446, ...alle.map((l) => laenge(Math.max(l.alt, l.neu))));
-    return alle.map((l) => ({ schluessel: l.schluessel, von: laenge(l.alt) / groesste, nach: laenge(l.neu) / groesste, text: tageKurz(l.neu) }));
+    return alle.map((l) => ({ schluessel: l.schluessel, von: laenge(l.alt) / groesste, nach: laenge(l.neu) / groesste, text: l.wann }));
   }, [alle]);
   const gesunken = useGesunken();
   const seit = useRef(Date.now());

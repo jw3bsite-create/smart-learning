@@ -26,12 +26,12 @@ export default function Fall({ linien: alle, gesunken }) {
   const rand = n <= 5 ? 13.3 : 4.1;
   const einzeln = n <= BESCHRIFTET;
   return (
-    <div className={"fall" + (einzeln ? "" : " viele")} aria-hidden="true">
+    <div className={"fall" + (einzeln ? n > 4 ? " eng" : "" : " viele")} aria-hidden="true">
       {linien.map((l, i) => (
         <div key={l.schluessel} className="fall-linie" style={{
           left: (n === 1 ? 50 : rand + (i * (100 - 2 * rand)) / (n - 1)) + "%",
           "--h": gesunken ? l.nach : l.von, "--nach": i }}>
-          <i /><b>{einzeln && l.text && <span>{l.text}</span>}</b>
+          <i /><b>{einzeln && l.text && <span>{l.text.replace(/(\d) /, "$1\u00a0")}</span>}</b>
         </div>
       ))}
     </div>

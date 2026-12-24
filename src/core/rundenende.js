@@ -3,8 +3,9 @@
  * dazu ein Satz, was sie gebracht hat. In Tagen, nicht in Prozent.
  */
 
-import { NOTEN } from "./fsrs.js";
+import { NOTEN, istNeu } from "./fsrs.js";
 import { tageBisTermin } from "./lote.js";
+import { lerntagBeginn } from "./util.js";
 import { zahlwort, gross } from "./startseite.js";
 
 /** Mehr Linien zeichnet das Ende nicht. */
@@ -22,14 +23,28 @@ export function rundenLinien(ergebnisse, zustaende = {}, zeit = Date.now()) {
     je.set(e.schluessel, {
       schluessel: e.schluessel, note: e.note,
       alt: alt ? alt.alt : e.verbucht?.zustand ? tageBisTermin(e.verbucht.vorher, zeit) : jetzt,
-      neu: jetzt,
+      neu: jetzt, wann: standKurz(zustaende[e.schluessel], zeit),
     });
   }
   return [...je.values()].map((x) => ({ ...x, tiefer: x.note !== NOTEN.NOCHMAL && x.neu > x.alt }));
 }
 
-/** „18 Tage“ unter einer Linie; noch einmal heute heißt „gleich“. */
-export const tageKurz = (tage) => (tage <= 0 ? "gleich" : tage === 1 ? "1 Tag" : tage + " Tage");
+/** „18 Tage“, „5 Monate“, „1,5 Jahre“. */
+export function tageKurz(tage) {
+  if (tage <= 0) return "heute noch";
+  if (tage < 100) return tage === 1 ? "1 Tag" : tage + " Tage";
+  return tage < 365 ? Math.round(tage / 30.44) + " Monate" : (tage / 365.25).toFixed(1).replace(".", ",").replace(",0", "") + " Jahre";
+}
+
+/** Bis zu einem Termin, auf dem Knopf und am Ende der Runde: „10 Min.“, „heute noch“, „18 Tage“. */
+export function terminKurz(due, zeit = Date.now()) {
+  const minuten = Math.ceil((due - zeit) / 60000);
+  if (minuten > 0 && minuten < 60) return minuten + " Min.";
+  return tageKurz(due <= zeit ? 0 : Math.round((lerntagBeginn(due) - lerntagBeginn(zeit)) / 86400000));
+}
+
+/** Dasselbe für einen Lernstand, der bleibt, wie er ist. */
+export const standKurz = (zustand, zeit = Date.now()) => (!zustand || istNeu(zustand) ? "noch neu" : terminKurz(zustand.due, zeit));
 
 /** Ein bis zwei Sätze unter der Überschrift. `uebung`: nichts davon änderte Termine. */
 export function rundenSatz(linien, { offen = 0, morgen = 0, uebung = false } = {}) {

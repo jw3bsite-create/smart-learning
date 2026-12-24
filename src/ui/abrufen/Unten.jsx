@@ -6,7 +6,6 @@
 
 import React, { useEffect, useState } from "react";
 import { NOTEN, NOTEN_NAMEN } from "../../core/fsrs.js";
-import { tageKurz } from "../../core/rundenende.js";
 import { hatFormel } from "../../core/formel.js";
 import Antworten from "../Antworten.jsx";
 import Einschaetzung from "../Einschaetzung.jsx";
@@ -14,16 +13,6 @@ import Formel from "../Formel.jsx";
 import Zeichenleiste from "../Zeichenleiste.jsx";
 import { ANTWORTFELD, useTippSchutz } from "../bedienung.js";
 import { Knopf, SymbolKnopf, useMerker } from "../basis.jsx";
-
-const TAG = 86400000;
-/** Der nächste Abstand unter jeder Bewertung. */
-const abstand = (ms) => {
-  if (ms === undefined) return "";
-  const tage = Math.round(ms / TAG);
-  if (tage < 1) return "gleich";
-  if (tage < 100) return tageKurz(tage);
-  return tage < 365 ? Math.round(tage / 30.44) + " Monate" : (tage / 365.25).toFixed(1).replace(".", ",").replace(",0", "") + " Jahre";
-};
 
 export default function Unten({ r, feld, feldOffen, wahlfrei, tippen, imKopf, waehlen, fertig, breit, aufStart = false }) {
   const { lauf, teile, rechenweg, wo } = r;
@@ -84,7 +73,7 @@ function Bewertung({ r, schutz, breit }) {
       wahl={noten.map((note) => ({ wert: note, inhalt: (
         <>
           <span className="bewertung-name">{NOTEN_NAMEN[note]}{breit && <kbd aria-hidden="true">{note}</kbd>}</span>
-          <span className="bewertung-wann">{abstand(r.abstaende?.[note])}</span>
+          <span className="bewertung-wann">{r.wann?.[note]}</span>
         </>) }))} />
   );
 }

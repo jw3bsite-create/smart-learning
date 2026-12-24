@@ -22,6 +22,7 @@ import { vorschau } from "../../core/lernstand.js";
 import { id as neueId, neuesReview } from "../../core/model.js";
 import { kernpunkte, leichtErlaubt, kernpunktDaten } from "../../core/kernpunkte.js";
 import { maskenAntwort } from "../../core/masken.js";
+import { standKurz, terminKurz } from "../../core/rundenende.js";
 import { gewichtNachKlausur, klausurHoechst } from "../../core/klausuren.js";
 import { abrufStapel } from "../../core/fachordner.js";
 import { aktiv } from "../../core/massnahmen.js";
@@ -42,6 +43,8 @@ const MELDUNG_MS = 5000;
 const MELDUNG_LANG_MS = 14000;
 /** Getipptes wird erst nach dieser Pause gemerkt, nicht bei jedem Zeichen. */
 const TIPPEN_MERKEN_MS = 400;
+
+const TAG = 86400000;
 
 const neueKennung = () => "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
@@ -138,18 +141,32 @@ export function useAbruflauf(orte) {
   const punkte = useMemo(() => (teile && !rechenweg && aktiv(einstellungen, "m1") ? kernpunkte(teile.loesung) : []), [teile, einstellungen]);
   const genau = lauf.phase === "aufgedeckt" && ablauf.stimmtGenau(lauf, teile);
   const leicht = leichtErlaubt(punkte.length, !getippt, lauf.mitHinweis);
-  /* Was nach dem Tipp gespeichert würde: erst nach dem Aufdecken, vorher steht
-     die Einschätzung nicht fest, und an ihr hängt der Aufschlag. */
-  const abstaende = useMemo(() => {
+  /** Womit die Runde eine Antwort einordnet (wiedervorlage.js); `erinnert` ist die Zeit bis zum Aufdecken. */
+  const einordnung = (erinnert, jetzt) => {
+    const zeiten = zeitenAusVerlauf(reviews, aufgabe.karte.setId);
+    const stapelMs = stapelMedian(zeiten.stapel);
+    return { zeitMs: Math.round(kappen(erinnert, stapelMs)), stapelMs, jetzt, danach, werte: werteFuer(aktiv(einstellungen, "m5")),
+      referenzMs: referenz(zeiten.jeKarte.get(aufgabe.karte.id) || [], stapelMs) };
+  };
+  /* Wann die Karte nach jeder Note wiederkommt. Erst nach dem Aufdecken: Vorher
+     steht die Einschätzung nicht fest, und an ihr hängt der Aufschlag. Kommt sie
+     heute noch, sagt die Runde, wann; sonst gilt der Termin, der gespeichert wird. */
+  const wann = useMemo(() => {
     if (!aufgabe || lauf.phase !== "aufgedeckt") return null;
-    const { karte, richtung, fachId: subjectId, schluessel } = aufgabe;
-    return vorschau({
-      basis: zustaende[schluessel] || neuerZustand(karte.id, richtung, karte.setId, subjectId),
-      review: neuesReview({ cardId: karte.id, richtung, konfidenz: lauf.konfidenz }),
+    const { karte, richtung, fachId: subjectId, schluessel } = aufgabe, jetzt = Date.now();
+    const stand = zustaende[schluessel] || neuerZustand(karte.id, richtung, karte.setId, subjectId);
+    const termine = vorschau({
+      basis: stand, review: neuesReview({ cardId: karte.id, richtung, konfidenz: lauf.konfidenz, zeit: jetzt }),
       historie: reviews.filter((x) => x.cardId === karte.id && x.richtung === richtung),
       fach: fachVon(subjectId), einstellungen,
     });
-  }, [wo, lauf.phase, zustaende[aufgabe?.schluessel], verlaufDa, tagesSchluessel()]);
+    const opt = einordnung(uhr.current.erinnert ?? uhrVorgabe.current?.erinnert ?? stoppuhr.gelaufen(), jetzt);
+    return Object.fromEntries(Object.values(NOTEN).map((note) => {
+      const zaehlt = ablauf.flagFuer(lauf, note) === "normal";
+      const inRunde = note !== NOTEN.NOCHMAL && zaehlt && termine[note] >= TAG ? null : ablauf.wiederInRunde(lauf, note, opt);
+      return [note, inRunde || (zaehlt ? terminKurz(jetzt + termine[note], jetzt) : standKurz(stand, jetzt))];
+    }));
+  }, [wo, lauf.phase, lauf.aufgaben, zustaende[aufgabe?.schluessel], verlaufDa, tagesSchluessel()]);
 
   /* ------------------------------- Schritte ------------------------------ */
   const opt = { danach, einTipp, rechenweg };
@@ -181,26 +198,22 @@ export function useAbruflauf(orte) {
     bewertet.current = wo;
     const zeit = Date.now();
     const umbau = note === NOTEN.NOCHMAL && aktiv(einstellungen, "m5b") && istProblemkarte(reviews, aufgabe.schluessel);
-    const zeiten = zeitenAusVerlauf(reviews, aufgabe.karte.setId);
-    const stapelMs = stapelMedian(zeiten.stapel);
-    const zeitMs = Math.round(kappen(uhr.current.erinnert ?? stoppuhr.anhalten(), stapelMs));
+    const ordnung = einordnung(uhr.current.erinnert ?? stoppuhr.anhalten(), zeit);
     const angaben = {
-      antwortzeit: uhr.current.antwort ?? zeit - uhr.current.beginn, erinnerungszeit: zeitMs, eingabeLeer: !getippt,
+      antwortzeit: uhr.current.antwort ?? zeit - uhr.current.beginn, erinnerungszeit: ordnung.zeitMs, eingabeLeer: !getippt,
       mitHinweis: lauf.mitHinweis, flag: ablauf.flagFuer(lauf, note), modus: lauf.cram ? "endspurt" : "abrufen",
       kernpunkte: kernpunktDaten(punkte.length, lauf.haken.length, note),
     };
     const speichern = abrufVerbuchen({ karte: aufgabe.karte, stapel: aufgabe.stapel, richtung: aufgabe.richtung, bewertung: note,
       konfidenz: lauf.konfidenz, fach: fachVon(aufgabe.fachId), zeit, ...angaben });
     setLauf(ablauf.nachBewertung(lauf, note, {
-      angaben: { ...angaben, stimmtGenau: genau, frage: frageText(teile), loesung: teile.loesung },
-      zeitMs, stapelMs, referenzMs: referenz(zeiten.jeKarte.get(aufgabe.karte.id) || [], stapelMs), jetzt: zeit,
-      werte: werteFuer(aktiv(einstellungen, "m5")), danach,
+      ...ordnung, angaben: { ...angaben, stimmtGenau: genau, frage: frageText(teile), loesung: teile.loesung },
     }));
     const sicherFalsch = note === NOTEN.NOCHMAL && lauf.konfidenz === KONFIDENZ.SICHER;
     const davor = { lauf: { ...lauf, innehalten: null }, wo, uhren: { ...uhr.current, antwort: angaben.antwortzeit } };
     setMeldung({ note, aufgabe, speichern, davor, sicherFalsch, umbau: umbau ? aufgabe.karte : null,
       text: umbau ? null : sicherFalsch && erstesMal("sicher-falsch") ? "Morgen steht sie bei den Fehlern von gestern."
-        : note === NOTEN.NOCHMAL && erstesMal("nochmal") ? "Die Karte kommt in dieser Runde gleich noch einmal." : null });
+        : note === NOTEN.NOCHMAL && erstesMal("nochmal") ? "Die Karte kommt in dieser Runde noch einmal." : null });
     speichern.then((verbucht) => {
       setLauf((l) => ablauf.verbuchtNachtragen(l, zeit, verbucht));
       if (verbucht?.zustand?.gesperrt && !verbucht?.vorher?.gesperrt && erstesMal("stillgelegt"))
@@ -367,7 +380,7 @@ export function useAbruflauf(orte) {
 
   return {
     lauf, aufgabe, teile, rechenweg, wo, anlass, danach, ort, anfang, uebungsRunde: Boolean(lauf.cram || lauf.zusatz === "vorziehen"),
-    einTippOffen: ablauf.einTippOffen(lauf, opt), getippt, punkte, genau, leicht, abstaende,
+    einTippOffen: ablauf.einTippOffen(lauf, opt), getippt, punkte, genau, leicht, wann,
     hinweis: hinweisText, hinweisDa: hinweisFrei({ hinweis: hinweisText, sichtbarMs: hinweisMs, phase: lauf.phase }),
     uhr, schreiben, maskeSchreiben, einschaetzen, antwortFertig, weiterschreiben, schrittPruefen, hakenUm, hinweisZeigen,
     bewerten, nachInnehalten, meldung, meldungWeg: () => setMeldung(null), rueckgaengig, bewertungAendern, aendert,

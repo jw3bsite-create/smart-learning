@@ -17,7 +17,7 @@ import { NOTEN, KONFIDENZ, istNeu } from "./fsrs.js";
 import { fortschrittAnteil, inStuecke, KURZE_RUNDE } from "./fortschritt.js";
 import { gleichwertig } from "./text.js";
 import { schrittBilanz } from "./model.js";
-import { sitzungBeginnen, antworten, zeitlichVorziehen } from "./wiedervorlage.js";
+import { sitzungBeginnen, antworten, zeitlichVorziehen, wannWieder } from "./wiedervorlage.js";
 
 /** So lange steht die Lösung allein, wenn „Sicher“ falsch war (f8). */
 export const INNEHALTEN_MS = 1500;
@@ -120,6 +120,17 @@ export function nachBewertung(lauf, note, { angaben = {}, zeitMs = 0, stapelMs, 
   });
   const ergebnis = { ...angaben, schluessel: a.schluessel, note, konfidenz: lauf.konfidenz, wiederholung: a.wiederholung || 0, zeit: jetzt };
   return zurStelle({ ...lauf, aufgaben, wv, ergebnisse: [...lauf.ergebnisse, ergebnis] }, lauf.stelle + 1, { danach });
+}
+
+/**
+ * Kommt die Karte nach dieser Note in dieser Runde noch einmal? → „in 8 Karten“,
+ * „am Ende“, „1 Min.“ …, sonst null. Gefragt wird die Bewertung selbst, damit
+ * der Knopf nichts anderes sagt, als danach geschieht. `opt` wie dort.
+ */
+export function wiederInRunde(lauf, note, opt) {
+  const danach = nachBewertung(lauf, note, opt), { schluessel } = aktuelle(lauf);
+  const ziel = danach.aufgaben.findIndex((a, i) => i > lauf.stelle && a.schluessel === schluessel);
+  return ziel < 0 ? null : wannWieder(danach.wv, lauf.stelle, ziel, opt.stapelMs, opt.werte);
 }
 
 /** Was verbucht wurde, nachtragen: Die nächste Frage wartet nicht aufs Speichern. */
