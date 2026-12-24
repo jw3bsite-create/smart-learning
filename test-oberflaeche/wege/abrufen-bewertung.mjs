@@ -9,7 +9,7 @@ import { mitEigenen, rundeStellen } from "./abrufen-gross.mjs";
 const TAG = 86400000;
 
 /** Das Volkslied sitzt seit Wochen, der Rest der eigenen Karten ist neu. */
-function mitBekannter() {
+export function mitBekannter() {
   const b = mitEigenen(), jetzt = Date.now(), karte = b.cards.find((k) => k.id === "gk_punkte"), { subjectId } = b.sets.find((s) => s.id === karte.setId);
   let stand = neuerZustand(karte.id, "td", karte.setId, subjectId, jetzt - 60 * TAG);
   const historie = [];

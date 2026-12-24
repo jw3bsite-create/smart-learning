@@ -2,6 +2,8 @@
    Auf der Startseite steht danach die Runde, wie sie gespeichert ist, nicht die vom Bildschirm davor. */
 import { cloudAnschliessen, oeffnen, warte, CLOUD_ADRESSE, CLOUD_SCHLUESSEL } from "../hilfen.mjs";
 import { mitEigenen, rundeStellen, KARTEN } from "./abrufen-gross.mjs";
+import { mitBekannter } from "./abrufen-bewertung.mjs";
+import { terminKurz } from "../../src/core/rundenende.js";
 
 export const lage = { roh: mitEigenen };
 
@@ -79,6 +81,32 @@ export async function pruefen(w) {
     soll(r.id === "rtest" && r.stelle === 1 && r.beantwortet === 1, "die Runde von gestern ging weiter: " + JSON.stringify(r));
   });
   await abends.schliessen();
+
+  /* Nur die eigenen Karten: Heute und an jedem anderen Tag steht gleich viel an, daran merkt es die App also nicht. */
+  const wenige = mitBekannter();
+  wenige.sets = wenige.sets.filter((x) => x.id === "gk");
+  for (const was of ["cards", "cardstates", "reviews"]) wenige[was] = wenige[was].filter((x) => x.setId === "gk");
+  const lange = await oeffnen({ adresse, vorher, bestand: wenige });
+  await schritt("Die aufgedeckte Karte liegt über vier Uhr offen: Der Knopf rechnet mit dem neuen Tag, und so wird gespeichert", async () => {
+    const s = lange.seite, wann = async () => (await s.locator(GROSS + " .bewertung-wann").allInnerTexts()).slice(1).join(" | ");
+    await rundeStellen(griffe(s), "punkte", "lang");
+    await gross(s);
+    await aufdecken(s, GROSS);
+    /* Beim ersten Mal ändert sich noch, was fällig ist, beim zweiten nur der Tag. */
+    let steht = await wann();
+    for (const mal of [1, 2]) {
+      const davor = steht;
+      await vorstellen(s, 20 * 86400000);
+      await s.evaluate(() => { document.dispatchEvent(new Event("visibilitychange")); }); await warte(600);
+      steht = await wann();
+      soll(steht !== davor, mal + ". Mal noch vom alten Tag: " + steht);
+    }
+    await s.locator(GROSS + " .bewertung button").nth(2).click(); await warte(500);
+    const z = await s.evaluate(() => new Promise((f) => { const q = indexedDB.open("karteikasten"); q.onsuccess = () => {
+      const a = q.result.transaction("cardstates").objectStore("cardstates").get("gk_punkte:td"); a.onsuccess = () => { q.result.close(); f(a.result); }; }; }));
+    soll(terminKurz(z.due, z.last_review) === steht.split(" | ")[1], "gespeichert: " + terminKurz(z.due, z.last_review) + ", auf dem Knopf: " + steht);
+  });
+  await lange.schliessen();
 
   await schritt("Fehler von gestern groß neu geladen: Nach dem Schließen steht derselbe Fehler da", async () => {
     await rundeStellen(w, "kurz", "lang", "punkte");
