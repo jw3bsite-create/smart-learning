@@ -23,7 +23,7 @@ heißt es „Cloud“.
 
 Diese Datei trägt nur, was immer gilt. **Lies vor einer Änderung die Datei ihres
 Bereichs.** Jede Regel hat eine feste Nummer, der Code nennt sie (`Regel 7`,
-`Fallstrick 8`; Fallstricke 1 bis 9 stehen als F1 bis F9). Neue Regeln ab 264.
+`Fallstrick 8`; Fallstricke 1 bis 9 stehen als F1 bis F9). Neue Regeln ab 265.
 
 | Datei | Wann |
 |---|---|
@@ -105,7 +105,8 @@ den Lernstand nicht an.
     gilt. Sicher, Unsicher, Keine Ahnung und Nochmal, Schwer, Gut sind Antworten: nichts ist
     vorausgewählt, die Markierung erscheint erst unter dem aufgelegten Finger.
 91. **Dieselbe Sache, dieselbe Zahl.** Was sagt, wie viel wartet, rechnet mit
-    `heuteAnstehend`, nie mit einer eigenen Formel daneben.
+    `heuteAnstehend`, nie mit einer eigenen Formel daneben, und schreibt es mit `dranText`
+    („58 fällig, 74 neu“).
 154. **Nie Daten ins Repo.** Das Projekt ist öffentlich. Vor jedem Commit mit neuen
     Dateien `git status` lesen; Schlüssel nie in `einstellungen`.
 

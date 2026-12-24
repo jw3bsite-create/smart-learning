@@ -44,7 +44,7 @@ export function tagesArt(anzahl, pensum = TAGESPENSUM, mindest = MINDESTTAG) {
 export const RUHETAGE_JE_MONAT = 2;
 
 /** Zählt für die Strähne: gewertete Abrufe und Übung, aber nichts Unechtes. */
-const zaehltFuerTag = (r) =>
+export const zaehltFuerTag = (r) =>
   r.flag === "normal" || r.flag === "practice" || r.flag === "cram";
 
 /**
@@ -172,7 +172,7 @@ export function tagesLage(reviews, faellig, pensum = TAGESPENSUM) {
     text: s.heuteGeschafft
       ? "Heute erledigt."
       : faellig > 0
-        ? faellig + (faellig === 1 ? " Karte wartet" : " Karten warten")
+        ? (faellig === 1 ? "Eine Karte ist fällig." : faellig + " Karten sind fällig.")
         : s.fehlendHeute + " Abrufe fehlen für heute",
   };
 }

@@ -12,14 +12,21 @@ und `ui/abrufen/*` zeichnen. Prüfungen: `abruflauf`, `ablauf`, `runde`,
 - **(91)** Dieselbe Sache, dieselbe Zahl. Alles, was sagt, wie viel wartet (Leiste,
   Startseite, Fächer, Stapel, Knöpfe, Runde), rechnet mit `heuteAnstehend`
   (`core/warteschlange.js`): Fälliges plus neue Karten bis zum Tageslimit je Fach.
-  Nie eine eigene Formel daneben. Stapel ohne Fach kommen nirgends vor. „Neu“ heißt:
-  kommt heute; je Stapel heißt es „ungesehen“. „Hängt“ zählt Karten (`gesperrtKarten`),
-  im Fehlerheft ist jede Richtung eine Zeile. `test/zahlen.test.js`.
+  Nie eine eigene Formel daneben, auch keine Summe über die Fächer: Mit gemeinsamem
+  Tageslimit ergäbe sie mehr. Geschrieben wird es überall mit `dranText`: „58 fällig,
+  74 neu“. „Fällig“ ist nie die Summe; eine Summe heißt „Karten“ („132 Karten abrufen“).
+  Stapel ohne Fach kommen nirgends vor. „Neu“ heißt: kommt heute; was noch nie dran
+  war, heißt sonst „ungesehen“. „Hängt“ zählt Karten (`gesperrtKarten`), im Fehlerheft
+  ist jede Richtung eine Zeile. Kurzbefehl und Push zählen, was bis zum Ende des Lerntags
+  fällig wird, die App nur, was es schon ist: Darum sagen sie „Heute warten 20 Karten“ und
+  nie „fällig“. `test/zahlen.test.js`, `test/rundenwahl.test.js`.
 - **(F8, 136, 137)** Karte und Abfragerichtung sind nicht dasselbe: `cardstates`
   zählt je Richtung. Neben „Karten“ steht `stapelKartenStand` (schwächste Richtung).
   Richtungen nie als `td`/`dt` hart schreiben, sondern `richtungenFuer(karte, stapel)`:
   Lückentexte haben `c1`, `c2` …, Aufgaben keine. Lernstände gelöschter Karten bleiben
-  in `zustaende`; wer zählt, nimmt `zustaendeImPlan` oder geht über die Karten.
+  in `zustaende`; wer zählt, nimmt `zustaendeImPlan` oder geht über die Karten. Nie
+  Gesehenes hat gar keinen Lernstand und fehlt in `zustaendeImPlan`: Anteile am ganzen
+  Bestand kommen aus `fachZaehlung().stufen` („Was sitzt“ ergab sonst 21 %).
 - **(F9)** Fortschritt kommt aus `cardstates`, nicht aus `progress`. Der alte Fächerplan
   lebt nur für die Übungsmodi.
 - **(135)** Zahlen hängen auch an der Uhr: `offen` in `core/store.jsx` zählt alle fünf
@@ -179,7 +186,18 @@ begänne ihr Stichtag vor dem Bau.
 ## Lernzeit
 
 - **(25)** Sie zählt Handlungen, nicht offene Fenster: nur auf Lern- und
-  Bearbeitungsseiten, sichtbar und mit Fokus, Pausen über `LEERLAUF` fallen heraus. Die
+  Bearbeitungsseiten, sichtbar und mit Fokus, Pausen über `LEERLAUF` fallen heraus. Übersichten
+  zählen nicht. Die Startseite ist eine, trägt aber die Runde des Tages: Dort zählt allein die
+  Arbeit an der Frage (tippen, einschätzen, bewerten, `anDerFrage`), kein Scrollen und kein
+  Tipp daneben. Der Zeitmesser erkennt sie am Platz `.tagesfrage .abruf-unten`; wer ihn
+  umbenennt, misst dort nichts mehr. Ältere Tage werden nicht nachgerechnet, sie heißen bei
+  mehr als einzelnen Antworten „nicht gemessen“ statt „unter 1 Min.“. Die
   Blöcke liegen nicht im React-Zustand und werden nur geschrieben, wenn sich ihr Ende
   geändert hat, sonst schöbe ein offenes Fenster den Abgleich endlos hinaus. Im
   Prüfbrowser ist `document.hasFocus()` falsch, dort wird nichts gemessen.
+- **(264)** „Zeit je Fach“ rechnet `core/fachzeit.js` erst zur Anzeige: Die Zeit vor einer
+  Antwort zählt zum Fach ihrer Karte. Ein Block kennt nur das Fach aus der Adresse, darum
+  standen zwei Stunden aus Runden über alle Fächer unter „Ohne Fach“. Gespeicherte Blöcke
+  werden dafür nie umgeschrieben. Die Fächer ergeben zusammen genau die Gesamtzeit; was
+  nicht sicher ist, heißt „Gemischt“, „Ohne Fach“ sind nur Stapel ohne Fach. Balken und
+  Reihenfolge messen beide das Lernen.

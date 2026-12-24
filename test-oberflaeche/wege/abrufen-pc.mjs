@@ -6,6 +6,8 @@ export const lage = { pc: true, roh: mitEigenen };
 export async function pruefen(w) {
   const { seite, schritt, soll, warte, gehe, text, ausDb } = w;
   await gehe("/start");
+  await seite.evaluate(() => { const echt = Date.now; window.__vor = 0; Date.now = () => echt() + window.__vor; document.hasFocus = () => true; });
+  const bekannt = new Set((await ausDb("lernzeit")).map((z) => z.id));
   await schritt("Lostippen öffnet das Feld, Enter beendet, 1 deckt auf, 3 bewertet", async () => {
     await seite.keyboard.type("wort eins");
     soll((await seite.locator(".tagesfrage .abruf-feld input").inputValue()) === "wort eins", "auf der Startseite: " + await seite.locator(".tagesfrage .abruf-feld input").inputValue());
@@ -18,6 +20,14 @@ export async function pruefen(w) {
     await seite.locator(".einschaetzung").waitFor();
     await warte(300);
     soll((await ausDb("reviews")).some((r) => r.zeit > Date.now() - 60000 && r.bewertung === 3 && r.konfidenz === 1), "nichts verbucht");
+  });
+  await schritt("Auch mit der Tastatur zählt die Runde auf der Startseite zur Lernzeit", async () => {
+    for (const taste of ["2", "3"]) { await seite.evaluate(() => { window.__vor += 20000; }); await warte(700); await seite.keyboard.press(taste); }
+    await warte(500);
+    await gehe("/faecher", 700);
+    const neu = (await ausDb("lernzeit")).filter((z) => !bekannt.has(z.id));
+    soll(neu.length === 1 && neu[0].bereich === "abrufen" && neu[0].sekunden >= 40, "gezählt: " + JSON.stringify(neu));
+    await gehe("/start", 700);
   });
   await schritt("Buchstaben tippen in der Runde, Z nimmt zurück, Esc verlässt", async () => {
     await warte(500);

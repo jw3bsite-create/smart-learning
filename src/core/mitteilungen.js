@@ -5,8 +5,9 @@
  * die rote Zahl und sieht sie nicht mehr. Drei Arten, vom Nutzer gewählt am
  * 19. November 2026:
  *
- *   pruefung  Eine Prüfung ist höchstens eine Woche entfernt, und im Fach ist
- *             noch etwas offen.
+ *   pruefung  Eine Prüfung ist höchstens eine Woche entfernt, und von ihrem
+ *             Stoff ist etwas fällig oder noch ungesehen. Ein verbrauchtes
+ *             Tageslimit für neue Karten ändert daran nichts.
  *   ruht      Ein Stapel ruht länger als die Zeit, nach der er erinnert
  *             werden wollte (core/model.js, `ruht`).
  *   lange     In einem Fach, in dem schon abgerufen wurde, seit drei Wochen
@@ -17,8 +18,9 @@
  * der Anlass danach noch, kommt sie wieder.
  */
 
+import { stapelDerKlausur } from "./klausuren.js";
 import { ruht } from "./model.js";
-import { fachZaehlung, rueckkehrStand, tageBisPruefung } from "./warteschlange.js";
+import { dranText, fachZaehlung, heuteAnstehend, rueckkehrStand, tageBisPruefung } from "./warteschlange.js";
 
 const TAG = 86400000;
 export const HOECHSTENS = 4;
@@ -33,7 +35,7 @@ const RANG = { pruefung: 0, ruht: 1, lange: 2 };
 const karten1 = (n, eine, viele) => (n === 1 ? eine : n + " " + viele);
 
 export function mitteilungenBilden({
-  stapel = [], faecher = [], karten = [], zustaende = {}, reviews = [], stapelVon,
+  stapel = [], ordner = [], faecher = [], karten = [], zustaende = {}, reviews = [], stapelVon,
   verworfen = {}, zeit = Date.now(),
 }) {
   const aus = [];
@@ -43,13 +45,14 @@ export function mitteilungenBilden({
   for (const fach of lebendeFaecher) {
     const tage = tageBisPruefung(fach, zeit);
     if (tage === null || tage < 0 || tage > PRUEFUNG_TAGE) continue;
-    const z = fachZaehlung(karten, zustaende, stapelVon, fach.id, zeit);
-    const offen = z.faellig + z.neu;
-    if (!offen) continue;
+    const stoff = stapelDerKlausur(fach.naechsteKlausur, fach, stapel, ordner);
+    const dran = heuteAnstehend({ karten: karten.filter((k) => stoff.has(k.setId)), zustaende, stapelVon, faecherVon: () => lebendeFaecher, fach, zeit });
+    const spaeter = dran.ungesehen - dran.neu;
+    if (!dran.gesamt && !spaeter) continue;
     aus.push({
       id: "pruefung:" + fach.id + ":" + fach.pruefungsdatum, art: "pruefung", weg: "/fach/" + fach.id,
       text: fach.name + ": Prüfung " + (tage === 0 ? "heute" : tage === 1 ? "morgen" : "in " + tage + " Tagen")
-        + ", " + karten1(offen, "eine Karte", "Karten") + " offen.",
+        + ", " + [dranText(dran), spaeter && spaeter + " noch ungesehen"].filter(Boolean).join(", ") + ".",
       dringend: tage,
     });
   }

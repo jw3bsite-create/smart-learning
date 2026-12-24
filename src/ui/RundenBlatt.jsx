@@ -6,8 +6,7 @@
 
 import React, { useMemo, useState } from "react";
 import { useDaten } from "../core/store.jsx";
-import { heuteAnstehend } from "../core/warteschlange.js";
-import { mengenFuer } from "../core/rundenwahl.js";
+import { mengenFuer, rundenStand } from "../core/rundenwahl.js";
 import { gehe } from "./wege.js";
 import { Dialog, Knopf } from "./basis.jsx";
 import { groesseFuerRunde } from "./rundenwahl.js";
@@ -24,12 +23,10 @@ export function Mengen({ offen, waehlen, schon = 0, ist = null }) {
 }
 
 export default function RundenBlatt({ aufSchliessen }) {
-  const { karten, zustaende, stapelVon, faecher } = useDaten();
+  const { karten, zustaende, stapelVon, faecher, offen } = useDaten();
   const [gewaehlt, setGewaehlt] = useState([]);
-  const jeFach = useMemo(() => faecher
-    .map((f) => ({ fach: f, offen: heuteAnstehend({ karten, zustaende, stapelVon, faecherVon: () => faecher, fach: f }).gesamt }))
-    .filter((x) => x.offen > 0), [karten, zustaende, stapelVon, faecher]);
-  const summe = jeFach.filter((x) => !gewaehlt.length || gewaehlt.includes(x.fach.id)).reduce((a, x) => a + x.offen, 0);
+  const { jeFach, zahl, satz } = useMemo(() => rundenStand({ karten, zustaende, stapelVon, faecher, offen, gewaehlt }),
+    [karten, zustaende, stapelVon, faecher, offen, gewaehlt]);
   const los = (id) => {
     groesseFuerRunde(id);
     aufSchliessen();
@@ -38,7 +35,7 @@ export default function RundenBlatt({ aufSchliessen }) {
   const um = (id) => setGewaehlt((alt) => (alt.includes(id) ? alt.filter((x) => x !== id) : [...alt, id]));
   return (
     <Dialog titel="Wie viele Karten?" aufSchliessen={aufSchliessen}>
-      {summe === 0 ? (
+      {zahl === 0 ? (
         <>
           <p className="neben unten-16">Heute ist nichts fällig. Mit einer Runde lernst du neue Karten oder übst voraus.</p>
           <Knopf art="voll breit" onClick={() => los("mittel")}>Trotzdem anfangen</Knopf>
@@ -48,13 +45,14 @@ export default function RundenBlatt({ aufSchliessen }) {
           {jeFach.length > 1 && (
             <div className="marken umbruch unten-24" role="group" aria-label="Fächer">
               <button type="button" className="marke-wahl" aria-pressed={!gewaehlt.length} onClick={() => setGewaehlt([])}>Alles</button>
-              {jeFach.map(({ fach, offen }) => (
+              {jeFach.map(({ fach, offen: n }) => (
                 <button key={fach.id} type="button" className="marke-wahl" aria-pressed={gewaehlt.includes(fach.id)}
-                  onClick={() => um(fach.id)}>{fach.name} {offen}</button>
+                  onClick={() => um(fach.id)}>{fach.name} {n}</button>
               ))}
             </div>
           )}
-          <Mengen offen={summe} waehlen={los} />
+          <p className="neben unten-16" aria-live="polite">{satz}</p>
+          <Mengen offen={zahl} waehlen={los} />
         </>
       )}
     </Dialog>

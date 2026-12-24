@@ -9,7 +9,8 @@ import { useDaten, useWolkeStand } from "../core/store.jsx";
 import { gehe } from "./wege.js";
 import { fehlerListe, gesternZumUeben, nurVorhandene } from "../core/fehler.js";
 import { einschaetzung } from "../core/rueckblick.js";
-import { verlauf, wochenBeginn, summe, dauerText } from "../core/lernzeit.js";
+import { verlauf, wochenBeginn, summe, dauerText, UNGEMESSEN } from "../core/lernzeit.js";
+import { zaehltFuerTag } from "../core/straehne.js";
 import { ABI_MAX, abiStand } from "../core/noten.js";
 import { mitteilungenBilden, verworfenAufraeumen, RUHE } from "../core/mitteilungen.js";
 import { seitenFuer } from "../core/kartenseiten.js";
@@ -22,13 +23,13 @@ import Seite from "./Seite.jsx";
 
 /** Was etwas zu tun gibt: Klausur, ruhender Stapel, lange nicht gelernt, Cloud. */
 function Mitteilungen() {
-  const { stapel, faecher, karten, zustaende, reviews, stapelVon, einstellungen, setzeEinstellung, stapelAendern } = useDaten();
+  const { stapel, ordner, faecher, karten, zustaende, reviews, stapelVon, einstellungen, setzeEinstellung, stapelAendern } = useDaten();
   const wolkeStand = useWolkeStand();
   const verworfen = einstellungen.mitteilungenVerworfen || {};
   const [takt, setTakt] = useState(0);
   useEffect(() => { const t = setInterval(() => setTakt((x) => x + 1), 15 * 60000); return () => clearInterval(t); }, []);
-  const liste = useMemo(() => mitteilungenBilden({ stapel, faecher, karten, zustaende, reviews, stapelVon, verworfen }),
-    [stapel, faecher, karten, zustaende, reviews, stapelVon, verworfen, takt]);
+  const liste = useMemo(() => mitteilungenBilden({ stapel, ordner, faecher, karten, zustaende, reviews, stapelVon, verworfen }),
+    [stapel, ordner, faecher, karten, zustaende, reviews, stapelVon, verworfen, takt]);
   const cloud = wolkeStand.zustand === "fehler";
   const neueFassung = useNeueFassung();
   if (!liste.length && !cloud && !neueFassung) return null;
@@ -74,9 +75,10 @@ export default function Mehr() {
   const stufen = useMemo(() => einschaetzung(reviews).stufen, [reviews]);
   const woche = useMemo(() => {
     const tage = verlauf(bloecke || [], "tag", 7).map((s) => s.lernen);
-    const s = summe(bloecke || [], wochenBeginn(Date.now()));
-    return { tage, hoechst: Math.max(...tage, 1), text: dauerText(s.lernen) };
-  }, [bloecke]);
+    const ab = wochenBeginn(Date.now()), s = summe(bloecke || [], ab);
+    const text = dauerText(s.lernen, reviews.filter((r) => !r.deleted && r.zeit >= ab && zaehltFuerTag(r)).length);
+    return { tage, hoechst: Math.max(...tage, 1), text: text === UNGEMESSEN ? "Diese Woche " + text : text + " diese Woche" };
+  }, [bloecke, reviews]);
   const abi = useMemo(() => abiStand(notenfaecher, einstellungen.ziele?.abi ?? null), [notenfaecher, einstellungen.ziele]);
   const sicher = stufen[1];
   return (
@@ -107,7 +109,7 @@ export default function Mehr() {
           <span className="stand-lote" aria-hidden="true">
             {woche.tage.map((t, i) => <i key={i} style={{ height: Math.round(6 + 64 * (t / woche.hoechst)) + "px" }} />)}
           </span>
-          <span className="neben">{bloecke ? woche.text + " diese Woche" : " "}</span>
+          <span className="neben">{bloecke ? woche.text : " "}</span>
         </button>
       </div>
       <Zeile name="Punkte" onClick={() => gehe("/punkte")}

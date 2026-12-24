@@ -111,7 +111,7 @@ export default function Startseite() {
         <section className={"start-genug" + (lage === "nichts" ? " nichts" : "")}>
           {lage === "genug" && <Heutige gelernt={gelernt} />}
           <h1>{lage === "genug" ? "Genug für heute." : "Heute ist nichts fällig."}</h1>
-          <p className="neben">{lage === "genug" ? genugSatz({ gelernt: gelernt.length, offen: offen.gesamt, morgen })
+          <p className="neben">{lage === "genug" ? genugSatz({ gelernt: gelernt.length, offen: offen.gesamt, neu: offen.neu, morgen })
             : morgen ? "Morgen " + (morgen === 1 ? "wartet eine Karte." : "warten " + morgen + " Karten.") : "Neue Karten kommen dazu, sobald du welche anlegst."}</p>
           <div className="start-genug-zeile">
             <Lerntage woche={woche} />

@@ -38,6 +38,8 @@ test("„Genug für heute“ nach einer Runde in der eingestellten Größe", () 
   assert.equal(tagesLageStart({ gelernt: 2, offen: 0 }), "genug");
   assert.equal(tagesLageStart({ gelernt: 0, offen: 0 }), "nichts");
   assert.equal(genugSatz({ gelernt: 5, offen: 34, morgen: 6 }), "Fünf abgerufen, 34 sind noch fällig.");
+  assert.equal(genugSatz({ gelernt: 5, offen: 34, neu: 4, morgen: 6 }), "Fünf abgerufen, heute noch 30 fällig, 4 neu.");
+  assert.equal(genugSatz({ gelernt: 5, offen: 4, neu: 4 }), "Fünf abgerufen, heute noch 4 neu.");
   assert.equal(genugSatz({ gelernt: 5, morgen: 6 }), "Fünf abgerufen, morgen warten sechs.");
   assert.equal(genugSatz({ gelernt: 1, morgen: 1 }), "Eine abgerufen, morgen wartet eine.");
   assert.equal(genugSatz({ gelernt: 20 }), "20 abgerufen, morgen ist frei.");

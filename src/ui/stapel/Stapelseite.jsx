@@ -11,7 +11,7 @@ import { useDaten } from "../../core/store.jsx";
 import { heuteAnstehend, rueckkehrStand, stapelStand } from "../../core/warteschlange.js";
 import { stapelHerkunft } from "../../core/fachordner.js";
 import { loteVon, lotText } from "../../core/lote.js";
-import { abrufKnopf, kartenFolge, naechsterSatz, nachVorn, KARTEN_FOLGEN } from "../../core/stapelseite.js";
+import { abrufKnopf, kartenFolge, knopfSatz, nachVorn, KARTEN_FOLGEN } from "../../core/stapelseite.js";
 import { aufgabeTeile, frageText } from "../../core/aufgabenteile.js";
 import { alsKlartext } from "../../core/formel.js";
 import { seitenFuer } from "../../core/kartenseiten.js";
@@ -62,8 +62,8 @@ function useAbrufen(stapel, karten) {
   const { zustaende, faecher, stapelAendern } = useDaten();
   const [fachWahl, setFachWahl] = useState(false);
   const fach = faecher.find((f) => f.id === stapel?.subjectId);
-  const heute = useMemo(() => (fach ? heuteAnstehend({ karten, zustaende, fach, faecherVon: () => faecher,
-    stapelVon: (id) => (id === stapel.id ? stapel : null) }).gesamt : 0), [karten, zustaende, fach, faecher, stapel]);
+  const dran = useMemo(() => (fach ? heuteAnstehend({ karten, zustaende, fach, faecherVon: () => faecher,
+    stapelVon: (id) => (id === stapel.id ? stapel : null) }) : null), [karten, zustaende, fach, faecher, stapel]);
   if (!stapel) return null;
   if (!fach) {
     return { satz: "Ohne Fach kommt dieser Stapel im Abrufen nicht dran.", text: "Fach wählen", tun: () => setFachWahl(true),
@@ -82,9 +82,9 @@ function useAbrufen(stapel, karten) {
   }
   const { basis, weg } = rundenOrt({ fachId: fach.id, stapelAuswahl: [stapel.id] });
   const offen = Boolean(rundeLaden(basis));
-  const { text, menge } = abrufKnopf(heute);
+  const { text, menge } = abrufKnopf(dran.gesamt);
   return { text: offen ? "Runde fortsetzen" : text, darunter: true,
-    satz: !heute && !offen ? naechsterSatz(stapelStand(karten, zustaende, stapel).naechste) : "",
+    satz: offen ? "" : knopfSatz({ ...dran, heute: dran.gesamt, naechste: stapelStand(karten, zustaende, stapel).naechste }),
     tun: () => { if (!offen && menge) groesseFuerRunde(menge); gehe(weg); } };
 }
 

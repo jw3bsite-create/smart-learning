@@ -55,6 +55,7 @@ export const FRAGEN = [
     frage: "Wie groß ist eine Runde beim Abrufen?",
     antwort: [
       "So groß, wie du es unter Einstellungen, Lernen bei „Karten je Runde“ festlegst. Für eine einzelne Runde hältst du den Anker unten gedrückt: Dort wählst du die Menge und bei Bedarf die Fächer.",
+      "Dort steht auch, was heute dran ist, etwa „58 fällig, 74 neu“. Fällig sind Karten, die du schon kennst und jetzt wiederholen sollst. Neu sind Karten, die du noch nie hattest; davon kommen jeden Tag nur so viele, wie du je Fach festgelegt hast.",
       "Mitten in der Runde tippst du oben auf „noch 5“ und machst sie größer oder kleiner. Was du schon beantwortet hast, zählt mit.",
       "Karten, die du falsch hattest, kommen obendrauf: Eine Runde mit fünf hat fünf verschiedene Karten und ihre Wiederholungen.",
       "Danach ist genug für heute. Ist noch mehr fällig, steht es dabei, und „Noch eine Runde“ macht weiter. Ist gar nichts mehr fällig, kannst du neue Karten nehmen oder vorziehen. Vorgezogene zählen als Übung und verschieben keinen Termin.",
@@ -236,7 +237,9 @@ export const FRAGEN = [
     frage: "Was zählt als Lernzeit?",
     antwort: [
       "Gezählt wird nur, solange du beim Abrufen, Üben oder Schreiben von Karten wirklich etwas tust und die App vorn ist. Nach eineinhalb Minuten ohne Tippen steht die Uhr, das nächste Tippen setzt sie fort.",
+      "Auf der Startseite zählt nur, was du an der Frage tust: tippen, einschätzen, bewerten. Steht irgendwo „nicht gemessen“, hast du geantwortet, ohne dass die Uhr lief. Bis Weihnachten 2026 war das auf der Startseite so.",
       "Abrufe sind nur, was du im Abrufen bewertet hast. Übungen zählen zur Zeit, aber nicht zu den Abrufen.",
+      "Unter „Zeit je Fach“ zählt die Zeit jeder Karte zu ihrem Fach, auch in einer Runde über alle Fächer. „Gemischt“ heißt, was sich keinem Fach sicher zuordnen lässt, etwa eine Runde ohne Antwort. Balken und Reihenfolge zeigen, wie lange du gelernt hast. Was du an Karten geschrieben hast, steht klein darunter.",
       "Eine Linie steht für einen Tag, eine Woche oder einen Monat. Zieh mit dem Finger darüber, dann steht oben, was in der Zeit war.",
     ],
   },
