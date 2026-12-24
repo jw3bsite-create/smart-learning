@@ -60,7 +60,7 @@ export async function pruefen(w) {
   /* Alle Seiten mit Leiste beginnen an derselben Kante (20 Punkte neben ihr) und in derselben Höhe.
      Die Flächen ohne Leiste (Abrufen, Üben, neue Karten) stehen für sich in der Mitte. */
   const SEITEN = ["/start", "/stapel/s0_0", "/faecher", "/fach/f0", "/fach/f1/ordner/o1", "/ordner", "/suche", "/mehr", "/einstellungen", "/einstellungen/aussehen",
-    "/statistik", "/auswertung", "/fehler", "/punkte", "/kalibrierung", "/pruefung", "/erklaeren", "/tutor", "/papierkorb", "/aehnlich"];
+    "/statistik", "/auswertung", "/fehler", "/punkte", "/kalibrierung", "/pruefung", "/erklaeren", "/tutor", "/papierkorb", "/aehnlich", "/hilfe/klausurgewicht"];
   for (const breite of [1440, 1200]) {
     await seite.setViewportSize({ width: breite, height: 900 });
     const falsch = [];

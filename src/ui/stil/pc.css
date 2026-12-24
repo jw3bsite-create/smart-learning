@@ -11,6 +11,7 @@
  */
 @media (min-width: 861px) {
   .buehne > .mitte { margin-left: calc(20px - var(--seite)); margin-right: auto; }
+  .buehne > .hilfe-frage > .kopf { margin-bottom: 0; }
 }
 .zwei { display: grid; grid-template-columns: 372px minmax(0, 1fr); gap: 32px; max-width: 1540px; margin: 0; padding: 0 20px; }
 .ohne-liste .zwei { grid-template-columns: minmax(0, 1fr); max-width: 1080px; }
