@@ -14,7 +14,7 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useDaten } from "../../core/store.jsx";
-import { brieftasche, rechtsText, OEFFNET_AB, zugWeg } from "../../core/faecherseite.js";
+import { brieftasche, rechtsText, namenMass, OEFFNET_AB, zugWeg } from "../../core/faecherseite.js";
 import { dranText } from "../../core/warteschlange.js";
 import { fachStil } from "../../core/aussehen.js";
 import { FEDER, federlauf, federrest } from "../../core/feder.js";
@@ -44,6 +44,7 @@ const umgedreht = (lauf) => {
   const teil = lauf.effect.getTiming().duration / BEWEGUNG.duration;
   return { ...BEWEGUNG, duration: Math.max(1, BEWEGUNG.duration * (weit * teil + 1 - teil)) };
 };
+const textBreite = (el) => { const s = getComputedStyle(el); return el.scrollWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight); };
 const stehtBei = (el) => new DOMMatrix(getComputedStyle(el).transform);
 
 /**
@@ -51,7 +52,7 @@ const stehtBei = (el) => new DOMMatrix(getComputedStyle(el).transform);
  * der offenen Platz). Offen ist sie so hoch wie ihr Inhalt, und ihr Name so
  * groß, wie die Breite es erlaubt; beides wird gemessen.
  */
-const FachKarte = React.memo(function FachKarte({ angabe, punkte, platz, letzte, stand, zug, griffe, oeffnen }) {
+const FachKarte = React.memo(function FachKarte({ angabe, punkte, platz, eng, letzte, stand, zug, griffe, oeffnen }) {
   const { fach } = angabe;
   const name = useRef(null), info = useRef(null), karte = useRef(null), grund = useRef(null);
   const offen = stand === "offen";
@@ -89,7 +90,7 @@ const FachKarte = React.memo(function FachKarte({ angabe, punkte, platz, letzte,
   });
   return (
     <div ref={karte} className={"fach fach-karte ist-" + stand + (letzte ? " letzte" : "") + (zug ? " " + zug : "")}
-      style={{ ...fachStil(fach.farbe), "--i": platz }} {...griffe}>
+      style={{ ...fachStil(fach.farbe), "--i": platz, "--eng": eng }} {...griffe}>
       <i ref={grund} className="fk-grund" aria-hidden="true" />
       <span className="fk-name" ref={name} role={offen ? "heading" : undefined} aria-level={offen ? 1 : undefined} aria-hidden={offen ? undefined : true}>{fach.name}</span>
       <span className="fk-rechts" aria-hidden="true">{rechts}</span>
@@ -102,7 +103,7 @@ const FachKarte = React.memo(function FachKarte({ angabe, punkte, platz, letzte,
 });
 
 /** Die Liste hinter dem Fach, solange man es zuzieht. `zeigen.current` schaltet sie ein und aus. */
-function Rueckwand({ angaben, zeigen }) {
+function Rueckwand({ angaben, eng, zeigen }) {
   const [da, setDa] = useState(false);
   zeigen.current = setDa;
   if (!da) return null;
@@ -113,7 +114,7 @@ function Rueckwand({ angaben, zeigen }) {
           <span className="kopf-platz rechts"><i className="symbolknopf"><Symbol name="kalender" groesse={25} /></i><i className="symbolknopf"><Symbol name="plus" groesse={26} /></i></span></div>
         <p className="seite-titel">Fächer</p>
         {angaben.map((a, i) => (
-          <div key={a.fach.id} className={"fach fach-karte ist-zu" + (i === angaben.length - 1 ? " letzte" : "")} style={{ ...fachStil(a.fach.farbe), "--i": i }}>
+          <div key={a.fach.id} className={"fach fach-karte ist-zu" + (i === angaben.length - 1 ? " letzte" : "")} style={{ ...fachStil(a.fach.farbe), "--i": i, "--eng": eng[i] }}>
             <i className="fk-grund" /><span className="fk-name">{a.fach.name}</span><span className="fk-rechts">{rechtsText(a)}</span>
           </div>))}
       </div>
@@ -145,6 +146,7 @@ export default function Faecher({ fachId = null }) {
   const [blatt, setBlatt] = useState(false);
   const [unterKopf, setUnterKopf] = useState(false);
   const [masse, setMasse] = useState({ platz: 0, gr: 1 });
+  const [namen, setNamen] = useState({ unten: false, eng: [] });   // wie Name und Zahl auf die Karten passen (`namenMass`)
   const [zug, setZug] = useState(null);            // die Stelle der gezogenen Karte
   const huelle = useRef(null), mass = useRef(null), stapelung = useRef(null);
   const griff = useRef(null);                      // { y, i, weit, weg }
@@ -154,7 +156,7 @@ export default function Faecher({ fachId = null }) {
   const sichtbar = inListe.concat(ohneKarten.filter((a) => a.fach.id === fachId));
   const offen = fachId ? sichtbar.findIndex((a) => a.fach.id === fachId) : -1;
   const dasFach = offen >= 0 ? sichtbar[offen] : null;
-  const { schritt, hoehe, scrollt } = brieftasche({ anzahl: sichtbar.length, ...masse });
+  const { schritt, hoehe, scrollt } = brieftasche({ anzahl: sichtbar.length, unten: namen.unten, ...masse });
 
   /* Wie viel Platz zwischen Überschrift und Leiste ist, weiß der Browser. */
   useLayoutEffect(() => {
@@ -169,6 +171,22 @@ export default function Faecher({ fachId = null }) {
     auge.observe(mass.current);
     return () => auge.disconnect();
   }, [faecher.length > 0]);
+
+  /* Ob die Zahl neben den Namen passt, hängt an Schrift und Breite: messen, sobald sich eines davon ändert. */
+  const fuerMass = sichtbar.map((a) => a.fach.id).join();
+  useLayoutEffect(() => {
+    const s = stapelung.current;
+    if (!s) return undefined;
+    const messen = () => {
+      if (!s.clientWidth) return;
+      const neu = namenMass([...s.children].map((k) => ({ name: textBreite(k.querySelector(".fk-name")), zahl: textBreite(k.querySelector(".fk-rechts")) })), s.clientWidth - 28);
+      setNamen((alt) => (alt.unten === neu.unten && alt.eng.join() === neu.eng.join() ? alt : neu));
+    };
+    messen();
+    const auge = new ResizeObserver(messen);
+    for (const el of [s, ...s.querySelectorAll(".fk-name, .fk-rechts")]) auge.observe(el);
+    return () => auge.disconnect();
+  }, [fuerMass]);
 
   /* Auf und zu: Die Seite springt an ihre Stelle, die Karten gleiten hin. */
   const vorher = useRef(fachId), sprung = useRef(null);
@@ -318,7 +336,7 @@ export default function Faecher({ fachId = null }) {
 
   const stand = (i) => (offen < 0 ? "zu" : i === offen ? "offen" : i < offen ? "darueber" : "darunter");
   return (
-    <div ref={huelle} className={"mitte faecher" + (dasFach ? " offen fach" : "") + (scrollt ? " scrollt" : "") + (zug !== null && !dasFach ? " im-zug" : "")}
+    <div ref={huelle} className={"mitte faecher" + (dasFach ? " offen fach" : "") + (scrollt ? " scrollt" : "") + (namen.unten ? " zahl-unten" : "") + (zug !== null && !dasFach ? " im-zug" : "")}
       style={{ "--schritt": schritt + "px", "--hoehe": hoehe + "px", ...(dasFach ? fachStil(dasFach.fach.farbe) : null) }}>
       <Kopf titel={dasFach ? dasFach.fach.name : "Fächer"} zurueck={dasFach ? zurListe : null} sichtbar={unterKopf} className={dasFach ? "zieht" : ""}
         rechts={dasFach ? <FachMenue key={dasFach.fach.id} angabe={dasFach} /> : <>
@@ -329,11 +347,11 @@ export default function Faecher({ fachId = null }) {
       {!faecher.length ? <ErsteFaecher /> : (
         <>
           <div ref={mass} className="brieftasche-mass" aria-hidden="true" />
-          <Rueckwand angaben={inListe} zeigen={rueckwand} />
+          <Rueckwand angaben={inListe} eng={namen.eng} zeigen={rueckwand} />
           <div className="brieftasche-raum">
             <div ref={stapelung} className="brieftasche">
               {sichtbar.map((a, i) => (
-                <FachKarte key={a.fach.id} angabe={a} punkte={punkte.get(a.fach.id)} platz={i} letzte={i === sichtbar.length - 1} stand={stand(i)}
+                <FachKarte key={a.fach.id} angabe={a} punkte={punkte.get(a.fach.id)} platz={i} eng={namen.eng[i]} letzte={i === sichtbar.length - 1} stand={stand(i)}
                   zug={zug === null || dasFach ? "" : i === zug ? "dran" : i > zug ? "danach" : ""} griffe={griffe(i)} oeffnen={oeffnen(a.fach.id)} />))}
             </div>
           </div>

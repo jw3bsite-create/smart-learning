@@ -79,6 +79,8 @@ export function fachPunkteStand({ notenfaecher, fachId, halbjahr, ziele = {} }) 
 /** Maße der Vorlage: Abstand der Karten, wie eng er werden darf, Höhe der untersten. */
 export const SCHRITT = 88;
 export const SCHRITT_ENG = 58;
+/** Enger wird es nicht, wenn die Zahl unter dem Namen steht. */
+export const SCHRITT_ZWEIZEILIG = 61;
 export const LETZTE = 92;
 
 /**
@@ -86,13 +88,25 @@ export const LETZTE = 92;
  * Namen noch lesbar sind; erst danach scrollt die Seite.
  *   platz   Punkte zwischen Überschrift und Leiste
  *   gr      Schriftstufe; größere Schrift braucht mehr Abstand
+ *   unten   die Zahl steht unter dem Namen (`namenMass`)
  */
-export function brieftasche({ anzahl, platz, gr = 1 }) {
-  const weit = SCHRITT * gr, eng = SCHRITT_ENG * gr, letzte = LETZTE * gr;
+export function brieftasche({ anzahl, platz, gr = 1, unten = false }) {
+  const weit = SCHRITT * gr, eng = (unten ? SCHRITT_ZWEIZEILIG : SCHRITT_ENG) * gr, letzte = LETZTE * gr;
   if (anzahl < 2) return { schritt: weit, letzte, hoehe: letzte, scrollt: letzte > platz };
   const schritt = Math.max(eng, Math.min(weit, (platz - letzte) / (anzahl - 1)));
   const hoehe = Math.round(schritt * (anzahl - 1) + letzte);
   return { schritt, letzte, hoehe, scrollt: hoehe > platz + 1 };
+}
+
+/**
+ * Wie Name und Zahl auf die geschlossenen Karten passen; der Name geht vor.
+ * `karten`: [{ name, zahl }], ihre Breiten in Punkten; `breite` die einer Karte.
+ *   unten   neben einen Namen passt die Zahl nicht, dann steht sie bei allen darunter
+ *   eng     je Karte, wie weit ein zu langer Name kleiner wird
+ */
+export function namenMass(karten, breite) {
+  const frei = breite - 2 * 22;
+  return { unten: karten.some((k) => k.zahl > 0 && k.name + 12 + k.zahl > frei), eng: karten.map((k) => Math.max(0.8, Math.min(1, frei / (k.name || 1)))) };
 }
 
 /** Ab diesem Weg bleibt eine herausgezogene Karte offen. */

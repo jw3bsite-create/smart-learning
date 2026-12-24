@@ -1,7 +1,7 @@
 /* Die Fächer: Karten, Brieftasche und Ausblick (core/faecherseite.js). */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ausblick, brieftasche, fachAngabe, fachPunkteStand, infoText, lageSatz, rechtsText, zugWeg, SCHRITT, SCHRITT_ENG } from "../src/core/faecherseite.js";
+import { ausblick, brieftasche, fachAngabe, fachPunkteStand, infoText, lageSatz, rechtsText, namenMass, zugWeg, SCHRITT, SCHRITT_ENG } from "../src/core/faecherseite.js";
 import { heuteAnstehend } from "../src/core/warteschlange.js";
 
 const TAG = 86400000;
@@ -39,6 +39,13 @@ test("Rechts steht die nahe Klausur, sonst was heute wartet", () => {
   assert.equal(infoText({ tage: 23, stapel: 1, zahl: 1 }), "Klausur in 23 Tagen, Ein Stapel, eine Karte");
 });
 
+test("Die Zahl steht nur neben den Namen, wenn überall beides hinpasst, und kein Name wird abgeschnitten", () => {
+  assert.deepEqual(namenMass([{ name: 150, zahl: 120 }, { name: 100, zahl: 120 }], 332), { unten: false, eng: [1, 1] });
+  assert.deepEqual(namenMass([{ name: 260, zahl: 60 }, { name: 100, zahl: 120 }], 332), { unten: true, eng: [1, 1] });
+  assert.deepEqual(namenMass([{ name: 320, zahl: 0 }, { name: 100, zahl: 120 }], 332), { unten: false, eng: [0.9, 1] }, "ohne Zahl stört ein langer Name niemanden");
+  assert.deepEqual(namenMass([{ name: 900, zahl: 10 }, { name: 0, zahl: 0 }], 332), { unten: true, eng: [0.8, 1] });
+});
+
 test("Punkte: laufendes Halbjahr zuerst, sonst das jüngste davor", () => {
   const n = (id, halbjahr, punkte) => ({ id, subjectId: "m", halbjahr, name: "Mathe",
     leistungen: punkte === null ? [] : [{ id: id + "l", art: "schriftlich", punkte, gewicht: 1 }] });
@@ -55,6 +62,7 @@ test("Die Karten rücken zusammen, erst danach wird gescrollt", () => {
   assert.ok(eng.schritt < SCHRITT && eng.schritt > SCHRITT_ENG && !eng.scrollt, JSON.stringify(eng));
   const viele = brieftasche({ anzahl: 14, platz: 560 });
   assert.ok(viele.schritt === SCHRITT_ENG && viele.scrollt);
+  assert.ok(brieftasche({ anzahl: 14, platz: 560, unten: true }).schritt > SCHRITT_ENG, "zwei Zeilen brauchen mehr Platz");
   assert.equal(brieftasche({ anzahl: 1, platz: 560 }).hoehe, 92);
   /* Größere Schrift braucht mehr Abstand. */
   assert.ok(brieftasche({ anzahl: 14, platz: 560, gr: 1.14 }).schritt > SCHRITT_ENG);
