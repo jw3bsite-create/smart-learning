@@ -176,6 +176,10 @@ export function rundenName(s, { stapel = [], ordner = [], faecher = [] } = {}) {
   return name(faecher, fach) || titel;
 }
 
+/** Was nach „Runde beenden“ gesagt wird. Nachrückende sind älter; bei gleichem Namen sagt nur das, welche es ist. */
+export const beendetSatz = (name, naechster, noch) => "„" + name + "“ beendet. Jetzt unten: "
+  + (naechster === name ? "die ältere Runde, noch " + noch : "„" + naechster + "“");
+
 /*
  * Mehrere Runden nebeneinander (17.12.2026, Nutzer: eine Runde mit 95 Karten
  * war weg, nachdem eine 5er-Runde begonnen hatte). Vorher gab es nur einen

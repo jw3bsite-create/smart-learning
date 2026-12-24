@@ -139,3 +139,9 @@ test("die Runde heißt nach dem, was man gestartet hat", async () => {
   assert.equal(name({ bruecke: ["k:td"] }, "Fehler von gestern"), "Fehler von gestern");
   assert.equal(name({ fachId: "de", stapelAuswahl: ["weg"] }), "Deutsch", "Gelöschtes: der Titel der Runde");
 });
+
+test("beendetSatz: Heißt die nachrückende Runde gleich, wird sie unterschieden", async () => {
+  const { beendetSatz } = await import("../src/core/runde.js");
+  assert.equal(beendetSatz("Alle Fächer", "Deutsch", 4), "„Alle Fächer“ beendet. Jetzt unten: „Deutsch“");
+  assert.equal(beendetSatz("Alle Fächer", "Alle Fächer", 4), "„Alle Fächer“ beendet. Jetzt unten: die ältere Runde, noch 4");
+});

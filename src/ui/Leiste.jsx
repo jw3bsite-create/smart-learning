@@ -14,7 +14,7 @@ import React, { useEffect, useState } from "react";
 import { useDaten } from "../core/store.jsx";
 import { gehe, jetzigerWeg, reiterVon, START } from "./wege.js";
 import { dranText } from "../core/warteschlange.js";
-import { ankerWeg, rundeFortschritt, rundenName } from "../core/runde.js";
+import { ankerWeg, beendetSatz, rundeFortschritt, rundenName } from "../core/runde.js";
 import { rundenLaden, useRunden, useRundenDort, rundeLoeschen } from "./runde.js";
 import { useKurzmeldung } from "./Kurzmeldung.jsx";
 import { bestaetigen } from "./Rueckfragen.jsx";
@@ -146,7 +146,7 @@ export function Fortsetzen({ weg }) {
     if (!ja) return;
     const naechste = wartend[1];
     rundeLoeschen(runde.id);
-    if (naechste) melden("„" + name + "“ beendet. Jetzt unten: „" + rundenName(naechste, { stapel, ordner, faecher }) + "“");
+    if (naechste) melden(beendetSatz(name, rundenName(naechste, { stapel, ordner, faecher }), rundeFortschritt(naechste).noch));
   };
   return (
     <>
