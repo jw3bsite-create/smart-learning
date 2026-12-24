@@ -19,7 +19,7 @@ import { AnStelle, useStelle } from "../stelle.js";
 import { Dialog, Knopf, Leer, Zeile } from "../basis.jsx";
 import Seite from "../Seite.jsx";
 import Linienfeld from "../Linienfeld.jsx";
-import Faeden from "../Faeden.jsx";
+import Tiefen from "./Tiefen.jsx";
 import StapelZeile from "../stapel/StapelZeile.jsx";
 import BeispielRest from "../BeispielRest.jsx";
 import { useLernzeiten } from "../lernzeiten.js";
@@ -62,8 +62,7 @@ function WasSitzt() {
       <h2>Was sitzt</h2>
       <p className="neben">{stufen[3].anzahl === 1 ? "Eine" : stufen[3].anzahl} von {anzahl(gesamt, "Abfrage", "Abfragen")} {stufen[3].anzahl === 1 ? "sitzt" : "sitzen"} fest.
         {" "}Heute: {dranText(offen) || "nichts fällig"}.</p>
-      <Faeden label="Anteil je Stufe" klasse="kurz" bis={Math.max(...stufen.map((s) => s.anzahl)) / gesamt}
-        werte={stufen.map((s, i) => ({ name: s.name, anteil: s.anzahl / gesamt, prozent: s.prozent, stark: i === 3 }))} />
+      <Tiefen stufen={stufen} />
     </section>
   );
 }

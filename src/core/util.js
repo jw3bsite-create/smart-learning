@@ -36,9 +36,6 @@ export function aufteilen(zahl, gewichte) {
   return ganz;
 }
 
-/** Anteile in ganzen Prozent, die zusammen hundert ergeben; ohne Bestand überall 0. */
-export const aufHundert = (zahlen) => (zahlen.some(Boolean) ? aufteilen(100, zahlen) : zahlen.map(() => 0));
-
 const TAGE = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
 
 export function datumKurz(ms) {

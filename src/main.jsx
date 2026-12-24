@@ -12,6 +12,7 @@ import "./ui/stil/grund.css";
 import "./ui/stil/bausteine.css";
 import "./ui/stil/mehr.css";
 import "./ui/stil/start.css";
+import "./ui/stil/logbuch.css";
 import "./ui/stil/bilder.css";
 import "./ui/stil/abrufen.css";
 import "./ui/stil/stapel.css";
