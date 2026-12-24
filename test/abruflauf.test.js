@@ -7,9 +7,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { neuerLauf, aktuelle, einschaetzen, antwortFertig, weiterschreiben, schrittPruefen, hakenUm, stimmtGenau, haeltInne,
-  flagFuer, nachBewertung, verbuchtNachtragen, spaeterErneut, karteHeraus, karteErneuern, balkenStuecke, beantwortet, umfangSetzen, nochDazu } from "../src/core/abruflauf.js";
-import { rundeBauen, rundeBeginnen, mitErster } from "../src/core/rundenbau.js";
-import { rundenLinien, rundenSatz, tageKurz } from "../src/core/rundenende.js";
+  flagFuer, nachBewertung, ergebnisNachtragen, spaeterErneut, karteHeraus, karteErneuern, balkenStuecke, beantwortet, umfangSetzen, nochDazu, wiederInRunde } from "../src/core/abruflauf.js";
+import { rundeBauen, rundeBeginnen, rundeNachziehen, mitErster, mitAugenblick } from "../src/core/rundenbau.js";
+import { rundenLinien, rundenSatz, tageKurz, terminKurz, wannUnterNote } from "../src/core/rundenende.js";
 import { rundeSchnappschuss, rundenOrt, ankerWeg, rundeBegonnen } from "../src/core/runde.js";
 import { NOTEN, KONFIDENZ, neuerZustand } from "../src/core/fsrs.js";
 import { WERTE, werteFuer } from "../src/core/wiedervorlage.js";
@@ -114,7 +114,9 @@ test("Herausnehmen, erneuern, nachtragen", () => {
   assert.equal(ohneB.eingabe, "");
   assert.equal(karteHeraus(lauf(["a"]), "a", { danach: true }).fertig, true);
   assert.equal(aktuelle(karteErneuern(ohneB, { id: "c", term: "neu" })).karte.term, "neu");
-  assert.deepEqual(verbuchtNachtragen(l, JETZT, { x: 1 }).ergebnisse[0].verbucht, { x: 1 });
+  const e = ergebnisNachtragen(l, JETZT, { verbucht: { x: 1 }, zuSchnell: false }).ergebnisse[0];
+  assert.deepEqual([e.note, e.verbucht, e.zuSchnell], [NOTEN.NOCHMAL, { x: 1 }, false]);
+  assert.equal(ergebnisNachtragen(l, JETZT + 1, { verbucht: { x: 1 } }).ergebnisse[0].verbucht, undefined, "eine andere Antwort");
 });
 
 test("Balken: kurz ein Stück je Karte, lang eins für fünf", () => {
@@ -203,6 +205,88 @@ test("Was inzwischen anderswo abgerufen wurde, fragt die alte Runde nicht noch e
   assert.deepEqual(r.lauf.aufgaben.map((a) => a.schluessel), ["b:td", "d:td", "e:td", "f:td"]);
 });
 
+test("Neu geladen mitten in der Lösung: Die Uhr der Karte läuft weiter", () => {
+  const auf = einschaetzen(lauf(["a", "b"]), 1, { danach: true, einTipp: true });
+  const plan = { karten, zustaende: {}, stapelVon, faecher: [], groesse: "klein" };
+  const uhren = (l, zeit, zustaende = {}) => rundeBeginnen({ ...plan, zustaende }, { danach: true, zeit,
+    gespeichert: rundeSchnappschuss({ id: "r1", ...rundenOrt({}), sitzung: l, ...l, erinnert: 900, beginn: JETZT, zeit: JETZT + 1000 }) }).uhren;
+  assert.deepEqual(uhren(auf, JETZT + 5000), { beginn: JETZT, erinnert: 900 });
+  assert.equal(uhren(auf, JETZT - 5000).beginn, JETZT - 5000, "die Uhr des anderen Geräts geht vor");
+  assert.deepEqual(uhren(lauf(["a", "b"]), JETZT + 5000), { beginn: null, erinnert: null }, "die Frage steht wieder neu da");
+  assert.equal(uhren(auf, JETZT + 5000, { "a:td": { ...faellig("a"), last_review: JETZT + 2000 } }).beginn, null, "eine andere Karte");
+});
+
+test("Rundenende: Was zu schnell war, zählt nicht und steht auch so da", () => {
+  const zustand = { "a:td": { ...faellig("a"), due: JETZT + 12 * TAG }, "b:td": { ...faellig("b"), due: JETZT + 12 * TAG }, "c:td": { ...faellig("c"), due: JETZT + 12 * TAG } };
+  const vorher = { verbucht: { vorher: faellig("a"), zustand: {} } };
+  const linien = rundenLinien([{ schluessel: "a:td", note: 3, zuSchnell: true }, { schluessel: "b:td", note: 3, ...vorher },
+    { schluessel: "c:td", note: 1, zuSchnell: true }, { schluessel: "c:td", note: 3, ...vorher }], zustand, JETZT);
+  assert.deepEqual(linien.map((l) => l.wann), ["nicht gezählt", "12 Tage", "12 Tage"], "kam sie danach richtig dran, gilt das");
+  assert.equal(rundenSatz(linien.map((l) => ({ ...l, tiefer: false }))), "Zwei Karten abgerufen, bald kommen sie wieder.");
+  assert.equal(rundenSatz(linien.slice(0, 1), { offen: 5 }), "Eine Karte ging zu schnell und zählt nicht. Fünf sind heute noch dran.");
+  assert.equal(rundenSatz([linien[0], linien[0]]), "Zwei Karten gingen zu schnell und zählen nicht.");
+});
+
+test("Startseite und groß: Aus dem Augenblick gilt nur, was zur selben offenen Karte gehört", () => {
+  const nehmen = (gespeichert, mit, wahl = {}) => {
+    const zeit = wahl.zeit ?? JETZT + 60000, plan = { karten, zustaende: wahl.zustaende || {}, stapelVon, faecher: [], groesse: "klein" };
+    return mitAugenblick(rundeBeginnen(plan, { gespeichert, danach: true, zeit }), mit, { gespeichert, zeit });
+  };
+  const l = bewerten({ ...lauf(["a", "b", "c"]), phase: "aufgedeckt" }, NOTEN.GUT);
+  const offen = { ...einschaetzen(l, 1, { danach: true, einTipp: true }), haken: [1] }, uhren = { beginn: JETZT, erinnert: 4000 };
+  const s = rundeSchnappschuss({ id: "r1", ...rundenOrt({}), sitzung: offen, ...offen, haken: [], zeit: JETZT });
+  const mit = { id: "r1", uhren, lauf: { ...offen, innehalten: { note: 1, ab: JETZT } } };
+  const da = nehmen(s, mit);
+  assert.deepEqual([aktuelle(da.lauf).schluessel, da.lauf.haken, da.lauf.innehalten?.note, da.uhren], ["b:td", [1], 1, uhren]);
+  /* Am anderen Gerät ist b beantwortet, mit und ohne dessen Stand der Runde. */
+  const dort = bewerten(offen, NOTEN.GUT), weiter = rundeSchnappschuss({ id: "r1", ...rundenOrt({}), sitzung: dort, ...dort, zeit: JETZT + 30000 });
+  for (const x of [nehmen(weiter, mit), nehmen(s, mit, { zustaende: { "b:td": { ...faellig("b"), last_review: JETZT + 30000 } } })])
+    assert.deepEqual([aktuelle(x.lauf).schluessel, x.lauf.phase, x.lauf.haken, x.uhren.erinnert], ["c:td", "tippen", [], null]);
+  const morgen = nehmen(s, mit, { zeit: JETZT + 14 * 3600000 });
+  assert.deepEqual([aktuelle(morgen.lauf).schluessel, morgen.lauf.phase, morgen.lauf.ergebnisse.length, morgen.uhren.erinnert], ["b:td", "tippen", 0, null]);
+  assert.equal(nehmen(s, { ...mit, id: "r2" }).uhren.erinnert, null, "eine andere Runde");
+  assert.equal(nehmen(s, null).lauf.stelle, 1);
+});
+
+test("Offene Runde, am anderen Gerät ging es weiter: Dort Beantwortetes fällt weg, Eigenes und die offene Karte bleiben", () => {
+  const spaeter = JETZT + 60000, stand = (id, wann) => ({ ...faellig(id), last_review: wann });
+  const ziehen = (mit, zustaende, gespeichert = null, zeit = spaeter) => rundeNachziehen({ karten, zustaende, stapelVon, faecher: [], groesse: "klein" }, { mit, gespeichert, davor: {}, danach: true, zeit });
+  const schnapp = (l, zeit) => rundeSchnappschuss({ id: "r1", ...rundenOrt({}), sitzung: l, ...l, zeit });
+  const offene = (x) => x.lauf.aufgaben.slice(x.lauf.stelle).map((a) => a.karte.id).join("");
+  /* a ging hier daneben und kommt noch einmal; b liegt aufgedeckt da. */
+  const nachA = bewerten({ ...lauf(["a", "b", "c", "d"]), phase: "aufgedeckt" }, NOTEN.NOCHMAL);
+  const hier = { id: "r1", uhren: { beginn: JETZT }, lauf: { ...einschaetzen(nachA, 1, { danach: true, einTipp: true }), haken: [1] } };
+  const eigen = { "a:td": stand("a", JETZT) };
+  assert.equal(ziehen(hier, eigen), null, "die eigene Antwort ist keine fremde");
+
+  const nurD = ziehen(hier, { ...eigen, "d:td": stand("d", JETZT + 9000) });
+  assert.deepEqual([aktuelle(nurD.lauf).schluessel, nurD.lauf.phase, nurD.lauf.haken, nurD.weiter], ["b:td", "aufgedeckt", [1], false]);
+  assert.ok(!offene(nurD).includes("d") && offene(nurD).includes("a"), offene(nurD));
+
+  const nurB = ziehen(hier, { ...eigen, "b:td": stand("b", JETZT + 9000) });
+  assert.deepEqual([nurB.lauf.phase, nurB.weiter, nurB.lauf.ergebnisse.length], ["tippen", true, 1]);
+  assert.ok(!offene(nurB).includes("b") && offene(nurB).includes("a"), offene(nurB));
+
+  /* Mit dem Schnappschuss von dort: Auch was dort daneben ging, kommt hier wieder. */
+  const dort = bewerten({ ...nachA, phase: "aufgedeckt" }, NOTEN.NOCHMAL, { jetzt: JETZT + 9000 });
+  const mitB = ziehen(hier, { ...eigen, "b:td": stand("b", JETZT + 9000) }, schnapp(dort, JETZT + 9001));
+  assert.deepEqual([mitB.vonDort, mitB.weiter, mitB.lauf.stelle, mitB.lauf.ergebnisse.length, mitB.id], [true, true, 2, 2, "r1"]);
+  assert.ok(offene(mitB).includes("b") && offene(mitB).includes("a"), offene(mitB));
+
+  /* Kommt er erst danach, holt er nach, was fehlt, und die offene Karte bleibt aufgedeckt. */
+  const spaetB = ziehen({ ...hier, lauf: { ...einschaetzen(nurB.lauf, 1, { danach: true, einTipp: true }), haken: [2] } }, { ...eigen, "b:td": stand("b", JETZT + 9000) }, schnapp(dort, JETZT + 9001));
+  assert.deepEqual([aktuelle(nurB.lauf).schluessel, aktuelle(spaetB.lauf).schluessel, spaetB.lauf.phase, spaetB.lauf.haken, spaetB.weiter, spaetB.lauf.stelle], ["c:td", "c:td", "aufgedeckt", [2], false, 2]);
+  assert.ok(offene(spaetB).includes("b"), offene(spaetB));
+
+  /* Beide machten weiter: Der Schnappschuss kennt a nicht, also gilt die Runde von hier. */
+  const ohneA = schnapp({ ...lauf(["a", "b", "c", "d"]) }, JETZT + 9001);
+  assert.equal(ziehen(hier, eigen, ohneA), null);
+  assert.equal(ziehen(hier, { ...eigen, "b:td": stand("b", JETZT + 9000) }, ohneA).vonDort, false);
+  /* Nur angesehen, dort schon begonnen: Es geht die Runde von dort weiter. */
+  const neu = ziehen({ id: null, uhren: {}, lauf: lauf(["a", "b", "c", "d"]) }, eigen, schnapp(nachA, JETZT + 1));
+  assert.deepEqual([neu.id, neu.weiter, aktuelle(neu.lauf).schluessel], ["r1", true, "b:td"]);
+});
+
 test("Orte: Die Basis behält die Form gespeicherter Runden", () => {
   assert.deepEqual(rundenOrt({}), { basis: "|alle||", weg: "/abrufen/alle" });
   assert.deepEqual(rundenOrt({ fachId: "ma", stapelAuswahl: ["s1"], ganz: true }), { basis: "ma|||s1|ganz", weg: "/abrufen/ma/stapel/s1/ganz" });
@@ -241,7 +325,64 @@ test("Am Ende sinken genau die gekonnten Linien", () => {
   assert.equal(rundenSatz(linien, { uebung: true }), "Drei Karten geübt. Deine Termine bleiben, wie sie sind.");
   const viele = Array.from({ length: 28 }, (_, i) => ({ schluessel: "k" + i, alt: 0, neu: i < 20 ? 5 : 0, tiefer: i < 20 }));
   assert.equal(rundenSatz(viele), "28 Karten abgerufen. Die meisten sitzen jetzt fester.");
-  assert.deepEqual([0, 1, 18].map(tageKurz), ["gleich", "1 Tag", "18 Tage"]);
+  assert.deepEqual([0, 1, 18, 163, 400].map(tageKurz), ["heute noch", "1 Tag", "18 Tage", "5 Monate", "1,1 Jahre"]);
+});
+
+test("Ein Termin in Worten: Minuten, heute noch, Tage nach Lerntagen", () => {
+  const in_ = (ms) => terminKurz(JETZT + ms, JETZT);
+  assert.deepEqual([60000, 6 * 60000, 10 * 60000, 5 * 3600000, TAG, 18 * TAG, 163 * TAG, -TAG, 0].map(in_),
+    ["1 Min.", "6 Min.", "10 Min.", "heute noch", "1 Tag", "18 Tage", "5 Monate", "heute noch", "heute noch"]);
+  const linien = rundenLinien([{ schluessel: "a:td", note: 1 }, { schluessel: "b:td", note: 3 }, { schluessel: "c:td", note: 3 }],
+    { "a:td": { ...faellig("a"), due: JETZT + 9.4 * 60000 }, "b:td": { ...faellig("b"), due: JETZT + 12 * TAG }, "c:td": neuerZustand("c", "td", "s1", "ma", JETZT) }, JETZT);
+  assert.deepEqual(linien.map((l) => l.wann), ["10 Min.", "12 Tage", "noch neu"]);
+});
+
+test("Unter der Note steht, wann die Karte wirklich wiederkommt, das Nähere zuerst", () => {
+  const aufgaben = ["a", "b", "c", "d", "e"].map((id) => ({ karte: { id, setId: "s1", term: "F", definition: "A" }, stapel, richtung: "td", fachId: "ma", schluessel: id + ":td" }));
+  const opt = { danach: true, zeitMs: 4000, stapelMs: 8000, referenzMs: 8000, jetzt: JETZT, werte: werteFuer(true) };
+  const stand = { ...faellig("a"), due: JETZT + 19 * TAG }, lauf = neuerLauf({ aufgaben }, { danach: true });
+  const sagt = (l, note, termin, mehr) => wannUnterNote(l, note, { termin, stand, opt: { ...opt, ...mehr } });
+
+  assert.deepEqual([sagt(lauf, 1, 60000), sagt(lauf, 3, 600000), sagt(lauf, 3, 19 * TAG)], [["am Ende"], ["10 Min."], ["19 Tage"]]);
+  assert.deepEqual(sagt(lauf, 3, 19 * TAG, { zeitMs: 20000 }), ["am Ende", "19 Tage"], "langsam, aber richtig: in dieser Runde und dann am Termin");
+
+  /* Beim vierten „Nochmal“ kommt sie in dieser Runde nicht mehr. */
+  let l = lauf, gefragt = 0;
+  while (gefragt < 3) { const dran = aktuelle(l).schluessel === "a:td"; if (dran) { assert.deepEqual(sagt(l, 1, 60000).length, 1); gefragt += 1; } l = nachBewertung(l, dran ? 1 : 3, opt); }
+  while (aktuelle(l).schluessel !== "a:td") l = nachBewertung(l, 3, opt);
+  assert.deepEqual(sagt(l, 1, 60000), ["heute noch"]);
+  assert.ok(nachBewertung(l, 1, opt).fertig);
+
+  /* Der zweite Durchgang einer langsamen Karte ist Übung: Der Termin bleibt. */
+  let zweiter = nachBewertung(lauf, 3, { ...opt, zeitMs: 20000 });
+  while (aktuelle(zweiter).schluessel !== "a:td") zweiter = nachBewertung(zweiter, 3, opt);
+  assert.deepEqual(sagt(zweiter, 3, 40 * TAG), ["19 Tage"]);
+});
+
+/* Die Auskunft auf dem Knopf gegen das, was dann geschieht: Die Runde läuft in
+   üblichem Tempo mit „Gut“ weiter, bis die Karte wiederkommt oder die Runde endet. */
+test("„in 8 Karten“, „am Ende“ und „1 Min.“ auf dem Knopf treffen ein", () => {
+  const viele = Array.from({ length: 30 }, (_, i) => ({ karte: { id: "k" + i, setId: "s1", term: "F", definition: "A" }, stapel, richtung: "td", fachId: "ma", schluessel: "k" + i + ":td" }));
+  const gesehen = new Set();
+  for (const spaet of [true, false]) for (const stapelMs of [1500, 2500, 5000, 8000, 12000, 20000, 45000]) for (const n of [1, 2, 4, 6, 9, 14, 25]) for (const langsam of [false, true]) {
+    const werte = werteFuer(spaet), tempo = stapelMs + werte.NACH_AUFDECKEN_MS;
+    const opt = { danach: true, zeitMs: stapelMs, stapelMs, referenzMs: stapelMs, jetzt: JETZT, werte };
+    const l = neuerLauf({ aufgaben: viele.slice(0, n) }, { danach: true });
+    for (const note of [1, 2, 3, 4]) {
+      const eigen = { ...opt, zeitMs: langsam ? stapelMs * 2 : stapelMs }, sagt = wiederInRunde(l, note, eigen);
+      let zeit = JETZT, x = nachBewertung(l, note, eigen), dazwischen = 0;
+      while (!x.fertig && aktuelle(x).schluessel !== "k0:td") { zeit += tempo; dazwischen += 1; x = nachBewertung(x, 3, { ...opt, jetzt: zeit }); }
+      const wo = [note, n, stapelMs, spaet, langsam].join("/") + ": " + sagt;
+      gesehen.add(String(sagt).replace(/\d+/, "N"));
+      if (sagt === null) { assert.ok(x.fertig, wo); continue; }
+      assert.ok(!x.fertig, wo);
+      if (sagt === "gleich") assert.equal(dazwischen, 0, wo);
+      else if (sagt === "am Ende") assert.equal(x.stelle, x.aufgaben.length - 1, wo);
+      else if (sagt.endsWith("Karten")) assert.equal(sagt, "in " + dazwischen + " Karten", wo);
+      else assert.ok(zeit - JETZT >= werte.ZEIT_FALSCH_MS && zeit - JETZT < werte.ZEIT_FALSCH_MS + tempo && sagt === "1 Min.", wo + " nach " + (zeit - JETZT) + " ms");
+    }
+  }
+  assert.deepEqual([...gesehen].sort(), ["N Min.", "am Ende", "gleich", "in N Karten", "null"]);
 });
 
 /* Zufällige Runden: bewerten, herausnehmen, vergrößern, verkleinern, in jeder

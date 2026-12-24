@@ -171,6 +171,7 @@
   background: var(--flaeche); }
 .pille { min-height: 44px; padding: 0 12px; border-radius: 22px; font-size: var(--s16); font-weight: 500; color: var(--neben);
   text-align: center; white-space: nowrap; }
+.pille[aria-disabled] { opacity: 0.42; }
 .pillen { touch-action: pan-y; }
 .pillen.rollt { touch-action: auto; }
 /* Die Markierung: zwei Fenster und darin die helle Reihe (Pillen.jsx). */

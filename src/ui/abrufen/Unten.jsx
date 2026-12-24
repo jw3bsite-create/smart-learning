@@ -6,7 +6,6 @@
 
 import React, { useEffect, useState } from "react";
 import { NOTEN, NOTEN_NAMEN } from "../../core/fsrs.js";
-import { tageKurz } from "../../core/rundenende.js";
 import { hatFormel } from "../../core/formel.js";
 import Antworten from "../Antworten.jsx";
 import Einschaetzung from "../Einschaetzung.jsx";
@@ -15,15 +14,7 @@ import Zeichenleiste from "../Zeichenleiste.jsx";
 import { ANTWORTFELD, useTippSchutz } from "../bedienung.js";
 import { Knopf, SymbolKnopf, useMerker } from "../basis.jsx";
 
-const TAG = 86400000;
-/** Der nächste Abstand unter jeder Bewertung. */
-const abstand = (ms) => {
-  if (ms === undefined) return "";
-  const tage = Math.round(ms / TAG);
-  if (tage < 1) return "gleich";
-  if (tage < 100) return tageKurz(tage);
-  return tage < 365 ? Math.round(tage / 30.44) + " Monate" : (tage / 365.25).toFixed(1).replace(".", ",").replace(",0", "") + " Jahre";
-};
+const WIE_GUT = "Wie gut wusstest du es?";
 
 export default function Unten({ r, feld, feldOffen, wahlfrei, tippen, imKopf, waehlen, fertig, breit, aufStart = false }) {
   const { lauf, teile, rechenweg, wo } = r;
@@ -36,8 +27,10 @@ export default function Unten({ r, feld, feldOffen, wahlfrei, tippen, imKopf, wa
       <footer className="abruf-unten">
         {lauf.innehalten ? <Innehalten r={r} aufStart={aufStart} /> : (
           <>
-            {aufStart ? <div className="abruf-zeile"><span>Wie gut wusstest du es?</span></div>
-              : breit && <p className="abruf-frage-dazu">Wie gut wusstest du es?</p>}
+            {aufStart ? <div className="abruf-zeile"><span>{r.grund || WIE_GUT}</span></div>
+              : breit ? <p className="abruf-frage-dazu">{r.grund || WIE_GUT}</p>
+                : r.grund && <div className="bewertung-grund"><span className="abruf-meldung">{r.grund}</span></div>}
+            <p className="nur-vorlesen" role="status">{r.grund}</p>
             <Bewertung r={r} schutz={schutz} breit={breit} />
           </>
         )}
@@ -78,13 +71,14 @@ export default function Unten({ r, feld, feldOffen, wahlfrei, tippen, imKopf, wa
 
 /* Nichts ist vorausgewählt, auch nicht nach abgehakten Punkten oder genau richtigem Text: Die Note wählt der Mensch (Regel 1). */
 function Bewertung({ r, schutz, breit }) {
-  const noten = [NOTEN.NOCHMAL, NOTEN.SCHWER, NOTEN.GUT, ...(r.leicht ? [NOTEN.LEICHT] : [])];
+  /* Steht irgendwo beides, hält die zweite Zeile überall ihren Platz: Sonst rutschte „Nochmal“ tiefer als die anderen. */
+  const zeilen = Math.max(1, ...Object.values(r.wann || {}).map((x) => x.length));
   return (
-    <Antworten label="Wie gut wusstest du es?" klasse="bewertung" schutz={schutz} waehlen={r.bewerten}
-      wahl={noten.map((note) => ({ wert: note, inhalt: (
+    <Antworten label={WIE_GUT} klasse="bewertung" schutz={schutz} waehlen={r.bewerten}
+      wahl={[NOTEN.NOCHMAL, NOTEN.SCHWER, NOTEN.GUT, NOTEN.LEICHT].map((note) => ({ wert: note, blass: note === NOTEN.LEICHT && r.keinLeicht, inhalt: (
         <>
           <span className="bewertung-name">{NOTEN_NAMEN[note]}{breit && <kbd aria-hidden="true">{note}</kbd>}</span>
-          <span className="bewertung-wann">{abstand(r.abstaende?.[note])}</span>
+          {Array.from({ length: zeilen }, (_, i) => <span key={i} className={i ? "bewertung-dann" : "bewertung-wann"}>{r.wann?.[note][i] || "\u00a0"}</span>)}
         </>) }))} />
   );
 }

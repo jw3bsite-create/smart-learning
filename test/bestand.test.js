@@ -16,6 +16,7 @@ import * as db from "../src/core/db.js";
 import { erzeugeBestand } from "../src/core/bestand.js";
 import { LETZTE } from "../src/core/migrationen.js";
 import { neuerZustand } from "../src/core/fsrs.js";
+import { nachrechnen } from "../src/core/lernstand.js";
 
 const TAG = 86400000;
 let uhr = Date.now();
@@ -83,6 +84,70 @@ test("ein Abruf schreibt Antwort und Termin zusammen", async () => {
   assert.equal(r[0].ohneEingabe, true);
   assert.equal(z.reps, 1);
   assert.ok(z.due > uhr);
+});
+
+test("zu schnell zählt nicht; doch gezählt steht alles da, als wäre es eine gewöhnliche Antwort gewesen", async () => {
+  const b = await oeffnen();
+  const { s, k } = await stapelMitKarte(b);
+  const angaben = { karte: k, stapel: s, bewertung: 3, konfidenz: 1, zeit: uhr };
+  await b.aktionen.abrufVerbuchen({ ...angaben, antwortzeit: 5000, zeit: uhr - 3 * TAG });
+  const davor = b.lesen().zustaende[k.id + ":td"];
+
+  const schnell = await b.aktionen.abrufVerbuchen({ ...angaben, antwortzeit: 900 });
+  assert.equal(schnell.review.flag, "implausible");
+  assert.equal(b.lesen().zustaende[k.id + ":td"].due, davor.due);
+
+  uhr += 4000;
+  await b.aktionen.abrufZuruecknehmen(schnell);
+  const { review, zustand } = await b.aktionen.abrufVerbuchen({ ...angaben, antwortzeit: 900, zaehlt: true });
+  assert.deepEqual([review.flag, review.zeit, review.antwortzeit], ["normal", schnell.review.zeit, 900], "der Zeitpunkt und die gemessene Zeit bleiben");
+  await b.aktionen.abrufZuruecknehmen({ review, schluessel: k.id + ":td", vorher: davor });
+  const gewoehnlich = (await b.aktionen.abrufVerbuchen({ ...angaben, antwortzeit: 5000 })).zustand;
+  assert.ok(zustand.due > davor.due);
+  assert.deepEqual([zustand.due, zustand.stability, zustand.reps], [gewoehnlich.due, gewoehnlich.stability, gewoehnlich.reps]);
+
+  /* Alle bleiben im Speicher, Zurückgenommenes mit Löschvermerk (Regel 3). */
+  const alle = (await db.all("reviews", { mitGeloeschten: true })).filter((r) => r.zeit === review.zeit && r.cardId === k.id);
+  assert.deepEqual(alle.map((r) => [r.flag, r.deleted]).sort(), [["implausible", true], ["normal", false], ["normal", true]]);
+});
+
+test("eine Antwort ändern, nach der dieselbe Karte schon wieder dran war: Der Stand kennt danach beide, in ihrer Reihenfolge", async () => {
+  const spalten = (z) => [z.reps, z.lapses, z.state, z.due, z.stability, z.difficulty, z.last_review, z.spur];
+  for (const [name, alt] of [["zählt doch", { antwortzeit: 900 }], ["andere Note", { antwortzeit: 5000 }], ["zurückgenommen", { antwortzeit: 5000 }]]) {
+    const b = await oeffnen();
+    const { s, k } = await stapelMitKarte(b), beginn = uhr, id = k.id + ":td";
+    const angaben = { karte: k, stapel: s, konfidenz: 1 };
+    for (const tag of [-12, -9]) await b.aktionen.abrufVerbuchen({ ...angaben, bewertung: 3, antwortzeit: 5000, zeit: beginn + tag * TAG });
+    const erste = await b.aktionen.abrufVerbuchen({ ...angaben, bewertung: 3, ...alt, zeit: beginn });
+    uhr = beginn + 600000;
+    const zweite = await b.aktionen.abrufVerbuchen({ ...angaben, bewertung: 1, antwortzeit: 7000 });
+    uhr += 60000;
+    if (name === "zurückgenommen") await b.aktionen.abrufZuruecknehmen(erste);
+    else {
+      const neu = await b.aktionen.abrufVerbuchen({ ...angaben, bewertung: name === "andere Note" ? 2 : 3, ...alt, zaehlt: true, zeit: beginn, statt: erste });
+      assert.equal(neu.review.zeit, beginn);
+    }
+    const z = b.lesen().zustaende[id], alle = b.lesen().reviews.filter((r) => r.cardId === k.id);
+    assert.equal(alle.length, name === "zurückgenommen" ? 3 : 4, name);
+    assert.deepEqual([z.reps, z.lapses, z.last_review], [alle.length, 1, zweite.review.zeit], name + ": der Fehler danach zählt weiter");
+    assert.deepEqual(spalten(z), spalten(nachrechnen({ stand: { ...z, reps: 0 }, antworten: alle })), name + ": wie von vorn gerechnet");
+    assert.deepEqual(spalten((await neustart()).lesen().zustaende[id]), spalten(z), name + ": so steht es auch im Speicher");
+  }
+});
+
+test("reicht die Historie zum Nachrechnen nicht, bleibt die Antwort, wie sie ist", async () => {
+  const b = await oeffnen();
+  const { s, k } = await stapelMitKarte(b);
+  /* Ein Stand von früher: zwanzig Antworten, von denen keine mehr da ist. */
+  await db.schreibeMehrere({ cardstates: [{ ...neuerZustand(k.id, "td", s.id, null, uhr - 30 * TAG), state: 2, stability: 20, difficulty: 5, reps: 20, last_review: uhr - 9 * TAG, due: uhr, spur: { n: 20, x: 7 } }] });
+  await b.aktionen.neuLaden();
+  const angaben = { karte: k, stapel: s, bewertung: 3 };
+  const erste = await b.aktionen.abrufVerbuchen({ ...angaben, antwortzeit: 900, zeit: uhr });
+  uhr += 600000;
+  await b.aktionen.abrufVerbuchen({ ...angaben, antwortzeit: 5000 });
+  const davor = b.lesen();
+  assert.equal(await b.aktionen.abrufVerbuchen({ ...angaben, antwortzeit: 900, zaehlt: true, zeit: erste.review.zeit, statt: erste }), null);
+  assert.deepEqual([b.lesen().zustaende, b.lesen().reviews], [davor.zustaende, davor.reviews]);
 });
 
 test("eine lange Historie kommt in zwei Teilen, und keine Antwort geht dabei verloren", async () => {

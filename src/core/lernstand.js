@@ -18,11 +18,15 @@
  * Danach stimmt die Spur auf jedem Gerät, und es kehrt Ruhe ein.
  */
 
-import { bewerteKarte, neuerZustand, LEECH_AB } from "./fsrs.js";
+import { bewerteKarte, neuerZustand, LEECH_AB, NOTEN } from "./fsrs.js";
 import { aufschlagFuer } from "./kalibrierung.js";
 import { wirksameRetention } from "./warteschlange.js";
 import { aktiv } from "./massnahmen.js";
 import { gleich } from "./feldzeit.js";
+import { lerntagBeginn } from "./util.js";
+
+/** Ab dieser Fassung (`reviews.fassung`) hängt der Termin nicht mehr am Augenblick der Antwort. */
+const FEST_AB = 3;
 
 /** Zählt diese Antwort für den Termin? */
 const zaehltFuerTermin = (r) => r && !r.deleted && r.flag === "normal";
@@ -53,12 +57,27 @@ export const spurPasst = (stand, antworten) => {
  * Richtung bis hierher, diese eingeschlossen.
  */
 export function standNachAntwort({ basis, review, historie, fach = null, einstellungen = {} }) {
+  const fest = review.fassung >= FEST_AB;
   const neu = bewerteKarte(basis, review.bewertung, {
-    zielRetention: wirksameRetention(fach, review.zeit, { anheben: !aktiv(einstellungen, "m3") }),
+    zielRetention: wirksameRetention(fach, fest ? lerntagBeginn(review.zeit) : review.zeit, { anheben: !aktiv(einstellungen, "m3") }),
     maximalTage: fach?.maximalTage ?? 3650,
-    zeit: review.zeit, wirksam: true, aufschlag: aufschlagFuer(historie),
+    zeit: review.zeit, wirksam: true, aufschlag: aufschlagFuer(historie), fest,
   });
   return { ...neu, spur: spurVon(historie, basis.spur?.ab || 0) };
+}
+
+/**
+ * Was jede der vier Noten bewirken würde: → { 1: ms bis zum Termin, … }.
+ *
+ * Gerechnet wird mit derselben Funktion wie beim Verbuchen und mit der Antwort,
+ * die dabei entstünde (`review`, noch ohne Note). Der Aufschlag hängt auch an
+ * ihr: Ein „Sicher“ mit „Nochmal“ kürzt schon diesen Termin.
+ */
+export function vorschau({ basis, review, historie = [], fach = null, einstellungen = {} }) {
+  return Object.fromEntries(Object.values(NOTEN).map((note) => {
+    const r = { ...review, bewertung: note };
+    return [note, standNachAntwort({ basis, review: r, historie: [...historie, r], fach, einstellungen }).due - r.zeit];
+  }));
 }
 
 /**
@@ -106,6 +125,30 @@ export function nachrechnen({ stand, grund = null, antworten, fach = null, einst
     gesperrt: (neu.lapses || 0) - lapsesFreigabe >= LEECH_AB,
     spur: spurVon(alle, ab),
   };
+}
+
+/**
+ * Der Stand, wenn eine Antwort zurückgenommen (`neu: null`) oder durch eine
+ * andere zur selben Zeit ersetzt wird.
+ *
+ * `vorher` ist der Stand vor ihr. Kam seither eine andere Antwort dazu, vom
+ * anderen Gerät oder aus einer anderen Runde, steckt sie in ihm nicht drin:
+ * Dann wird nachgerechnet. → null, wenn die Historie dafür nicht reicht.
+ *
+ * `stand`      der jetzige Stand
+ * `antworten`  alle Antworten dieser Karte und Richtung
+ */
+export function standNachAenderung({ stand, vorher = null, weg, neu = null, antworten, fach = null, einstellungen = {} }) {
+  const zaehlte = zaehltFuerTermin(weg), zaehlt = zaehltFuerTermin(neu);
+  if ((!zaehlte && !zaehlt) || (stand?.spur?.ab || 0) >= weg.zeit) return stand;
+  const andere = antworten.filter((r) => r.id !== weg.id), alle = zaehlt ? [...andere, neu] : andere;
+  const folgt = !andere.some((r) => zaehltFuerTermin(r) && r.zeit > (vorher?.last_review || 0));
+  const passt = vorher?.spur ? spurPasst(vorher, andere) : folgt;
+  const gerechnet = passt ? null
+    : nachrechnen({ stand: { ...stand, reps: Math.max(0, (stand.reps || 0) - (zaehlte ? 1 : 0)) }, grund: vorher, antworten: alle, fach, einstellungen });
+  if (gerechnet || (!passt && !folgt)) return gerechnet;
+  const basis = vorher || neuerZustand(weg.cardId, weg.richtung, weg.setId, weg.subjectId, weg.zeit);
+  return zaehlt ? standNachAntwort({ basis, review: neu, historie: alle, fach, einstellungen }) : basis;
 }
 
 /**

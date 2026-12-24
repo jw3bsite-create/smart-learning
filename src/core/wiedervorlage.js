@@ -22,6 +22,8 @@
  * Vom Nutzer gewünscht am 24. November 2026, zuerst für die Karteikarten.
  */
 
+import { anzahl } from "./util.js";
+
 /* ----------------------- Alle Zahlen an einer Stelle ---------------------- */
 
 export const WERTE = {
@@ -39,6 +41,7 @@ export const WERTE = {
   KAPPUNG_MAX_MS: 120000,      // … und nie über zwei Minuten
   ZEIT_FALSCH_MS: 40000,       // falsch: spätestens nach so viel echter Zeit wieder …
   ZEIT_MIN_KARTEN: 2,          // … wenn mindestens so viele Karten dazwischen lagen
+  NACH_AUFDECKEN_MS: 3000,     // Lösung lesen und bewerten, für die Schätzung in `wannWieder`
 };
 
 /*
@@ -225,6 +228,22 @@ export function zeitlichVorziehen(sitzung, naechste, jetzt, w = WERTE) {
   const [eintrag] = neu.splice(beste, 1);
   neu.splice(naechste, 0, eintrag);
   return { ...sitzung, folge: neu };
+}
+
+/**
+ * Wann die Karte an der Stelle `ziel` drankommt, wenn gerade die an `stelle`
+ * beantwortet ist, in Worten für den Knopf. Für Falsches ist der Abstand in
+ * Karten nur das Späteste (`zeitlichVorziehen`): Ist bei üblichem Tempo vorher
+ * die Wartezeit um, steht dort die Zeit.
+ */
+export function wannWieder(sitzung, stelle, ziel, stapelMs, w = WERTE) {
+  const { folge } = sitzung, dazwischen = ziel - stelle - 1;
+  if (dazwischen <= 0) return "gleich";
+  const nachUhr = folge[ziel].grund !== "falsch" ? Infinity
+    : Math.max(w.ZEIT_MIN_KARTEN, Math.ceil(w.ZEIT_FALSCH_MS / (stapelMs + w.NACH_AUFDECKEN_MS)));
+  if (nachUhr < dazwischen)
+    return nachUhr === w.ZEIT_MIN_KARTEN ? "in " + nachUhr + " Karten" : Math.max(1, Math.round(w.ZEIT_FALSCH_MS / 60000)) + " Min.";
+  return ziel === folge.length - 1 ? "am Ende" : "in " + anzahl(dazwischen, "Karte", "Karten");
 }
 
 /*

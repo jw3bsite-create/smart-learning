@@ -32,8 +32,8 @@ export function mitEigenen() {
 /** Eine offene Runde über alles mit genau diesen Karten; danach steht sie auf der Startseite. */
 export async function rundeStellen(w, ...karten) {
   const s = rundeSchnappschuss({ id: "rtest", ...rundenOrt({}), titel: "Abrufen", phase: "tippen", sitzung: { aufgaben: karten.map((k) => ({ schluessel: "gk_" + k + ":td" })) } });
-  /* Jünger als jede Runde eines früheren Schritts, auch wenn der die Uhr der Seite vorgestellt hat; sonst gewinnt deren Stand aus der Datenbank. */
-  s.zeit += 120000;
+  /* Nach der Uhr der Seite: Hat ein früherer Schritt sie vorgestellt, gewänne sonst dessen Runde aus der Datenbank. */
+  s.zeit = await w.seite.evaluate(() => Date.now());
   await w.gehe("/mehr");
   await w.seite.evaluate((r) => localStorage.setItem("kk:abrufRunden", JSON.stringify([r])), s);
   await w.neuLaden();
@@ -189,6 +189,16 @@ export async function pruefen(w) {
     await seite.locator(KLEIN + LOESUNG).waitFor();
     await warte(500);
     soll((await w.weg()) === "/start", "der zweite Tipp öffnete die Runde");
+  });
+
+  await schritt("Mit der Maus vom Häkchen auf den Text gezogen: Das öffnet nichts", async () => {
+    await rundeStellen(w, "punkte", "lang");
+    await aufdecken(KLEIN);
+    const h = await seite.locator(KLEIN + " .kernpunkte button").first().boundingBox(), t = await seite.getByText("Drei Merkmale").boundingBox();
+    await seite.mouse.move(h.x + 60, h.y + h.height / 2); await seite.mouse.down();
+    await seite.mouse.move(t.x + 60, t.y + t.height / 2, { steps: 5 }); await seite.mouse.up();
+    await warte(400);
+    soll((await w.weg()) === "/start" && (await haken(w, KLEIN)) === "---", (await w.weg()) + " " + await haken(w, KLEIN));
   });
 
   await schritt("Fehler von gestern: Tipp auf die Antwort, zurück beim selben Fehler, groß Bewertetes zählt mit", async () => {

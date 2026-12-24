@@ -40,6 +40,7 @@ const gemerkteLesen = () => {
   try { const m = JSON.parse(localStorage.getItem(MERKER)); return m?.tag === tagesSchluessel() ? m.schluessel : null; } catch { return null; }
 };
 const ALLE = rundenOrt({}).basis;
+const FEHLERRUNDE = "Fehler von gestern";
 
 /** Was gestern falsch war und noch nicht geübt ist. */
 export function useFehlerVonGestern() {
@@ -89,9 +90,9 @@ const markiert = () => window.getSelection()?.isCollapsed === false;
 export default function Tagesfrage({ offen, geschafft, fehler, ab, setAb, ...rest }) {
   const { karten, zustaende } = useDaten();
   const [menge] = useMerker("abrufGroesse", VORGABE_MENGE);
-  /* `stand`: womit das große Abrufen gerade schloss. */
-  const [{ nr, stand }, setRunde] = useState({ nr: 0, stand: null });
-  const neu = (stand = null) => setRunde((r) => ({ nr: r.nr + 1, stand }));
+  /* `stand`: womit das große Abrufen gerade schloss. `meldung`: was nach der letzten Karte der Runde davor noch dasteht. */
+  const [{ nr, stand, meldung }, setRunde] = useState({ nr: 0, stand: null, meldung: null });
+  const neu = (stand = null, meldung = null) => setRunde((r) => ({ nr: r.nr + 1, stand, meldung }));
   /* Fest, bis ein anderer Fehler oben steht: Was beantwortet ist, fällt aus der Liste der Fehler.
      Ein Stand von davor (`seit`) gehört zu einer anderen Runde. */
   const reihe = useRef({ ab: null, bruecke: null, seit: 0 });
@@ -101,12 +102,19 @@ export default function Tagesfrage({ offen, geschafft, fehler, ab, setAb, ...res
   /* Die Seite bleibt im Speicher. Ging die Runde inzwischen anderswo weiter
      oder änderte sich der Bestand, beginnt sie hier mit dem neuen Stand. */
   const jetzt = useRef(null), zuletzt = useRef(null);
-  jetzt.current = { karten, zustaende, menge, basis: bruecke ? rundenOrt({ bruecke }).basis : ALLE };
+  jetzt.current = { karten, zustaende, menge, nr, basis: bruecke ? rundenOrt({ bruecke }).basis : ALLE };
   zuletzt.current ??= { ...jetzt.current, runde: rundenMerkmal(jetzt.current.basis) };
   useLayoutEffect(() => {
-    const z = zuletzt.current, runde = rundenMerkmal(jetzt.current.basis), stand = zurueckNehmen(jetzt.current.basis, { ...jetzt.current, runde });
+    const z = zuletzt.current, x = zurueckNehmen(), runde = rundenMerkmal(jetzt.current.basis);
+    const stand = x?.basis === jetzt.current.basis ? x.stand : null;
     /* Groß ging die Runde durch die Fehler zu Ende. */
     if (jetzt.current.basis !== ALLE && !runde) setAb(null);
+    /* Sie wurde groß neu geladen, und hier ist vergessen, dass sie durch die Fehler ging. */
+    else if (jetzt.current.basis === ALLE && x?.bruecke && x.stand.titel === FEHLERRUNDE) {
+      reihe.current = { ab: x.bruecke[0], bruecke: x.bruecke, seit: jetzt.current.nr };
+      setAb(x.bruecke[0]);
+      neu(x.stand);
+    }
     else if (stand || z.karten !== jetzt.current.karten || z.zustaende !== jetzt.current.zustaende || z.menge !== jetzt.current.menge || z.runde !== runde) neu(stand);
     return () => { zuletzt.current = { ...jetzt.current, runde: rundenMerkmal(jetzt.current.basis) }; };
   }, []);
@@ -115,14 +123,14 @@ export default function Tagesfrage({ offen, geschafft, fehler, ab, setAb, ...res
   const begonnen = useMemo(() => { const r = rundeLaden(ALLE); return rundeGilt(r) && (rundeBegonnen(r) || r.phase === "aufgedeckt"); }, [nr]);
   const steht = useRef(-1);
   if (ab === null && (offen || begonnen)) steht.current = nr;
-  const weiter = () => neu();
+  const weiter = (meldung) => neu(null, meldung);
   if (ab !== null) return <Fehlerrunde key={ab + nr} stand={mit} fehler={fehler} bruecke={bruecke} setAb={setAb} />;
   if (steht.current !== nr) return geschafft;
-  return <Tagesrunde key={nr} stand={mit} nochmal={offen ? weiter : null} geschafft={geschafft} fehler={fehler} setAb={setAb} {...rest} />;
+  return <Tagesrunde key={nr} stand={mit} meldung={meldung} nochmal={offen ? weiter : null} geschafft={geschafft} fehler={fehler} setAb={setAb} {...rest} />;
 }
 
 /* Die Runde über alles: geht weiter, wo sie heute steht, sonst beginnt sie mit der Tagesfrage. */
-function Tagesrunde({ stand, schon, zuletztIds, nochmal, ...rest }) {
+function Tagesrunde({ stand, meldung, schon, zuletztIds, nochmal, ...rest }) {
   const { karten, zustaende, stapelVon, faecher, stapel, ordner, einstellungen } = useDaten();
   const [start] = useState(() => {
     if (rundeLaden(ALLE)) return null;
@@ -134,10 +142,10 @@ function Tagesrunde({ stand, schon, zuletztIds, nochmal, ...rest }) {
     if (!start) return;
     try { localStorage.setItem(MERKER, JSON.stringify({ tag: tagesSchluessel(), schluessel: start })); } catch { /* gesperrt */ }
   }, []);
-  const r = useAbruflauf({ startSchluessel: start, aufStart: true, stand });
+  const r = useAbruflauf({ startSchluessel: start, aufStart: true, stand, meldung });
   /* Die Runde ist um, die Tagesmenge noch nicht: gleich die nächste, sobald alles gespeichert ist. */
   const fertig = r.lauf.fertig && Boolean(nochmal) && r.lauf.ergebnisse.every((e) => e.verbucht);
-  useEffect(() => { if (fertig) nochmal(); }, [fertig]);
+  useEffect(() => { if (fertig) nochmal(r.meldungMitnehmen()); }, [fertig]);
   return <Platz r={r} {...rest} />;
 }
 
@@ -148,7 +156,7 @@ function fehlerAb(fehler, ab) {
 }
 
 function Fehlerrunde({ stand, fehler, bruecke, setAb }) {
-  const r = useAbruflauf({ brueckeSchluessel: bruecke, titel: "Fehler von gestern", aufStart: true, stand });
+  const r = useAbruflauf({ brueckeSchluessel: bruecke, titel: FEHLERRUNDE, aufStart: true, stand });
   const breit = useBreit();
   const zurueck = () => setAb(null);
   const dran = new Set(r.lauf.aufgaben.slice(0, r.lauf.stelle + 1).map((a) => a.schluessel)).size;
@@ -197,10 +205,11 @@ function Platz({ r, oben = null, geschafft, fehler, setAb, zurueck = null }) {
   /* Der ganze Platz öffnet. Wer dort markiert, eine Markierung wegtippt oder beim Einschätzen doppelt tippt,
      meint etwas anderes. Tasten klicken ohne `detail`, für sie gilt das nicht. */
   const schutz = useTippSchutz(lauf.phase + wo);
-  const warMarkiert = useRef(false);
+  const druck = useRef({});
   const antippen = (e) => {
     if (e.target.closest(EIGENER_TIPP)) return;
-    if (e.detail && (warMarkiert.current || markiert() || !schutz.gilt())) return;
+    /* Mit der Maus vom Häkchen weggezogen: Der Klick trifft dann den Platz, gemeint war das Häkchen. */
+    if (e.detail && (druck.current.eigen || druck.current.markiert || markiert() || !schutz.gilt())) return;
     oeffnen();
   };
   useLayoutEffect(() => {
@@ -247,7 +256,7 @@ function Platz({ r, oben = null, geschafft, fehler, setAb, zurueck = null }) {
   return (
     <section className={"tagesfrage" + (feldOffen ? " tippt" : "") + (auf ? " auf" : "")} aria-label={zurueck ? "Fehler von gestern" : "Deine Frage"}>
       {/* Für Tastatur und Vorleser ist allein die Frage der Knopf: In der Antwort stehen eigene. */}
-      <div ref={mitte} className="tagesfrage-platz" key={wo} onPointerDown={() => { warMarkiert.current = markiert(); }} onClick={antippen}>
+      <div ref={mitte} className="tagesfrage-platz" key={wo} onPointerDown={(e) => { druck.current = { markiert: markiert(), eigen: Boolean(e.target.closest(EIGENER_TIPP)) }; }} onClick={antippen}>
         <Passend className="tagesfrage-frage" gross={auf ? klein : breit ? 50 : 40} klein={auf ? KLEINSTE : 22} style={auf ? stil : undefined}
           title="Groß öffnen" {...KLICKBAR}>
           {lage && !auf && <span className="neben tagesfrage-stelle">{lage}</span>}

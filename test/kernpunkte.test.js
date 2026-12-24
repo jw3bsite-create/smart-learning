@@ -3,7 +3,7 @@
  */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { kernpunkte, ohneKernpunkte, vorbelegung, leichtErlaubt, kernpunktDaten } from "../src/core/kernpunkte.js";
+import { kernpunkte, ohneKernpunkte, vorbelegung, ohneLeicht, kernpunktDaten } from "../src/core/kernpunkte.js";
 
 const rueckseite = "Kant, Kritik der reinen Vernunft\n• Anschauung und Begriff\n  •   Synthesis \n•\nkein Punkt • mittendrin";
 
@@ -23,10 +23,11 @@ test("Vorbelegung: alle = Gut, mindestens die Hälfte = Schwer, sonst Nochmal", 
   assert.equal(vorbelegung(1, 0), 1);
 });
 
-test("Leicht nur mit Stichworten, und nur bei Karten mit Kernpunkten eingeschränkt", () => {
-  assert.equal(leichtErlaubt(3, true), false);
-  assert.equal(leichtErlaubt(3, false), true);
-  assert.equal(leichtErlaubt(0, true), true, "Vokabeln: wie bisher");
+test("Leicht erst, wenn alle Punkte abgehakt sind; ohne Kernpunkte immer", () => {
+  assert.equal(ohneLeicht(3, 0), "Erst wenn alle Punkte sitzen");
+  assert.equal(ohneLeicht(3, 2), "Erst wenn alle Punkte sitzen");
+  assert.equal(ohneLeicht(3, 3), null);
+  assert.equal(ohneLeicht(0, 0), null, "Vokabeln: wie bisher");
 });
 
 test("gespeichert: Zahl, abgehakt, vorbelegt, gewählt", () => {
@@ -35,6 +36,7 @@ test("gespeichert: Zahl, abgehakt, vorbelegt, gewählt", () => {
 });
 
 test("Mit Hinweis kein Leicht, auch ohne Kernpunkte", () => {
-  assert.equal(leichtErlaubt(0, false, true), false);
-  assert.equal(leichtErlaubt(0, false, false), true);
+  assert.equal(ohneLeicht(0, 0, true), "Nicht mit Hinweis");
+  assert.equal(ohneLeicht(3, 3, true), "Nicht mit Hinweis", "auch wenn alle Punkte sitzen");
+  assert.equal(ohneLeicht(3, 0, true), "Nicht mit Hinweis", "der Grund, an dem sich nichts mehr ändert");
 });

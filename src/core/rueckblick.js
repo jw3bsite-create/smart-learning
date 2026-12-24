@@ -3,7 +3,7 @@
 import { behaltenskurve, kalibrierung, kalibrierungJeFach, nachReihenfolge } from "./kalibrierung.js";
 import { dauerText, jahresBeginn, summe, verlauf, zeitLang } from "./lernzeit.js";
 import { tagesArt, zaehltFuerTag } from "./straehne.js";
-import { anzahl, aufHundert, kalenderSchluessel, lerntagBeginn, tagesSchluessel } from "./util.js";
+import { anzahl, kalenderSchluessel, lerntagBeginn, tagesSchluessel } from "./util.js";
 import { fachZaehlung, stapelKartenStand } from "./warteschlange.js";
 
 /** Tage, Wochen oder Monate, wie sie nebeneinander passen. */
@@ -92,13 +92,13 @@ export function reiheText(s, { pensum, mindest, beste }) {
 export const STUFEN = ["Ungesehen", "Im Aufbau", "Vertraut", "Fest"];
 
 /**
- * Was sitzt, über alles im Plan: `{ gesamt, stufen: [{ name, anzahl, prozent }] }`.
+ * Was sitzt, über alles im Plan: `{ gesamt, stufen: [{ name, anzahl }] }`.
  * Gezählt sind Abfragen, nicht Karten (Regel F8): Der Hinweg kann sitzen,
  * während der Rückweg hakt. Die vier ergeben zusammen genau `gesamt`.
  */
 export function wasSitzt(karten, zustaende, stapelVon) {
-  const { gesamt, stufen } = fachZaehlung(karten, zustaende, stapelVon, null), prozent = aufHundert(stufen);
-  return { gesamt, stufen: STUFEN.map((name, i) => ({ name, anzahl: stufen[i], prozent: prozent[i] })) };
+  const { gesamt, stufen } = fachZaehlung(karten, zustaende, stapelVon, null);
+  return { gesamt, stufen: STUFEN.map((name, i) => ({ name, anzahl: stufen[i] })) };
 }
 
 /**

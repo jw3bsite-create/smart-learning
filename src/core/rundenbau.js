@@ -14,7 +14,7 @@ import { sanfterRahmen } from "./flow.js";
 import { vorgezogen } from "./bruecke.js";
 import { ganzesFach, stapelDerKlausur } from "./klausuren.js";
 import { umfangVon } from "./rundenwahl.js";
-import { neuerLauf, laufAusRunde } from "./abruflauf.js";
+import { neuerLauf, laufAusRunde, aktuelle, antwortUebernehmen, anderswoBeantwortet, schluesselHeraus } from "./abruflauf.js";
 import { rundeGilt, rundeOffen, rundeWiederherstellen, offeneKarte } from "./runde.js";
 
 export const ENDSPURT_UMFANG = 40;
@@ -62,6 +62,21 @@ export function mitErster(sitzung, schluessel, { karten, zustaende, stapelVon, a
 }
 
 /**
+ * Dieselbe Runde geht an einem anderen Platz weiter (Startseite und groß,
+ * Regel 251). `beginn` kommt aus `rundeBeginnen`, also aus dem Schnappschuss
+ * und dem jetzigen Bestand. Aus dem Augenblick (`mit`) gilt nur, was zur
+ * offenen Karte gehört und in keinem Schnappschuss steht, und nur, solange
+ * dort noch dieselbe Karte wartet: Ein anderes Gerät kann die Runde inzwischen
+ * weitergeführt haben, oder es ist ein neuer Lerntag.
+ */
+export function mitAugenblick(beginn, mit, { gespeichert, zeit = Date.now() }) {
+  const hier = aktuelle(beginn.lauf), dort = aktuelle(mit?.lauf);
+  if (!hier || !dort || hier.schluessel !== dort.schluessel || beginn.lauf.stelle !== mit.lauf.stelle
+    || beginn.id !== mit.id || !rundeGilt(gespeichert, { zeit })) return beginn;
+  return { ...beginn, lauf: antwortUebernehmen(beginn.lauf, mit.lauf), uhren: mit.uhren };
+}
+
+/**
  * Womit das Abrufen beginnt: mit der Runde, die heute an diesem Ort offen
  * blieb, sonst mit einer neuen. `plan` sind die Angaben für rundeBauen.
  *
@@ -78,7 +93,8 @@ export function rundeBeginnen(plan, { gespeichert = null, start = null, danach =
     const sitzung = rundeWiederherstellen(gespeichert, { karten: plan.karten, zustaende: plan.zustaende, stapelVon });
     if (sitzung) {
       return { lauf: laufAusRunde(sitzung, gespeichert, { danach }), id: gespeichert.id,
-        uhren: { beginn: null, erinnert: sitzung.aktuelleFehlt ? null : gespeichert.erinnert ?? null } };
+        uhren: sitzung.aktuelleFehlt ? { beginn: null, erinnert: null }
+          : { beginn: gespeichert.beginn ? Math.min(gespeichert.beginn, zeit) : null, erinnert: gespeichert.erinnert ?? null } };
     }
   }
   const alt = !start && rundeOffen(gespeichert, { zeit }) && !rundeGilt(gespeichert, { zeit }) ? gespeichert : null;
@@ -89,4 +105,37 @@ export function rundeBeginnen(plan, { gespeichert = null, start = null, danach =
   const erste = sitzung.aufgaben[0]?.schluessel;
   const lauf = neuerLauf(sitzung, { danach, groesse: plan.groesse, eingabe: offene && erste === offene.schluessel ? offene.eingabe : "" });
   return { lauf, id: alt?.id || null, uhren: { beginn: null, erinnert: null } };
+}
+
+/**
+ * Eine offene Runde nachziehen, während ein anderes Gerät weiterlernt: Sonst
+ * stünde hier noch eine Karte, die dort schon beantwortet ist, und sie würde
+ * zweimal verbucht.
+ *
+ * Kennt der neuere Schnappschuss alle Antworten von hier, gilt er, samt dem,
+ * was dort noch einmal kommt. Sonst haben beide Geräte weitergemacht: Dann
+ * bleibt die Runde von hier, ohne das anderswo Beantwortete. Eine Karte, die
+ * dort niemand beantwortet hat, bleibt in jedem Fall stehen, wie sie ist.
+ *
+ * `mit`          der Stand von hier (`stand` in ui/abrufen/lauf.js); ohne
+ *                Kennung ist die Runde nur angesehen und nirgends gespeichert
+ * `gespeichert`  ein Schnappschuss, der nicht von hier stammt, oder null
+ * `davor`        die Lernstände zu Beginn der Runde
+ *
+ * → null, wenn sich nichts ändert, sonst Lauf und Uhren; `weiter`: Die offene
+ * Karte ist anderswo beantwortet; `vonDort`: Es gilt der Schnappschuss.
+ */
+export function rundeNachziehen(plan, { mit, gespeichert = null, davor, danach = false, zeit = Date.now() }) {
+  const { lauf } = mit, hier = aktuelle(lauf);
+  if (!hier || lauf.fertig) return null;
+  const weg = anderswoBeantwortet(lauf, plan.zustaende, davor);
+  if (gespeichert && (gespeichert.id === mit.id || !mit.id) && rundeGilt(gespeichert, { zeit })) {
+    const eigene = lauf.ergebnisse.map((e) => e.zeit), dort = new Set(gespeichert.ergebnisse.map((e) => e.zeit));
+    const erledigt = weg.has(hier.schluessel) || gespeichert.ergebnisse.some((e) => e.schluessel === hier.schluessel && !eigene.includes(e.zeit));
+    const neu = rundeBeginnen(plan, { gespeichert, danach, zeit }), dieselbe = aktuelle(neu.lauf)?.schluessel === hier.schluessel;
+    /* Dieselbe Karte kann dort an anderer Stelle stehen: Kam der Schnappschuss erst nach den Lernständen, fehlt hier schon, was dort beantwortet ist. */
+    if (neu.id === gespeichert.id && eigene.every((z) => dort.has(z)) && (erledigt || dieselbe))
+      return { ...(erledigt ? neu : { id: neu.id, lauf: antwortUebernehmen(neu.lauf, lauf), uhren: mit.uhren }), weiter: erledigt, vonDort: true };
+  }
+  return weg.size ? { lauf: schluesselHeraus(lauf, weg, { danach }), id: mit.id, uhren: null, weiter: weg.has(hier.schluessel), vonDort: false } : null;
 }
