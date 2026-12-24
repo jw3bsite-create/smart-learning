@@ -256,6 +256,15 @@ export const FRAGEN = [
     ],
   },
   {
+    id: "logbuch", gruppe: "rueckblick",
+    frage: "Was zählt als Tag am Stück, und was macht der Fisch?",
+    antwort: [
+      "Ein Tag zählt ab fünf Karten, gelernt oder geübt. Die Zahl stellst du unter Einstellungen, Lernen ein. Zwei Ruhetage im Monat halten deine Reihe. Tippst du auf der Startseite auf die Lerntage, geht das Logbuch auf, mit deiner längsten Reihe und den Ruhetagen, die du noch hast.",
+      "Das Licht am Anker wächst mit jedem Tag am Stück. Ein Tag ohne Lernen macht es um ein Drittel kleiner, auch ein Ruhetag. Ganz aus geht es nie.",
+      "Morgens ist der Fisch neugierig, tagsüber froh, abends wird er müde, und nachts schläft er, auch wenn für heute nichts mehr wartet. Lernst du, weckt ihn jede Karte ein Stück, nach fünf ist er wach. Am 7. und am 30. Tag und wenn du deine längste Reihe überholst, strahlt er.",
+    ],
+  },
+  {
     id: "behalten", gruppe: "rueckblick",
     frage: "Wie wird gemessen, was ich behalte?",
     antwort: [

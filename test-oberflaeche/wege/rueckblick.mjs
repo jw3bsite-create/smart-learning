@@ -57,6 +57,25 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, knopf, ausDb,
     await seite.keyboard.press("Escape"); await warte(400);
     await gehe("/statistik", 900);
   });
+  await schritt("Logbuch: Ein Tipp auf die Lerntage zeigt dieselbe Reihe wie der Fortschritt und führt dorthin", async () => {
+    const reihe = await abschnitt("In Folge").locator(".rueck-zahl").innerText(), satz = await abschnitt("In Folge").locator("p.neben").innerText();
+    await gehe("/start", 900);
+    soll(!await seite.locator(".fisch").count(), "der Fisch schwimmt auf der Startseite");
+    await seite.locator(".start-woche").click();
+    const blatt = seite.getByRole("dialog", { name: "Logbuch" });
+    await blatt.waitFor();
+    soll(await blatt.locator(".fisch").count() === 1, "kein Fisch im Logbuch");
+    soll(await blatt.locator(".logbuch-tage").innerText() === reihe + " am Stück", "im Logbuch: " + await blatt.locator(".logbuch-tage").innerText() + ", im Fortschritt: " + reihe);
+    const wert = (name) => blatt.locator(".listenzeile").filter({ hasText: name }).locator(".zeile-wert").innerText();
+    const beste = await wert("Längste Reihe"), laenger = /längste Reihe waren (\d+ Tage?)/.exec(satz)?.[1];
+    soll(beste === (laenger || reihe), "längste Reihe: " + beste + ", sonst: " + (laenger || reihe));
+    soll(/^[0-2] von 2$/.test(await wert("Ruhetage übrig")), "Ruhetage: " + await wert("Ruhetage übrig"));
+    await seite.keyboard.press("Escape"); await warte(400);
+    soll(!await seite.getByRole("dialog").count(), "Esc schließt nicht");
+    await seite.locator(".start-woche").click();
+    await blatt.getByRole("button", { name: "Fortschritt ansehen" }).click(); await warte(900);
+    soll((await seite.evaluate(() => location.hash)) === "#/statistik" && !await seite.getByRole("dialog").count(), "nicht beim Fortschritt");
+  });
   await schritt("Zeit je Fach führt ins Fach, Stapel in den Stapel", async () => {
     await seite.locator(".zeit-fach").first().click();
     await seite.locator(".fach-lote, .fach-kopf, h1").first().waitFor();

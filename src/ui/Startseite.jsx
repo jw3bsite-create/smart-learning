@@ -22,6 +22,7 @@ import { gehe, jetzigerWeg } from "./wege.js";
 import { bereitWeg } from "./abrufen/bereit.js";
 import { Knopf, FachPunkt, useMerker } from "./basis.jsx";
 import Lerntage from "./Lerntage.jsx";
+import Logbuch from "./Logbuch.jsx";
 import { UmzugHinweis } from "./einstellungen/Umzug.jsx";
 import { zuletztLesen, NICHT_GEOEFFNET } from "./zuletzt.js";
 import { useStellenStand } from "./stellen.js";
@@ -87,6 +88,7 @@ export default function Startseite() {
   const fehler = useFehlerVonGestern();
   const [fehlerAb, setFehlerAb] = useState(null);      // null: Tagesrunde, sonst ab diesem Fehler von gestern
   const [mehr, setMehr] = useState(false);
+  const [logbuch, setLogbuch] = useState(false);
   /* Die Seite bleibt im Speicher (Buehne.jsx); wer wiederkommt, findet die Tagesrunde.
      Nur wer die Fehler groß durchging, ist danach wieder bei ihnen. */
   useEffect(() => () => { if (jetzigerWeg() !== bereitWeg()) setFehlerAb(null); }, []);
@@ -148,10 +150,11 @@ export default function Startseite() {
         </section>
       )}
 
-      <button type="button" className="start-woche" onClick={() => gehe("/statistik")}>
+      <button type="button" className="start-woche" aria-haspopup="dialog" onClick={() => setLogbuch(true)}>
         <Lerntage woche={woche} />
         <span className="neben">Heute<br />{heute === 1 ? "1 Abruf" : heute + " Abrufe"}</span>
       </button>
+      {logbuch && <Logbuch aufSchliessen={() => setLogbuch(false)} />}
     </div>
   );
 }

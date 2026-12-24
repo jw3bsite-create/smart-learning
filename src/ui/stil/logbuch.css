@@ -1,0 +1,4 @@
+/* Das Logbuch (ui/Logbuch.jsx). Die Farbe des Wassers folgt der Uhrzeit (wasserFarbe in core/laune.js). */
+.logbuch-wasser { display: grid; justify-items: center; margin: 4px calc(12px - var(--seite)) 0; padding: 34px 0 30px; border-radius: 28px; overflow: hidden; }
+.logbuch-wasser .fisch { width: min(64%, 260px); }
+.logbuch-tage { margin: 22px 0 6px; font-family: var(--titelschrift); font-size: var(--s32); line-height: 1.15; }
