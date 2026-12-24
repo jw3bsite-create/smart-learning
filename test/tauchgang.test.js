@@ -1,0 +1,162 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { ACHT, BREITE, HALT, WASSER, WASSER_ROLLEN, amEnde, aufwachen, auslauf, fahrtDauer, feinheit, feld, istNacht, passen, tauchSatz, tauchbild, tiefe, tiere, wachAb } from "../src/core/tauchgang.js";
+import { kontrast } from "../src/core/farben.js";
+import { tageKurz } from "../src/core/rundenende.js";
+
+/* Dieselbe Streuung wie in der Vorlage: wenige sehr feste, viele lockere. */
+const misch = (n) => ((n * 9301 + 49297) % 233280) / 233280;
+const runde = (n) => Array.from({ length: n }, (_, i) => karte(i, Math.max(1, Math.round(Math.exp(misch(i * 7 + n) ** 2 * 3.7)))));
+const karte = (i, neu, mehr = {}) => ({ schluessel: "k" + i, alt: 0, neu, tiefer: neu > 0, gezaehlt: true, wann: tageKurz(neu), ...mehr });
+const steigt = (reihe) => reihe.every((y, i) => !i || y >= reihe[i - 1]);
+
+test("Tiefe und Dauer wie in der Vorlage, auch weit unten höchstens 2,15 Sekunden", () => {
+  assert.equal(tiefe(0), 70);
+  assert.equal(Math.round(tiefe(58)), 682);
+  assert.deepEqual([0, 100, 485, 1200].map(fahrtDauer), [1150, 1340, 2071.5, 2150]);
+  const bild = tauchbild([12, 4, 58, 31, 1].map((t, i) => karte(i, t)));
+  assert.deepEqual(bild.linien.map((l) => l.x), [52, 99, 146, 193, 240]);
+  assert.equal(Math.round(bild.ziel), 486);
+  assert.equal(tauchbild([karte(0, 0)]).ziel, 0);
+});
+
+test("Bis fünf Karten in der Reihenfolge der Runde, alle beschriftet, auch bei langen Texten", () => {
+  for (const tage of [[3], [1, 2], [0, 9, 4], [1, 3, 1, 4, 2], [12, 4, 58, 31, 1], [0, 0, 0, 0, 0], [1, 1, 1, 1, 1], [40, 41, 42, 43, 44]]) {
+    const alle = tage.map((t, i) => karte(i, t, t ? {} : { wann: "heute noch" })), bild = tauchbild(alle);
+    assert.deepEqual(bild.linien.map((l) => l.schluessel), alle.map((l) => l.schluessel));
+    assert.equal(bild.texte.length, tage.length, tage.join());
+    assert.equal(bild.beste.tage, Math.max(...tage));
+  }
+  const schnell = tauchbild([5, 9, 3, 2, 8].map((t, i) => karte(i, t, i % 2 ? { gezaehlt: false, wann: "nicht gezählt" } : {})));
+  assert.equal(schnell.texte.length, 5);
+});
+
+test("Ab sechs Karten hängt die festeste in der Mitte und alles läuft auf sie zu", () => {
+  for (const n of [6, 20, 50, 120, 300]) {
+    const { linien, beste } = tauchbild(runde(n)), i = linien.indexOf(beste), y = linien.map((l) => l.y);
+    assert.ok(Math.abs(i - (linien.length - 1) / 2) <= 0.5, "Mitte bei " + n);
+    assert.ok(steigt(y.slice(0, i + 1)) && steigt(y.slice(i).reverse()), "spitz bei " + n);
+    assert.equal(beste.tage, Math.max(...runde(n).map((l) => l.neu)));
+  }
+});
+
+test("Passen nicht alle nebeneinander, bleibt eine gleichmäßige Auswahl mit der festesten", () => {
+  assert.equal(tauchbild(runde(50)).linien.length, 50);
+  for (const n of [120, 300]) {
+    const alle = runde(n), { linien } = tauchbild(alle);
+    assert.equal(linien.length, passen(BREITE));
+    assert.equal(new Set(linien.map((l) => l.schluessel)).size, linien.length);
+    const mittel = (r) => r.reduce((s, l) => s + (l.tage ?? l.neu), 0) / r.length;
+    assert.ok(Math.abs(mittel(linien) - mittel(alle)) < mittel(alle) * 0.25);
+  }
+  const { linien } = tauchbild(runde(300));
+  for (let i = 1; i < linien.length; i += 1) assert.ok(linien[i].x - linien[i - 1].x > 4);
+});
+
+test("Linien und Punkte werden ab elf und ab einunddreißig feiner", () => {
+  assert.deepEqual([5, 10, 11, 30, 31, 120].map((n) => feinheit(n).strich), [1.6, 1.6, 1.2, 1.2, 1, 1]);
+});
+
+test("Viele Karten: höchstens fünf Zahlen, keine doppelt, alle außen und im Feld", () => {
+  for (const n of [6, 11, 20, 31, 50, 120, 300]) for (const breite of [BREITE, 460]) for (const schrift of [1, 1.12]) {
+    const { texte, beste } = tauchbild(runde(n), { breite, schrift });
+    assert.ok(texte.length > 1 && texte.length <= 5, n + ": " + texte.length);
+    assert.equal(new Set(texte.map((t) => t.text)).size, texte.length);
+    for (const t of texte.slice(1)) assert.equal(t.an, t.x < beste.x ? "end" : "start");
+    for (const t of texte) assert.ok(t.x > 30 && t.x < breite - 30);
+  }
+  const gleich = tauchbild(Array.from({ length: 40 }, (_, i) => karte(i, 1)));
+  assert.deepEqual(gleich.texte.map((t) => t.text), ["1 Tag"]);
+});
+
+test("Was heute noch einmal kommt, hängt ganz oben und heißt nie „0 Tage“", () => {
+  const bild = tauchbild([karte(0, 0, { wann: undefined }), karte(1, -1, { wann: "noch neu" }), karte(2, 6)]);
+  assert.deepEqual(bild.linien.slice(0, 2).map((l) => l.y), [70, 70]);
+  assert.ok(!bild.texte.some((t) => /^0 |-1/.test(t.text)));
+});
+
+test("Den Anker trägt eine Karte, die zählt, und nichts hängt tiefer", () => {
+  for (const n of [3, 12]) {
+    const alle = [karte("x", 60, { gezaehlt: false, wann: "nicht gezählt" }), ...Array.from({ length: n - 1 }, (_, i) => karte(i, i + 1))];
+    const { beste, linien } = tauchbild(alle);
+    assert.equal(beste.schluessel, "k" + (n - 2));
+    assert.equal(Math.max(...linien.map((l) => l.y)), beste.y);
+  }
+  assert.equal(tauchbild([karte(0, 4, { gezaehlt: false, wann: "nicht gezählt" })]).texte[0].text, "nicht gezählt");
+});
+
+test("Ohne Karten hängt der Anker allein da, ohne Zahl und ohne Fahrt", () => {
+  const { linien, texte, ziel, beste } = tauchbild([]);
+  assert.deepEqual([linien.length, texte.length, ziel, beste.x, beste.y], [1, 0, 0, 146, HALT]);
+});
+
+test("Die Tiere schwimmen neben den Linien, nicht durch sie", () => {
+  for (const alle of [runde(5), runde(50), [30, 30, 30, 30, 30].map((t, i) => karte(i, t)), []]) for (const f of [{}, { breite: 460, luft: 270 }]) {
+    const bild = tauchbild(alle, f), da = tiere(bild, f);
+    assert.equal(da.length, 3);
+    for (const t of da) for (const l of bild.linien) assert.ok(l.x < t.x || l.x > t.x + t.breite || l.y < t.y, t.art);
+  }
+});
+
+test("Am Handy wächst das Bild mit der Breite, am PC mit der Höhe; ist unten viel Text, hält die Fahrt früher", () => {
+  assert.deepEqual(feld({ breite: 292, hoehe: 590, textOben: 410 }), { f: 1, breite: 292, links: 0, luft: 0, halt: 196 });
+  assert.equal(feld({ breite: 390, hoehe: 844, textOben: 560 }).f, 390 / 292);
+  const pc = feld({ breite: 1440, hoehe: 900, textOben: 560 });
+  assert.equal(pc.breite, 460);
+  assert.ok(pc.links > 300 && Math.abs(pc.links * 2 + pc.breite * pc.f - 1440) < 0.01);
+  assert.ok(feld({ breite: 360, hoehe: 640, textOben: 320 }).halt < 120);
+});
+
+test("Der Fisch zieht eine geschlossene Acht und wendet an beiden Enden", () => {
+  assert.ok(Math.abs(ACHT[0].x - ACHT[96].x) < 1e-9 && Math.abs(ACHT[0].y - ACHT[96].y) < 1e-9);
+  assert.ok(ACHT[24].wende === 1 && ACHT[72].wende === -1);
+  for (const s of ACHT) assert.ok(s.x + 146 >= 20 && s.x + 146 + 80 <= 272);
+});
+
+test("Nachts schläft er bis zwei Drittel der Fahrt, blinzelt einmal und ist bei der Ankunft wach", () => {
+  assert.deepEqual([21, 22, 3, 5, 6, 12].map((h) => istNacht(new Date(2026, 11, 24, h, 30))), [false, true, true, true, false, false]);
+  for (const ms of [1150, 1600, 2150]) assert.ok(wachAb(ms) + 620 <= ms + 120);
+  assert.equal(wachAb(2150), 2150 * 0.66);
+  const soll = { licht: 0.9, miene: "strahlt" }, lid = [0, 217, 322, 600].map((t) => aufwachen(t, soll).lid);
+  assert.equal(aufwachen(-1, soll).miene, "schlaeft");
+  assert.ok(lid[0] > lid[1] && lid[1] < lid[2] && lid[2] > lid[3]);
+  assert.deepEqual(aufwachen(620, soll), { licht: 0.9, miene: "strahlt", lid: 0 });
+  assert.ok(aufwachen(-1, { licht: 0.2, miene: "froh" }).licht > 0.1, "sonst spränge die Farbe des Ankers");
+  assert.equal(aufwachen(-1, { licht: 0.05, miene: "froh" }).licht, 0.05);
+});
+
+test("Losgelassen gleitet es aus, steht genau und nie jenseits der Enden", () => {
+  const weit = auslauf(300, -1, 500);
+  assert.ok(weit.orte.at(-1) < 150 && weit.orte.at(-1) > 0);
+  assert.ok(Math.abs(weit.orte[1] - weit.orte[0]) < 18);
+  assert.equal(auslauf(100, -4, 500).orte.at(-1), 0);
+  assert.equal(auslauf(400, 4, 500).orte.at(-1), 500);
+  assert.ok(Math.max(...auslauf(400, 4, 500).orte) < 560);
+  assert.equal(auslauf(-30, 0, 500).orte.at(-1), 0);
+  assert.equal(auslauf(0, 2, 0).orte.at(-1), 0);
+  assert.deepEqual([amEnde(20, 500), amEnde(500, 500)], [20, 500]);
+  assert.ok(amEnde(-100, 500) > -60 && amEnde(700, 500) < 620);
+});
+
+test("Schrift und Knopf bleiben auf dem Wasser lesbar, bei Tag und Nacht", () => {
+  const w = WASSER_ROLLEN;
+  for (const grund of [...WASSER.tag, ...WASSER.nacht, WASSER.grund, w["--flaeche"]]) for (const farbe of [w["--text"], w["--neben"], w["--akzent-text"], WASSER.schrift]) assert.ok(kontrast(farbe, grund) >= 4.5, farbe + " auf " + grund);
+  assert.ok(kontrast(w["--auf-akzent"], w["--akzent"]) >= 4.5);
+});
+
+test("Der Satz fasst zusammen und sagt danach kurz, was noch wartet", () => {
+  const n = (k, neu, mehr) => Array.from({ length: k }, (_, i) => karte(i + "." + neu, neu, mehr));
+  assert.equal(tauchSatz([...n(9, 30), ...n(41, 3)]), "50 Karten, 9 halten länger als zwei Wochen.");
+  assert.equal(tauchSatz([...n(1, 30), ...n(4, 3)], { offen: 3 }), "Fünf Karten, eine hält länger als zwei Wochen. Drei sind noch fällig.");
+  assert.equal(tauchSatz(n(5, 30)), "Fünf Karten, alle halten länger als zwei Wochen.");
+  assert.equal(tauchSatz(n(5, 3), { morgen: 1 }), "Fünf Karten sitzen fester als vorher. Morgen wartet eine.");
+  assert.equal(tauchSatz([...n(3, 3), ...n(2, 0)]), "Fünf Karten, drei sitzen fester als vorher.");
+  assert.equal(tauchSatz(n(20, 0)), "20 Karten abgerufen, bald kommen sie wieder.");
+  assert.equal(tauchSatz(n(1, 58)), "Eine Karte hält jetzt 58 Tage.");
+  assert.equal(tauchSatz(n(1, 1)), "Eine Karte hält jetzt einen Tag.");
+  assert.equal(tauchSatz(n(1, 0)), "Eine Karte, sie kommt heute noch einmal.");
+  assert.equal(tauchSatz(n(5, 9), { uebung: true, offen: 3 }), "Fünf Karten geübt. Deine Termine bleiben, wie sie sind.");
+  assert.equal(tauchSatz(n(2, 9, { gezaehlt: false }), { offen: 2 }), "Zwei Karten gingen zu schnell und zählen nicht. Zwei sind noch fällig.");
+  assert.equal(tauchSatz([], { morgen: 4 }), "Morgen warten vier.");
+  assert.equal(tauchSatz([]), "");
+});

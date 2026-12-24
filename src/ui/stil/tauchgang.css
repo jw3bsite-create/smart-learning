@@ -1,0 +1,31 @@
+/*
+ * Das Ende einer Runde als Tauchgang (ui/abrufen/Tauchgang.jsx). Die Farben
+ * kommen aus core/tauchgang.js: Sie gehören zur Zeichnung und bleiben bei
+ * jeder Farbwahl dunkel. Maße stehen im Bild selbst, es wächst mit dem Fenster.
+ */
+.tauch { position: relative; height: 100dvh; overflow: hidden; overflow: clip; color: var(--text); color-scheme: dark; touch-action: none; user-select: none; -webkit-user-select: none; }
+.tauch-hinten, .tauch-welt, .tauch-gast { position: absolute; left: 0; top: 0; will-change: transform; }
+.tauch-hinten { width: 100%; }
+.tauch-wasser { position: absolute; left: 0; right: 0; }
+.tauch-tier { position: absolute; }
+.tauch-tier svg { display: block; overflow: visible; }
+.tauch-welt { display: block; overflow: visible; }
+.tauch-welt text { font: 500 calc(13px * var(--gr)) var(--schriftart); }
+.tauch-zug { will-change: transform; }
+
+.tauch-fuss { position: absolute; left: 0; right: 0; bottom: 0; max-height: 100%; padding-top: 70px; will-change: transform; }
+.tauch-fuss.rollt { overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
+/* Fachfarben für dunklen Grund, auch bei heller Farbwahl. */
+:root .tauch .fach { --f-seite: var(--f-hell); }
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-ruhig="ja"]) .tauch-tier { animation: tauch-treibt var(--d) ease-in-out infinite; }
+  :root:not([data-ruhig="ja"]) .tauch .flosse { transform-origin: 154px 74px; animation: tauch-schlaegt 0.95s ease-in-out infinite; }
+}
+@keyframes tauch-treibt { 50% { transform: translate(var(--dx), var(--dy)); } }
+@keyframes tauch-schlaegt { 50% { transform: scaleX(0.74); } }
+
+/* Handy quer: links das Bild, rechts Text und Knöpfe. */
+@media (max-height: 520px) and (min-width: 560px) {
+  .tauch-fuss { left: 52%; top: 0; padding-top: 0; display: flex; flex-direction: column; justify-content: center; }
+}
