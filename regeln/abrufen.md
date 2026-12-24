@@ -59,7 +59,8 @@ und `ui/abrufen/*` zeichnen. Prüfungen: `abruflauf`, `ablauf`, `runde`,
   nicht mehr (256). „Leicht“ geht erst, wenn alle abgehakt sind, ob getippt oder im Kopf
   geantwortet. Es fehlt aber nie: Vier Noten stehen immer am selben Platz, sonst tippt der Daumen
   daneben. Es ist dann blass (`aria-disabled`), die Markierung rastet dort nicht ein, und ein Tipp
-  oder die 4 sagt kurz den Grund (`ohneLeicht`).
+  oder die 4 sagt kurz den Grund (`ohneLeicht`). In „Diese Runde“ gilt dasselbe, sonst wäre es dort
+  der Umweg.
 - **(256)** **Schalter gleiten, Antworten nicht.** Einschätzung, Bewertung und die Antworten der
   Übungen stehen in `ui/Antworten.jsx`: nichts ist vorausgewählt, auch nicht nach „Genau richtig“,
   und Enter bewertet nicht. Die Markierung erscheint erst unter dem aufgelegten Finger und folgt

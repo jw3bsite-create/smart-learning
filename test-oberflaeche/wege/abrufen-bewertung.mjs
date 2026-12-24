@@ -116,13 +116,14 @@ export async function pruefen(w) {
     const hoch = await hoehe();
     await seite.evaluate(() => [...document.querySelectorAll(".bewertung-wann")].forEach((s, i) => { s.textContent = ["in 10 Karten", "in 16 Karten", "heute noch", "in 20 Karten"][i];
       const d = s.cloneNode(); d.className = "bewertung-dann"; d.textContent = ["\u00a0", "11 Monate", "1,5 Jahre", "11 Monate"][i]; s.after(d); }));
-    soll((await hoehe()) === hoch, "mit zwei Zeilen wächst die Pille: " + hoch + ", " + await hoehe());
+    const zwei = await hoehe();
     const zuBreit = await seite.evaluate(() => [...document.querySelectorAll(".bewertung button")].flatMap((b) => {
       const platz = b.getBoundingClientRect();
       return [...b.querySelectorAll("span")].filter((s) => { const r = document.createRange(); r.selectNodeContents(s); const t = r.getBoundingClientRect();
         return t.left < platz.left + 1 || t.right > platz.right - 1 || t.height > 30; }).map((s) => s.textContent);
     }));
     await seite.setViewportSize(vorher);
+    soll(zwei === hoch, "mit zwei Zeilen wächst die Pille: " + hoch + ", " + zwei);
     soll(!zuBreit.length, "zu breit: " + zuBreit.join(", "));
   });
 
@@ -167,7 +168,20 @@ export async function pruefen(w) {
     await seite.locator(".fall-linie span").first().waitFor();
     const unter = (await seite.locator(".fall-linie span").allInnerTexts()).map((t) => t.replace(/\s/g, " "));
     soll(unter.length === 2 && /^\d+ (Tage|Min\.)$/.test(unter[0]) && unter[1] === "10 Min.", unter.join(", "));
-    await knopf("Fertig").click();
+  });
+
+  await schritt("„Diese Runde“: „Leicht“ ist blass, solange Punkte fehlen, und sagt, warum", async () => {
+    await knopf("Diese Runde ansehen").click();
+    const zeile = seite.locator(".runden-zeile").nth(1), noten = async () => (await ausDb("reviews")).filter((r) => r.cardId === "gk_fehler").map((r) => r.bewertung).join();
+    const davor = await noten();
+    await zeile.locator(".listenzeile").click(); await warte(400);
+    const leichte = zeile.getByRole("button", { name: "Leicht" });
+    await leichte.click({ force: true }); await warte(500);
+    soll((await noten()) === davor && (await zeile.locator(".zeile-wert").innerText()) === "Gut", "„Leicht“ wurde verbucht: " + await noten());
+    soll((await leichte.getAttribute("aria-disabled")) === "true" && await zeile.getByText("Erst wenn alle Punkte sitzen.").isVisible(), "kein Grund: " + await zeile.innerText());
+    await zeile.getByRole("button", { name: "Schwer" }).click(); await warte(500);
+    soll((await zeile.locator(".zeile-wert").innerText()) === "Schwer" && !/Erst wenn/.test(await zeile.innerText()), await zeile.innerText());
+    await knopf("Schließen").click(); await knopf("Fertig").click();
   });
 
   await schritt("Behaltensziel geändert, während die Karte aufgedeckt liegt: Der Knopf zeigt den neuen Abstand, und der wird gespeichert", async () => {
