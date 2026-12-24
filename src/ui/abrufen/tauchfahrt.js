@@ -127,13 +127,22 @@ export function useTauchfahrt(refs, bild, { nacht, aufAnkunft }) {
     if (!f) return undefined;
     const zug = refs.zug.current;
     const lage = (s) => `translate(${(s.x * f).toFixed(2)}px, ${(s.y * f).toFixed(2)}px) scaleX(${s.wende.toFixed(3)}) rotate(${s.neigung.toFixed(2)}deg)`;
-    if (!bewegt()) { zug.style.transform = lage(STILL); return undefined; }
+    zug.style.transform = lage(STILL);
+    if (!bewegt()) return undefined;
     const kreis = zug.animate(ACHT.map((s) => ({ transform: lage(s) })), { duration: RUNDE_MS, iterations: Infinity });
     kreis.currentTime = z.kreisZeit ?? RUNDE_AB_MS;
     z.kreis = kreis;
     return () => { z.kreisZeit = kreis.currentTime; kreis.cancel(); };
   }, [f]);
   useLayoutEffect(() => { if (z.kreis) { if (wach) z.kreis.play(); else z.kreis.pause(); } }, [wach, f]);
+
+  /* „Weniger Bewegung“, mitten in der Fahrt gewählt: gleich ans Ziel, und der Fisch steht. */
+  useEffect(() => {
+    const wunsch = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const halt = () => { if (z.begonnen && !bewegt()) { angekommen(); stellen(z.ort); z.kreis?.cancel(); z.kreis = null; z.pendel?.cancel(); } };
+    wunsch.addEventListener("change", halt);
+    return () => wunsch.removeEventListener("change", halt);
+  }, []);
 
   /* Nicht zu sehen: Alles steht still, auch die Uhr der Fahrt. */
   useEffect(() => {
