@@ -7,7 +7,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { neuerLauf, aktuelle, einschaetzen, antwortFertig, weiterschreiben, schrittPruefen, hakenUm, stimmtGenau, haeltInne,
-  flagFuer, nachBewertung, verbuchtNachtragen, spaeterErneut, karteHeraus, karteErneuern, balkenStuecke, beantwortet, umfangSetzen, nochDazu, wiederInRunde } from "../src/core/abruflauf.js";
+  flagFuer, nachBewertung, ergebnisNachtragen, spaeterErneut, karteHeraus, karteErneuern, balkenStuecke, beantwortet, umfangSetzen, nochDazu, wiederInRunde } from "../src/core/abruflauf.js";
 import { rundeBauen, rundeBeginnen, mitErster, mitAugenblick } from "../src/core/rundenbau.js";
 import { rundenLinien, rundenSatz, tageKurz, terminKurz } from "../src/core/rundenende.js";
 import { rundeSchnappschuss, rundenOrt, ankerWeg, rundeBegonnen } from "../src/core/runde.js";
@@ -114,7 +114,9 @@ test("Herausnehmen, erneuern, nachtragen", () => {
   assert.equal(ohneB.eingabe, "");
   assert.equal(karteHeraus(lauf(["a"]), "a", { danach: true }).fertig, true);
   assert.equal(aktuelle(karteErneuern(ohneB, { id: "c", term: "neu" })).karte.term, "neu");
-  assert.deepEqual(verbuchtNachtragen(l, JETZT, { x: 1 }).ergebnisse[0].verbucht, { x: 1 });
+  const e = ergebnisNachtragen(l, JETZT, { verbucht: { x: 1 }, zuSchnell: false }).ergebnisse[0];
+  assert.deepEqual([e.note, e.verbucht, e.zuSchnell], [NOTEN.NOCHMAL, { x: 1 }, false]);
+  assert.equal(ergebnisNachtragen(l, JETZT + 1, { verbucht: { x: 1 } }).ergebnisse[0].verbucht, undefined, "eine andere Antwort");
 });
 
 test("Balken: kurz ein Stück je Karte, lang eins für fünf", () => {
@@ -201,6 +203,28 @@ test("Was inzwischen anderswo abgerufen wurde, fragt die alte Runde nicht noch e
   const inzwischen = { ...zustaende, "a:td": { ...zustaende["a:td"], last_review: JETZT + 1000 }, "c:td": { ...zustaende["c:td"], last_review: JETZT + 2000 } };
   const r = rundeBeginnen({ ...plan, zustaende: inzwischen }, { gespeichert: s, danach: true, zeit: JETZT + 5000 });
   assert.deepEqual(r.lauf.aufgaben.map((a) => a.schluessel), ["b:td", "d:td", "e:td", "f:td"]);
+});
+
+test("Neu geladen mitten in der Lösung: Die Uhr der Karte läuft weiter", () => {
+  const auf = einschaetzen(lauf(["a", "b"]), 1, { danach: true, einTipp: true });
+  const plan = { karten, zustaende: {}, stapelVon, faecher: [], groesse: "klein" };
+  const uhren = (l, zeit, zustaende = {}) => rundeBeginnen({ ...plan, zustaende }, { danach: true, zeit,
+    gespeichert: rundeSchnappschuss({ id: "r1", ...rundenOrt({}), sitzung: l, ...l, erinnert: 900, beginn: JETZT, zeit: JETZT + 1000 }) }).uhren;
+  assert.deepEqual(uhren(auf, JETZT + 5000), { beginn: JETZT, erinnert: 900 });
+  assert.equal(uhren(auf, JETZT - 5000).beginn, JETZT - 5000, "die Uhr des anderen Geräts geht vor");
+  assert.deepEqual(uhren(lauf(["a", "b"]), JETZT + 5000), { beginn: null, erinnert: null }, "die Frage steht wieder neu da");
+  assert.equal(uhren(auf, JETZT + 5000, { "a:td": { ...faellig("a"), last_review: JETZT + 2000 } }).beginn, null, "eine andere Karte");
+});
+
+test("Rundenende: Was zu schnell war, zählt nicht und steht auch so da", () => {
+  const zustand = { "a:td": { ...faellig("a"), due: JETZT + 12 * TAG }, "b:td": { ...faellig("b"), due: JETZT + 12 * TAG }, "c:td": { ...faellig("c"), due: JETZT + 12 * TAG } };
+  const vorher = { verbucht: { vorher: faellig("a"), zustand: {} } };
+  const linien = rundenLinien([{ schluessel: "a:td", note: 3, zuSchnell: true }, { schluessel: "b:td", note: 3, ...vorher },
+    { schluessel: "c:td", note: 1, zuSchnell: true }, { schluessel: "c:td", note: 3, ...vorher }], zustand, JETZT);
+  assert.deepEqual(linien.map((l) => l.wann), ["nicht gezählt", "12 Tage", "12 Tage"], "kam sie danach richtig dran, gilt das");
+  assert.equal(rundenSatz(linien.map((l) => ({ ...l, tiefer: false }))), "Zwei Karten abgerufen, bald kommen sie wieder.");
+  assert.equal(rundenSatz(linien.slice(0, 1), { offen: 5 }), "Eine Karte ging zu schnell und zählt nicht. Fünf sind noch fällig.");
+  assert.equal(rundenSatz([linien[0], linien[0]]), "Zwei Karten gingen zu schnell und zählen nicht.");
 });
 
 test("Startseite und groß: Aus dem Augenblick gilt nur, was zur selben offenen Karte gehört", () => {

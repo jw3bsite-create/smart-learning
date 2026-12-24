@@ -13,17 +13,17 @@ export const LINIEN_HOECHSTENS = 30;
 /** Ab hier kommt eine Karte „erst in über zwei Wochen“ wieder. */
 export const LANG_AB_TAGEN = 14;
 
-/** Je Karte der Stand vor der Runde und danach, in Tagen bis zum Termin. */
+/** Je Karte der Stand vor der Runde und danach, in Tagen bis zum Termin. `gezaehlt`: Eine Antwort war nicht zu schnell. */
 export function rundenLinien(ergebnisse, zustaende = {}, zeit = Date.now()) {
   const je = new Map();
   for (const e of ergebnisse || []) {
     if (!e?.schluessel) continue;
     const jetzt = tageBisTermin(zustaende[e.schluessel], zeit);
-    const alt = je.get(e.schluessel);
+    const alt = je.get(e.schluessel), gezaehlt = !e.zuSchnell || Boolean(alt?.gezaehlt);
     je.set(e.schluessel, {
-      schluessel: e.schluessel, note: e.note,
+      schluessel: e.schluessel, note: e.note, gezaehlt,
       alt: alt ? alt.alt : e.verbucht?.zustand ? tageBisTermin(e.verbucht.vorher, zeit) : jetzt,
-      neu: jetzt, wann: standKurz(zustaende[e.schluessel], zeit),
+      neu: jetzt, wann: gezaehlt ? standKurz(zustaende[e.schluessel], zeit) : "nicht gezählt",
     });
   }
   return [...je.values()].map((x) => ({ ...x, tiefer: x.note !== NOTEN.NOCHMAL && x.neu > x.alt }));
@@ -47,12 +47,13 @@ export function terminKurz(due, zeit = Date.now()) {
 export const standKurz = (zustand, zeit = Date.now()) => (!zustand || istNeu(zustand) ? "noch neu" : terminKurz(zustand.due, zeit));
 
 /** Ein bis zwei Sätze unter der Überschrift. `uebung`: nichts davon änderte Termine. */
-export function rundenSatz(linien, { offen = 0, morgen = 0, uebung = false } = {}) {
+export function rundenSatz(alle, { offen = 0, morgen = 0, uebung = false } = {}) {
+  const linien = uebung ? alle : alle.filter((l) => l.gezaehlt !== false);
   const n = linien.length;
   const anzahl = (k, eins, viele) => gross(zahlwort(k)) + " " + (k === 1 ? "Karte " + eins : "Karten " + viele);
   const rest = offen ? " " + gross(zahlwort(offen)) + (offen === 1 ? " ist" : " sind") + " noch fällig."
     : morgen ? " Morgen " + (morgen === 1 ? "wartet eine." : "warten " + zahlwort(morgen) + ".") : "";
-  if (!n) return rest.trim();
+  if (!n) return ((alle.length ? anzahl(alle.length, "ging zu schnell und zählt nicht", "gingen zu schnell und zählen nicht") + "." : "") + rest).trim();
   if (uebung) return anzahl(n, "geübt", "geübt") + ". Deine Termine bleiben, wie sie sind.";
   const tiefer = linien.filter((l) => l.tiefer).length;
   const lange = linien.filter((l) => l.tiefer && l.neu > LANG_AB_TAGEN).length;

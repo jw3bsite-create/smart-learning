@@ -23,10 +23,11 @@ export default function Fall({ linien: alle, gesunken }) {
   const linien = alle.length <= LINIEN_HOECHSTENS ? alle
     : Array.from({ length: LINIEN_HOECHSTENS }, (_, i) => alle[Math.floor((i * alle.length) / LINIEN_HOECHSTENS)]);
   const n = linien.length;
-  const rand = n <= 5 ? 13.3 : 4.1;
   const einzeln = n <= BESCHRIFTET;
+  const rand = n <= 5 ? 13.3 : einzeln ? 9.5 : 4.1;
+  const eng = einzeln && (n > 4 || (n > 3 && linien.some((l) => l.text?.length > 10)));
   return (
-    <div className={"fall" + (einzeln ? n > 4 ? " eng" : "" : " viele")} aria-hidden="true">
+    <div className={"fall" + (einzeln ? eng ? " eng" : "" : " viele")} aria-hidden="true">
       {linien.map((l, i) => (
         <div key={l.schluessel} className="fall-linie" style={{
           left: (n === 1 ? 50 : rand + (i * (100 - 2 * rand)) / (n - 1)) + "%",

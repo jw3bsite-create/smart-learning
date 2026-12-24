@@ -40,7 +40,11 @@ und `ui/abrufen/*` zeichnen. Prüfungen: `abruflauf`, `ablauf`, `runde`,
 - **(190 f1)** Sicher, Unsicher, Keine Ahnung stehen schon beim Tippen da (`einTipp`);
   die Wahl deckt auf. Nicht beim Rechenweg und nicht bei Wiedervorlagen.
 - **(45)** Ein leeres Feld ist kein Durchklicken: Im Kopf geantwortet und ehrlich
-  bewertet ist abgerufen (`reviews.ohneEingabe`). Unecht ist nur, was zu schnell kommt.
+  bewertet ist abgerufen (`reviews.ohneEingabe`). Unecht ist nur, was zu schnell kommt
+  (`PLAUSIBEL_AB_MS`, vom Erscheinen bis zur Bewertung), und das nie still: Statt „Rückgängig“ steht
+  „Zu schnell, zählt nicht“ mit „Doch zählen“, am Rundenende „nicht gezählt“. „Doch zählen“ nimmt
+  zurück und verbucht zur selben Zeit neu (96, `zaehlt`), die gemessene Zeit bleibt. Nach dem
+  Neuladen einer aufgedeckten Karte läuft ihre Uhr weiter (`beginn` im Schnappschuss).
 - **(208)** Vorgabe ist die Antwort im Kopf; „Lieber tippen“ gilt nur für die eine Karte.
 - **(175)** Vor dem Aufdecken führt „Weiterschreiben“ (Rücktaste) zurück ins Tippen
   (`eingabeWiederOffen`), die Erinnerungszeit läuft weiter. Nie beim Rechenweg.
@@ -78,9 +82,10 @@ und `ui/abrufen/*` zeichnen. Prüfungen: `abruflauf`, `ablauf`, `runde`,
 ## Die Runde
 
 - **(230)** Nach dem Bewerten steht die nächste Frage sofort da, gespeichert wird im
-  Hintergrund; Rückgängig wartet, bis das Speichern durch ist. **Die Lösung der nächsten
-  Karte darf beim Wechsel nie aufblitzen**, auch nicht für ein Bild: Die Karte ist je
-  Karte neu aufgebaut (`key`).
+  Hintergrund; Rückgängig wartet, bis das Speichern durch ist. Vergeht die Meldung im
+  Großen, bleibt ihr Platz bis zur nächsten Karte, sonst rückte die Lösung unter dem Blick.
+  **Die Lösung der nächsten Karte darf beim Wechsel nie aufblitzen**, auch nicht für ein
+  Bild: Die Karte ist je Karte neu aufgebaut (`key`).
 - **(93, 212, 217)** Die Runde lebt nicht auf dem Bildschirm. Nach jeder Handlung geht
   ein Schnappschuss (Schlüssel und Zustände, keine Karten) nach `kk:abrufRunden` und in
   die Ablage `stellen`: eine Liste, neueste vorn, höchstens 30 (`RUNDEN_HOECHSTENS`), 30
@@ -130,6 +135,7 @@ und `ui/abrufen/*` zeichnen. Prüfungen: `abruflauf`, `ablauf`, `runde`,
 - **(96)** Jede Bewertung der Runde lässt sich bis zum Rundenende ändern: zurücknehmen und
   zum ursprünglichen Zeitpunkt neu verbuchen. Gesperrt, sobald dieselbe Karte danach noch
   einmal bewertet wurde. Dafür trägt jedes Ergebnis `verbucht`, Zeiten, Flag und Modus.
+  Schließt das Große, ehe gespeichert ist, trägt die Startseite `verbucht` nach (`unterwegs`).
 - **(87)** Der Balken misst, was sitzt, nicht die Stelle: richtig ein Punkt, ein
   Fehlversuch ein halber, je Karte nur der beste Stand (`core/fortschritt.js`).
 - **(146)** Am Ende startet Enter „Noch eine Runde“, 1 bis 4 wählen die Größe; Tasten erst

@@ -137,9 +137,9 @@ export function wiederInRunde(lauf, note, opt) {
   return ziel < 0 ? null : wannWieder(danach.wv, lauf.stelle, ziel, opt.stapelMs, opt.werte);
 }
 
-/** Was verbucht wurde, nachtragen: Die nächste Frage wartet nicht aufs Speichern. */
-export const verbuchtNachtragen = (lauf, zeit, verbucht) => ({ ...lauf,
-  ergebnisse: lauf.ergebnisse.map((e) => (e.zeit === zeit ? { ...e, verbucht } : e)) });
+/** Was sich an einer Antwort erst später ergibt, etwa `verbucht`: Die nächste Frage wartet nicht aufs Speichern. */
+export const ergebnisNachtragen = (lauf, zeit, was) => ({ ...lauf,
+  ergebnisse: lauf.ergebnisse.map((e) => (e.zeit === zeit ? { ...e, ...was } : e)) });
 
 /** Kam die Karte dieses Ergebnisses danach noch einmal dran? Dann ist es fest. */
 export const spaeterErneut = (lauf, i) =>

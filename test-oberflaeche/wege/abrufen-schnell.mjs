@@ -1,0 +1,132 @@
+/* Schneller als 1,5 Sekunden bewertet: Es zählt nicht, die App sagt es, und wer es wirklich wusste, zählt es doch. */
+import { mitEigenen, rundeStellen, KARTEN } from "./abrufen-gross.mjs";
+
+export const lage = { roh: mitEigenen };
+
+const KLEIN = ".tagesfrage", GROSS = ".abrufen", MELDUNG = ".abruf-meldung:not(.weg)";
+
+export async function pruefen(w) {
+  const { seite, schritt, soll, warte, schutzVorbei, knopf, text, ausDb } = w;
+  /* Einschätzen und bewerten in einem Zug, wie mit 2 und 3 am PC: Klicks hielte der Tippschutz auf. */
+  const schnell = async (wo) => {
+    await seite.locator(wo + " .einschaetzung").waitFor();
+    await seite.keyboard.press("2");
+    await seite.locator(wo + " .bewertung").waitFor();
+    await seite.keyboard.press("3");
+  };
+  const gelassen = async (wo) => {
+    await warte(1100); await seite.locator(wo + " .einschaetzung button").nth(1).click();
+    await seite.locator(wo + " .bewertung").waitFor(); await schutzVorbei();
+    await seite.locator(wo + " .bewertung button").nth(2).click();
+  };
+  const antworten = async (id) => { await warte(400); return (await ausDb("reviews")).filter((r) => r.cardId === "gk_" + id && r.modus === "abrufen" && r.zeit > seit); };
+  const stand = async (id) => (await ausDb("cardstates")).find((z) => z.id === "gk_" + id + ":td") || { reps: 0 };
+  let seit = 0;
+  const stellen = async (...karten) => { await rundeStellen(w, ...karten); seit = Date.now(); };
+  const frage = (wo) => text(wo + (wo === KLEIN ? " .tagesfrage-frage .frage" : " .abruf-frage .frage"));
+  const lage = (wo) => seite.evaluate((x) => [x + " .antwortpille", x + " .passend-text"].map((s) => { const b = document.querySelector(s).getBoundingClientRect(); return Math.round(b.y) + "+" + Math.round(b.height); }).join(" | "), wo);
+
+  /* Sonst steht nach fünf Antworten „Genug für heute“ statt der nächsten Karte. */
+  await seite.evaluate(() => localStorage.setItem("kk:abrufGroesse", '"frei"'));
+
+  await schritt("Rundenende: „nicht gezählt“ unter der Linie, „Diese Runde“ zählt sie doch", async () => {
+    await stellen("fehler", "punkte");
+    await warte(400); await seite.locator(".tagesfrage-frage").click();
+    await gelassen(GROSS);
+    await schnell(GROSS);
+    await seite.locator(".fall-linie span").first().waitFor();
+    const unter = async () => (await seite.locator(".fall-linie span").allInnerTexts()).map((t) => t.replace(/\s/g, " ")).join(", ");
+    soll(/^10 Min\., nicht gezählt$/.test(await unter()), await unter());
+    await knopf("Diese Runde ansehen").click();
+    const zeile = seite.locator(".runden-zeile").nth(1);
+    soll(/Zu schnell, zählt nicht/.test(await zeile.innerText()), await zeile.innerText());
+    await zeile.locator(".listenzeile").click();
+    await zeile.getByRole("button", { name: "Doch zählen" }).click(); await warte(400);
+    soll(!/schnell/.test(await zeile.innerText()) && (await antworten("punkte"))[0].flag === "normal", await zeile.innerText());
+    await knopf("Schließen").click(); await warte(300);
+    soll(/^10 Min\., 10 Min\.$/.test(await unter()), "danach: " + await unter());
+    await knopf("Fertig").click();
+  });
+
+  for (const [wo, name] of [[KLEIN, "Startseite"], [GROSS, "Groß"]]) {
+    await schritt(name + ": zu schnell steht da, „Doch zählen“ holt es nach, Rückgängig geht vorher und danach, nichts springt", async () => {
+      await stellen("kurz", "bild", "lang", "punkte");
+      if (wo === GROSS) { await warte(400); await seite.locator(".tagesfrage-frage").click(); await seite.locator(GROSS + " .einschaetzung").waitFor(); }
+      await gelassen(wo);
+      await seite.locator(wo + " .einschaetzung").waitFor();
+      soll(!/schnell/.test(await text(wo + " " + MELDUNG)), "gelassen beantwortet und doch zu schnell: " + await text(wo + " " + MELDUNG));
+
+      const { reps } = await stand("bild"), langVor = await stand("lang");
+      await schnell(wo);
+      await seite.locator(wo + " " + MELDUNG).getByText("Zu schnell, zählt nicht").waitFor({ timeout: 1000 });
+      const [r] = await antworten("bild");
+      soll(r?.flag === "implausible" && (await stand("bild")).reps === reps, "verbucht: " + JSON.stringify(r));
+
+      await seite.locator(wo).getByRole("button", { name: "Rückgängig" }).click();
+      await seite.locator(wo + " .bewertung").waitFor();
+      soll((await frage(wo)) === KARTEN.bild[0] && !(await antworten("bild")).length, "Rückgängig: " + await frage(wo));
+      await schutzVorbei(); await warte(1200);
+      await seite.locator(wo + " .bewertung button").nth(2).click();
+      await seite.locator(wo + " .einschaetzung").waitFor();
+      soll(/^Gut/.test(await text(wo + " " + MELDUNG)) && (await antworten("bild"))[0]?.flag === "normal", "nach dem Zurücknehmen in Ruhe bewertet und doch nicht gezählt");
+
+      await schnell(wo);
+      await seite.locator(wo + " " + MELDUNG).getByText("Zu schnell, zählt nicht").waitFor({ timeout: 1000 });
+      await warte(500);
+      const [davor] = await antworten("lang"), steht = await lage(wo);
+      await seite.locator(wo).getByRole("button", { name: "Doch zählen" }).click();
+      await warte(300);
+      soll(/^Gut/.test(await text(wo + " " + MELDUNG)) && (await lage(wo)) === steht, "danach: " + await text(wo + " " + MELDUNG) + ", davor " + steht + ", danach " + await lage(wo));
+      const danach = await antworten("lang"), z = await stand("lang");
+      soll(danach.length === 1 && danach[0].flag === "normal" && danach[0].zeit === davor.zeit && z.reps === langVor.reps + 1 && z.last_review === davor.zeit, JSON.stringify([danach, z]));
+      await warte(5200);
+      soll(!(await seite.locator(wo + " " + MELDUNG).count()) && (await lage(wo)) === steht, "ohne die Meldung rückt der Platz: " + steht + ", danach " + await lage(wo));
+
+      await seite.keyboard.press("2"); await seite.locator(wo + " .bewertung").waitFor(); await schutzVorbei();
+      if (wo === GROSS) await knopf("Runde verlassen").click();
+    });
+  }
+
+  await schritt("Doch gezählt lässt sich auch noch zurücknehmen", async () => {
+    await stellen("fehler", "lang", "punkte");
+    const { reps, due } = await stand("fehler");
+    await schnell(KLEIN);
+    await seite.locator(KLEIN).getByRole("button", { name: "Doch zählen" }).click();
+    await seite.locator(KLEIN).getByRole("button", { name: "Rückgängig" }).click();
+    await seite.locator(KLEIN + " .bewertung").waitFor();
+    soll((await frage(KLEIN)) === KARTEN.fehler[0] && !(await antworten("fehler")).length && (await stand("fehler")).reps === reps && (await stand("fehler")).due === due, JSON.stringify([await antworten("fehler"), await stand("fehler")]));
+  });
+
+  await schritt("Neu geladen mitten in der Lösung: Die Zeit davor zählt mit", async () => {
+    await stellen("kurz", "lang");
+    await warte(1600);
+    await seite.locator(KLEIN + " .einschaetzung button").nth(1).click();
+    await seite.locator(KLEIN + " .bewertung").waitFor();
+    await seite.reload();
+    await seite.locator(KLEIN + " .bewertung").waitFor();
+    await seite.keyboard.press("3");
+    await seite.locator(KLEIN + " .einschaetzung").waitFor();
+    const [r] = (await antworten("kurz")).sort((a, b) => b.zeit - a.zeit);
+    soll(r.flag === "normal" && r.antwortzeit > 1600, JSON.stringify(r));
+  });
+
+  await schritt("Groß bewertet und sofort geschlossen: Die Runde weiß trotzdem, was verbucht ist", async () => {
+    await stellen("bild", "lang");
+    await warte(400); await seite.locator(".tagesfrage-frage").click(); await warte(1100);
+    await seite.locator(GROSS + " .einschaetzung button").nth(1).click();
+    await seite.locator(GROSS + " .bewertung").waitFor(); await schutzVorbei();
+    await seite.evaluate(async () => {
+      /* Ein langsames Gerät: Eine halbe Sekunde lang kommt nichts anderes an die Antworten. */
+      const db = await new Promise((f) => { const q = indexedDB.open("karteikasten"); q.onsuccess = () => f(q.result); });
+      const ablage = db.transaction("reviews", "readwrite").objectStore("reviews"), bis = Date.now() + 500;
+      const halten = () => { ablage.count().onsuccess = () => { if (Date.now() < bis) halten(); else db.close(); }; };
+      halten();
+      document.querySelectorAll(".abrufen .bewertung button")[2].click();
+      await Promise.resolve();
+      document.querySelector('.abrufen [aria-label="Runde verlassen"]').click();
+    });
+    await seite.locator(KLEIN + " .einschaetzung").waitFor(); await warte(800);
+    const e = await seite.evaluate(() => JSON.parse(localStorage.getItem("kk:abrufRunden"))[0].ergebnisse.map((x) => Boolean(x.verbucht)));
+    soll(e.length === 1 && e[0], "ohne Vermerk: " + JSON.stringify(e));
+  });
+}

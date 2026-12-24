@@ -29,7 +29,7 @@ export const RUNDE_FASSUNG = 1;
 /** Ein Schnappschuss der Runde, wie er gespeichert wird. */
 export function rundeSchnappschuss({
   id, basis, weg, titel, sitzung, stelle = 0, phase = "konfidenz", konfidenz = null, eingabe = "",
-  schrittNr = 0, schrittErgebnisse = [], ergebnisse = [], groesse = null, cram = false, erinnert = null,
+  schrittNr = 0, schrittErgebnisse = [], ergebnisse = [], groesse = null, cram = false, erinnert = null, beginn = null,
   haken = [], masken = {}, mitHinweis = false, vorsprung = 0, zeit = Date.now(),
 }) {
   return {
@@ -50,6 +50,9 @@ export function rundeSchnappschuss({
     /* Die schon gemessene Erinnerungszeit, wenn die Karte aufgedeckt ist —
        sonst mäße die Uhr nach dem Wiederkommen fast nichts. */
     erinnert: phase === "aufgedeckt" ? erinnert : null,
+    /* Ebenso, wann die Karte erschien: Wer die Lösung schon gelesen hat und
+       nach dem Neuladen gleich bewertet, hat nicht durchgeklickt. */
+    beginn: phase === "aufgedeckt" ? beginn : null,
   };
 }
 

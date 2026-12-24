@@ -93,7 +93,8 @@ export function rundeBeginnen(plan, { gespeichert = null, start = null, danach =
     const sitzung = rundeWiederherstellen(gespeichert, { karten: plan.karten, zustaende: plan.zustaende, stapelVon });
     if (sitzung) {
       return { lauf: laufAusRunde(sitzung, gespeichert, { danach }), id: gespeichert.id,
-        uhren: { beginn: null, erinnert: sitzung.aktuelleFehlt ? null : gespeichert.erinnert ?? null } };
+        uhren: sitzung.aktuelleFehlt ? { beginn: null, erinnert: null }
+          : { beginn: gespeichert.beginn ? Math.min(gespeichert.beginn, zeit) : null, erinnert: gespeichert.erinnert ?? null } };
     }
   }
   const alt = !start && rundeOffen(gespeichert, { zeit }) && !rundeGilt(gespeichert, { zeit }) ? gespeichert : null;

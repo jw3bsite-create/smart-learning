@@ -21,6 +21,7 @@ import { NOTEN, KONFIDENZ, neuerZustand } from "../../core/fsrs.js";
 import { vorschau } from "../../core/lernstand.js";
 import { id as neueId, neuesReview } from "../../core/model.js";
 import { kernpunkte, ohneLeicht, kernpunktDaten } from "../../core/kernpunkte.js";
+import { istPlausibel } from "../../core/kalibrierung.js";
 import { maskenAntwort } from "../../core/masken.js";
 import { standKurz, terminKurz } from "../../core/rundenende.js";
 import { gewichtNachKlausur, klausurHoechst } from "../../core/klausuren.js";
@@ -42,6 +43,15 @@ import { gehe, ersetze } from "../wege.js";
 const MELDUNG_MS = 5000;
 const MELDUNG_LANG_MS = 14000;
 const GRUND_MS = 2600;
+
+/* Was noch gespeichert wird, je Antwort (`zeit`), und was sich daraus am Ergebnis ändert. Schließt das große
+   Abrufen vorher, trägt es die Startseite nach. */
+const unterwegs = new Map();
+function speichert(zeit, was) {
+  unterwegs.set(zeit, was);
+  const weg = () => { if (unterwegs.get(zeit) === was) unterwegs.delete(zeit); };
+  was.then(weg, weg);
+}
 /** Getipptes wird erst nach dieser Pause gemerkt, nicht bei jedem Zeichen. */
 const TIPPEN_MERKEN_MS = 400;
 
@@ -199,9 +209,14 @@ export function useAbruflauf(orte) {
   const [meldung, setMeldung] = useState(null);
   useEffect(() => {
     if (!meldung) return undefined;
-    const t = setTimeout(() => setMeldung(null), meldung.text || meldung.umbau ? MELDUNG_LANG_MS : MELDUNG_MS);
+    const t = setTimeout(() => setMeldung(null), meldung.text || meldung.umbau || meldung.zuSchnell ? MELDUNG_LANG_MS : MELDUNG_MS);
     return () => clearTimeout(t);
   }, [meldung]);
+
+  const nachtragen = (zeit, was) => was.then((x) => setLauf((l) => ablauf.ergebnisNachtragen(l, zeit, x)));
+  useEffect(() => { for (const e of anfang.lauf.ergebnisse) if (unterwegs.has(e.zeit)) nachtragen(e.zeit, unterwegs.get(e.zeit)); }, []);
+  /* Solange eine Antwort neu verbucht wird, wartet die nächste: Es kann dieselbe Karte sein. */
+  const neu = useRef(null);
 
   /* Eine Bewertung je Erscheinen: Ein Doppeltipp verbuchte sonst zweimal. */
   const bewertet = useRef(null);
@@ -216,18 +231,21 @@ export function useAbruflauf(orte) {
       mitHinweis: lauf.mitHinweis, flag: ablauf.flagFuer(lauf, note), modus: lauf.cram ? "endspurt" : "abrufen",
       kernpunkte: kernpunktDaten(punkte.length, lauf.haken.length, note),
     };
-    const speichern = abrufVerbuchen({ karte: aufgabe.karte, stapel: aufgabe.stapel, richtung: aufgabe.richtung, bewertung: note,
+    const zuSchnell = angaben.flag === "normal" && !istPlausibel(angaben);
+    const los = () => abrufVerbuchen({ karte: aufgabe.karte, stapel: aufgabe.stapel, richtung: aufgabe.richtung, bewertung: note,
       konfidenz: lauf.konfidenz, fach: fachVon(aufgabe.fachId), zeit, ...angaben });
+    const speichern = neu.current ? neu.current.then(los) : los();
+    speichert(zeit, speichern.then((verbucht) => ({ verbucht })));
     setLauf(ablauf.nachBewertung(lauf, note, {
-      ...ordnung, angaben: { ...angaben, stimmtGenau: genau, frage: frageText(teile), loesung: teile.loesung },
+      ...ordnung, angaben: { ...angaben, zuSchnell, stimmtGenau: genau, frage: frageText(teile), loesung: teile.loesung },
     }));
     const sicherFalsch = note === NOTEN.NOCHMAL && lauf.konfidenz === KONFIDENZ.SICHER;
-    const davor = { lauf: { ...lauf, innehalten: null }, wo, uhren: { ...uhr.current, antwort: angaben.antwortzeit } };
-    setMeldung({ note, aufgabe, speichern, davor, sicherFalsch, umbau: umbau ? aufgabe.karte : null,
-      text: umbau ? null : sicherFalsch && erstesMal("sicher-falsch") ? "Morgen steht sie bei den Fehlern von gestern."
+    const davor = { lauf: { ...lauf, innehalten: null }, wo, uhren: { ...uhr.current, antwort: zuSchnell ? null : angaben.antwortzeit } };
+    setMeldung({ note, zeit, aufgabe, speichern, davor, sicherFalsch, zuSchnell, umbau: umbau && !zuSchnell ? aufgabe.karte : null,
+      text: umbau || zuSchnell ? null : sicherFalsch && erstesMal("sicher-falsch") ? "Morgen steht sie bei den Fehlern von gestern."
         : note === NOTEN.NOCHMAL && erstesMal("nochmal") ? "Die Karte kommt in dieser Runde noch einmal." : null });
+    nachtragen(zeit, unterwegs.get(zeit));
     speichern.then((verbucht) => {
-      setLauf((l) => ablauf.verbuchtNachtragen(l, zeit, verbucht));
       if (verbucht?.zustand?.gesperrt && !verbucht?.vorher?.gesperrt && erstesMal("stillgelegt"))
         setMeldung((m) => (m?.speichern === speichern ? { ...m, text: "Diese Karte ging immer wieder daneben. Sie wartet jetzt im Fehlerheft, bis du sie änderst." } : m));
     });
@@ -261,22 +279,37 @@ export function useAbruflauf(orte) {
     setLauf(davor.lauf);
   };
 
-  /** Eine frühere Bewertung dieser Runde: zurücknehmen und zur selben Zeit neu verbuchen. */
+  /**
+   * Eine Antwort dieser Runde zurücknehmen und zur selben Zeit neu verbuchen:
+   * mit anderer Note, oder damit sie zählt, obwohl sie schnell war. `speichern`
+   * ist das erste Verbuchen, falls es noch läuft.
+   */
   const [aendert, setAendert] = useState(false);
-  const bewertungAendern = async (i, note) => {
+  const neuVerbuchen = (i, mehr, speichern = null) => {
     const e = lauf.ergebnisse[i];
     const a = lauf.aufgaben.find((x) => x.schluessel === e?.schluessel);
-    if (aendert || !a || !e.verbucht || e.note === note || ablauf.spaeterErneut(lauf, i)) return;
+    if (neu.current || !a || !(e.verbucht || speichern) || ablauf.spaeterErneut(lauf, i)) return null;
+    const { note, zuSchnell } = { ...e, ...mehr };
     setAendert(true);
-    setMeldung(null);
-    try {
-      await abrufZuruecknehmen(e.verbucht);
-      const verbucht = await abrufVerbuchen({ karte: a.karte, stapel: a.stapel, richtung: a.richtung, bewertung: note, konfidenz: e.konfidenz,
-        fach: fachVon(a.fachId), zeit: e.verbucht.review?.zeit, antwortzeit: e.antwortzeit, erinnerungszeit: e.erinnerungszeit,
-        eingabeLeer: e.eingabeLeer, mitHinweis: Boolean(e.mitHinweis), flag: e.flag || "normal", modus: e.modus || "abrufen",
-        kernpunkte: e.kernpunkte ? { ...e.kernpunkte, gewaehlt: note } : null });
-      setLauf((l) => ({ ...l, ergebnisse: l.ergebnisse.map((x, j) => (j === i ? { ...x, note, verbucht } : x)) }));
-    } finally { setAendert(false); }
+    const verbuchen = async () => {
+      try {
+        await abrufZuruecknehmen(e.verbucht || await speichern);
+        return await abrufVerbuchen({ karte: a.karte, stapel: a.stapel, richtung: a.richtung, bewertung: note, konfidenz: e.konfidenz,
+          fach: fachVon(a.fachId), zeit: e.zeit, antwortzeit: e.antwortzeit, erinnerungszeit: e.erinnerungszeit, zaehlt: !zuSchnell,
+          eingabeLeer: e.eingabeLeer, mitHinweis: Boolean(e.mitHinweis), flag: e.flag || "normal", modus: e.modus || "abrufen",
+          kernpunkte: e.kernpunkte ? { ...e.kernpunkte, gewaehlt: note } : null });
+      } finally { neu.current = null; setAendert(false); }
+    };
+    neu.current = verbuchen();
+    speichert(e.zeit, neu.current.then((verbucht) => ({ note, zuSchnell, verbucht })));
+    nachtragen(e.zeit, unterwegs.get(e.zeit));
+    return neu.current;
+  };
+  const bewertungAendern = (i, note) => { if (lauf.ergebnisse[i]?.note !== note && neuVerbuchen(i, { note })) setMeldung(null); };
+  const dochZaehlen = (zeit) => {
+    const i = lauf.ergebnisse.findIndex((e) => e.zeit === zeit), dieselbe = meldung?.zeit === zeit;
+    const speichern = lauf.ergebnisse[i]?.zuSchnell && neuVerbuchen(i, { zuSchnell: false }, dieselbe ? meldung.speichern : null);
+    if (speichern && dieselbe) setMeldung({ ...meldung, zuSchnell: false, speichern });
   };
 
   const karteHeraus = (id) => { setMeldung(null); setLauf((l) => ablauf.karteHeraus(l, id, { danach })); };
@@ -318,7 +351,7 @@ export function useAbruflauf(orte) {
     gemerkt.current = lauf;
     if (lauf.fertig) { if (rundenId.current) rundeLoeschen(rundenId.current); return; }
     rundenId.current ??= neueKennung();
-    rundeSpeichern(rundeSchnappschuss({ id: rundenId.current, ...ort, titel: name, sitzung: lauf, ...lauf, erinnert: uhr.current.erinnert }));
+    rundeSpeichern(rundeSchnappschuss({ id: rundenId.current, ...ort, titel: name, sitzung: lauf, ...lauf, erinnert: uhr.current.erinnert, beginn: uhr.current.beginn }));
   };
   const { eingabe, ...uebriges } = lauf;
   useEffect(() => { merken.current(); }, Object.values(uebriges));
@@ -396,7 +429,7 @@ export function useAbruflauf(orte) {
     einTippOffen: ablauf.einTippOffen(lauf, opt), getippt, punkte, genau, wann, keinLeicht: Boolean(keinLeicht), grund: gefragt?.wo === wo ? keinLeicht : null,
     hinweis: hinweisText, hinweisDa: hinweisFrei({ hinweis: hinweisText, sichtbarMs: hinweisMs, phase: lauf.phase }),
     uhr, schreiben, maskeSchreiben, einschaetzen, antwortFertig, weiterschreiben, schrittPruefen, hakenUm, hinweisZeigen,
-    bewerten, nachInnehalten, meldung, meldungWeg: () => setMeldung(null), rueckgaengig, bewertungAendern, aendert,
+    bewerten, nachInnehalten, meldung, meldungWeg: () => setMeldung(null), rueckgaengig, bewertungAendern, dochZaehlen, aendert,
     ausnehmen, karteHeraus, karteErneuert, warumFalsch, nochEineRunde, umfang, weiterMit, endspurt, ausblick,
     seit: rundeSeit,
     stand,

@@ -71,11 +71,14 @@ export function antworten(kern) {
    * Verbucht einen Abruf: das Review und — wenn es zählt — den neuen
    * Kartenzustand, beides in einem Zug. Das ist der einzige Weg, auf dem sich
    * Wiederholungstermine ändern.
+   *
+   * `zaehlt`: Der Mensch sagt, dass er die Karte wirklich beantwortet hat,
+   * auch wenn es für `istPlausibel` zu schnell ging.
    */
   async function abrufVerbuchen({
     karte, stapel, richtung = "td", bewertung, konfidenz = null,
     antwortzeit = 0, eingabeLeer = false, flag = "normal", modus = "abrufen",
-    fach = null, zeit = jetzt(), erinnerungszeit = null, kernpunkte = null, mitHinweis = false,
+    fach = null, zeit = jetzt(), erinnerungszeit = null, kernpunkte = null, mitHinweis = false, zaehlt = false,
   }) {
     // Der Termin rechnet mit allen früheren Antworten dieser Karte.
     if (kern.verlauf()) await kern.verlauf();
@@ -83,7 +86,7 @@ export function antworten(kern) {
     const schluessel = karte.id + ":" + richtung;
 
     // Durchklicken wird festgehalten, zählt aber nicht (§5).
-    const echt = istPlausibel({ antwortzeit });
+    const echt = zaehlt || istPlausibel({ antwortzeit });
     const wirklichesFlag = flag === "normal" && !echt ? "implausible" : flag;
 
     const review = model.neuesReview({

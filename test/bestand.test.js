@@ -85,6 +85,31 @@ test("ein Abruf schreibt Antwort und Termin zusammen", async () => {
   assert.ok(z.due > uhr);
 });
 
+test("zu schnell zählt nicht; doch gezählt steht alles da, als wäre es eine gewöhnliche Antwort gewesen", async () => {
+  const b = await oeffnen();
+  const { s, k } = await stapelMitKarte(b);
+  const angaben = { karte: k, stapel: s, bewertung: 3, konfidenz: 1, zeit: uhr };
+  await b.aktionen.abrufVerbuchen({ ...angaben, antwortzeit: 5000, zeit: uhr - 3 * TAG });
+  const davor = b.lesen().zustaende[k.id + ":td"];
+
+  const schnell = await b.aktionen.abrufVerbuchen({ ...angaben, antwortzeit: 900 });
+  assert.equal(schnell.review.flag, "implausible");
+  assert.equal(b.lesen().zustaende[k.id + ":td"].due, davor.due);
+
+  uhr += 4000;
+  await b.aktionen.abrufZuruecknehmen(schnell);
+  const { review, zustand } = await b.aktionen.abrufVerbuchen({ ...angaben, antwortzeit: 900, zaehlt: true });
+  assert.deepEqual([review.flag, review.zeit, review.antwortzeit], ["normal", schnell.review.zeit, 900], "der Zeitpunkt und die gemessene Zeit bleiben");
+  await b.aktionen.abrufZuruecknehmen({ review, schluessel: k.id + ":td", vorher: davor });
+  const gewoehnlich = (await b.aktionen.abrufVerbuchen({ ...angaben, antwortzeit: 5000 })).zustand;
+  assert.ok(zustand.due > davor.due);
+  assert.deepEqual([zustand.due, zustand.stability, zustand.reps], [gewoehnlich.due, gewoehnlich.stability, gewoehnlich.reps]);
+
+  /* Alle bleiben im Speicher, Zurückgenommenes mit Löschvermerk (Regel 3). */
+  const alle = (await db.all("reviews", { mitGeloeschten: true })).filter((r) => r.zeit === review.zeit && r.cardId === k.id);
+  assert.deepEqual(alle.map((r) => [r.flag, r.deleted]).sort(), [["implausible", true], ["normal", false], ["normal", true]]);
+});
+
 test("eine lange Historie kommt in zwei Teilen, und keine Antwort geht dabei verloren", async () => {
   const b = await oeffnen();
   const { s, k } = await stapelMitKarte(b);
