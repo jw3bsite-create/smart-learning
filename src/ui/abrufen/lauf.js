@@ -23,7 +23,7 @@ import { id as neueId, neuesReview } from "../../core/model.js";
 import { kernpunkte, ohneLeicht, kernpunktDaten } from "../../core/kernpunkte.js";
 import { istPlausibel } from "../../core/kalibrierung.js";
 import { maskenAntwort } from "../../core/masken.js";
-import { standKurz, terminKurz } from "../../core/rundenende.js";
+import { wannUnterNote } from "../../core/rundenende.js";
 import { gewichtNachKlausur, klausurHoechst } from "../../core/klausuren.js";
 import { abrufStapel } from "../../core/fachordner.js";
 import { aktiv } from "../../core/massnahmen.js";
@@ -54,8 +54,6 @@ function speichert(zeit, was) {
 }
 /** Getipptes wird erst nach dieser Pause gemerkt, nicht bei jedem Zeichen. */
 const TIPPEN_MERKEN_MS = 400;
-
-const TAG = 86400000;
 
 const neueKennung = () => "r" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
@@ -171,8 +169,7 @@ export function useAbruflauf(orte) {
       referenzMs: referenz(zeiten.jeKarte.get(aufgabe.karte.id) || [], stapelMs) };
   };
   /* Wann die Karte nach jeder Note wiederkommt. Erst nach dem Aufdecken: Vorher
-     steht die Einschätzung nicht fest, und an ihr hängt der Aufschlag. Kommt sie
-     heute noch, sagt die Runde, wann; sonst gilt der Termin, der gespeichert wird. */
+     steht die Einschätzung nicht fest, und an ihr hängt der Aufschlag. */
   const wann = useMemo(() => {
     if (!aufgabe || lauf.phase !== "aufgedeckt") return null;
     const { karte, richtung, fachId: subjectId, schluessel } = aufgabe, jetzt = Date.now();
@@ -183,11 +180,7 @@ export function useAbruflauf(orte) {
       fach: fachVon(subjectId), einstellungen,
     });
     const opt = einordnung(uhr.current.erinnert ?? uhrVorgabe.current?.erinnert ?? stoppuhr.gelaufen(), jetzt);
-    return Object.fromEntries(Object.values(NOTEN).map((note) => {
-      const zaehlt = ablauf.flagFuer(lauf, note) === "normal";
-      const inRunde = note !== NOTEN.NOCHMAL && zaehlt && termine[note] >= TAG ? null : ablauf.wiederInRunde(lauf, note, opt);
-      return [note, inRunde || (zaehlt ? terminKurz(jetzt + termine[note], jetzt) : standKurz(stand, jetzt))];
-    }));
+    return Object.fromEntries(Object.values(NOTEN).map((note) => [note, wannUnterNote(lauf, note, { termin: termine[note], stand, opt })]));
   }, [wo, lauf.phase, lauf.aufgaben, zustaende[aufgabe?.schluessel], faecher, einstellungen, verlaufDa, tagesSchluessel()]);
 
   /* ------------------------------- Schritte ------------------------------ */

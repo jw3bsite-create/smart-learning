@@ -47,6 +47,7 @@ export const FRAGEN = [
       "Gut: gewusst. Der Normalfall.",
       "Leicht: sofort und mühelos. Der Abstand wächst deutlich. Hat die Lösung Punkte zum Abhaken, geht es erst, wenn alle sitzen, und mit Hinweis gar nicht. Dann ist der Knopf blass.",
       "Darunter steht, wann die Karte dann wiederkommt: „in 8 Karten“, „am Ende“ oder „1 Min.“ heißt noch in dieser Runde. „10 Min.“ heißt, dass sie danach wieder fällig ist, „18 Tage“, dass sie so lange Ruhe gibt.",
+      "Warst du langsam, steht beides da: Sie kommt erst in dieser Runde noch einmal, dann zu ihrem Termin. „heute noch“ unter Nochmal heißt, dass sie viermal danebenging und erst in einer späteren Runde wiederkommt.",
       "Vorausgewählt ist nie etwas. Es zählt die Antwort, über der du loslässt; ziehst du den Finger weg, zählt keine.",
       "Bewertest du weniger als anderthalb Sekunden nach dem Erscheinen der Frage, zählt die Antwort nicht. Dann steht kurz „Zu schnell, zählt nicht“ da. Hast du sie wirklich gewusst, tipp auf „Doch zählen“.",
       "Vertippt? Unten steht kurz „Rückgängig“. Später geht es bis zum Ende der Runde über die drei Punkte, „Bewertungen dieser Runde“.",

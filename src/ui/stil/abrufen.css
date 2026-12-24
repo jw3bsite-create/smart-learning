@@ -66,7 +66,8 @@ button.abruf-noch { min-height: 44px; margin-right: -6px; padding: 0 6px; color:
 .bewertung { --ar: 35px; border-radius: 40px; }
 .antwortpille.bewertung > button { min-height: 68px; border-radius: 35px; font-weight: 600; }
 .bewertung-name { display: block; }
-.bewertung-wann { display: block; margin-top: 3px; font-size: min(14px, 3.6vw); font-weight: 400; white-space: nowrap; }
+.bewertung-wann, .bewertung-dann { display: block; font-size: min(14px, 3.6vw); font-weight: 400; white-space: nowrap; }
+.bewertung-wann { margin-top: 3px; } .bewertung-dann { color: var(--neben); }
 
 .abruf-meldung { margin-bottom: 8px; display: flex; align-items: center; gap: 6px 14px; max-width: 100%; min-height: 48px; padding: 2px 20px; border-radius: 24px;
   background: var(--flaeche); font-size: var(--s16); line-height: 1.2; animation: rein calc(0.2s * var(--wechsel)); }

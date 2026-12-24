@@ -7,6 +7,7 @@ import { NOTEN, istNeu } from "./fsrs.js";
 import { tageBisTermin } from "./lote.js";
 import { lerntagBeginn } from "./util.js";
 import { zahlwort, gross } from "./startseite.js";
+import { flagFuer, wiederInRunde } from "./abruflauf.js";
 
 /** Mehr Linien zeichnet das Ende nicht. */
 export const LINIEN_HOECHSTENS = 30;
@@ -45,6 +46,24 @@ export function terminKurz(due, zeit = Date.now()) {
 
 /** Dasselbe für einen Lernstand, der bleibt, wie er ist. */
 export const standKurz = (zustand, zeit = Date.now()) => (!zustand || istNeu(zustand) ? "noch neu" : terminKurz(zustand.due, zeit));
+
+/**
+ * Was unter einer Note steht: wann die Karte danach wirklich wiederkommt. Kommt
+ * sie erst in dieser Runde noch einmal und dann an ihrem Termin, steht beides
+ * da, das Nähere zuerst: ["am Ende", "18 Tage"]. Nach „Nochmal“ legt erst der
+ * nächste Versuch den Termin fest; kommt sie in der Runde nicht mehr, wäre
+ * „1 Min.“ falsch.
+ *
+ * `termin`  ms bis zum Termin nach dieser Note, `stand` der jetzige Lernstand
+ * `opt`     wie bei `wiederInRunde`
+ */
+export function wannUnterNote(lauf, note, { termin, stand, opt }) {
+  const { jetzt } = opt, inRunde = wiederInRunde(lauf, note, opt);
+  if (flagFuer(lauf, note) !== "normal") return [inRunde || standKurz(stand, jetzt)];
+  if (note === NOTEN.NOCHMAL) return [inRunde || tageKurz(Math.floor(termin / 86400000))];
+  const dann = terminKurz(jetzt + termin, jetzt);
+  return inRunde ? [inRunde, dann] : [dann];
+}
 
 /** Ein bis zwei Sätze unter der Überschrift. `uebung`: nichts davon änderte Termine. */
 export function rundenSatz(alle, { offen = 0, morgen = 0, uebung = false } = {}) {

@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import { neuerLauf, aktuelle, einschaetzen, antwortFertig, weiterschreiben, schrittPruefen, hakenUm, stimmtGenau, haeltInne,
   flagFuer, nachBewertung, ergebnisNachtragen, spaeterErneut, karteHeraus, karteErneuern, balkenStuecke, beantwortet, umfangSetzen, nochDazu, wiederInRunde } from "../src/core/abruflauf.js";
 import { rundeBauen, rundeBeginnen, mitErster, mitAugenblick } from "../src/core/rundenbau.js";
-import { rundenLinien, rundenSatz, tageKurz, terminKurz } from "../src/core/rundenende.js";
+import { rundenLinien, rundenSatz, tageKurz, terminKurz, wannUnterNote } from "../src/core/rundenende.js";
 import { rundeSchnappschuss, rundenOrt, ankerWeg, rundeBegonnen } from "../src/core/runde.js";
 import { NOTEN, KONFIDENZ, neuerZustand } from "../src/core/fsrs.js";
 import { WERTE, werteFuer } from "../src/core/wiedervorlage.js";
@@ -296,6 +296,28 @@ test("Ein Termin in Worten: Minuten, heute noch, Tage nach Lerntagen", () => {
   const linien = rundenLinien([{ schluessel: "a:td", note: 1 }, { schluessel: "b:td", note: 3 }, { schluessel: "c:td", note: 3 }],
     { "a:td": { ...faellig("a"), due: JETZT + 9.4 * 60000 }, "b:td": { ...faellig("b"), due: JETZT + 12 * TAG }, "c:td": neuerZustand("c", "td", "s1", "ma", JETZT) }, JETZT);
   assert.deepEqual(linien.map((l) => l.wann), ["10 Min.", "12 Tage", "noch neu"]);
+});
+
+test("Unter der Note steht, wann die Karte wirklich wiederkommt, das Nähere zuerst", () => {
+  const aufgaben = ["a", "b", "c", "d", "e"].map((id) => ({ karte: { id, setId: "s1", term: "F", definition: "A" }, stapel, richtung: "td", fachId: "ma", schluessel: id + ":td" }));
+  const opt = { danach: true, zeitMs: 4000, stapelMs: 8000, referenzMs: 8000, jetzt: JETZT, werte: werteFuer(true) };
+  const stand = { ...faellig("a"), due: JETZT + 19 * TAG }, lauf = neuerLauf({ aufgaben }, { danach: true });
+  const sagt = (l, note, termin, mehr) => wannUnterNote(l, note, { termin, stand, opt: { ...opt, ...mehr } });
+
+  assert.deepEqual([sagt(lauf, 1, 60000), sagt(lauf, 3, 600000), sagt(lauf, 3, 19 * TAG)], [["am Ende"], ["10 Min."], ["19 Tage"]]);
+  assert.deepEqual(sagt(lauf, 3, 19 * TAG, { zeitMs: 20000 }), ["am Ende", "19 Tage"], "langsam, aber richtig: in dieser Runde und dann am Termin");
+
+  /* Beim vierten „Nochmal“ kommt sie in dieser Runde nicht mehr. */
+  let l = lauf, gefragt = 0;
+  while (gefragt < 3) { const dran = aktuelle(l).schluessel === "a:td"; if (dran) { assert.deepEqual(sagt(l, 1, 60000).length, 1); gefragt += 1; } l = nachBewertung(l, dran ? 1 : 3, opt); }
+  while (aktuelle(l).schluessel !== "a:td") l = nachBewertung(l, 3, opt);
+  assert.deepEqual(sagt(l, 1, 60000), ["heute noch"]);
+  assert.ok(nachBewertung(l, 1, opt).fertig);
+
+  /* Der zweite Durchgang einer langsamen Karte ist Übung: Der Termin bleibt. */
+  let zweiter = nachBewertung(lauf, 3, { ...opt, zeitMs: 20000 });
+  while (aktuelle(zweiter).schluessel !== "a:td") zweiter = nachBewertung(zweiter, 3, opt);
+  assert.deepEqual(sagt(zweiter, 3, 40 * TAG), ["19 Tage"]);
 });
 
 /* Die Auskunft auf dem Knopf gegen das, was dann geschieht: Die Runde läuft in

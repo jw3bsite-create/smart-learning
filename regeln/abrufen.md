@@ -127,8 +127,10 @@ und `ui/abrufen/*` zeichnen. Prüfungen: `abruflauf`, `ablauf`, `runde`,
   und genug Karten dazwischen lagen (`zeitlichVorziehen`).
   Unter jeder Note steht, wann die Karte wiederkommt: Der Knopf fragt dieselbe Funktion, die
   danach die Runde ordnet (`wiederInRunde`), sonst den Termin („10 Min.“, „heute noch“, „18 Tage“).
-  Kommt eine richtige, aber langsame Karte noch einmal, steht trotzdem ihr Termin da: Er ist, was
-  die Note entscheidet. Nochmal, Schwer und Gut hießen vorher alle drei „gleich“.
+  Kommt eine richtige, aber langsame Karte noch einmal, steht beides da, das Nähere zuerst
+  (`wannUnterNote`): Nur die Runde hieße unter Schwer, Gut und Leicht dasselbe, nur der Termin
+  verschwiege, dass sie gleich wiederkommt. Das vierte „Nochmal“ heißt „heute noch“, denn in der
+  Runde kommt sie dann nicht mehr.
 - **(123)** M5: falsch frühestens nach 8 Karten (`WERTE_SPAET`), sonst am Rundenende.
   Problemkarte ist, wer vier frühere „Nochmal“ hat (`istProblemkarte`).
 - **(55)** `abrufZuruecknehmen` löscht die Bewertung mit Vermerk und stellt den Zustand

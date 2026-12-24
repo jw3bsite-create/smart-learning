@@ -71,12 +71,14 @@ export default function Unten({ r, feld, feldOffen, wahlfrei, tippen, imKopf, wa
 
 /* Nichts ist vorausgewählt, auch nicht nach abgehakten Punkten oder genau richtigem Text: Die Note wählt der Mensch (Regel 1). */
 function Bewertung({ r, schutz, breit }) {
+  /* Steht irgendwo beides, hält die zweite Zeile überall ihren Platz: Sonst rutschte „Nochmal“ tiefer als die anderen. */
+  const zeilen = Math.max(1, ...Object.values(r.wann || {}).map((x) => x.length));
   return (
     <Antworten label={WIE_GUT} klasse="bewertung" schutz={schutz} waehlen={r.bewerten}
       wahl={[NOTEN.NOCHMAL, NOTEN.SCHWER, NOTEN.GUT, NOTEN.LEICHT].map((note) => ({ wert: note, blass: note === NOTEN.LEICHT && r.keinLeicht, inhalt: (
         <>
           <span className="bewertung-name">{NOTEN_NAMEN[note]}{breit && <kbd aria-hidden="true">{note}</kbd>}</span>
-          <span className="bewertung-wann">{r.wann?.[note]}</span>
+          {Array.from({ length: zeilen }, (_, i) => <span key={i} className={i ? "bewertung-dann" : "bewertung-wann"}>{r.wann?.[note][i] || "\u00a0"}</span>)}
         </>) }))} />
   );
 }

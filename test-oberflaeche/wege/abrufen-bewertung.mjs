@@ -36,6 +36,7 @@ export async function pruefen(w) {
     await seite.locator(wo + " .bewertung").waitFor();
     await schutzVorbei();
   };
+  const dann = async (wo) => (await seite.locator(wo + " .bewertung-dann").allInnerTexts()).map((t) => t.trim()).join(" | ");
   const stand = async (id) => (await ausDb("cardstates")).find((z) => z.id === "gk_" + id + ":td");
   /** Was gespeichert ist, in denselben Worten wie auf dem Knopf. */
   const gespeichert = async (id) => { await warte(400); const z = await stand(id); return terminKurz(z.due, z.last_review); };
@@ -110,8 +111,12 @@ export async function pruefen(w) {
     await seite.setViewportSize({ width: 360, height: 640 });
     await seite.evaluate(() => { document.documentElement.style.setProperty("--gr", "1.12"); document.documentElement.style.setProperty("--fr", "1.19"); });
     await aufdecken(KLEIN);
-    /* Die längsten Angaben, die vorkommen. */
-    await seite.evaluate(() => [...document.querySelectorAll(".bewertung-wann")].forEach((s, i) => { s.textContent = ["in 10 Karten", "in 16 Karten", "heute noch", "11 Monate"][i]; }));
+    /* Die längsten Angaben, die vorkommen, auch beide übereinander. */
+    const hoehe = () => seite.locator(KLEIN + " .bewertung").evaluate((p) => p.getBoundingClientRect().height);
+    const hoch = await hoehe();
+    await seite.evaluate(() => [...document.querySelectorAll(".bewertung-wann")].forEach((s, i) => { s.textContent = ["in 10 Karten", "in 16 Karten", "heute noch", "in 20 Karten"][i];
+      const d = s.cloneNode(); d.className = "bewertung-dann"; d.textContent = ["\u00a0", "11 Monate", "1,5 Jahre", "11 Monate"][i]; s.after(d); }));
+    soll((await hoehe()) === hoch, "mit zwei Zeilen wächst die Pille: " + hoch + ", " + await hoehe());
     const zuBreit = await seite.evaluate(() => [...document.querySelectorAll(".bewertung button")].flatMap((b) => {
       const platz = b.getBoundingClientRect();
       return [...b.querySelectorAll("span")].filter((s) => { const r = document.createRange(); r.selectNodeContents(s); const t = r.getBoundingClientRect();
@@ -139,6 +144,19 @@ export async function pruefen(w) {
     await warte(1100); await knopf("Lösung zeigen").click();
     await seite.locator(KLEIN + " .bewertung").waitFor();
     soll((await wann(KLEIN)).startsWith("gleich |"), "als letzte Karte: " + await wann(KLEIN));
+  });
+
+  await schritt("Langsam, aber richtig: Unter der Note steht erst die Runde, dann der Termin, und beides trifft ein", async () => {
+    await rundeStellen(w, "punkte", "bild");
+    await warte(9000);
+    await aufdecken(KLEIN);
+    const erst = await wann(KLEIN), danach = (await dann(KLEIN)).split(" | ");
+    soll(erst === "am Ende | am Ende | am Ende | am Ende" && !danach[0] && danach.slice(1).every((t) => /^\d+ Tage?$/.test(t)), erst + " / " + danach.join(" | "));
+    await seite.locator(KLEIN + " .bewertung button").nth(2).click();
+    soll((await gespeichert("punkte")) === danach[2], "gespeichert: " + await gespeichert("punkte") + ", auf dem Knopf: " + danach[2]);
+    await aufdecken(KLEIN); await seite.locator(KLEIN + " .bewertung button").nth(2).click();
+    await knopf("Lösung zeigen").waitFor();
+    soll(/Volkslied/.test(await text(KLEIN + " .tagesfrage-frage")), "am Ende kam: " + await text(KLEIN + " .tagesfrage-frage"));
   });
 
   await schritt("Am Ende der Runde steht unter jeder Linie, wann die Karte kommt", async () => {
