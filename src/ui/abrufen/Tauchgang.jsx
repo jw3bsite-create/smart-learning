@@ -23,13 +23,15 @@ import { useImTakt, useTauchfahrt } from "./tauchfahrt.js";
 
 /* So weit reichen Linien und Wasser über den oberen Rand, wenn er nachgibt. */
 const DARUEBER = 140;
+/* Der dunkle Verlauf und die einzeilige Meldung reichen beide so weit über den Text; eine zweizeilige weiter. */
+const RAND_MIT_MELDUNG = 70, ABSTAND_MELDUNG = 22;
 const TIERE = { schwarm: [SCHWARM, SCHWARM_FELD], qualle: [QUALLE, QUALLE_FELD], kalmar: [KALMAR, KALMAR_FELD] };
 
 const Tier = React.memo(function Tier({ t, f }) {
   const [form, kasten] = TIERE[t.art];
   const inhalt = useMemo(() => ({ __html: form }), [form]);
   return (
-    <div className="tauch-tier" style={{ left: t.x * f, top: t.y * f, "--dx": t.dx * f + "px", "--dy": t.dy * f + "px", "--d": t.dauer + "s" }}>
+    <div className={"tauch-tier" + (t.da ? "" : " fort")} style={{ left: t.x * f, top: t.y * f, "--dx": t.dx * f + "px", "--dy": t.dy * f + "px", "--d": t.dauer + "s" }}>
       <svg style={{ transform: t.art === "kalmar" ? "scaleX(-1)" : undefined }} width={t.breite * f} viewBox={kasten} fill={WASSER.tiere} color={WASSER.tiere} dangerouslySetInnerHTML={inhalt} />
     </div>
   );
@@ -56,7 +58,11 @@ const Linien = React.memo(function Linien({ bild }) {
   );
 });
 
-/** Wie viel Platz da ist. Der Text darunter bestimmt mit, wo die Fahrt hält. */
+/**
+ * Wie viel Platz da ist. Der Text darunter bestimmt mit, wo die Fahrt hält, und
+ * die Meldung darüber zählt immer mit, auch wenn sie vergangen ist oder keine
+ * da war: Sonst rückte das Bild nach, sobald sie verschwindet.
+ */
 function useMass({ wurzel, fuss, oben }) {
   const [mass, setMass] = useState(null);
   useLayoutEffect(() => {
@@ -64,11 +70,13 @@ function useMass({ wurzel, fuss, oben }) {
       const w = wurzel.current, u = fuss.current, stil = getComputedStyle(u);
       if (!w.clientWidth) return;                      // verborgen
       u.classList.toggle("rollt", u.scrollHeight > u.clientHeight + 1);
+      const meldung = u.querySelector(".abruf-meldung")?.offsetHeight ?? 0;
       const daneben = u.offsetLeft > 0;                // Handy quer
       const neu = { breite: daneben ? u.offsetLeft : w.clientWidth, hoehe: w.clientHeight,
         oben: oben.current && !daneben ? oben.current.offsetTop + oben.current.offsetHeight : 0,
         textOben: daneben ? w.clientHeight : u.offsetTop + parseFloat(stil.paddingTop), schrift: parseFloat(stil.getPropertyValue("--gr")) || 1 };
       setMass((alt) => {
+        neu.rand = Math.max(RAND_MIT_MELDUNG, meldung + ABSTAND_MELDUNG, alt?.rand ?? 0);
         neu.textZuerst = alt && Math.abs(alt.breite - neu.breite) < 1 && Math.abs(alt.hoehe - neu.hoehe) < 1 ? alt.textZuerst : neu.textOben;
         return alt && Object.keys(neu).every((k) => Math.abs(alt[k] - neu[k]) < 0.6 && (k !== "schrift" || alt[k] === neu[k])) ? alt : neu;
       });
@@ -111,8 +119,9 @@ export default function Tauchgang({ linien, licht = 0.9, miene = "froh", nacht: 
   const [nacht] = useState(() => nachts ?? istNacht());
   const mass = useMass(refs);
   const flaeche = useMemo(() => mass && feld(mass), [mass]);
-  const bild = useMemo(() => flaeche && tauchbild(linien, { ...flaeche, schrift: mass.schrift, oben: mass.oben / flaeche.f }), [linien, flaeche]);
-  const schwaerme = useMemo(() => bild && tiere(bild, { ...flaeche, oben: mass.oben / flaeche.f }), [bild, flaeche]);
+  const platz = useMemo(() => flaeche && { ...flaeche, schrift: mass.schrift, oben: mass.oben / flaeche.f }, [flaeche]);
+  const bild = useMemo(() => platz && tauchbild(linien, platz), [linien, platz]);
+  const schwaerme = useMemo(() => bild && tiere(bild, platz), [bild, platz]);
   const f = flaeche?.f ?? 1;
   const seit = useTauchfahrt(refs, bild && { f, ziel: bild.ziel * f, dauer: bild.dauer }, { nacht, aufAnkunft });
   const fisch = aufwachen(seit, { licht: useWeich(licht), miene });

@@ -78,6 +78,8 @@ Anker, darunter schwimmt der Fisch (`core/tauchgang.js`, `ui/abrufen/Tauchgang.j
 hat eigene Farben** (`WASSER`): Es gehört zur Zeichnung und bleibt auch bei heller
 Farbwahl dunkel. Schrift und Knöpfe darauf nehmen die gewohnten Rollen, die der Tauchgang für alles
 in ihm neu setzt (`wasserRollen`); der Akzent bleibt der gewählte, im Ton für dunklen Grund. Was außerhalb davon hängt (Blätter), folgt weiter der Farbwahl.
+Am Ziel stehen Fisch und Tiere ganz im freien Wasser über der Meldung, nie hinter einer Zahl oder im
+dunklen Rand. Findet eines keinen Platz, fehlt es (`tiere`).
 
 Die Lerntage stehen als sieben Striche da oder, wer will, als Strichliste (`ui/Lerntage.jsx`),
 gezeichnet wie mit dem Stift oder hängend: gerade Striche an einer Leine, am heutigen der Anker.

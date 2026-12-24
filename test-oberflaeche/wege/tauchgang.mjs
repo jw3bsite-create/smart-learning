@@ -41,6 +41,12 @@ export async function pruefen(w) {
     soll(da.tiefe > an.tiefe && da.tiefe > 100 && da.fuss === 0, JSON.stringify([an, da]));
     soll(da.anker > 60 && da.anker < da.text - 60, "der Anker ist nicht frei zu sehen: " + JSON.stringify(da));
     soll(await text(".abruf-ende-text h1") === "Genug für heute.", await text(".abruf-ende-text h1"));
+    const plaetze = () => seite.evaluate(() => [...document.querySelectorAll(".tauch-tier")].map((x) => x.offsetLeft + "," + x.offsetTop + x.className).join(" ") + " " + document.querySelector(".tauch-welt").style.transform);
+    const vorher = await plaetze(), pille = await seite.locator(".tauch .abruf-meldung").boundingBox();
+    const tief = await seite.evaluate(() => Math.max(...[...document.querySelectorAll(".tauch-tier:not(.fort) svg, .tauch-gast .fisch")].map((x) => x.getBoundingClientRect().bottom)));
+    soll(tief <= pille.y + 6, "ein Tier liegt hinter der Meldung: " + tief + " / " + pille.y);
+    await seite.locator(".tauch .abruf-meldung.weg").waitFor({ state: "attached", timeout: 15000 }); await warte(300);
+    soll((await plaetze()) === vorher, "mit der Meldung springt das Bild: " + vorher + " → " + await plaetze());
     const texte = (await seite.locator(".tauch-welt text").allTextContents()).map((t) => t.replace(/\s/g, " "));
     soll(texte.length === 2 && texte.some((t) => /^\d+ Tage$/.test(t)), texte.join(", "));
   });

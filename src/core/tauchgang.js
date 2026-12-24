@@ -54,19 +54,27 @@ export const fahrtDauer = (weg) => Math.min(2150, 1150 + weg * 1.9);
 /** Zwischen 22 und 6 Uhr schläft er noch, während man abtaucht. */
 export const istNacht = (zeit = Date.now()) => { const h = new Date(zeit).getHours(); return h >= 22 || h < 6; };
 
+/* So weit reicht der Fisch auf seiner Runde, vom Anker aus gemessen und zur Seite. */
+const FISCH_OBEN = 62, FISCH_UNTEN = 132, FISCH_WEIT = 126;
+
 /**
  * Wie groß das Feld auf dem Bildschirm steht. Am Handy wächst alles mit der
  * Breite, am PC mit der Höhe, und das Feld wird breiter. `textOben`: Dort
- * beginnt der Text darunter. Wird es eng, hält die Fahrt früher, sonst
- * schwämme der Fisch hinter den Knöpfen; reicht das nicht, wird alles etwas
- * kleiner. Das richtet sich nach `textZuerst`, dem Text bei der Ankunft: Wächst
- * er später, soll das Bild nicht springen.
+ * beginnt der Text darunter, `rand` ist, was darüber noch zu ihm gehört, der
+ * dunkle Verlauf und die Meldung. Bei `boden` endet also das freie Wasser.
+ * Wird es eng, hält die Fahrt früher, sonst schwämme der Fisch hinter der
+ * Meldung; reicht das nicht, wird alles etwas kleiner. Das richtet sich nach
+ * `textZuerst`, dem Text bei der Ankunft: Wächst er später, soll das Bild nicht
+ * springen.
  */
-export function feld({ breite, hoehe, textOben = hoehe, textZuerst = textOben }) {
-  const f = breite < 600 ? Math.min(breite / BREITE, Math.max(0.85, textZuerst / 262)) : klammer(hoehe / 632, 0.9, 1.9);
-  const b = Math.min(breite / f, 460);
-  return { f, breite: b, links: (breite - b * f) / 2, luft: (breite / f - b) / 2, halt: klammer(textOben / f - 178, 58, HALT) };
+export function feld({ breite, hoehe, textOben = hoehe, textZuerst = textOben, rand = 70 }) {
+  const f = Math.min(breite < 600 ? breite / BREITE : klammer(hoehe / 632, 0.9, 1.9), Math.max(0.85, (textZuerst - rand) / 210));
+  const b = Math.min(breite / f, 460), boden = (textOben - rand) / f;
+  return { f, breite: b, links: (breite - b * f) / 2, luft: (breite / f - b) / 2, halt: klammer(boden - FISCH_UNTEN, 58, HALT), boden };
 }
+
+/** „···“ oben rechts, im Maß des Feldes; `oben` ist die Unterkante. */
+const knopfKasten = ({ breite, luft, f, oben }) => (oben ? { von: breite + luft - 58 / f, bis: Infinity, oben: oben - 50 / f, unten: oben } : null);
 
 /* ------------------------------- Die Linien ------------------------------ */
 
@@ -101,14 +109,16 @@ const schneidet = (a, b) => a.von < b.bis && b.von < a.bis && a.oben < b.unten &
 
 /**
  * Die Beschriftung. `frei` prüft gegen Rand, Linien, Punkte, Anker und schon
- * Geschriebenes: Eine Zahl steht nie auf einer Linie oder einer anderen Zahl.
+ * Geschriebenes: Eine Zahl steht nie auf einer Linie oder einer anderen Zahl,
+ * und am Ziel keine unter „···“ (`knopf`).
  */
-function beschriften(linien, beste, { breite, punkt, schrift }) {
+function beschriften(linien, beste, { breite, punkt, schrift, knopf }) {
   const X = beste.x, Y = beste.y, texte = [];
   const frei = (t, abstand = 0) => {
     const k = kasten(t, schrift);
     return k.von >= 4 && k.bis <= breite - 4
       && !linien.some((l) => l !== t.von && l.x > k.von - punkt && l.x < k.bis + punkt && l.y + punkt > k.oben)
+      && !(knopf && schneidet(k, knopf))
       && !schneidet(k, { von: X - 16, bis: X + 16, oben: Y, unten: Y + 38 })
       && !texte.some((a) => schneidet({ ...k, oben: k.oben - 1, unten: k.unten + 1 }, kasten(a, schrift)) || (abstand && a !== texte[0] && a.an === t.an && Math.abs(a.y - t.y) < abstand));
   };
@@ -126,7 +136,8 @@ function beschriften(linien, beste, { breite, punkt, schrift }) {
       let ohne = 0;
       for (const l of reihe) {
         if (eng && texte.some((t) => t.text === l.text && t.von.y === l.y)) continue;
-        const t = (eng ? [22, 38, 54] : [22]).map((dy) => am(l, l.x, l.y + dy, "middle")).find((k) => frei(k));
+        /* Wo darunter kein Platz ist, weicht sie zur Seite aus. */
+        const t = [am(l, l.x, l.y + 22, "middle"), am(l, l.x - 9, l.y + 5, "end"), ...(eng ? [38, 54] : []).map((dy) => am(l, l.x, l.y + dy, "middle"))].find((k) => frei(k));
         if (t) texte.push(t); else ohne += 1;
       }
       if (ohne < fehlen) { fehlen = ohne; bester = [...texte]; }
@@ -151,7 +162,7 @@ function beschriften(linien, beste, { breite, punkt, schrift }) {
  * Den Anker trägt die festeste Karte, die zählt. Zu schnell Beantwortetes hängt
  * nie tiefer als sie, sonst feierte das Ende, was die Runde nicht gebracht hat.
  */
-export function tauchbild(alle, { breite = BREITE, halt = HALT, schrift = 1, oben = 0 } = {}) {
+export function tauchbild(alle, { breite = BREITE, halt = HALT, schrift = 1, oben = 0, luft = 0, f = 1 } = {}) {
   const versatz = Math.max(0, oben + 12 - tiefe(0));
   const gezaehlt = alle.filter((l) => l.gezaehlt !== false);
   const tiefste = Math.max(0, ...(gezaehlt.length ? gezaehlt : alle).map((l) => l.neu));
@@ -167,33 +178,58 @@ export function tauchbild(alle, { breite = BREITE, halt = HALT, schrift = 1, obe
   const linien = gezeigt.map((l, i) => ({ ...l, x: glatt(breite / 2 + (i - mitte) * schritt), y: glatt(alle.length ? versatz + tiefe(l.tage) : halt) }));
   const beste = linien.filter((l) => l.tage === tiefste).sort((a, b) => b.zaehlt - a.zaehlt || Math.abs(a.x - breite / 2) - Math.abs(b.x - breite / 2))[0];
 
-  const fein = feinheit(n), weg = Math.max(0, beste.y - halt);
+  const fein = feinheit(n), weg = Math.max(0, beste.y - halt), k = knopfKasten({ breite, luft, f, oben });
   return {
     linien, beste, fein, ziel: glatt(weg), dauer: fahrtDauer(weg), hoehe: Math.ceil(beste.y + 60),
-    texte: alle.length ? beschriften(linien, beste, { breite, punkt: fein.punkt, schrift }).sort((a, b) => a.x - b.x) : [],
+    texte: alle.length ? beschriften(linien, beste, { breite, punkt: fein.punkt, schrift, knopf: k && { ...k, oben: k.oben + weg, unten: k.unten + weg } }).sort((a, b) => a.x - b.x) : [],
   };
 }
 
 /* --------------------------------- Tiere --------------------------------- */
 
+const schnittFrei = (k, andere, abstand = 0) => !andere.some((a) => schneidet({ von: k.von - abstand, bis: k.bis + abstand, oben: k.oben - abstand, unten: k.unten + abstand }, a));
+
 /**
- * Schwarm, Qualle und Kalmar mit ihrem Platz und wie weit sie treiben. Sie
- * bleiben neben den Linien: Reicht eine bis zu ihnen hinab, rücken sie
- * darunter. Am PC schwimmen sie im freien Wasser neben dem Feld. Am Ziel soll
- * die Qualle nicht hinter „···“ stehen (`oben` wie im tauchbild).
+ * Schwarm, Qualle und Kalmar mit ihrem Platz und wie weit sie treiben. Zu sehen
+ * sind sie vor allem, wenn die Fahrt zu Ende ist, darum zählt, wo sie dann
+ * stehen: ganz im freien Wasser zwischen oberem Rand und `boden`, nicht hinter
+ * einer Zahl, dem Anker oder „···“ und nicht auf der Bahn des Fisches. Neben
+ * den Linien bleiben sie immer: Reicht eine zu ihnen hinab, rücken sie darunter.
+ * Von seinem gewohnten Platz nimmt jedes den nächsten freien, sonst den auf der
+ * anderen Seite. Ist gar keiner da, zieht es unterwegs vorbei oder fehlt
+ * (`da: false`). Am PC schwimmen sie neben dem Feld.
  */
-export function tiere({ linien, ziel = 0 }, { breite = BREITE, luft = 0, oben = 0 } = {}) {
-  const viele = linien.length > ENG, hinaus = Math.min(130, luft * 0.5), rechts = breite - BREITE + hinaus;
-  const frei = (x, b, y) => Math.max(y, ...linien.filter((l) => l.x > x && l.x < x + b).map((l) => glatt(l.y + (viele ? 22 : 36))));
-  const alle = [
-    { art: "schwarm", x: (viele ? 6 : 14) - hinaus, y: viele ? 330 : 300, breite: viele ? 70 : 84, dx: viele ? 14 : 26, dy: -5, dauer: 17 },
-    { art: "qualle", x: (viele ? 238 : 228) + rechts, y: viele ? 420 : 452, breite: viele ? 38 : 42, dx: -4, dy: -22, dauer: 9 },
-    { art: "kalmar", x: (viele ? 5 : 14) - hinaus, y: 575, breite: viele ? 70 : 100, dx: viele ? -10 : -16, dy: 7, dauer: 13 },
-  ].map((t) => ({ ...t, y: frei(t.x + Math.min(0, t.dx), t.breite + Math.abs(t.dx), t.y) }));
-  alle[2].y = Math.max(alle[2].y, alle[0].y + 70);
-  const q = alle[1], amZiel = q.y - ziel * HINTEN;
-  if (amZiel + q.dy < oben && amZiel + q.breite * 1.5 > oben - 40) q.y += oben - amZiel - q.dy + 8;
-  return alle;
+export function tiere({ linien, texte = [], beste, ziel = 0 }, { breite = BREITE, luft = 0, f = 1, halt = HALT, boden = halt + FISCH_UNTEN, oben = 0, schrift = 1 } = {}) {
+  const viele = linien.length > ENG, hinaus = Math.min(130, luft * 0.5), unterwegs = ziel * HINTEN, mitte = breite / 2;
+  const besetzt = [
+    { von: mitte - FISCH_WEIT, bis: mitte + FISCH_WEIT, oben: halt + FISCH_OBEN, unten: halt + FISCH_UNTEN },
+    { von: beste.x - 22, bis: beste.x + 22, oben: halt - 4, unten: halt + 48 },
+    ...texte.map((t) => { const k = kasten(t, schrift); return { von: k.von - 5, bis: k.bis + 5, oben: k.oben - ziel - 4, unten: k.unten - ziel + 4 }; }),
+    ...[knopfKasten({ breite, luft, f, oben })].filter(Boolean),
+  ];
+  const schwimmt = [];
+  return [
+    { art: "schwarm", x: (viele ? 6 : 14) - hinaus, y: viele ? 330 : 300, breite: viele ? 70 : 84, hoehe: 44 / 90, dx: viele ? 14 : 26, dy: -5, dauer: 17 },
+    { art: "qualle", x: (viele ? 238 : 228) + breite - BREITE + hinaus, y: viele ? 420 : 452, breite: viele ? 38 : 42, hoehe: 80 / 60, dx: -4, dy: -14, dauer: 9 },
+    { art: "kalmar", x: (viele ? 14 : 20) - hinaus, y: 575, breite: viele ? 70 : 100, hoehe: 52 / 112, dx: viele ? -10 : -16, dy: 7, dauer: 13 },
+  ].map((roh) => {
+    const t = { ...roh, hoehe: glatt(roh.breite * roh.hoehe) }, auf = Math.min(0, t.dy), ab = t.hoehe + Math.max(0, t.dy);
+    /* `y` ist hier die Höhe auf dem Bildschirm am Ende der Fahrt. */
+    const raum = (x, y) => ({ von: x + Math.min(0, t.dx), bis: x + t.breite + Math.max(0, t.dx), oben: y + auf, unten: y + ab });
+    const unterLinien = (x) => { const r = raum(x, 0); return Math.max(-Infinity, ...linien.filter((l) => l.x > r.von - 3 && l.x < r.bis + 3).map((l) => l.y + (viele ? 14 : 22) - auf)) - unterwegs; };
+    const geht = (x, y) => { const r = raum(x, y); return y >= unterLinien(x) && schnittFrei(r, besetzt) && schnittFrei(r, schwimmt, 8); };
+    const nimm = (x, y, da = true) => { if (da) schwimmt.push(raum(x, y)); return { ...t, x: glatt(x), y: glatt(y + unterwegs), da }; };
+
+    const gewohnt = Math.max(t.y - unterwegs, unterLinien(t.x)), drueben = breite - t.x - t.breite - t.dx;
+    if (gewohnt + ab < 0 && geht(t.x, gewohnt)) return nimm(t.x, gewohnt);
+    const hoehen = [];
+    for (let y = 4 - auf; y + ab <= boden - 2; y += 3) hoehen.push(y);
+    hoehen.sort((a, b) => Math.abs(a - gewohnt) - Math.abs(b - gewohnt));
+    for (const x of [t.x, drueben]) { const y = hoehen.find((h) => geht(x, h)); if (y !== undefined) return nimm(x, y); }
+    /* Kein Platz am Ziel, aber unterwegs: Dann ist es gerade oben hinaus. */
+    const hinauf = -ab - 12;
+    return nimm(t.x, hinauf, unterwegs + hinauf > 60 && geht(t.x, hinauf));
+  });
 }
 
 /* -------------------------------- Der Fisch ------------------------------ */

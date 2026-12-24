@@ -7,7 +7,9 @@
 .tauch-hinten, .tauch-welt, .tauch-gast { position: absolute; left: 0; top: 0; will-change: transform; }
 .tauch-hinten { width: 100%; }
 .tauch-wasser { position: absolute; left: 0; right: 0; }
-.tauch-tier { position: absolute; }
+/* Ändert sich das Bild nach der Ankunft, ziehen sie an ihren neuen Platz. */
+.tauch-tier { position: absolute; transition: left calc(0.9s * var(--wechsel)) ease-in-out, top calc(0.9s * var(--wechsel)) ease-in-out, opacity calc(0.4s * var(--wechsel)); }
+.tauch-tier.fort { opacity: 0; }
 .tauch-tier svg { display: block; overflow: visible; }
 .tauch-welt { display: block; overflow: visible; }
 .tauch-welt text { font: 500 calc(13px * var(--gr)) var(--schriftart); }

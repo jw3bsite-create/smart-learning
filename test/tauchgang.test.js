@@ -94,23 +94,61 @@ test("Ohne Karten hängt der Anker allein da, ohne Zahl und ohne Fahrt", () => {
   assert.deepEqual([linien.length, texte.length, ziel, beste.x, beste.y], [1, 0, 0, 146, HALT]);
 });
 
-test("Die Tiere schwimmen neben den Linien, nicht durch sie", () => {
-  for (const alle of [runde(5), runde(50), [30, 30, 30, 30, 30].map((t, i) => karte(i, t)), []]) for (const f of [{}, { breite: 460, luft: 270 }]) {
-    const bild = tauchbild(alle, f), da = tiere(bild, f);
-    assert.equal(da.length, 3);
-    for (const t of da) for (const l of bild.linien) assert.ok(l.x < t.x || l.x > t.x + t.breite || l.y < t.y, t.art);
+/* Bildschirme mit der Zeile, in der der Text beginnt, wie in der gebauten App gemessen, und einem längeren Text. */
+const SCHIRME = [[360, 780, 376], [375, 667, 304], [390, 844, 481], [390, 844, 420], [430, 932, 569], [430, 932, 500], [1440, 900, 487], [1920, 1080, 640], [1024, 768, 380]];
+const TIEF = [0, 1, 2, 3, 6, 12, 19, 30, 55], FLACH = [0, 0, 1, 2, 3];
+const lagen = () => SCHIRME.flatMap(([breite, hoehe, textOben]) => [TIEF, FLACH, [0], [15], [300, 1]].flatMap((tage, art) => [1, 2, 3, 5, 20, 50, 120].map((n) => {
+  const f = feld({ breite, hoehe, textOben }), oben = (breite < 600 ? 100 : 70) / f.f;
+  const alle = Array.from({ length: n }, (_, i) => { const t = tage[Math.floor(misch(i * 13 + n * 3 + art) * tage.length)]; return karte(i, t, t ? {} : { wann: "10 Min." }); });
+  const bild = tauchbild(alle, { ...f, oben });
+  return { wo: [breite, hoehe, textOben, "Art " + art, n + " Karten"].join(), f, oben, bild, da: tiere(bild, { ...f, oben }), boden: (textOben - 70) / f.f };
+})));
+/* Wo ein Tier steht, wenn die Fahrt zu Ende ist, samt dem Raum, in dem es treibt. */
+const amZiel = (t, ziel) => ({ von: t.x + Math.min(0, t.dx), bis: t.x + t.breite + Math.max(0, t.dx), oben: t.y + Math.min(0, t.dy) - ziel * HINTEN, unten: t.y + t.hoehe + Math.max(0, t.dy) - ziel * HINTEN });
+const trifft = (a, b) => a.von < b.bis && b.von < a.bis && a.oben < b.unten && b.oben < a.unten;
+const zahl = (t, ziel) => { const b = t.text.length * 6.4, von = t.an === "start" ? t.x : t.an === "end" ? t.x - b : t.x - b / 2; return { von, bis: von + b, oben: t.y - ziel - 9, unten: t.y - ziel + 2 }; };
+
+test("Am Ziel steht jedes Tier frei: nicht im dunklen Rand, nicht hinter Meldung, Zahl, Anker, „···“ oder Linie, nicht auf der Bahn des Fisches", () => {
+  let da = 0, alle = 0;
+  for (const { wo, f, oben, bild, da: tier, boden } of lagen()) for (const t of tier) {
+    alle += 1;
+    if (!t.da) continue;
+    const k = amZiel(t, bild.ziel), m = wo + " " + t.art + " " + JSON.stringify(k), mitte = f.breite / 2;
+    if (k.unten < 0) continue;
+    da += 1;
+    assert.ok(k.oben >= 0 && k.unten <= boden, "im Rand: " + m);
+    assert.ok(k.von >= -f.luft && k.bis <= f.breite + f.luft, "seitlich: " + m);
+    assert.ok(!trifft(k, { von: mitte - 122, bis: mitte + 122, oben: f.halt + 66, unten: f.halt + 126 }), "Bahn des Fisches: " + m);
+    assert.ok(!trifft(k, { von: bild.beste.x - 18, bis: bild.beste.x + 18, oben: f.halt, unten: f.halt + 45 }), "Anker: " + m);
+    for (const x of bild.texte) assert.ok(!trifft(k, zahl(x, bild.ziel)), "hinter „" + x.text + "“: " + m);
+    assert.ok(!trifft(k, { von: f.breite + f.luft - 50 / f.f, bis: 1e4, oben: oben - 36 / f.f, unten: oben - 10 / f.f }), "···: " + m);
+    for (const l of bild.linien) assert.ok(l.x < t.x || l.x > t.x + t.breite || l.y < t.y, "Linie: " + m);
+    for (const u of tier) if (u !== t && u.da) assert.ok(!trifft(k, amZiel(u, bild.ziel)), "aufeinander: " + m);
+  }
+  assert.ok(da > alle * 0.4, "kaum noch Tiere zu sehen: " + da + " von " + alle);
+});
+
+test("Der Fisch bleibt über der Meldung, und Zahlen liegen nie unter „···“", () => {
+  for (const { wo, f, oben, bild, boden } of lagen()) {
+    assert.ok(f.halt + 72 + 55.6 <= boden, "der Fisch streift die Meldung: " + wo);
+    for (const x of bild.texte) assert.ok(!trifft(zahl(x, bild.ziel), { von: f.breite + f.luft - 56 / f.f, bis: 1e4, oben: oben - 48 / f.f, unten: oben }), "„" + x.text + "“ unter „···“: " + wo);
   }
 });
 
+test("Ohne Karten ist auch Platz für Tiere", () => {
+  const f = feld({ breite: 390, hoehe: 844, textOben: 481 });
+  assert.ok(tiere(tauchbild([], f), f).filter((t) => t.da).length >= 2);
+});
+
 test("Am Handy wächst das Bild mit der Breite, am PC mit der Höhe; ist unten viel Text, hält die Fahrt früher", () => {
-  assert.deepEqual(feld({ breite: 292, hoehe: 590, textOben: 410 }), { f: 1, breite: 292, links: 0, luft: 0, halt: 196 });
+  assert.deepEqual(feld({ breite: 292, hoehe: 590, textOben: 410 }), { f: 1, breite: 292, links: 0, luft: 0, halt: 196, boden: 340 });
   assert.equal(feld({ breite: 390, hoehe: 844, textOben: 560 }).f, 390 / 292);
   const pc = feld({ breite: 1440, hoehe: 900, textOben: 560 });
   assert.equal(pc.breite, 460);
   assert.ok(pc.links > 300 && Math.abs(pc.links * 2 + pc.breite * pc.f - 1440) < 0.01);
-  assert.ok(feld({ breite: 360, hoehe: 640, textOben: 320 }).halt < 120);
+  assert.ok(feld({ breite: 360, hoehe: 640, textOben: 320 }).halt < 100);
   const eng = feld({ breite: 360, hoehe: 640, textOben: 220 });
-  assert.ok(eng.f < 0.9 && eng.halt >= 58 && eng.halt + 137 < 220 / eng.f - 40 && eng.breite > 400, "sonst verdeckte der Text den Fisch");
+  assert.ok(eng.f < 0.9 && eng.halt >= 58 && eng.breite > 400);
   assert.equal(feld({ breite: 360, hoehe: 640, textOben: 220, textZuerst: 400 }).f, 360 / 292);
 });
 
@@ -189,13 +227,6 @@ test("Knöpfe im Wasser tragen den gewählten Akzent, auch bei heller Farbwahl d
   assert.equal(wasserRollen({ helligkeit: "hell" })["--akzent"], "#a8f0d8");
   const andere = Object.keys(AKZENTE).find((k) => k !== "mint");
   assert.equal(wasserRollen({ akzentfarbe: andere })["--akzent"], AKZENTE[andere].werte[0]);
-});
-
-test("Am Anker steht keine Qualle hinter „···“", () => {
-  for (const tage of [1, 5, 14, 19, 24, 40, 90, 300]) for (const oben of [60, 81, 100]) {
-    const bild = tauchbild([karte(0, tage), karte(1, 0)], { halt: 96, oben }), q = tiere(bild, { oben })[1], y = q.y - bild.ziel * HINTEN;
-    assert.ok(y + q.dy >= oben || y + q.breite * 1.5 <= oben - 40, tage + " Tage, " + oben + ": " + y);
-  }
 });
 
 test("Der Probelauf aus dem Papierkorb hat seinen eigenen Satz und lobt nicht", () => {
