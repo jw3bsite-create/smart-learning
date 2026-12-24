@@ -8,6 +8,7 @@ import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { fachStil } from "../core/aussehen.js";
 import { fortschrittAnteil, inStuecke } from "../core/fortschritt.js";
 import { karteikartenEnde } from "../core/karteikartenende.js";
+import { zeitLang } from "../core/lernzeit.js";
 import { loesungsBild } from "../core/masken.js";
 import { TEMPI } from "../core/selbstlauf.js";
 import { useDaten, useMaskenVerzeichnis } from "../core/store.jsx";
@@ -27,7 +28,7 @@ import UebenEnde from "../ui/ueben/Ende.jsx";
 import Uebung, { NichtsZuUeben, Noch } from "../ui/ueben/Rahmen.jsx";
 import { Hinweis } from "../ui/ueben/Teile.jsx";
 import { useWischen } from "../ui/wischen.js";
-import { RICHTUNGEN } from "./gemeinsam.js";
+import { RICHTUNGEN, kartenZahl } from "./gemeinsam.js";
 
 const NAME = "Karteikarten";
 /* Muss zu den Tasten in `Karte` passen. */
@@ -188,11 +189,11 @@ function Geschafft({ d, aufSchliessen }) {
   const [bearbeitet, setBearbeitet] = useState(null);
   const n = ende.karten.length;
   const [erste] = ende.gruppen;
-  const mittel = z.mittel[0];
+  const mittlere = zeitLang(z.mittel[0]?.ms);
   const problem = z.problem.map((id) => d.nachId.get(id)).filter(Boolean);
   const satz = n === 0 ? "Du bist einmal durch den Stapel geblättert."
     : (ende.gewusst === n ? (n === 1 ? "Du wusstest sie" : "Du wusstest alle " + n) : ende.gewusst + " von " + n + " hast du gewusst")
-      + (mittel ? ", im Schnitt nach " + (mittel.ms / 1000).toFixed(1).replace(".", ",") + " Sekunden." : ".");
+      + (mittlere ? ", im Schnitt nach " + mittlere : ".");
   const nochEine = () => (ende.gruppen.length ? setFenster("runde") : d.beginnen());
   return (
     <>
@@ -210,7 +211,7 @@ function Geschafft({ d, aufSchliessen }) {
         <Dialog titel="Noch eine Runde" aufSchliessen={() => setFenster(null)}>
           <div className="blatt-zeilen">
             {ende.gruppen.map((g) => <HakenZeile key={g.id} name={g.name} unter={/\d|gewusste$/.test(g.name) ? null : g.ids.length === 1 ? "Eine Karte" : g.ids.length + " Karten"} an={false} tun={() => d.beginnen(g.ids)} />)}
-            <HakenZeile name="Der ganze Stapel" unter={d.brauchbare.length + " Karten"} an={false} tun={() => d.beginnen()} />
+            <HakenZeile name="Der ganze Stapel" unter={kartenZahl(d.brauchbare.length)} an={false} tun={() => d.beginnen()} />
           </div>
         </Dialog>
       )}

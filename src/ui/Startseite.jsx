@@ -6,6 +6,7 @@
  * Gerechnet wird in core/startseite.js; die Teile stehen in ui/start/.
  */
 
+import { Rand } from "./Seite.jsx";
 import React, { Suspense, useEffect, useMemo, useState } from "react";
 import { spaeter } from "./spaeter.js";
 import { useDaten } from "../core/store.jsx";
@@ -17,7 +18,8 @@ import { MINDESTTAG } from "../core/straehne.js";
 import { VORGABE_MENGE } from "../core/rundenwahl.js";
 import { lotLaenge, tageBisTermin } from "../core/lote.js";
 import { fachStil } from "../core/aussehen.js";
-import { gehe } from "./wege.js";
+import { gehe, jetzigerWeg } from "./wege.js";
+import { bereitWeg } from "./abrufen/bereit.js";
 import { Knopf, FachPunkt, useMerker } from "./basis.jsx";
 import Lerntage from "./Lerntage.jsx";
 import { UmzugHinweis } from "./einstellungen/Umzug.jsx";
@@ -85,8 +87,9 @@ export default function Startseite() {
   const fehler = useFehlerVonGestern();
   const [fehlerAb, setFehlerAb] = useState(null);      // null: Tagesrunde, sonst ab diesem Fehler von gestern
   const [mehr, setMehr] = useState(false);
-  /* Die Seite bleibt im Speicher (Buehne.jsx); wer wiederkommt, findet die Tagesrunde. */
-  useEffect(() => () => setFehlerAb(null), []);
+  /* Die Seite bleibt im Speicher (Buehne.jsx); wer wiederkommt, findet die Tagesrunde.
+     Nur wer die Fehler groß durchging, ist danach wieder bei ihnen. */
+  useEffect(() => () => { if (jetzigerWeg() !== bereitWeg()) setFehlerAb(null); }, []);
 
   if (!stapel.some((s) => !s.deleted)) {
     return (
@@ -104,12 +107,13 @@ export default function Startseite() {
 
   return (
     <div className="mitte startseite">
+      <Rand />
       <Ziele />
       <Tagesfrage offen={lage === "frage"} schon={schon} zuletztIds={zuletztIds} fehler={fehler} ab={fehlerAb} setAb={setFehlerAb} geschafft={
         <section className={"start-genug" + (lage === "nichts" ? " nichts" : "")}>
           {lage === "genug" && <Heutige gelernt={gelernt} />}
           <h1>{lage === "genug" ? "Genug für heute." : "Heute ist nichts fällig."}</h1>
-          <p className="neben">{lage === "genug" ? genugSatz({ gelernt: gelernt.length, offen: offen.gesamt, morgen })
+          <p className="neben">{lage === "genug" ? genugSatz({ gelernt: gelernt.length, offen: offen.gesamt, neu: offen.neu, morgen })
             : morgen ? "Morgen " + (morgen === 1 ? "wartet eine Karte." : "warten " + morgen + " Karten.") : "Neue Karten kommen dazu, sobald du welche anlegst."}</p>
           <div className="start-genug-zeile">
             <Lerntage woche={woche} />

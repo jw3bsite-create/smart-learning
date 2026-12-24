@@ -3,7 +3,7 @@
  * geht, wie man zurückkommt und was der Browserverlauf davon weiß.
  */
 
-import { fortschreiben, vorheriger } from "../core/verlauf.js";
+import { fortschreiben, vorheriger, herkunftNach, reiterFuer, derselbeOrt, reiterNachAdresse } from "../core/verlauf.js";
 import { umgeleitet } from "./korbprobe.js";
 import { wuenschen } from "./uebergang.js";
 
@@ -52,6 +52,7 @@ let wege = (() => {
 })();
 let letzteTiefe = null;
 let ersetzend = false;
+let herkunft = null;           // der Reiter, aus dem man kam (core/verlauf.js)
 
 /* Zurück findet man die Seite dort wieder, wo man sie verlassen hat; jede
    neu geöffnete beginnt oben. Nur die Reiter der Leiste stehen immer dort,
@@ -77,10 +78,12 @@ export function stelleFest() {
   let neu = false;
   if (zustand && Number.isFinite(zustand.slTiefe)) {
     tiefe = zustand.slTiefe;                       // zurueck, vor, neu geladen
+    herkunft = zustand.slReiter ?? herkunftNach(weg);
   } else {
     tiefe = letzteTiefe === null ? 0 : ersetzend ? letzteTiefe : letzteTiefe + 1;
     neu = letzteTiefe !== null && !ersetzend;
-    try { window.history.replaceState({ ...(zustand || {}), slTiefe: tiefe }, ""); } catch (e) { /* egal */ }
+    herkunft = herkunftNach(weg, herkunft);
+    try { window.history.replaceState({ ...(zustand || {}), slTiefe: tiefe, slReiter: herkunft }, ""); } catch (e) { /* egal */ }
   }
   /* Wer weitertippt, bevor die Seite zu sehen war, hat sie nicht gescrollt. */
   const war = gezeigt === letzterWeg;
@@ -94,6 +97,9 @@ export function stelleFest() {
   try { sessionStorage.setItem(VERLAUF, JSON.stringify(wege)); } catch (e) { /* egal */ }
   return weg;
 }
+
+/** Welcher Reiter der Leiste bei `weg` leuchtet. Passt der Eintrag nicht zum Weg, gilt die Adresse. */
+export const reiterVon = (weg) => reiterFuer(weg, derselbeOrt(weg, jetzigerWeg()) ? window.history.state?.slReiter : reiterNachAdresse(weg));
 
 /** Der Weg vor dem jetzigen, oder null. */
 export function vorigerWeg() {

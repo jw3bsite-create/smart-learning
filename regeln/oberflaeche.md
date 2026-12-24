@@ -14,6 +14,8 @@ Regeln, die man dem Aussehen nicht ansieht.
 - **(188)** **Nie auf `visualViewport` hin etwas verschieben oder rollen.** Safari rollt das Feld
   selbst ins Bild; alles, was dabei nachhilft, lässt die Seite zucken. Der Fokus fürs Tippen
   wird synchron im Tipp gesetzt (`flushSync`), sonst öffnet das iPhone die Tastatur nicht.
+  Steht das Feld erst auf der nächsten Seite, hält ein unsichtbares Feld den Fokus, bis es da
+  ist (`sucheOeffnen`); `autoFocus` greift dort nicht, weil die Seite verborgen entsteht.
 - **(80)** Zieht man den Finger von einem Knopf weg, schluckt `main.jsx` den Klick.
 - **(144)** Die Scrollstelle übersteht jeden Dialog (`stelleMerken`, `stelleZurueck`): Safari
   setzt sie bei `overflow: hidden` zurück. Im Chromium zeigt sich der Fehler nicht.
@@ -87,6 +89,11 @@ Regeln, die man dem Aussehen nicht ansieht.
 - **(262)** `Knopf` nimmt keinen zweiten Tipp an, solange der erste arbeitet. Dafür muss
   `onClick` sein Versprechen zurückgeben (`onClick={anlegen}`, nicht `() => { anlegen(); }`).
 
+- **(266)** Markieren ist an der Wurzel aus (`grund.css`), an ist es nur an benannten Stellen:
+  Eingaben, Kartentext (nicht beim Abrufen), eigene lange Texte und Rückmeldungen darauf, Hilfe,
+  Links, Schlüssel, Meldungen. Wer neuen Text zum Abschreiben zeigt, trägt ihn dort ein.
+  In Knöpfen und beim Abrufen bleibt es aus, auch am PC und auf der Startseite (Wunsch des Nutzers).
+
 ## Wege
 
 - **(38)** Zurück geht über den Verlauf (`zurueck`, `zurueckZu`, `ersetze` in `ui/wege.js`). Ein
@@ -108,14 +115,20 @@ Regeln, die man dem Aussehen nicht ansieht.
 - **(28)** In der Oberfläche heißt es „Cloud“, im Code weiter `wolke`.
 - **(105)** „Zuletzt gelernt“ zählt Geöffnetes (`ui/zuletzt.js`), nicht, was im Abrufen eines
   Fachs zufällig dran war (`NICHT_GEOEFFNET`).
-- **(186, 189)** Weitermachen je Stapel (`core/weitermachen.js`): die gemerkte Stelle, vom
-  Abrufen nur die Frage. Ein bloßes Öffnen behält die Stelle.
+- **(186, 189)** Weitermachen je Stapel (`core/weitermachen.js`): die gemerkte Stelle. Eine Frage
+  ohne Stelle nur, wenn sie auch kommt: die der offenen Runde; sonst Stapel und Zahl. Ein bloßes Öffnen behält die Stelle. Eine Stelle gibt es nur, wo in den Karteikarten
+  geblättert wurde; sonst steht da, was heute wartet („12 fällig, 7 neu“, `heuteDran` und `dranText`, 91), und der Tipp ruft den
+  Stapel ab (`weitermachenStelle`). Nie wieder „Karte 1 von 29“ aus einer fehlenden Stelle.
 - **(192)** Vorschläge (`core/vorschlaege.js`) nennen nur Wege, nie einzelne Karten (Regel 7).
 
 ## PC
 
 - **(204)** Ab 1200 Punkten mit feinem Zeiger stehen Liste und Offenes nebeneinander
   (`useZweiSpalten`, `ui/stapel/AmPC.jsx`, `ui/faecher/AmPC.jsx`, `.zwei` in `pc.css`).
+- **(265)** Am PC beginnen alle Seiten mit Leiste an derselben Kante (144) und ihre Überschrift in
+  derselben Höhe (80, darüber liegt der Pfeil zurück): `pc.css`, gemessen im Klicktest `pc`. Keine
+  Seite wird für sich zentriert, schmale bleiben schmal. Flächen ohne Leiste (Abrufen, Üben) stehen
+  in der Mitte.
 - **(214)** Taste F blendet die Liste aus (`useOhneListe`, je Gerät), nicht beim Tippen.
 - Am PC öffnet `/` gleich einen Stapel. Neue Karten entstehen in der Zeile: Frage, Antwort, Enter.
 - **(116)** Als App installieren: `beforeinstallprompt` wird aufgehoben (`ui/installieren.js`).

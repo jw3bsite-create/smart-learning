@@ -8,6 +8,7 @@ import React, { useEffect, useState } from "react";
 import { useDaten } from "../../core/store.jsx";
 import * as tagessicherung from "../../core/tagessicherung.js";
 import { sicherungen, kopieAlsSicherung } from "../../core/db.js";
+import { anzahl } from "../../core/util.js";
 import { bestaetigen } from "../Rueckfragen.jsx";
 import { Dialog, Knopf, Zeile } from "../basis.jsx";
 
@@ -57,7 +58,7 @@ export default function Kopien({ setMeldung }) {
       {offen === "hier" && (
         <Dialog titel="Kopien auf diesem Gerät" aufSchliessen={zu}>
           <p className="neben unten-12">Jeden Tag und vor jedem Einlesen legt Anchor eine Kopie an, ohne Bilder und Aufnahmen.</p>
-          {hier.map((k) => <Zeile key={k.id} name={datum(k.zeit)} unter={(k.umfang?.cards ?? 0) + " Karten, " + grundVon(k.grund)} onClick={() => zurueck(datum(k.zeit), () => kopieAlsSicherung(k.id))} />)}
+          {hier.map((k) => <Zeile key={k.id} name={datum(k.zeit)} unter={anzahl(k.umfang?.cards ?? 0, "Karte", "Karten") + ", " + grundVon(k.grund)} onClick={() => zurueck(datum(k.zeit), () => kopieAlsSicherung(k.id))} />)}
         </Dialog>)}
       {offen === "cloud" && (
         <Dialog titel="Kopien in der Cloud" aufSchliessen={zu}>

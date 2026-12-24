@@ -57,7 +57,7 @@ export default function FachOrdner({ fachId, ordnerId }) {
         <button type="button" onClick={() => gehe("/fach/" + fach.id)}>{fach.name}</button>
         {pfad.map((o) => <React.Fragment key={o.id}> › <button type="button" onClick={() => gehe("/fach/" + fach.id + "/ordner/" + o.id)}>{o.name}</button></React.Fragment>)}
       </p>
-      {angabe.zahl > 0 && <div className="stapel-knoepfe im-ordner"><AbrufKnopf ort={{ fachId: fach.id, ordnerAuswahl: [der.id] }} heute={angabe.heute} naechste={angabe.naechste} /></div>}
+      {angabe.zahl > 0 && <div className="stapel-knoepfe im-ordner"><AbrufKnopf ort={{ fachId: fach.id, ordnerAuswahl: [der.id] }} angabe={angabe} /></div>}
       <Material fach={fach} ordnerId={der.id} />
       {!angabe.stapel && (
         <div className="leerer-zustand">

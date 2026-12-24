@@ -2,7 +2,10 @@
 
 ## Karteninhalt
 
-- **(34)** Formeln stehen zwischen `$…$` und werden nur angezeigt, nie verglichen. Jeder
+- **(34)** Formeln stehen zwischen `$…$`, abgesetzte zwischen `$$…$$` (auch über mehrere
+  Zeilen; eingefügte Listen rücken sie vor dem Zerlegen auf eine, `blockAufEineZeile`), und
+  werden nur angezeigt, nie verglichen. Eine zu breite abgesetzte Formel wird kleiner
+  gesetzt und erst dann geschoben: Auf Wischkarten geht waagrechtes Schieben nicht. Jeder
   Kartentext läuft durch `ui/Formel.jsx`; verglichen und vorgelesen wird der Klartext aus
   `core/formel.js`. Hoch- und Tiefzahlen sind bewusst Unicode. In Python-Skripten wird
   `\f` in `\frac` zum Seitenvorschub.

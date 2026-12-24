@@ -242,3 +242,14 @@ export function dauerAnzeige(sekunden) {
   const s = Math.max(0, Math.round(sekunden || 0));
   return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
 }
+
+/*
+ * Die Länge an einer Aufnahme, oder nichts. Gemerkt ist sie nur auf dem Gerät,
+ * das aufgenommen hat (der Abgleich holt nur die Datei); sonst muss sie aus der
+ * Datei kommen, und Safari nennt sie dort erst spät oder als unendlich.
+ * Lieber keine Zeit als „0:00“.
+ */
+export function tonZeit(gemerkt, ausDerDatei) {
+  const sekunden = [gemerkt, ausDerDatei].find((s) => Number.isFinite(s) && s > 0);
+  return sekunden === undefined ? "" : dauerAnzeige(Math.max(1, sekunden));
+}

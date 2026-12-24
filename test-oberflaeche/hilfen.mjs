@@ -117,3 +117,113 @@ export const rundeSpielen = (seite, falsch = 0) => seite.evaluate(async (jede) =
     await pause(280);
   }
 }, Number(falsch) || 0);
+
+/*
+ * Eine seitliche Reihe: Nach jedem Wisch steht genau eine Karte an ihrem Platz. `mittig`: in der
+ * Mitte, sonst links am Seitenrand. Je Reihe ein eigener Bereich, sonst dauert es über eine Minute.
+ */
+export async function reihePruefen({ seite, kontext, schritt, soll, warte, gehe }, { name, weg, reiheWahl, karteWahl, mittig }) {
+  const f = await finger(kontext, seite);
+  const sichtbar = (wahl) => seite.locator(wahl).first();
+
+  /* Wartet, bis die Reihe steht, und sagt, wie weit sie neben dem nächsten Halt liegt.
+     `mittig`: Die Karte steht in der Mitte, sonst links am Seitenrand. An den Enden gilt das Ende. */
+  const lage = async (reihe, mittig) => {
+    let vorher = null;
+    for (let gleich = 0, i = 0; gleich < 2 && i < 80; i += 1) {
+      await warte(40);
+      const x = await reihe.evaluate((el) => el.scrollLeft);
+      gleich = x === vorher ? gleich + 1 : 0;
+      vorher = x;
+    }
+    return reihe.evaluate((el, mitte) => {
+      const r = el.getBoundingClientRect(), max = el.scrollWidth - el.clientWidth;
+      const rand = parseFloat(getComputedStyle(el).paddingLeft);
+      const halte = [...el.children].map((k) => {
+        const b = k.getBoundingClientRect(), links = b.left - r.left + el.scrollLeft;
+        return Math.min(max, Math.max(0, mitte ? links + b.width / 2 - el.clientWidth / 2 : links - rand));
+      });
+      const ab = halte.map((h) => Math.abs(h - el.scrollLeft));
+      return { ab: Math.min(...ab), karte: ab.indexOf(Math.min(...ab)), x: el.scrollLeft, max, zahl: el.children.length };
+    }, mittig);
+  };
+
+  /* Mit echtem Finger: Je kürzer die Pause zwischen den Schritten, desto mehr Schwung. */
+  const wischen = async (reihe, weit, pause) => {
+    await reihe.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    const r = await reihe.boundingBox(), y = r.y + r.height / 2, x = weit < 0 ? r.x + r.width - 30 : r.x + 30;
+    await f.auf({ x, y });
+    await f.zu({ x: x + weit, y }, 6, pause);
+    await f.los();
+  };
+
+  /* Dreißig Wische, von zaghaft bis heftig, hin und zurück. */
+  const WEITEN = [25, 60, 90, 130, 170, 220, 280, 330, 45, 110], PAUSEN = [60, 16, 4, 0, 30];
+  const dreissig = async (reihe, mittig) => {
+    const daneben = [], karten = new Set();
+    let richtung = -1;
+    for (let i = 0; i < 30; i += 1) {
+      await wischen(reihe, richtung * WEITEN[i % WEITEN.length], PAUSEN[i % PAUSEN.length]);
+      const l = await lage(reihe, mittig);
+      karten.add(l.karte);
+      if (l.ab >= 1.5) daneben.push(i + 1 + ": " + l.ab.toFixed(0));
+      if (l.x >= l.max - 2) richtung = 1; else if (l.x <= 2) richtung = -1;
+    }
+    soll(!daneben.length, daneben.length + " von 30 Wischen enden zwischen zwei Karten (Wisch: Punkte daneben) " + daneben.slice(0, 6).join(", "));
+    soll(karten.size > 2, "die Reihe hat sich kaum bewegt (" + karten.size + " Karten)");
+  };
+
+  /* Ein heftiger Wisch geht eine Karte weit, die letzte Karte lässt sich erreichen. Der Finger
+     selbst bleibt kürzer als eine Karte: Was er zieht, ist gezogen, nur der Schwung soll nichts überspringen. */
+  const eineNachDerAnderen = async (reihe, mittig) => {
+    await reihe.evaluate((el) => { el.scrollLeft = 0; });
+    let l = await lage(reihe, mittig);
+    for (let i = 1; i <= 3 && l.x < l.max - 2; i += 1) {
+      await wischen(reihe, -110, 0);
+      l = await lage(reihe, mittig);
+      soll(l.karte === i || l.x >= l.max - 2, "Wisch " + i + " landet auf Karte " + (l.karte + 1) + " statt " + (i + 1));
+      soll(l.ab < 1.5, "Wisch " + i + ": " + l.ab.toFixed(0) + " Punkte daneben");
+    }
+    /* Ans Ende: kurz davor hinstellen, der Rest mit dem Finger. */
+    await reihe.evaluate((el) => { el.scrollLeft = el.scrollWidth - el.clientWidth - 320; });
+    for (let i = 0; i < 4 && l.karte < l.zahl - 1; i += 1) {
+      await wischen(reihe, -220, 0);
+      l = await lage(reihe, mittig);
+      if (l.x >= l.max - 2) break;
+    }
+    soll(l.x >= l.max - 2 && l.ab < 1.5, "die letzte Karte ist nicht erreichbar");
+  };
+
+  const senkrecht = async (karte) => {
+    await karte.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await warte(300);
+    const vor = await karte.boundingBox();
+    await f.auf({ x: vor.x + 80, y: vor.y + 180 });
+    await f.zu({ x: vor.x + 80, y: vor.y + 20 }, 8);
+    await f.los();
+    await warte(500);
+    const nach = await karte.boundingBox();
+    soll(vor.y - nach.y > 60, "senkrecht auf der Karte bewegt die Seite nur um " + (vor.y - nach.y).toFixed(0) + " Punkte");
+    await karte.evaluate((el) => el.scrollIntoView({ block: "center" }));
+    await warte(300);
+  };
+
+  const reihe = sichtbar(reiheWahl);
+  await schritt(name + ": senkrecht rollen beginnt auch auf einer Karte", async () => {
+    await gehe(weg, 900);
+    await senkrecht(sichtbar(karteWahl));
+  });
+  await schritt(name + ": nach 30 Wischen nie zwischen zwei Karten", async () => { await dreissig(reihe, mittig); });
+  await schritt(name + ": ein Wisch ist eine Karte, bis zur letzten", async () => { await eineNachDerAnderen(reihe, mittig); });
+  await schritt(name + ": nach dem Drehen steht wieder eine Karte", async () => {
+    await reihe.evaluate((el) => { el.scrollLeft = 0; });
+    await wischen(reihe, -120, 30);
+    const vor = await lage(reihe, mittig);
+    for (const breite of [430, 360, 390]) {
+      await seite.setViewportSize({ width: breite, height: 844 });
+      await warte(300);
+      const l = await lage(reihe, mittig);
+      soll(l.ab < 1.5 && l.karte === vor.karte, "bei " + breite + " Punkten: Karte " + (l.karte + 1) + " statt " + (vor.karte + 1) + ", " + l.ab.toFixed(0) + " daneben");
+    }
+  });
+}

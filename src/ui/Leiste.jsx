@@ -12,28 +12,24 @@
 
 import React, { useEffect, useState } from "react";
 import { useDaten } from "../core/store.jsx";
-import { gehe, jetzigerWeg, START } from "./wege.js";
-import { ankerWeg, rundeOffen, rundeRest } from "../core/runde.js";
-import { rundenLaden, useRunde, rundeLoeschen } from "./runde.js";
+import { gehe, jetzigerWeg, reiterVon, START } from "./wege.js";
+import { dranText } from "../core/warteschlange.js";
+import { ankerWeg, beendetSatz, rundeFortschritt, rundenName } from "../core/runde.js";
+import { rundenLaden, useRunden, useRundenDort, rundeLoeschen } from "./runde.js";
+import { useKurzmeldung } from "./Kurzmeldung.jsx";
 import { bestaetigen } from "./Rueckfragen.jsx";
 import { SymbolKnopf } from "./basis.jsx";
+import { AnkerForm } from "./Lote.jsx";
 import RundenBlatt from "./RundenBlatt.jsx";
 import { bereitWeg, useBereitWeg } from "./abrufen/bereit.js";
 import { bewegt } from "./uebergang.js";
+import { schrumpfStand } from "../core/leistenform.js";
 import { useLeistenzug } from "./leistenzug.js";
 
 const REITER = [
-  { name: "Start", ziel: START, wege: ["start"] },
-  { name: "Fächer", ziel: "/faecher", wege: ["faecher", "fach"] },
-  { name: "Abrufen", ziel: "/abrufen/alle", wege: ["abrufen"] },
-  { name: "Stapel", ziel: "/", wege: ["", "ordner", "ohnefach", "stapel", "suche", "aehnlich"] },
-  { name: "Mehr", ziel: "/mehr", wege: null },          // alles Übrige
+  { name: "Start", ziel: START }, { name: "Fächer", ziel: "/faecher" }, { name: "Abrufen", ziel: "/abrufen/alle" },
+  { name: "Stapel", ziel: "/" }, { name: "Mehr", ziel: "/mehr" },
 ];
-/** Welcher Reiter zu einem Weg gehört. */
-export function reiterVon(weg) {
-  const i = REITER.findIndex((r) => r.wege?.includes(weg[0] || ""));
-  return i < 0 ? REITER.length - 1 : i;
-}
 
 function Zeichen({ i, blitz }) {
   const strich = { fill: "none", stroke: "currentColor", strokeWidth: 1.7, strokeLinecap: "round", strokeLinejoin: "round" };
@@ -50,8 +46,7 @@ function Zeichen({ i, blitz }) {
     <span className="reiter-zeichen"><span className={blitz ? undefined : "anker-schwung"}><span className="anker-senken">
       <svg {...s} {...strich} strokeWidth="1.8">
         {blitz ? <path d="M13 2L4 14h7l-1 8 9-12h-7z" /> : <>
-          <path d="M12 -20V1.7" strokeWidth="1.3" opacity=".75" /><circle cx="12" cy="3.7" r="2" />
-          <path d="M12 5.7V19M8.6 9.2h6.8M5 12.2c.2 4.2 3 6.8 7 6.8s6.8-2.6 7-6.8" /></>}
+          <path d="M12 -20V1.7" strokeWidth="1.3" opacity=".75" /><AnkerForm /></>}
       </svg>
     </span></span></span>);
   if (i === 3) return <svg {...s} {...strich}><rect x="4" y="9" width="16" height="11" rx="2.5" /><path d="M6.5 5.8h11M8.5 3h7" /></svg>;
@@ -62,7 +57,7 @@ export default function Leiste({ weg, geht = false }) {
   const { einstellungen, offen } = useDaten();
   const [wahl, setWahl] = useState(false);
   const faellig = offen?.heute ?? offen?.gesamt ?? 0;
-  const gewaehlt = reiterVon(weg);
+  const gewaehlt = reiterVon("/" + weg.join("/"));
   /* Wohin es gerade geht: Die Marke wartet nicht, bis die Seite steht. */
   const [hin, setHin] = useState(null);
   useEffect(() => { setHin(null); }, [weg.join("/")]);
@@ -85,7 +80,7 @@ export default function Leiste({ weg, geht = false }) {
           <button key={r.name} type="button" data-i={i} style={{ "--i": i }}
             className={"reiter" + (i === ort ? " an" : "") + (i === 2 ? " abruf" : "") + (i === 2 && (ort === 2 || wahl) ? " sinkt" : "")}
             aria-current={i === gewaehlt ? "page" : undefined}
-            aria-label={i === 2 ? "Abrufen, " + (faellig ? faellig + " heute" : "nichts fällig") + ". Gedrückt halten: auswählen" : undefined}>
+            aria-label={i === 2 ? "Abrufen, " + (faellig ? (offen.rest ? faellig + " heute" : dranText(offen)) : "nichts fällig") + ". Gedrückt halten: auswählen" : undefined}>
             {i === 2 ? <Zeichen i={i} blitz={einstellungen.abrufzeichen === "blitz"} /> : <span className="reiter-bild"><Zeichen i={i} /></span>}
             <span className="reiter-wort">{r.name}</span>
           </button>
@@ -98,39 +93,80 @@ export default function Leiste({ weg, geht = false }) {
 
 /**
  * Eine unterbrochene Runde wartet hier, auf jeder Seite außer beim Lernen und
- * außer dort, wo sie selbst steht.
+ * außer dort, wo sie selbst steht. Liegen mehrere, zeigt es eine zweite Kante
+ * darüber an; nach dem Beenden sagt eine Meldung, welche jetzt da ist.
  * Ein Tipp führt zu der Karte zurück, an der man war. Das Kreuz beendet sie:
  * Bewertetes bleibt verbucht, nur Reihenfolge und Wiedervorlagen verfallen.
  */
-export function Fortsetzen({ weg }) {
-  const runde = useRunde();
-  /* Steht sie gerade auf der Startseite, wartet sie nirgends. */
-  const steht = useBereitWeg() === runde?.weg && weg === START;
-  const sichtbar = rundeOffen(runde) && !steht;
+const ABSPIELEN = <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M6.5 4.2v11.6L15.8 10z" /></svg>;
+
+/** Klein, solange nach unten gerollt wird (nur das Telefon zeigt es, Stilblatt). Jede neue Seite beginnt ganz. */
+function useGeschrumpft(weg) {
+  const [klein, setKlein] = useState(false);
   useEffect(() => {
-    document.documentElement.classList.toggle("mit-runde", sichtbar);
-    return () => document.documentElement.classList.remove("mit-runde");
-  }, [sichtbar]);
-  if (!sichtbar) return null;
-  const { offen, gesamt } = rundeRest(runde);
-  const name = String(runde.titel || "Abrufen").replace(/^Abrufen — /, "").replace(/^alle Fächer$/, "Abrufen");
+    let stand = { klein: false, wende: window.scrollY };
+    setKlein(false);
+    const rollen = () => {
+      stand = schrumpfStand(stand, window.scrollY, document.documentElement.scrollHeight - window.innerHeight);
+      setKlein(stand.klein);
+    };
+    window.addEventListener("scroll", rollen, { passive: true });
+    return () => window.removeEventListener("scroll", rollen);
+  }, [weg]);
+  return klein;
+}
+
+export function Fortsetzen({ weg }) {
+  /* In den Einstellungen reicht immer der Knopf. */
+  const geschrumpft = useGeschrumpft(weg);
+  const klein = geschrumpft || weg.startsWith("/einstellungen");
+  const { stapel, ordner, faecher } = useDaten();
+  const runden = useRunden(), dort = useRundenDort();
+  /* Steht sie gerade auf der Startseite, wartet sie nirgends. */
+  const bereit = useBereitWeg();
+  const wartend = runden.filter((r) => !dort.includes(r.basis) && !(weg === START && r.weg === bereit));
+  const runde = wartend[0], mehr = wartend.length;
+  const [melden, meldung] = useKurzmeldung();
+  useEffect(() => {
+    const k = document.documentElement.classList;
+    k.toggle("mit-runde", Boolean(runde));
+    k.toggle("mit-runden", mehr > 1);
+    k.toggle("runde-klein", Boolean(runde) && klein);
+    return () => k.remove("mit-runde", "mit-runden", "runde-klein");
+  }, [Boolean(runde), mehr > 1, klein]);
+  if (!runde) return meldung || null;
+  const name = rundenName(runde, { stapel, ordner, faecher });
+  const { geschafft, noch } = rundeFortschritt(runde);
   const beenden = async () => {
     const ja = await bestaetigen({
-      titel: "Runde beenden?",
+      titel: "Runde „" + name + "“ beenden?",
       text: "Was du bewertet hast, bleibt gespeichert. Die übrigen Karten kommen, wenn sie wieder dran sind.",
       ja: "Beenden", nein: "Offen lassen",
     });
-    if (ja) rundeLoeschen(runde.id);
+    if (!ja) return;
+    const naechste = wartend[1];
+    rundeLoeschen(runde.id);
+    if (naechste) melden(beendetSatz(name, rundenName(naechste, { stapel, ordner, faecher }), rundeFortschritt(naechste).noch));
   };
   return (
-    <div className="fortsetzen" role="region" aria-label="Offene Runde">
-      <button type="button" className="fortsetzen-los" onClick={() => gehe(runde.weg)}>
-        <span className="fortsetzen-zeichen"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M6.5 4.2v11.6L15.8 10z" /></svg></span>
-        <span className="nur-vorlesen">Fortsetzen: </span>
-        <span className="fortsetzen-name">{name}</span>
-        <span className="fortsetzen-rest">noch {offen} von {gesamt}</span>
+    <>
+      {mehr > 1 && <div className="fortsetzen-dahinter" aria-hidden="true">{mehr} Runden offen</div>}
+      {/* Mit neuer Kennung neu eingesetzt: Die nachrückende Runde kommt sichtbar von hinten. */}
+      <div key={runde.id} className="fortsetzen" role="region" aria-label={mehr > 1 ? "Offene Runde, " + mehr + " Runden offen" : "Offene Runde"}>
+        <button type="button" className="fortsetzen-los" onClick={() => gehe(runde.weg)}>
+          <span className="fortsetzen-zeichen">{ABSPIELEN}</span>
+          <span className="nur-vorlesen">Fortsetzen: </span>
+          <span className="fortsetzen-worte">
+            <span className="fortsetzen-name">{name}</span>
+            <span className="fortsetzen-rest">{geschafft > 0 ? geschafft + " geschafft, noch " + noch : "noch " + noch}</span>
+          </span>
+        </button>
+        <SymbolKnopf symbol="kreuz" groesse={18} titel="Runde beenden" onClick={beenden} />
+      </div>
+      <button type="button" className="fortsetzen-knopf" aria-label={"Fortsetzen: " + name} onClick={() => gehe(runde.weg)}>
+        {ABSPIELEN}{mehr > 1 && <span aria-hidden="true">{mehr}</span>}
       </button>
-      <SymbolKnopf symbol="kreuz" groesse={18} titel="Runde beenden" onClick={beenden} />
-    </div>
+      {meldung}
+    </>
   );
 }

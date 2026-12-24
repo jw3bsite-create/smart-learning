@@ -1,9 +1,9 @@
 /*
  * Die Runde auf der Startseite (Regel 251): Frage, einschätzen, Lösung und
  * bewerten an einem Platz, dann steht dort die nächste Frage. Es ist dieselbe
- * Runde, die auch der Anker öffnet; ein Tipp auf die Frage zeigt sie groß, mit
- * derselben Karte und demselben Stand (ui/abrufen/bereit.js). Womit eine neue
- * Runde beginnt, sagt `tagesfrage` (core/startseite.js).
+ * Runde, die auch der Anker öffnet; ein Tipp auf Frage oder Antwort zeigt sie
+ * groß, mit derselben Karte und demselben Stand (ui/abrufen/bereit.js). Womit
+ * eine neue Runde beginnt, sagt `tagesfrage` (core/startseite.js).
  *
  * Dieselbe Fläche geht auch die Fehler von gestern durch: am Telefon über den
  * Knopf darunter, am PC über die Karten in `FehlerKarten`.
@@ -21,15 +21,15 @@ import { VORGABE_MENGE } from "../../core/rundenwahl.js";
 import { tagesfrage } from "../../core/startseite.js";
 import { tagesSchluessel } from "../../core/util.js";
 import { gehe } from "../wege.js";
-import { rundeLaden } from "../runde.js";
-import { useBreit } from "../bedienung.js";
+import { rundeLaden, rundenMerkmal } from "../runde.js";
+import { useBreit, useTippSchutz } from "../bedienung.js";
 import { KLICKBAR, Knopf, useMerker, useTastatur } from "../basis.jsx";
 import { bewegt } from "../uebergang.js";
 import { GLEITEN } from "../gleiten.js";
 import { Passend, FrageInhalt, textStelle } from "../Frage.jsx";
 import KarteBearbeiten from "../KarteBearbeiten.jsx";
 import { useAbruflauf } from "../abrufen/lauf.js";
-import { bereitlegen } from "../abrufen/bereit.js";
+import { bereitlegen, zurueckNehmen } from "../abrufen/bereit.js";
 import { useWandern, KLEINSTE } from "../abrufen/wandern.js";
 import Loesung from "../abrufen/Loesung.jsx";
 import Meldung from "../abrufen/Meldung.jsx";
@@ -74,7 +74,13 @@ export function FehlerKarten({ fehler, ab, setAb }) {
   );
 }
 
-const merkmal = () => { const r = rundeLaden(ALLE); return r ? r.id + "@" + r.zeit : ""; };
+/* Wie der Platz zuletzt aussah: Größe der Frage und wie weit beides gescrollt war. Nach dem großen Abrufen baut er
+   sich neu auf und soll genauso dastehen. */
+let zuvor = { wo: null };
+
+/* Was im Platz einen eigenen Tipp hat. Die Frage selbst ist auch ein Knopf, sie öffnet wie der Platz. */
+const EIGENER_TIPP = "button, a, input, textarea, select, label, math-field, [role=button]:not(.tagesfrage-frage)";
+const markiert = () => window.getSelection()?.isCollapsed === false;
 
 /**
  * `offen`: heute steht noch etwas an. `geschafft`: was sonst hier steht.
@@ -83,30 +89,40 @@ const merkmal = () => { const r = rundeLaden(ALLE); return r ? r.id + "@" + r.ze
 export default function Tagesfrage({ offen, geschafft, fehler, ab, setAb, ...rest }) {
   const { karten, zustaende } = useDaten();
   const [menge] = useMerker("abrufGroesse", VORGABE_MENGE);
-  const [nr, setNr] = useState(0);
+  /* `stand`: womit das große Abrufen gerade schloss. */
+  const [{ nr, stand }, setRunde] = useState({ nr: 0, stand: null });
+  const neu = (stand = null) => setRunde((r) => ({ nr: r.nr + 1, stand }));
+  /* Fest, bis ein anderer Fehler oben steht: Was beantwortet ist, fällt aus der Liste der Fehler.
+     Ein Stand von davor (`seit`) gehört zu einer anderen Runde. */
+  const reihe = useRef({ ab: null, bruecke: null, seit: 0 });
+  if (reihe.current.ab !== ab) reihe.current = { ab, bruecke: ab === null ? null : fehlerAb(fehler, ab), seit: nr };
+  const mit = nr > reihe.current.seit ? stand : null;
+  const { bruecke } = reihe.current;
   /* Die Seite bleibt im Speicher. Ging die Runde inzwischen anderswo weiter
      oder änderte sich der Bestand, beginnt sie hier mit dem neuen Stand. */
   const jetzt = useRef(null), zuletzt = useRef(null);
-  jetzt.current = { karten, zustaende, menge };
-  zuletzt.current ??= { ...jetzt.current, runde: merkmal() };
+  jetzt.current = { karten, zustaende, menge, basis: bruecke ? rundenOrt({ bruecke }).basis : ALLE };
+  zuletzt.current ??= { ...jetzt.current, runde: rundenMerkmal(jetzt.current.basis) };
   useLayoutEffect(() => {
-    const z = zuletzt.current;
-    if (z.karten !== jetzt.current.karten || z.zustaende !== jetzt.current.zustaende || z.menge !== jetzt.current.menge || z.runde !== merkmal()) setNr((n) => n + 1);
-    return () => { zuletzt.current = { ...jetzt.current, runde: merkmal() }; };
+    const z = zuletzt.current, runde = rundenMerkmal(jetzt.current.basis), stand = zurueckNehmen(jetzt.current.basis, { ...jetzt.current, runde });
+    /* Groß ging die Runde durch die Fehler zu Ende. */
+    if (jetzt.current.basis !== ALLE && !runde) setAb(null);
+    else if (stand || z.karten !== jetzt.current.karten || z.zustaende !== jetzt.current.zustaende || z.menge !== jetzt.current.menge || z.runde !== runde) neu(stand);
+    return () => { zuletzt.current = { ...jetzt.current, runde: rundenMerkmal(jetzt.current.basis) }; };
   }, []);
 
   /* Eine begonnene Runde geht hier zu Ende, auch wenn die Tagesmenge schon erreicht ist. */
   const begonnen = useMemo(() => { const r = rundeLaden(ALLE); return rundeGilt(r) && (rundeBegonnen(r) || r.phase === "aufgedeckt"); }, [nr]);
   const steht = useRef(-1);
   if (ab === null && (offen || begonnen)) steht.current = nr;
-  const weiter = () => setNr((n) => n + 1);
-  if (ab !== null) return <Fehlerrunde key={ab + nr} fehler={fehler} ab={ab} setAb={setAb} />;
+  const weiter = () => neu();
+  if (ab !== null) return <Fehlerrunde key={ab + nr} stand={mit} fehler={fehler} bruecke={bruecke} setAb={setAb} />;
   if (steht.current !== nr) return geschafft;
-  return <Tagesrunde key={nr} nochmal={offen ? weiter : null} geschafft={geschafft} fehler={fehler} setAb={setAb} {...rest} />;
+  return <Tagesrunde key={nr} stand={mit} nochmal={offen ? weiter : null} geschafft={geschafft} fehler={fehler} setAb={setAb} {...rest} />;
 }
 
 /* Die Runde über alles: geht weiter, wo sie heute steht, sonst beginnt sie mit der Tagesfrage. */
-function Tagesrunde({ schon, zuletztIds, nochmal, ...rest }) {
+function Tagesrunde({ stand, schon, zuletztIds, nochmal, ...rest }) {
   const { karten, zustaende, stapelVon, faecher, stapel, ordner, einstellungen } = useDaten();
   const [start] = useState(() => {
     if (rundeLaden(ALLE)) return null;
@@ -118,20 +134,21 @@ function Tagesrunde({ schon, zuletztIds, nochmal, ...rest }) {
     if (!start) return;
     try { localStorage.setItem(MERKER, JSON.stringify({ tag: tagesSchluessel(), schluessel: start })); } catch { /* gesperrt */ }
   }, []);
-  const r = useAbruflauf({ startSchluessel: start, aufStart: true });
+  const r = useAbruflauf({ startSchluessel: start, aufStart: true, stand });
   /* Die Runde ist um, die Tagesmenge noch nicht: gleich die nächste, sobald alles gespeichert ist. */
   const fertig = r.lauf.fertig && Boolean(nochmal) && r.lauf.ergebnisse.every((e) => e.verbucht);
   useEffect(() => { if (fertig) nochmal(); }, [fertig]);
   return <Platz r={r} {...rest} />;
 }
 
-function Fehlerrunde({ fehler, ab, setAb }) {
-  /* Fest für diese Runde: Was beantwortet ist, fällt aus der Liste der Fehler. */
-  const [bruecke] = useState(() => {
-    const alle = fehler.map((a) => a.schluessel), i = Math.max(0, alle.indexOf(ab));
-    return [...alle.slice(i), ...alle.slice(0, i)];
-  });
-  const r = useAbruflauf({ brueckeSchluessel: bruecke, titel: "Fehler von gestern", aufStart: true });
+/** Alle Fehler von gestern, von diesem an. */
+function fehlerAb(fehler, ab) {
+  const alle = fehler.map((a) => a.schluessel), i = Math.max(0, alle.indexOf(ab));
+  return [...alle.slice(i), ...alle.slice(0, i)];
+}
+
+function Fehlerrunde({ stand, fehler, bruecke, setAb }) {
+  const r = useAbruflauf({ brueckeSchluessel: bruecke, titel: "Fehler von gestern", aufStart: true, stand });
   const breit = useBreit();
   const zurueck = () => setAb(null);
   const dran = new Set(r.lauf.aufgaben.slice(0, r.lauf.stelle + 1).map((a) => a.schluessel)).size;
@@ -152,7 +169,8 @@ function Platz({ r, oben = null, geschafft, fehler, setAb, zurueck = null }) {
   const wahlfrei = r.einTippOffen || Boolean(aufgabe?.wiederholung);
   const feldOffen = Boolean(aufgabe) && lauf.phase === "tippen" && !rechenweg && (!wahlfrei || tippt === wo || lauf.eingabe !== "");
   const feld = useRef(null), mitte = useRef(null);
-  const { aufdecken, klein, stil } = useWandern(mitte, { wo, auf });
+  const [davor] = useState(() => (zuvor.wo === wo ? zuvor : null));
+  const { aufdecken, klein, stil, von } = useWandern(mitte, { wo, auf, anfang: davor?.von, schon: Boolean(davor) });
 
   /* Mit dem Feld rückt die Frage zusammen: Der Platz springt, der Text gleitet. */
   const lageVorher = useRef(null), war = useRef({ wo, feldOffen });
@@ -175,6 +193,21 @@ function Platz({ r, oben = null, geschafft, fehler, setAb, zurueck = null }) {
     } });
   });
   const oeffnen = () => gehe(r.ort.weg);
+
+  /* Der ganze Platz öffnet. Wer dort markiert, eine Markierung wegtippt oder beim Einschätzen doppelt tippt,
+     meint etwas anderes. Tasten klicken ohne `detail`, für sie gilt das nicht. */
+  const schutz = useTippSchutz(lauf.phase + wo);
+  const warMarkiert = useRef(false);
+  const antippen = (e) => {
+    if (e.target.closest(EIGENER_TIPP)) return;
+    if (e.detail && (warMarkiert.current || markiert() || !schutz.gilt())) return;
+    oeffnen();
+  };
+  useLayoutEffect(() => {
+    const stellen = [".tagesfrage-frage", ".abruf-loesung"].map((x) => mitte.current?.querySelector(x));
+    if (zuvor.wo === wo) stellen.forEach((el, i) => { if (el) el.scrollTop = zuvor.stellen[i]; });
+    return () => { zuvor = { wo, von, stellen: stellen.map((el) => el?.scrollTop || 0) }; };
+  }, [wo, auf]);
 
   /* Synchron: Sonst öffnet das iPhone keine Tastatur, und am PC ginge der zweite Buchstabe verloren. */
   const tippen = (zeichen = "") => {
@@ -213,9 +246,10 @@ function Platz({ r, oben = null, geschafft, fehler, setAb, zurueck = null }) {
   if (!aufgabe) return <>{geschafft}{meldung}{blatt}</>;
   return (
     <section className={"tagesfrage" + (feldOffen ? " tippt" : "") + (auf ? " auf" : "")} aria-label={zurueck ? "Fehler von gestern" : "Deine Frage"}>
-      <div ref={mitte} className="tagesfrage-platz" key={wo}>
+      {/* Für Tastatur und Vorleser ist allein die Frage der Knopf: In der Antwort stehen eigene. */}
+      <div ref={mitte} className="tagesfrage-platz" key={wo} onPointerDown={() => { warMarkiert.current = markiert(); }} onClick={antippen}>
         <Passend className="tagesfrage-frage" gross={auf ? klein : breit ? 50 : 40} klein={auf ? KLEINSTE : 22} style={auf ? stil : undefined}
-          title="Groß öffnen" {...KLICKBAR} onClick={oeffnen}>
+          title="Groß öffnen" {...KLICKBAR}>
           {lage && !auf && <span className="neben tagesfrage-stelle">{lage}</span>}
           <FrageInhalt teile={teile} aufgedeckt={auf} eingabe={lauf.eingabe} />
         </Passend>

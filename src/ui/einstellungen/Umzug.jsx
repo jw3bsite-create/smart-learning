@@ -12,6 +12,7 @@ import * as wolke from "../../core/cloud.js";
 import { herunterladen } from "../../core/datei.js";
 import { dateiname } from "../../core/sicherung.js";
 import { zaehlen, umzugLink, umzugLesen, umzugVergessen, umzugPruefen, laeuftLokal } from "../../core/umzug.js";
+import { anzahl } from "../../core/util.js";
 import { gehe } from "../wege.js";
 import { Dialog, Knopf, Zeile } from "../basis.jsx";
 
@@ -33,7 +34,7 @@ function Umzugsblatt({ aufAbgleich, aufSchliessen }) {
     <Dialog titel="Umziehen" aufSchliessen={aufSchliessen}
       fuss={<><Knopf art={bereit ? "" : "voll"} onClick={sitz ? aufAbgleich : sichern}>{sitz ? "Abgleichen" : "Alles sichern"}</Knopf>
         <Knopf art={bereit ? "voll" : ""} onClick={oeffnen}>Neue Fassung öffnen</Knopf></>}>
-      <p className="neben unten-16">Hier läuft Anchor über deinen Rechner. Die veröffentlichte Fassung geht auch ohne Netz und als eigene App. Deine {stand.stapel} Stapel mit {stand.karten} Karten ziehen mit, hier bleibt alles stehen, bis du dich überzeugt hast.</p>
+      <p className="neben unten-16">Hier läuft Anchor über deinen Rechner. Die veröffentlichte Fassung geht auch ohne Netz und als eigene App. Deine {stand.stapel} Stapel mit {anzahl(stand.karten, "Karte", "Karten")} ziehen mit, hier bleibt alles stehen, bis du dich überzeugt hast.</p>
       <ol className="anleitung">
         <li>{sitz ? "Alles in die Cloud abgleichen." : "Alles sichern. Du bist nicht angemeldet, darum zieht eine Datei um."}</li>
         <li>{sitz ? "Die neue Fassung öffnen und dich dort anmelden." : "Die neue Fassung öffnen, dort unter Daten und Sicherung die Datei einlesen und „Alles ersetzen“ wählen."}</li>
@@ -62,7 +63,7 @@ export function UmzugNeu() {
   return (
     <div className="mitteilungen knopfbreit" role="status">
       <div className="mitteilung">
-        <p><strong>Umzug vom PC.</strong> {p.vollstaendig ? "Alles ist angekommen, " + p.kartenDa + " Karten."
+        <p><strong>Umzug vom PC.</strong> {p.vollstaendig ? "Alles ist angekommen, " + anzahl(p.kartenDa, "Karte", "Karten") + "."
           : p.kartenDa + " von " + p.karten + " Karten sind da. Bist du angemeldet, hilft „Abgleich neu beginnen“. Mit einer Datei: Sicherung einlesen und „Alles ersetzen“."}</p>
         <div>
           {p.vollstaendig ? <Knopf art="klein" onClick={() => { umzugVergessen(); setSoll(null); }}>Erledigt</Knopf>

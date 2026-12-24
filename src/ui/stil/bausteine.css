@@ -66,12 +66,14 @@
   :root[data-glas="ja"] .hauptleiste { --ankerkreis: color-mix(in srgb, var(--akzent) 22%, transparent); background: color-mix(in srgb, var(--leiste) 66%, transparent);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 13%, transparent); }
   :root[data-glas="ja"] .hauptleiste, :root[data-glas="ja"]::view-transition-group(leiste) { -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6); border-radius: 34px; }
+  /* Im Übergang rundet `border-radius` allein die Unschärfe nicht: Hinter der Leiste stand ein eckiges Rechteck. */
+  :root[data-glas="ja"]::view-transition-group(leiste) { clip-path: inset(0 round 34px); }
   :root[data-glas="ja"] .reiter { color: var(--text); }
   :root[data-glas="ja"] .leiste-verlauf { background: linear-gradient(transparent, color-mix(in srgb, var(--grund) 45%, transparent)); }
 }
 .leiste-form { position: absolute; inset: 0; pointer-events: none; }
 .anker-kreis { position: absolute; width: 36px; height: 36px; margin: -18px; border-radius: 50%; background: var(--ankerkreis); pointer-events: none; }
-.hauptleiste { touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.hauptleiste { touch-action: none; }
 /* Die Frage steht schon, dann erst sinkt die Leiste weg. */
 .hauptleiste.geht { pointer-events: none; opacity: 0; transform: translate(-50%, 110px);
   transition: transform calc(0.22s * var(--wechsel)) calc(0.09s * var(--wechsel)) cubic-bezier(0.4, 0, 0.6, 1), opacity calc(0.18s * var(--wechsel)) calc(0.13s * var(--wechsel)); }
@@ -95,12 +97,36 @@
 .fortsetzen-los { flex: 1; min-width: 0; height: 60px; padding: 0 4px 0 8px; display: flex; align-items: center; gap: 14px; }
 .fortsetzen-zeichen { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
   background: var(--akzent); color: var(--auf-akzent); }
-.fortsetzen-name { flex: 1; min-width: 0; font-size: var(--s18); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.fortsetzen-rest { flex: none; font-size: var(--s16); }
+.fortsetzen-worte { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
+.fortsetzen-name { font-size: var(--s18); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fortsetzen-rest { font-size: var(--s16); color: var(--neben); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Die zweite Kante: Dahinter liegt noch eine Runde. */
+.fortsetzen-dahinter { position: fixed; z-index: 38; bottom: calc(var(--leiste-unten) + var(--leiste-hoehe) + 52px); left: 50%; transform: translateX(-50%);
+  width: min(calc(100vw - 76px), 372px); height: 42px; border-radius: 20px 20px 0 0; padding-top: 3px;
+  background: var(--leiste); color: var(--neben); font-size: var(--s13); line-height: 14px; text-align: center; pointer-events: none; }
+.fortsetzen { animation: runde-da calc(0.3s * var(--wechsel)) cubic-bezier(0.3, 0, 0.1, 1); }
+@keyframes runde-da { from { opacity: 0; translate: 0 -16px; scale: 0.92; } }
 .fortsetzen .symbolknopf { width: 44px; margin-right: 6px; color: var(--neben); }
 
+/* Beim Runterrollen bleibt am Handy nur ein runder Knopf, rechts über der Leiste. Bewegt werden nur Deckung, Ort und Größe. */
+.fortsetzen-knopf { display: none; }
+@media (max-width: 860px) {
+  .fortsetzen, .fortsetzen-dahinter, .leiste-verlauf { transition: opacity var(--kurz), transform var(--gleiten), visibility 0s; }
+  .fortsetzen { transform-origin: 100% 50%; }
+  .fortsetzen-knopf { display: grid; place-items: center; position: fixed; z-index: 39; width: 52px; height: 52px; border-radius: 50%;
+    bottom: calc(var(--leiste-unten) + var(--leiste-hoehe) + 8px); right: max(14px, calc(50vw - 210px));
+    background: var(--akzent); color: var(--auf-akzent); opacity: 0; visibility: hidden; transform: scale(0.6);
+    transition: opacity var(--kurz), transform var(--gleiten), visibility 0s var(--kurz); }
+  .fortsetzen-knopf span { position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; border-radius: 10px;
+    background: var(--gewaehlt); color: var(--text); font-size: var(--s13); line-height: 20px; text-align: center; }
+  .runde-klein :is(.fortsetzen, .fortsetzen-dahinter) { opacity: 0; visibility: hidden; transform: translateX(-50%) scale(0.6);
+    transition: opacity var(--kurz), transform var(--gleiten), visibility 0s var(--kurz); }
+  .runde-klein .fortsetzen-knopf { opacity: 1; visibility: visible; transform: scale(1); transition: opacity var(--kurz), transform var(--gleiten), visibility 0s; }
+  .runde-klein .leiste-verlauf { transform: translateY(72px); }
+}
+
 /* Bei offener Tastatur treten die festen Leisten beiseite (tastatur.js). */
-.tastatur-offen :is(.hauptleiste, .fortsetzen, .leiste-verlauf) { display: none; }
+.tastatur-offen :is(.hauptleiste, .fortsetzen, .fortsetzen-dahinter, .fortsetzen-knopf, .leiste-verlauf) { display: none; }
 
 /* -------------------------------- Knopf -------------------------------- */
 .knopf { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 6px 20px;
@@ -145,7 +171,7 @@
   background: var(--flaeche); }
 .pille { min-height: 44px; padding: 0 12px; border-radius: 22px; font-size: var(--s16); font-weight: 500; color: var(--neben);
   text-align: center; white-space: nowrap; }
-.pillen { touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.pillen { touch-action: pan-y; }
 .pillen.rollt { touch-action: auto; }
 /* Die Markierung: zwei Fenster und darin die helle Reihe (Pillen.jsx). */
 .wahl-marke { position: absolute; z-index: 1; top: var(--luft, 4px); bottom: var(--luft, 4px); left: 0; overflow: hidden; pointer-events: none; display: none; }
@@ -323,6 +349,12 @@ main[data-hinten] { position: fixed; inset: 0; z-index: 0; overflow: hidden; }
 .strichliste { display: flex; flex-direction: column; align-items: flex-start; gap: 9px; min-height: 62px; font-size: var(--s17); font-weight: 500; line-height: 1.15; color: var(--text); }
 .strichliste svg { display: block; overflow: visible; }
 .strichliste .da { fill: var(--akzent-text); } .strichliste .letzter { fill: var(--text); } .strichliste .offen { fill: var(--gewaehlt); }
+/* Hängend: dieselben Farben, aber gezogene Linien statt gefüllter Formen. */
+.strichliste.haengend :is(.leine, .da, .letzter) { fill: none; stroke-width: 2.4px; stroke-linecap: round; stroke-linejoin: round; }
+.strichliste.haengend .leine { stroke: color-mix(in srgb, var(--neben) 45%, transparent); stroke-width: 1.5px; }
+.strichliste.haengend .da { stroke: var(--akzent-text); }
+.strichliste.haengend .letzter { stroke: var(--text); }
+.strichliste.haengend .letzter.offen { stroke: var(--gewaehlt); }
 .strichliste .neu { animation: strich-zieht calc(0.3s * var(--wechsel)) calc(0.16s * var(--wechsel)) cubic-bezier(0.3, 0, 0.1, 1) backwards; }
 .strichliste .neu.quer { animation-name: strich-quer; animation-duration: calc(0.38s * var(--wechsel)); }
 @keyframes strich-zieht { from { transform: scaleY(0); } 80% { transform: scaleY(1.06); } }
@@ -345,11 +377,14 @@ main[data-hinten] { position: fixed; inset: 0; z-index: 0; overflow: hidden; }
   .hauptleiste.geht { transform: translate(-110px, -50%); }
   .leiste-verlauf { display: none; }
   .fortsetzen { left: calc(50% + 62px); bottom: 24px; }
+  .fortsetzen-dahinter { left: calc(50% + 62px); bottom: 68px; }
+  .mit-runden .meldung { bottom: 116px; }
   .meldung { left: calc(50% + 62px); bottom: 28px; }
   .mit-runde .meldung { bottom: 96px; }
 }
 @media (min-width: 861px) and (max-height: 430px) { .hauptleiste { transform: translateY(-50%) scale(0.85); transform-origin: 0 50%; } }
 .mit-runde .meldung { bottom: calc(var(--leiste-unten) + var(--leiste-hoehe) + 82px); }
+@media (max-width: 860px) { .mit-runden .meldung { bottom: calc(var(--leiste-unten) + var(--leiste-hoehe) + 100px); } }
 
 /* Ziehen (ziehen.js): Nichts markieren, die Zeile hebt sich ab. */
 html.zieht, html.zieht * { user-select: none; -webkit-user-select: none; cursor: grabbing !important; }
@@ -357,8 +392,7 @@ html.zieht, html.zieht * { user-select: none; -webkit-user-select: none; cursor:
 .zieh-ziel { outline: 2px solid var(--akzent-text); outline-offset: 2px; }
 /* Finger weggezogen: Der Tipp gilt nicht (main.jsx). */
 .druck-weg { opacity: 1 !important; scale: 1 !important; }
-@media (pointer: coarse) { .knopf, .listenzeile, .reiter, .symbolknopf, .pille, .marke-wahl { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; } }
-@media print { .hauptleiste, .leiste-verlauf, .fortsetzen, .kopf, .knopf { display: none; } body { background: #fff; color: #000; } }
+@media print { .hauptleiste, .leiste-verlauf, .fortsetzen, .fortsetzen-dahinter, .fortsetzen-knopf, .kopf, .knopf { display: none; } body { background: #fff; color: #000; } }
 .mengen { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; padding-bottom: 6px; }
 .mengen .knopf { min-height: 60px; padding: 0 8px; border-radius: 30px; font-size: var(--s19); white-space: nowrap; }
 .mengen .knopf[aria-pressed="true"] { box-shadow: inset 0 0 0 1.5px var(--text); }
@@ -369,6 +403,7 @@ html.zieht, html.zieht * { user-select: none; -webkit-user-select: none; cursor:
 /* Unterseiten schieben sich am Handy herein und wieder hinaus (wege.js); die Leiste bleibt stehen. */
 [data-schub] .hauptleiste { view-transition-name: leiste; }
 [data-schub] .fortsetzen { view-transition-name: fortsetzen; }
+[data-schub] .fortsetzen-knopf { view-transition-name: fortsetzen-knopf; }
 :root[data-schub]::view-transition-old(root), :root[data-schub]::view-transition-new(root) { mix-blend-mode: normal; }
 :root[data-schub="vor"]::view-transition-old(root) { animation: schub-links 0.38s cubic-bezier(0.3, 0, 0.1, 1) both; }
 :root[data-schub="vor"]::view-transition-new(root) { animation: von-rechts 0.38s cubic-bezier(0.3, 0, 0.1, 1) both; }

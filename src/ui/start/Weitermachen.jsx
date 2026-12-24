@@ -5,7 +5,10 @@
 
 import React, { useLayoutEffect, useMemo, useRef } from "react";
 import { useDaten } from "../../core/store.jsx";
-import { karteikartenStand, weitermachenFeld } from "../../core/weitermachen.js";
+import { karteikartenStand, weitermachenStelle } from "../../core/weitermachen.js";
+import { heuteDran } from "../../core/stapelliste.js";
+import { rundenOrt, offeneKarte } from "../../core/runde.js";
+import { ruht } from "../../core/model.js";
 import { weitermachenKarten, klausurKarte, TERMIN_LINIE } from "../../core/startseite.js";
 import { loteVon } from "../../core/lote.js";
 import { aufgabeTeile } from "../../core/aufgabenteile.js";
@@ -18,21 +21,22 @@ import { zuletztLesen } from "../zuletzt.js";
 import { useStellenStand } from "../stellen.js";
 import { Lote } from "../Lote.jsx";
 import { FrageInhalt } from "../Frage.jsx";
+import { rundeLaden } from "../runde.js";
 
-/** Was in einem Stapel als Nächstes käme, in einer Form für alle Arten. */
-function stelleIm(s, eintrag, karten) {
+/** Was in einem Stapel als Nächstes käme, samt dem, was er heute bringt. */
+function stelleIm(s, eintrag, karten, { fach, dran, zustaende }) {
   let kk = null;
   try { kk = karteikartenStand((k) => localStorage.getItem(k), s.id, tagesSchluessel()); } catch { /* gesperrt */ }
-  const feld = weitermachenFeld({ eintrag: eintrag || { setId: s.id }, kk, karten, abschnitte: s.abschnitte || [] });
-  if (!feld) return null;
-  if (feld.art === "karteikarten") return { karte: feld.karten[feld.start], stelle: feld.stelle, gesamt: feld.gesamt, weg: "/stapel/" + s.id + "/karten" };
-  if (feld.art === "abrufen") {
-    const i = karten.findIndex((k) => k.id === feld.karte?.id);
-    if (i >= 0) return { karte: feld.karte, richtung: feld.richtung, stelle: i, gesamt: karten.length, weg: feld.weg };
-  }
-  const i = feld.start ?? 0;
-  return { karte: karten[i], stelle: i, gesamt: karten.length, weg: feld.weg || "/stapel/" + s.id };
+  const ort = fach && !ruht(s) ? rundenOrt({ fachId: fach.id, stapelAuswahl: [s.id] }) : null;
+  const runde = ort && rundeLaden(ort.basis);
+  return weitermachenStelle({ setId: s.id, eintrag, kk, karten, abschnitte: s.abschnitte || [], dran, abrufWeg: ort?.weg || null, ruht: ruht(s),
+    offeneKarte: (runde && offeneKarte(runde, zustaende)?.schluessel) || null });
 }
+
+/** „Karte 2 von 29“ oder „12 fällig, 7 neu“. Bei Ordnern mit dem Stapel davor; wird es eng, weicht nur sein Name. */
+const Stelle = ({ x }) => (x.stelleName
+  ? <><span className="weiter-stapel">{x.stelleName}</span><span className="weiter-zahl">, {x.stelleZahl}</span></>
+  : <span className="weiter-zahl">{x.stelle}</span>);
 
 function Frage({ feld, stapel }) {
   const richtung = feld.richtung || richtungenFuer(feld.karte, stapel)[0];
@@ -53,7 +57,8 @@ export default function Weitermachen({ zuletzt }) {
     const eintraege = new Map(zuletztLesen().map((e) => [e.setId, e]));
     return weitermachenKarten({
       zuletzt: zuletzt.map(({ s, zeit }) => ({ stapel: s, zeit })), ordner, fachVon,
-      feldVon: (s) => stelleIm(s, eintraege.get(s.id), kartenVon(s.id).filter((k) => !k.deleted)),
+      feldVon: (s) => stelleIm(s, eintraege.get(s.id), kartenVon(s.id).filter((k) => !k.deleted),
+        { fach: fachVon(s.subjectId), dran: heuteDran({ stapel: [s], kartenVon, zustaende, faecher })[0], zustaende }),
       klausur: klausurKarte({ faecher, stapel, ordner, karten, zustaende }),
     });
   }, [zuletzt, ordner, fachVon, kartenVon, faecher, stapel, karten, zustaende, stellen]);
@@ -81,13 +86,13 @@ export default function Weitermachen({ zuletzt }) {
             </span>
             {x.art === "klausur" && <span className="weiter-termin" style={{ top: TERMIN_LINIE }} />}
             <span className="weiter-text">
-              <span className="weiter-ton">{breit && x.art !== "klausur" ? x.stelle : x.kopf}</span>
+              <span className={"weiter-ton" + (breit && x.art !== "klausur" ? " weiter-ort" : "")}>{breit && x.art !== "klausur" ? <Stelle x={x} /> : x.kopf}</span>
               <strong>{x.titel}</strong>
               {x.art === "klausur"
                 ? <span className="weiter-frage-text"><span className="frage">{x.haelt === x.gesamt ? "Alle " + x.gesamt : x.haelt + " von " + x.gesamt} {x.gesamt === 1 ? "Karte hält" : "Karten halten"} schon bis zum Termin.</span></span>
-                : <Frage feld={x.feld} stapel={x.stapel} />}
+                : x.feld.karte && <Frage feld={x.feld} stapel={x.stapel} />}
             </span>
-            {!breit && <span className="weiter-stelle weiter-ton">{x.art !== "klausur" ? x.stelle
+            {!breit && <span className="weiter-stelle weiter-ort weiter-ton">{x.art !== "klausur" ? <Stelle x={x} />
               : x.heute ? "Heute " + (x.heute === 1 ? "reicht eine Karte" : "reichen " + x.heute + " Karten") : "Für heute reicht es"}</span>}
           </button>
         ))}

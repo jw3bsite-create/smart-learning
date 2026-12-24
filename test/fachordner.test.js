@@ -9,9 +9,10 @@ import "fake-indexeddb/auto";
 import { IDBFactory } from "fake-indexeddb";
 import * as db from "../src/core/db.js";
 import { erzeugeBestand } from "../src/core/bestand.js";
+import { unterordner } from "../src/core/stapelliste.js";
 import {
   allgemeineOrdner, ordnerImFach, stapelImFach, aufloesenPlan,
-  ordnerNachFachwechsel, fachordnerPfad,
+  ordnerNachFachwechsel, fachordnerPfad, fachordnerListe,
 } from "../src/core/fachordner.js";
 
 /* ============================ Die Regeln ================================ */
@@ -33,6 +34,21 @@ const stapel = [
   { id: "s5", subjectId: "bio", folderId: "zell" },
   { id: "s6", subjectId: "mathe", folderId: "ana", deleted: true },
 ];
+
+test("Ein Ordner zählt die Stapel seiner Unterordner mit, über alle Ebenen", () => {
+  const tief = [...ordner, { id: "kette", name: "Kettenregel", parentId: "abl", subjectId: "mathe" },
+    { id: "fort", name: "Fort", parentId: "ana", subjectId: "mathe", deleted: true }, { id: "unterFort", name: "Verwaist", parentId: "fort", subjectId: "mathe" }];
+  const mehr = [...stapel, { id: "s7", subjectId: "mathe", folderId: "kette", ruht: { seit: 1, tage: 50 } },
+    { id: "s8", subjectId: "bio", folderId: "ana" }, { id: "s9", subjectId: "mathe", folderId: "unterFort" }];
+  const zahlen = (eltern) => fachordnerListe(mehr, tief, "mathe", eltern).map((x) => [x.ordner.id, x.stapel]);
+  assert.deepEqual(zahlen(null), [["ana", 3], ["geo", 0], ["unterFort", 1]], "s2, s3 und der ruhende s7; nicht der gelöschte und nicht der aus Bio");
+  assert.deepEqual(zahlen("ana"), [["abl", 2]]);
+  assert.deepEqual(zahlen("abl"), [["kette", 1]]);
+  /* Allgemeine Ordner zählen nach derselben Regel. */
+  const frei = [{ id: "a", name: "A", parentId: null }, { id: "b", name: "B", parentId: "a" }, { id: "c", name: "C", parentId: "b" }, { id: "x", name: "X", parentId: "a", deleted: true }];
+  const drin = ["a", "b", "c", "x"].map((id) => ({ id: "s" + id, folderId: id, subjectId: null }));
+  assert.deepEqual(unterordner({ ordner: frei, stapel: drin, faecher }).map((x) => [x.ordner.id, x.stapel]), [["a", 3]]);
+});
 
 test("Fachordner stehen nicht im allgemeinen Ordnerbaum", () => {
   const ids = allgemeineOrdner(ordner, faecher).map((o) => o.id);

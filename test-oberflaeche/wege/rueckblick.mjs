@@ -1,5 +1,6 @@
 /* Fortschritt, Einschätzung und Auswertung. */
-export async function pruefen({ seite, schritt, soll, warte, gehe, knopf }) {
+import { einspielen } from "../hilfen.mjs";
+export async function pruefen({ seite, schritt, soll, warte, gehe, knopf, ausDb, schutzVorbei }) {
   const zahl = () => seite.locator(".rueck-zahl").first().innerText();
   await schritt("Fortschritt: mit den Pfeiltasten durch die Tage, in Wochen und als Tabelle", async () => {
     await gehe("/statistik", 900);
@@ -34,14 +35,49 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, knopf }) {
     soll(stand.texte.length > 10 && stand.texte.some((t) => /an Karten geschrieben/.test(t)), "der Text wechselt nicht: " + stand.texte[0]);
     soll(stand.breit <= 0, "seitlich zu breit um " + stand.breit);
   });
+  const abschnitt = (name) => seite.locator(".rueckblick section").filter({ has: seite.getByRole("heading", { name, exact: true }) });
+  await schritt("Was sitzt: die vier Stufen ergeben zusammen hundert Prozent", async () => {
+    await gehe("/statistik", 900);
+    const teile = await abschnitt("Was sitzt").locator(".faeden dd").allInnerTexts();
+    soll(teile.length === 4 && teile.reduce((n, t) => n + parseInt(t, 10), 0) === 100, "es sind " + teile.join(", "));
+  });
+  await schritt("Was heute dran ist, steht unter Fortschritt und in der Rundenauswahl gleich", async () => {
+    const satz = await abschnitt("Was sitzt").locator("p.neben").innerText();
+    const dran = /Heute: (\d+ fällig(?:, (\d+) neu)?)\./.exec(satz);
+    soll(dran, satz);
+    await gehe("/start", 900);
+    await seite.locator(".abruf").dispatchEvent("contextmenu"); await warte(500);
+    const blatt = seite.getByRole("dialog");
+    soll((await blatt.locator("p.neben").innerText()) === dran[1], "im Blatt: " + await blatt.locator("p.neben").innerText() + ", sonst: " + dran[1]);
+    const alle = parseInt(dran[1], 10) + Number(dran[2] || 0);
+    soll(await blatt.getByRole("button", { name: "Alle " + alle, exact: true }).count() === 1, "kein Knopf „Alle " + alle + "“");
+    await seite.keyboard.press("Escape"); await warte(400);
+    await gehe("/statistik", 900);
+  });
   await schritt("Zeit je Fach führt ins Fach, Stapel in den Stapel", async () => {
     await seite.locator(".zeit-fach").first().click();
     await seite.locator(".fach-lote, .fach-kopf, h1").first().waitFor();
     soll((await seite.evaluate(() => location.hash)).startsWith("#/fach/"), "kein Fach offen");
     await gehe("/statistik", 900);
-    await seite.locator(".rueckblick section").filter({ has: seite.getByRole("heading", { name: "Stapel", exact: true }) }).locator(".listenzeile").first().click();
+    await abschnitt("Stapel").locator(".stapel-zeile").first().click();
     await warte(500);
     soll((await seite.evaluate(() => location.hash)).startsWith("#/stapel/"), "kein Stapel offen");
+    await gehe("/statistik", 900);
+    const zeilen = await abschnitt("Stapel").locator(".stapel-zeile-zusatz").allTextContents();
+    soll(zeilen.length === 5 && zeilen.every((z) => /^\d+ von \d+ fest(, \d+ vertraut)?$/.test(z)), "es steht: " + zeilen.join(" | "));
+    soll(await abschnitt("Stapel").locator(".stapel-zeile .lote-klein").count() === 5, "keine Linien");
+    await abschnitt("Stapel").getByRole("button", { name: /^Alle Stapel/ }).click(); await warte(500);
+    await seite.locator(".dialog .stapel-zeile").last().click(); await warte(900);
+    soll((await seite.evaluate(() => location.hash)).startsWith("#/stapel/") && !await seite.locator(".dialog").count(), "aus dem Blatt kein Stapel offen");
+  });
+  await schritt("Zuletzt geübt: vier gleiche Runden eines Tages sind eine Zeile", async () => {
+    const mittag = new Date(); mittag.setHours(12, 0, 0, 0); mittag.setDate(mittag.getDate() - 1);
+    const runde = (i, mehr) => ({ id: "zr" + i, setId: null, subjectId: null, modus: "abrufen", zeit: mittag.getTime() + i * 60000, updatedAt: 1, richtig: 4, gesamt: 5, dauer: 33600, ...mehr });
+    await einspielen(seite, { sessions: [runde(1), runde(2), runde(3), runde(4, { richtig: 6, gesamt: 6 }), runde(5, { modus: "fragen" })] });
+    await seite.reload(); await warte(900);
+    await gehe("/statistik", 900);
+    const texte = (await abschnitt("Zuletzt geübt").locator(".listenzeile").allTextContents()).join(" | ");
+    soll(texte === "Alle FächerFragen, 4 von 5 richtig, 34 Sek.gestern | Alle FächerAbrufen, 4 Runden, 18 von 21 richtiggestern", "es steht: " + texte);
   });
   await schritt("Einschätzung: dieselbe Zahl wie unter Mehr", async () => {
     await gehe("/mehr");
@@ -57,5 +93,26 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, knopf }) {
     await seite.keyboard.press("Escape");
     await knopf("Planer anpassen").click();
     await knopf("Noch einmal rechnen").waitFor({ timeout: 45000 });
+  });
+  await schritt("Die Runde auf der Startseite zählt zur Lernzeit, eine offen gelassene Startseite nicht", async () => {
+    /* Im Prüfbrowser fehlt der Fokus; die Uhr springt vor, damit niemand zwei Minuten wartet. */
+    await seite.evaluate(() => { const echt = Date.now; window.__vor = 0; Date.now = () => echt() + window.__vor; document.hasFocus = () => true; });
+    const vor = (sek) => seite.evaluate((s) => { window.__vor += s * 1000; }, sek);
+    const bekannt = new Set((await ausDb("lernzeit")).map((z) => z.id)), neue = async () => (await ausDb("lernzeit")).filter((z) => !bekannt.has(z.id));
+    const abrufe = async () => (await ausDb("reviews")).filter((r) => r.flag === "normal").length;
+    await gehe("/start", 900);
+    for (let i = 0; i < 4; i += 1) { await seite.mouse.click(10, 60); await seite.evaluate(() => window.scrollBy(0, 40)); await vor(40); await warte(80); }
+    await gehe("/mehr", 700);
+    soll((await neue()).length === 0, "nur angesehen und doch gezählt: " + JSON.stringify(await neue()));
+    await gehe("/start", 900);
+    const vorher = await abrufe(), karte = async (denken, lesen) => {
+      const e = seite.locator(".tagesfrage .einschaetzung button").nth(1), b = seite.locator(".tagesfrage .bewertung button").nth(2);
+      await e.waitFor(); await vor(denken); await schutzVorbei(); await e.click(); await b.waitFor(); await vor(lesen); await schutzVorbei(); await b.click(); await warte(500);
+    };
+    await karte(20, 20); await karte(20, 20); await karte(20, 20);
+    await karte(600, 20);                                             // zehn Minuten weg: Die Pause zählt nicht
+    await gehe("/statistik", 1200);
+    const da = await neue(), sekunden = da.map((z) => z.sekunden).sort((a, b) => b - a), n = (await abrufe()) - vorher;
+    soll(n === 4 && da.length === 2 && da.every((z) => z.art === "lernen" && z.bereich === "abrufen") && sekunden[0] > 95 && sekunden[0] < 125 && sekunden[1] >= 20 && sekunden[1] < 35, n + " Abrufe, gezählt: " + JSON.stringify(da));
   });
 }

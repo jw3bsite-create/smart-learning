@@ -7,7 +7,10 @@
  * nichts gleitet: Die Karte folgt dem Finger.
  */
 .faecher { --start: calc(var(--kopf) + 4px + 70px * var(--gr)); --gang: calc(0.46s * var(--wechsel)) cubic-bezier(0.3, 0, 0.1, 1);
-  --auf: calc(var(--kopf) + 62px + var(--info, 134px) + 50px); --dy: 0; --titel: 1; position: relative; overflow-x: clip; }
+  --auf: calc(var(--kopf) + 62px + var(--info, 134px) + 50px); --dy: 0; --titel: 1; position: relative; overflow-x: clip;
+  --name-oben: calc((var(--schritt) - 36px * var(--gr)) / 2 - 1px); }
+/* Passt neben einen Namen die Zahl nicht mehr, steht sie bei allen darunter (Brieftasche.jsx). */
+.faecher.zahl-unten { --name-oben: calc((var(--schritt) - 56px * var(--gr)) / 2 + 1px); }
 .faecher > .kopf { transition: background calc(0.3s * var(--wechsel)) calc(0.1s * var(--wechsel)); }
 .faecher.offen > .kopf { background: var(--f); color: var(--f-text); }
 .faecher > .seite-titel { margin: 0; height: calc(70px * var(--gr)); opacity: var(--titel); transition: opacity calc(0.25s * var(--wechsel)); }
@@ -36,12 +39,13 @@
 .fach-karte.ist-darunter { opacity: 0; pointer-events: none; transform: translate(14px, calc(var(--y) + 260px)); }
 .fach-karte.ist-offen { z-index: 40; width: 100%; height: var(--auf); transform: none; touch-action: auto; }
 
-.fk-name { position: absolute; left: 22px; top: calc((var(--schritt) - 36px * var(--gr)) / 2 - 1px); transform-origin: 0 0; transition: transform var(--gang);
+.fk-name { position: absolute; left: 22px; top: var(--name-oben); transform-origin: 0 0; transform: scale(var(--eng, 1)); transition: transform var(--gang);
   font-family: var(--titelschrift); font-size: calc(31px * var(--gr)); line-height: 1.15; letter-spacing: -0.02em; white-space: nowrap;
-  max-width: calc(100% - 44px); padding-bottom: 5px; overflow: hidden; text-overflow: ellipsis; }
-.ist-offen .fk-name { max-width: calc((100% - 52px) / var(--gross, 1)); transform: translate(4px, calc(var(--kopf) + 4px - (var(--schritt) - 36px * var(--gr)) / 2)) scale(var(--gross, 1.42)); }
+  max-width: calc((100% - 44px) / var(--eng, 1)); padding-bottom: 5px; overflow: hidden; text-overflow: ellipsis; }
+.ist-offen .fk-name { max-width: calc((100% - 52px) / var(--gross, 1)); transform: translate(4px, calc(var(--kopf) + 3px - var(--name-oben))) scale(var(--gross, 1.42)); }
 .fk-rechts { position: absolute; right: 0; top: 0; height: var(--schritt); display: flex; align-items: center; padding: 0 22px 0 28px; border-radius: 0 30px 30px 0; font-size: var(--s17); line-height: 1.4; color: var(--f-ton);
   background: linear-gradient(90deg, transparent, var(--f) 24px); transition: opacity calc(0.2s * var(--wechsel)); }
+.zahl-unten .fk-rechts { right: auto; left: 0; top: calc(var(--name-oben) + 36px * var(--gr)); height: auto; padding: 0 22px; line-height: 1.2; background: none; }
 .fk-rechts:empty, .fach-karte:not(.ist-zu) .fk-rechts { opacity: 0; }
 .fk-info { position: absolute; left: 22px; right: 22px; top: calc(var(--schritt) - 5px); opacity: 0; display: grid; gap: 20px;
   transition: transform var(--gang), opacity calc(0.3s * var(--wechsel)); }
@@ -120,8 +124,9 @@
 .fach-spalten { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 0 48px; padding: 0 28px 0 36px; }
 .zwei-rechts > section.oben-48 { padding: 0 28px 0 36px; }
 .fach-spalten .stapel-zeile { background: none; }
-.zwei-rechts > .mitte { max-width: none; padding-top: 28px; }
-.was-kommt { max-width: 900px; padding-top: 46px; }
+.zwei-rechts > .mitte { max-width: none; }
+.was-kommt { max-width: 900px; }
+.zwei-rechts.was-kommt { padding-top: 80px; }
 .was-kommt .ausblick-text { margin: 10px 0 0; font-size: var(--s18); }
 .was-kommt .ausblick { grid-auto-columns: calc(100% / 28); margin: 28px 0 0; }
 .was-kommt .ausblick button { height: 176px; }

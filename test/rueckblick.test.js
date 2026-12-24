@@ -1,10 +1,11 @@
 /* Fortschritt und Einschätzung (core/rueckblick.js). */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { abstandName, behalten, einschaetzung, gefuehlText, jahrText, raumText, reiheText, rueckblick, stapelStaende, tageszeile, zuletztGeuebt } from "../src/core/rueckblick.js";
-import { lerntagBeginn, tagesSchluessel, zeitLang } from "../src/core/util.js";
+import { abstandName, behalten, einschaetzung, gefuehlText, jahrText, raumText, raumZeit, reiheText, rueckblick, standText, stapelStaende, tageszeile, uebungText, wasSitzt, zuletztGeuebt } from "../src/core/rueckblick.js";
+import { aufHundert, lerntagBeginn, tagesSchluessel } from "../src/core/util.js";
 
 const TAG = 86400000;
+const NAMEN = { karten: "Karteikarten", abrufen: "Abrufen", fragen: "Fragen", meteor: "Meteor" };
 const jetzt = new Date(2026, 11, 1, 15, 0).getTime();   // Dienstag, 1. Dezember, 15 Uhr
 const heute = lerntagBeginn(jetzt);
 
@@ -27,6 +28,22 @@ test("Rückblick: vierzehn Lerntage, Abrufe nur aus dem Abrufweg", () => {
   assert.equal(rueckblick(null, [], "tag", jetzt).length, 14);   // Zeiten noch nicht geladen
   assert.equal(jahrText(bloecke, jetzt), "Dieses Jahr 30 Min. gelernt und 1 Min. an Karten geschrieben.");
   assert.equal(jahrText([], jetzt), "");
+});
+
+test("Nach einem einzigen Abruf steht „unter 1 Min.“, ohne jede Antwort „0 Min.“", () => {
+  /* Unter fünf Sekunden legt die Stoppuhr keinen Block an. */
+  const r = rueckblick([], [{ zeit: heute + 60e3, flag: "normal" }, { zeit: heute - 3600e3, flag: "practice" }, { zeit: heute - TAG - 1000, flag: "implausible" }], "tag", jetzt);
+  assert.deepEqual(r.slice(-3).map((x) => [raumZeit(x), raumText(x)]), [["0 Min.", "Nichts gelernt"], ["unter 1 Min.", "Nur geübt"], ["unter 1 Min.", "1 Abruf"]]);
+  assert.equal(raumZeit(rueckblick([{ beginn: heute + 60e3, sekunden: 600, art: "lernen" }], [], "tag", jetzt)[13]), "10 Min.");
+  assert.equal(raumZeit(rueckblick([{ beginn: heute + 60e3, sekunden: 600, art: "erstellen" }], [], "tag", jetzt)[13]), "0 Min.", "Karten schreiben ist kein Lernen");
+  assert.equal(jahrText([{ beginn: heute, sekunden: 600, art: "erstellen" }], jetzt), "Dieses Jahr 10 Min. an Karten geschrieben.");
+  assert.equal(jahrText([{ beginn: heute, sekunden: 600, art: "lernen" }], jetzt), "Dieses Jahr 10 Min. gelernt.");
+});
+
+test("Vierzig Abrufe ohne Messung sind nicht „unter 1 Min.“", () => {
+  /* Bis zum 24.12.2026 lief die Stoppuhr auf der Startseite nicht; nachgerechnet wird das nicht. */
+  const heutige = (n) => raumZeit(rueckblick([], Array.from({ length: n }, (_, i) => ({ zeit: heute + i * 30e3, flag: "normal" })), "tag", jetzt)[13]);
+  assert.deepEqual([0, 1, 3, 4, 40].map(heutige), ["0 Min.", "unter 1 Min.", "unter 1 Min.", "nicht gemessen", "nicht gemessen"]);
 });
 
 test("Tageszeile: beginnt am ersten Lerntag, zeigt aber mindestens vier Wochen", () => {
@@ -72,20 +89,63 @@ test("Behalten zeigt nur Abstände mit genug Antworten", () => {
   assert.deepEqual([1, 7, 30, 90, 365].map((t) => abstandName(t).kurz), ["1 Tag", "7 Tage", "1 Monat", "3 Monate", "1 Jahr"]);
 });
 
-test("Stapel ohne Karten stehen nicht in der Liste", () => {
-  const s = [{ id: "a", richtung: "td" }, { id: "b", richtung: "td" }];
-  const l = stapelStaende(s, new Map([["a", [{ id: "k", setId: "a", term: "x", definition: "y" }]]]), {});
-  assert.deepEqual(l.map((x) => [x.stapel.id, x.karten, x.fest, x.anteil]), [["a", 1, 0, 0]]);
+test("Was sitzt: Die vier Stufen ergeben zusammen jede Abfrage im Plan und genau hundert Prozent", () => {
+  const stapel = [{ id: "a", subjectId: "f", termLang: "de" }, { id: "ruht", subjectId: "f", ruht: { seit: 1, tage: 9 } }, { id: "los", subjectId: null }];
+  const stapelVon = (id) => stapel.find((s) => s.id === id) || null;
+  const karte = (id, setId = "a", mehr = {}) => ({ id, setId, term: "x", definition: "y", ...mehr });
+  const karten = [karte("neu1"), karte("neu2"), karte("neu3"), karte("neu4", "a", { art: "cloze", term: "{{eins}} und {{zwei}}" }), karte("auf"), karte("ver"), karte("fest"),
+    karte("r", "ruht"), karte("l", "los"), karte("weg", "a", { nichtRelevant: true })];
+  const z = (stability) => ({ reps: 3, state: 2, stability });
+  const zustaende = { "auf:td": z(2), "ver:td": z(12), "fest:td": z(90), "geloescht:td": z(90), "weg:td": z(90), "r:td": z(90) };
+  const s = wasSitzt(karten, zustaende, stapelVon);
+  assert.equal(s.gesamt, 8, "acht Abfragen: die Lücken zählen einzeln, Ruhendes, Abgehaktes und Fachloses nicht");
+  assert.deepEqual(s.stufen.map((x) => [x.name, x.anzahl]), [["Ungesehen", 5], ["Im Aufbau", 1], ["Vertraut", 1], ["Fest", 1]]);
+  assert.equal(s.stufen.reduce((n, x) => n + x.anzahl, 0), s.gesamt);
+  assert.equal(s.stufen.reduce((n, x) => n + x.prozent, 0), 100, "einzeln gerundet wären es 102");
+  assert.deepEqual(wasSitzt([], {}, stapelVon).stufen.map((x) => x.anzahl + x.prozent), [0, 0, 0, 0]);
 });
 
-test("zuletzt geübt: Gelöschtes in je einer Zeile, Runden im Abrufen beim Fach", () => {
-  const s = (id, setId, zeit, subjectId) => ({ id, setId, zeit, subjectId });
+test("Anteile nach dem größten Rest ergeben immer hundert", () => {
+  assert.deepEqual(aufHundert([1, 1, 1]), [34, 33, 33]);
+  assert.deepEqual(aufHundert([597, 53, 60, 45]), [79, 7, 8, 6]);
+  assert.deepEqual(aufHundert([0, 0, 0]), [0, 0, 0]);
+  assert.deepEqual(aufHundert([0, 999, 1]), [0, 100, 0]);
+  for (let i = 1; i < 300; i += 1) assert.equal(aufHundert([i, (i * 7) % 31, (i * i) % 53, 0]).reduce((a, b) => a + b, 0), 100, "bei " + i);
+});
+
+test("Je Stapel steht, wie viele Karten fest und wie viele vertraut sind", () => {
+  const karte = (id, setId, mehr = {}) => ({ id, setId, term: "x", definition: "y", ...mehr });
+  const z = (stability) => ({ reps: 3, state: 2, stability });
+  const stapel = [{ id: "viel", title: "B" }, { id: "leer", title: "L" }, { id: "beide", title: "C", richtungen: ["td", "dt"] }, { id: "fest", title: "A" }, { id: "aufgaben", title: "D" }];
+  const karten = new Map([["viel", ["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((id) => karte("v" + id, "viel")).concat(karte("weg", "viel", { nichtRelevant: true }))],
+    ["beide", [karte("b1", "beide"), karte("b2", "beide")]], ["fest", [karte("f1", "fest"), karte("f2", "fest")]], ["aufgaben", [karte("g", "aufgaben", { art: "aufgabe" })]]]);
+  const zustaende = { ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8].map((i) => ["v" + i + ":td", z(12)])), "weg:td": z(90),
+    "b1:td": z(90), "b1:dt": z(12), "b2:td": z(90), "b2:dt": z(90), "f1:td": z(90) };
+  const l = stapelStaende(stapel, karten, zustaende);
+  assert.deepEqual(l.map((s) => [s.stapel.id, standText(s)]), [["beide", "1 von 2 fest, 1 vertraut"], ["fest", "1 von 2 fest"], ["viel", "0 von 9 fest, 8 vertraut"]],
+    "je Karte zählt die schwächere Richtung, das Festeste steht oben; ohne Karten und nur mit Aufgaben fehlt der Stapel");
+});
+
+test("Zuletzt geübt: Gelöschtes in je einer Zeile, Runden im Abrufen beim Fach", () => {
+  const s = (id, setId, zeit, subjectId) => ({ id, setId, zeit, subjectId, modus: setId ? "karten" : "abrufen" });
   const wo = { stapelVon: (id) => (id === "a" ? { title: "A" } : null), fachVon: (id) => (id === "m" ? { name: "Mathe" } : null) };
-  const zeilen = zuletztGeuebt([s("1", "a", 1), s("2", "x", 2), s("3", "a", 4), s("4", "y", 3), s("5", "x", 5),
+  const zeilen = zuletztGeuebt([s("1", "a", 1), s("2", "x", 2), s("3", "a", 4 + 2 * TAG), s("4", "y", 3), s("5", "x", 5),
     s("6", null, 6, "m"), s("7", null, 7, null), s("8", null, 8, "weg"), s("9", null, 0, "weg")], wo);
-  assert.deepEqual(zeilen.map((z) => [z.s.id, z.name, z.uebungen]), [["8", "Gelöschtes Fach", 2], ["7", "Alle Fächer", 1], ["6", "Mathe", 1],
-    ["5", "2 gelöschte Stapel", 3], ["3", "A", 1], ["1", "A", 1]]);
-  assert.equal(zeitLang(0) + zeitLang(40) + zeitLang(undefined), "", "keine „0.0 s“");
-  assert.equal(zeitLang(12340), "12,3 s");
-  assert.equal(zeitLang(245000), "4:05 min");
+  assert.deepEqual(zeilen.map((z) => [z.id, z.name, uebungText(z, NAMEN)]), [["3", "A", "Karteikarten"], ["8", "Gelöschtes Fach", "2 Übungen"],
+    ["7", "Alle Fächer", "Abrufen"], ["6", "Mathe", "Abrufen"], ["5", "2 gelöschte Stapel", "3 Übungen"], ["1", "A", "Karteikarten"]]);
+});
+
+test("Zuletzt geübt: gleiche Runden eines Tages stehen in einer Zeile", () => {
+  const wo = { stapelVon: () => ({ title: "A" }), fachVon: () => ({ name: "Mathe" }) };
+  const abruf = (id, zeit, richtig, gesamt, dauer, mehr) => ({ id, setId: null, subjectId: null, modus: "abrufen", zeit, richtig, gesamt, dauer, ...mehr });
+  const mittag = new Date(2026, 10, 30, 12, 0).getTime();
+  const zeilen = zuletztGeuebt([abruf("1", mittag, 5, 6, 33600), abruf("2", mittag + 60e3, 4, 5, 30800), abruf("3", mittag + 120e3, 5, 5, 46700), abruf("4", mittag + 180e3, 4, 5, 20000),
+    abruf("m", mittag + 90e3, 3, 4, 33600, { subjectId: "m" }), abruf("f", mittag + 100e3, 2, 3, 95000, { modus: "fragen" }),
+    abruf("davor", mittag - TAG, 1, 2, 400), abruf("t1", mittag - 2 * TAG, 3, 4, 0, { setId: "a", modus: "meteor", punkte: 36 })], wo);
+  assert.deepEqual(zeilen.map((z) => [z.id, z.name, z.zeit, uebungText(z, NAMEN)]), [
+    ["4", "Alle Fächer", mittag + 180e3, "Abrufen, 4 Runden, 18 von 21 richtig"],
+    ["f", "Alle Fächer", mittag + 100e3, "Fragen, 2 von 3 richtig, 2 Min."],
+    ["m", "Mathe", mittag + 90e3, "Abrufen, 3 von 4 richtig, 34 Sek."],
+    ["davor", "Alle Fächer", mittag - TAG, "Abrufen, 1 von 2 richtig"],
+    ["t1", "A", mittag - 2 * TAG, "Meteor, 3 von 4 richtig, 36 Punkte"]]);
 });

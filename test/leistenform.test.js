@@ -75,3 +75,15 @@ test("der nächste Reiter, und wann sie nur gleitet", () => {
   assert.equal(gleitetNur(platzVon(1, m), platzVon(3, m), m), false, "über den Anker hinweg");
   assert.equal(gleitetNur(platzVon(1, m), platzVon(2, m), m), false);
 });
+
+test("„Fortsetzen“ schrumpft beim Runterrollen, nicht beim Zittern oder Nachfedern", async () => {
+  const { schrumpfStand } = await import("../src/core/leistenform.js");
+  const lauf = (...ys) => { let s = { klein: false, wende: 0 }; return ys.map((y) => (s = schrumpfStand(s, y, 1000)).klein); };
+  assert.deepEqual(lauf(20, 50, 80), [false, true, true]);
+  assert.deepEqual(lauf(100, 90, 110, 80, 100), [true, true, true, true, true], "kleines Hin und Her");
+  assert.deepEqual(lauf(500, 460), [true, false]);
+  /* Am Ende federt das iPhone über 1000 hinaus und zurück. */
+  assert.deepEqual(lauf(1000, 1090, 1040, 1000), [true, true, true, true]);
+  /* Oben ist es immer ganz, auch beim Federn über den Rand. */
+  assert.deepEqual(lauf(300, -60, 0), [true, false, false]);
+});

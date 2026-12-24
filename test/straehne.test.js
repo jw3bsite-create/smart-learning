@@ -139,7 +139,7 @@ test("Abrufe werden je Tag gezählt", () => {
 test("die Tageslage sagt, was noch fehlt", () => {
   const lage = tagesLage(tagesReviews(0, 3), 12);
   assert.equal(lage.heuteGeschafft, false);
-  assert.match(lage.text, /12 Karten warten/);
+  assert.equal(lage.text, "12 Karten sind fällig.");
 
   const fertig = tagesLage(tagesReviews(0, TAGESPENSUM), 0);
   assert.equal(fertig.text, "Heute erledigt.");

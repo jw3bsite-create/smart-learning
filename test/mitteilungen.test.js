@@ -49,8 +49,25 @@ test("lange nicht abgerufen zählt nur echte Abrufe, nicht Übung", () => {
 test("die Prüfung steht vorn", () => {
   const liste = mitteilungenBilden(bestand({ pruefungIn: 4, ruhtSeit: 60, letzterAbruf: 30 }));
   assert.deepEqual(liste.map((m) => m.art), ["pruefung", "ruht", "lange"]);
-  assert.equal(liste[0].text, "Deutsch: Prüfung in 4 Tagen, 2 Karten offen.", "der ruhende Stapel zählt nicht mit");
+  assert.equal(liste[0].text, "Deutsch: Prüfung in 4 Tagen, 2 fällig.", "der ruhende Stapel zählt nicht mit");
   assert.ok(liste.length <= HOECHSTENS);
+});
+
+test("vor der Prüfung bleibt sie stehen, solange vom Stoff etwas fällig oder ungesehen ist", () => {
+  const karten = Array.from({ length: 70 }, (_, i) => ({ id: "k" + i, setId: i < 60 ? "s1" : "s2", term: "a", definition: "b" }));
+  const stapel = [{ id: "s1", subjectId: "ch", title: "Säuren" }, { id: "s2", subjectId: "ch", title: "Basen", folderId: "o" }];
+  const heute = (ids) => Object.fromEntries(ids.map((id) => [id + ":td", { ...bewerteKarte(neuerZustand(id, "td", "s1", "ch", JETZT - 3600000), 4, { zeit: JETZT - 3600000 }), eingefuehrt: JETZT - 3600000 }]));
+  const texte = (zustaende, mehr = {}) => mitteilungenBilden({ stapel, karten, zustaende, zeit: JETZT, ordner: [{ id: "o", name: "Basen", subjectId: "ch" }], stapelVon: (id) => stapel.find((s) => s.id === id),
+    faecher: [{ id: "ch", name: "Chemie", neuProTag: 10, pruefungsdatum: JETZT + 2.5 * TAG, ...mehr }] }).map((m) => m.text);
+  const zehn = heute(karten.slice(0, 10).map((k) => k.id));
+  assert.deepEqual(texte({}), ["Chemie: Prüfung in 3 Tagen, 10 neu, 60 noch ungesehen."]);
+  assert.deepEqual(texte(zehn), ["Chemie: Prüfung in 3 Tagen, 60 noch ungesehen."], "das Tageslimit ist verbraucht, der Stoff nicht gelernt");
+  assert.deepEqual(texte({}, { neuProTag: 0 }), ["Chemie: Prüfung in 3 Tagen, 70 noch ungesehen."]);
+  assert.deepEqual(texte(heute(karten.map((k) => k.id))), [], "alles gelernt, nichts fällig");
+  const nur = (ids) => ({ naechsteKlausur: { id: "x", datum: JETZT + 2.5 * TAG, ordnerIds: ["o"], stapelIds: ids } });
+  assert.deepEqual(texte(zehn, nur([])), ["Chemie: Prüfung in 3 Tagen, 10 noch ungesehen."], "gezählt wird nur, was in der Klausur drankommt");
+  assert.deepEqual(texte(heute(karten.slice(60).map((k) => k.id)), nur([])), [], "der Stoff der Klausur sitzt");
+  assert.deepEqual(texte(zehn, nur(["s1"])), ["Chemie: Prüfung in 3 Tagen, 60 noch ungesehen."]);
 });
 
 test("Ausblenden hält eine Weile, danach kommt sie wieder", () => {

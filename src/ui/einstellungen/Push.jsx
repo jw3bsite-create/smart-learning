@@ -10,6 +10,7 @@ import React, { useEffect, useState } from "react";
 import * as wolke from "../../core/cloud.js";
 import * as erinnerung from "../../core/erinnerung.js";
 import * as push from "../../core/push.js";
+import { nachricht } from "../../core/pushplan.js";
 import { tagesSchluessel } from "../../core/util.js";
 import { bestaetigen } from "../Rueckfragen.jsx";
 import { Dialog, Knopf } from "../basis.jsx";
@@ -33,7 +34,7 @@ function Einblick() {
         : e.zeitplanFehlt ? "Der Absender kennt nur eine Uhrzeit, ab " + e.stunde + " Uhr. Für mehrere braucht Supabase wolke.sql in Fassung 5."
           : "Der Absender kennt dieses Gerät" + (zeiten ? " mit " + zeiten + " Uhrzeiten in der Woche." : ", Nachricht ab " + e.stunde + " Uhr.")}</Auskunft>
       <Auskunft gut={heute !== undefined} className="oben-12">{heute === undefined ? "Für heute fehlt die Vorschau. Gleiche einmal unter Cloud und Geräte ab."
-        : heute === 0 ? "Heute ist nichts fällig, darum kommt keine Nachricht." : "Heute sind " + heute + " Karten fällig" + alter + "."}</Auskunft>
+        : heute === 0 ? "Heute ist nichts fällig, darum kommt keine Nachricht." : nachricht(heute).text.slice(0, -1) + alter + "."}</Auskunft>
       <Auskunft gut={Boolean(e.letzte)} className="oben-12">{e.letzte ? "Letzte Nachricht am " + new Date(e.letzte.slice(0, 10) + "T12:00")
         .toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" }) + (e.letzte.length > 10 ? " um " + e.letzte.slice(11) : "") + "."
         : "Bisher kam keine Nachricht."}</Auskunft>
