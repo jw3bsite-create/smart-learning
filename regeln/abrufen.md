@@ -41,7 +41,7 @@ und `ui/abrufen/*` zeichnen. Prüfungen: `abruflauf`, `ablauf`, `runde`,
   Strähne und längste Reihe zählen beide mit `reiheBis` (`straehne.js`): Getrennt gerechnet
   ließ der Rekord Ruhetage aus und war kürzer als die laufende Reihe.
 - **(122)** Ein Tag ist voll ab 15 Abrufen, gehalten ab `mindesttagAbrufe` (5, `tagesArt`).
-- **(neu)** Licht und Laune des Anglerfischs (`core/laune.js`) werden jedes Mal aus `reviews`
+- **(268)** Licht und Laune des Anglerfischs (`core/laune.js`) werden jedes Mal aus `reviews`
   gerechnet und nie gespeichert, sonst liefen zwei Geräte auseinander. Ein Lerntag heißt dort
   dasselbe wie in der Strähne. Auch ein Ruhetag nimmt dem Licht ein Drittel. Ein neuer Rekord
   ist nur der eine Tag, an dem die alte längste Reihe überholt wird (`rekordHeute`), sonst
