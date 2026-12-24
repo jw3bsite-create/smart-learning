@@ -27,8 +27,8 @@ export default function Logbuch({ aufSchliessen }) {
     <Dialog titel="Logbuch" aufSchliessen={aufSchliessen}>
       <div className="logbuch-wasser" style={{ background: wasserFarbe(jetzt) }}><Fisch {...fisch} /></div>
       <p className="logbuch-tage">{anzahl(s.laenge, "Tag", "Tage")} am Stück</p>
+      {!s.laenge && s.mitHeute > 1 && <p className="unten-8">Lernst du heute, geht deine Reihe weiter. Dann sind es {s.mitHeute} Tage.</p>}
       <p className="neben unten-16">
-        {!s.laenge && s.mitHeute > 1 && "Lernst du heute, geht deine Reihe weiter: Dann sind es " + s.mitHeute + " Tage. "}
         Je mehr Tage am Stück, desto weiter leuchtet der Anker, und ganz aus geht er nie.
       </p>
       <Zeile name="Längste Reihe" unter={rekord ? "seit heute" : null} wert={anzahl(beste, "Tag", "Tage")} />
