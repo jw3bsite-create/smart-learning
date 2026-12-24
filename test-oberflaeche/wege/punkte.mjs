@@ -199,4 +199,13 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, weg, knopf, t
     await neuLaden(); await warte(900);
     soll(await seite.locator(".punkte-fehlt").count() === 0, "nach dem Neuladen fragt es wieder");
   });
+  await schritt("Antworten vom anderen Gerät gelten hier auch", async () => {
+    const zeit = Date.now() + 1000;
+    await einspielen(seite, { stellen: [{ id: "halbjahr:13.2", inhalt: { zeit }, zeit, updatedAt: zeit, deleted: false },
+      { id: "halbjahr:12.2:sport", inhalt: null, zeit, updatedAt: zeit, deleted: true }] });
+    await neuLaden(); await warte(900);
+    soll((await text(".punkte-fehlt p")) === "Sport fehlt hier", "das Zurücknehmen kam nicht an");
+    await knopf("13.2").click(); await warte(700);
+    soll(await seite.locator(".dialog").count() === 0, "gefragt wird, obwohl es dort schon beantwortet ist");
+  });
 }
