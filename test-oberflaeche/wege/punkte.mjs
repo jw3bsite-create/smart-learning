@@ -1,4 +1,6 @@
 /* Punkte: Säulen ausprobieren, eintragen, ändern, gewichten, Ziele, leeres Halbjahr. */
+import { einspielen } from "../hilfen.mjs";
+
 export async function pruefen({ seite, schritt, soll, warte, gehe, weg, knopf, text, neuLaden, ausDb }) {
   const noten = async () => (await ausDb("noten")).filter((n) => !n.deleted);
   const fach = async (name, halbjahr = "12.1") => (await noten()).find((n) => n.fach === name && n.halbjahr === halbjahr);
@@ -25,6 +27,13 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, weg, knopf, t
     soll(JSON.stringify(await noten()) === vorher, "es wurde etwas gespeichert");
     await knopf("Zurücksetzen").click(); await warte(200);
     soll((await gross()) === "11,9", "Zurücksetzen wirkt nicht");
+  });
+  await schritt("Der Satz unter den Säulen geht, sobald beides einmal getan ist", async () => {
+    soll((await text(".punkte-text")).startsWith("Halten und ziehen"), "nach dem Ziehen allein: " + await text(".punkte-text"));
+    await saeule("Chemie").click(); await warte(700); await seite.goBack(); await warte(700);
+    soll((await text(".punkte-text")) === "", "er steht noch da: " + await text(".punkte-text"));
+    await neuLaden(); await warte(900);
+    soll((await text(".punkte-text")) === "", "nach dem Neuladen ist er wieder da");
   });
   await schritt("Mit Pfeiltasten geht es auch, Enter öffnet das Fach", async () => {
     await saeule("Mathe").focus(); await seite.keyboard.press("ArrowUp"); await seite.keyboard.press("ArrowUp");
@@ -107,12 +116,28 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, weg, knopf, t
   await schritt("Sorten: anlegen und löschen, ihre Leistungen behalten Namen und Gewicht", async () => {
     await punkt("Mehr zum Fach", "Sorten und genaue Gewichte");
     await imBlatt("Sorte für Mündlich").click(); await warte(200);
-    await blatt().getByLabel("Name der Sorte").last().fill("GFS"); await warte(300);
+    soll(await imBlatt("Anlegen").isDisabled(), "ohne Namen lässt sie sich anlegen");
+    await blatt().getByLabel("Name der Art").fill("GFS"); await imBlatt("Anlegen").click(); await warte(400);
     soll((await fach("Chemie")).sorten.some((s) => s.name === "GFS" && s.art === "muendlich"), "GFS fehlt");
+    await blatt().getByLabel("Name der Sorte").last().fill(""); await blatt().getByLabel("Name der Sorte").last().blur(); await warte(300);
+    soll((await fach("Chemie")).sorten.every((s) => s.name) && await blatt().getByLabel("Name der Sorte").last().inputValue() === "GFS", "der Name ließ sich leeren");
     await imBlatt("Sorte Klassenarbeit entfernen").click(); await warte(300);
     const l = (await fach("Chemie")).leistungen;
     soll(l.some((x) => x.was.startsWith("Klassenarbeit") && x.sorte === null), JSON.stringify(l));
     await imBlatt("Fertig").click(); await warte(300);
+  });
+  await schritt("Eine Art ohne Namen: Antippen öffnet das Benennen, Punkte und Gewicht bleiben", async () => {
+    const vorher = await fach("Chemie");
+    await einspielen(seite, { noten: [{ ...vorher, updatedAt: Date.now(), sorten: vorher.sorten.map((s) => (s.name === "GFS" ? { ...s, name: "", gewicht: 2 } : s)) }] });
+    await neuLaden(); await warte(900);
+    await knopf("Punkte eintragen").click(); await warte(400);
+    await imBlatt("Ohne Namen").click(); await warte(400);
+    soll((await text(".dialog h2, .dialog-kopf")).length > 0 && await blatt().getByLabel("Name der Art").count() === 1, "kein Benennen");
+    await blatt().getByLabel("Name der Art").fill("Referat"); await imBlatt("Speichern").click(); await warte(500);
+    soll(await imBlatt("Referat").getAttribute("aria-pressed") === "true", "die benannte Art ist nicht gewählt");
+    const n = await fach("Chemie");
+    soll(n.sorten.some((s) => s.name === "Referat" && s.gewicht === 2) && JSON.stringify(n.leistungen) === JSON.stringify(vorher.leistungen), JSON.stringify(n.sorten));
+    await seite.keyboard.press("Escape"); await warte(400);
   });
   await schritt("Abi: Halbjahr ausprobieren, Ziel ändern", async () => {
     await gehe("/punkte", 700); await knopf("Abi").click(); await warte(600);

@@ -351,7 +351,8 @@ export const FRAGEN = [
     id: "sorten", gruppe: "punkte",
     frage: "Wie lege ich Test, Klassenarbeit oder GFS an?",
     antwort: [
-      "Im Fach über die drei Punkte, „Sorten und genaue Gewichte“: Jede Sorte hat ein Gewicht, das für alle Leistungen dieser Sorte gilt. Eine weitere, etwa GFS, legst du bei ihrer Art an.",
+      "Im Fach über die drei Punkte, „Sorten und genaue Gewichte“: Jede Sorte hat ein Gewicht, das für alle Leistungen dieser Sorte gilt. Eine weitere, etwa GFS, legst du bei ihrer Art an. Einen Namen braucht jede.",
+      "Steht irgendwo noch „Ohne Namen“, tipp beim Eintragen darauf und gib ihr einen. Punkte und Gewicht bleiben.",
       "Beim Eintragen wählst du die Sorte mit einem Tipp. Zählt eine einzelne Leistung anders, tippst du sie später an: Unter „Name und Gewicht“ bekommt sie ihr eigenes.",
       "Bezeichnungen zählen sich selbst: Klassenarbeit 1, Test 2. Ein eigener Name geht trotzdem.",
       "„Für alle Fächer“ bei der Gewichtung setzt dieselben Sorten im ganzen Halbjahr.",

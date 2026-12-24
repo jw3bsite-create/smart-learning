@@ -8,7 +8,7 @@ import {
 import { abiLage, abiSatz, halbjahrLage, mitKomma, mitProbe, offeneSatz, schnittSatz } from "../../core/punkteseite.js";
 import { fachStil } from "../../core/aussehen.js";
 import { gehe, zurueck } from "../wege.js";
-import { HilfeLink, Knopf, Leer, Menue, MenuePunkt, Pillen, SymbolKnopf, ZurueckKnopf } from "../basis.jsx";
+import { HilfeLink, Knopf, Leer, Menue, MenuePunkt, Pillen, SymbolKnopf, ZurueckKnopf, useMerker } from "../basis.jsx";
 import Balken from "../Balken.jsx";
 import { useKurzmeldung } from "../Kurzmeldung.jsx";
 import Saeule from "./Saeule.jsx";
@@ -45,7 +45,10 @@ export default function Uebersicht({ halbjahr, waehlen, laufend, farben }) {
   const da = useStehtDa();
   const zu = () => setBlatt(null);
   const wechseln = (h) => { setProbe({}); setZuletzt(null); waehlen(h); };
-  const probieren = (id) => (wert) => { setZuletzt(id); setProbe((p) => { const neu = { ...p, [id]: wert }; if (wert === null) delete neu[id]; return neu; }); };
+  /* Der Satz unter den Säulen steht nur, bis man beides einmal getan hat. */
+  const [getan, setGetan] = useMerker("saeulenHinweis", {});
+  const merken = (was) => { if (!abi && !getan[was]) setGetan((g) => ({ ...g, [was]: true })); };
+  const probieren = (id) => (wert) => { merken("gezogen"); setZuletzt(id); setProbe((p) => { const neu = { ...p, [id]: wert }; if (wert === null) delete neu[id]; return neu; }); };
 
   const lage = useMemo(() => (abi ? null : halbjahrLage({ alle, halbjahr, ziele, probe })), [abi, alle, halbjahr, ziele, probe]);
   const stand = useMemo(() => (abi ? abiLage({ alle, ziele, laufend, probe }) : abiStand(mitProbe(alle, probe), ziele.abi ?? null, laufend)), [abi, alle, ziele, laufend, probe]);
@@ -77,7 +80,7 @@ export default function Uebersicht({ halbjahr, waehlen, laufend, farben }) {
     text = s.name + (s.probiert ? ", ausprobiert" : s.lage === "fest" ? (s.id === 4 ? " stehen fest" : " steht fest") : s.lage === "laufend" ? " läuft noch" : ", hochgerechnet");
     if (stand.wert === null) text = "Noch keine Punkte eingetragen.";
   } else if (leer) text = lage.hinter ? "Blass dahinter: " + lage.hinter : "Noch keine Punkte in " + halbjahr + ".";
-  else text = dran?.probiert ? dran.name + ", " + dran.punkte + (dran.sonst === null ? "" : " statt " + dran.sonst) : probiert ? "Nur ausprobiert" : "Halten und ziehen probiert aus, Tippen öffnet.";
+  else text = dran?.probiert ? dran.name + ", " + dran.punkte + (dran.sonst === null ? "" : " statt " + dran.sonst) : probiert ? "Nur ausprobiert" : getan.gezogen && getan.getippt ? "" : "Halten und ziehen probiert aus, Tippen öffnet.";
 
   const zumBalken = Math.round(stand.verschenkt) > 0 ? "Rot holst du auch mit lauter 15 nicht mehr." : "";
   const eintragen = () => { setProbe({}); setBlatt("eintragen"); };
@@ -152,7 +155,7 @@ export default function Uebersicht({ halbjahr, waehlen, laufend, farben }) {
                 klasse={(s.probiert ? "an " : "") + (s.klammer ? "klammer " : "") + (abi ? s.lage + (s.id === wo ? " gewaehlt" : "") : "fach")}
                 stil={abi ? null : fachStil(farben.get(s.id))}
                 setzen={leer || (abi && (s.lage === "fest" || stand.wert === null)) ? null : probieren(s.id)}
-                aufTipp={abi ? () => setZuletzt(s.id) : s.id ? () => gehe("/punkte/fach/" + s.id) : undefined} />
+                aufTipp={abi ? () => setZuletzt(s.id) : s.id ? () => { merken("getippt"); gehe("/punkte/fach/" + s.id); } : undefined} />
             ))}
           </div>
         </div>

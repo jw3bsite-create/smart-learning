@@ -8,7 +8,7 @@
 import {
   ABI_MAX, ART_IDS, ARTEN, HALBJAHR_IDS, JE_HALBJAHR, PRUEFUNGEN, PUNKTE_MAX, PUNKTE_MIN,
   abiStand, alsNote, fachPunkte, faecherIm, gesamtSchnitt, gewichteAusVerhaeltnis, gewichtVon, halbjahrBedarf, halbjahrSchnitt, halbjahrZiel,
-  hatEigeneGewichte, hatPunkte, klammerWirkung, leistungsName, naechsteArbeit, noteKomma, punkteText, sortenVon, verhaeltnisAus, verhaeltnisText, zahlZeigen,
+  hatEigeneGewichte, hatPunkte, klammerWirkung, leistungsName, naechsteArbeit, noteKomma, ohneNamen, punkteText, sortenVon, verhaeltnisAus, verhaeltnisText, zahlZeigen,
 } from "./noten.js";
 
 /** Immer mit einer Stelle: „12,0“. So springt die große Zahl nicht. */
@@ -139,10 +139,13 @@ export function abiSatz(lage) {
 export function eintragsArten(notenfach) {
   const sorten = sortenVon(notenfach);
   return [
-    ...sorten.map((s) => ({ id: s.id, name: s.name || "Ohne Namen", art: s.art, sorte: s.id, gewicht: s.gewicht })),
+    ...sorten.map((s) => ({ id: s.id, name: ohneNamen(s) ? "Ohne Namen" : s.name, art: s.art, sorte: s.id, gewicht: s.gewicht, ...(ohneNamen(s) ? { ohneNamen: true } : {}) })),
     ...ART_IDS.filter((a) => !sorten.some((s) => s.art === a)).map((a) => ({ id: "art-" + a, name: ARTEN[a].name, art: a, sorte: null, gewicht: 1 })),
   ];
 }
+
+/** Vorgewählt wird nie eine Art ohne Namen, solange es andere gibt. */
+export const benannte = (arten) => { const mit = arten.filter((a) => !a.ohneNamen); return mit.length ? mit : arten; };
 
 /** Der Eintrag, zu dem eine vorhandene Leistung gehört, sonst ihre Art für sich. */
 export function artVonLeistung(notenfach, leistung) {
@@ -199,7 +202,7 @@ export function noetigFuerMehr(notenfach, eintrag) {
 
 /** Womit „Was brauche ich?“ beginnt: die erste Art, mit der es noch hinaufgeht. */
 export function planBeginn(notenfach) {
-  const arten = eintragsArten(notenfach);
+  const arten = benannte(eintragsArten(notenfach));
   const eintrag = arten.find((a) => noetigFuerMehr(notenfach, a) !== null) || arten[0];
   return { eintrag, punkte: planPunkte(notenfach, eintrag) };
 }

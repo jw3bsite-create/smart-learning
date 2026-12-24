@@ -125,6 +125,20 @@ export function neueSorte({ name = "", art = "schriftlich", gewicht = 1 } = {}) 
   };
 }
 
+/** Hat die Sorte keinen Namen? Früher ließen sich solche anlegen. */
+export const ohneNamen = (sorte) => !String(sorte?.name || "").trim();
+
+/**
+ * Eine namenlose Sorte benennen. „Für alle Fächer“ und das Übernehmen kopieren
+ * Sorten samt Kennung; ein Name gilt darum für jede namenlose Kopie.
+ * → [{ id, sorten }] je Fach, in dem sich etwas ändert
+ */
+export function sorteBenannt(notenfaecher, sorteId, name) {
+  const passt = (s) => s.id === sorteId && ohneNamen(s);
+  return (notenfaecher || []).filter((n) => !n.deleted && sortenVon(n).some(passt))
+    .map((n) => ({ id: n.id, sorten: sortenVon(n).map((s) => (passt(s) ? { ...s, name: name.trim() } : s)) }));
+}
+
 /** Die Sorten eines Fachs — ältere Fächer ohne eigene Liste nehmen die üblichen. */
 export function sortenVon(notenfach) {
   return Array.isArray(notenfach?.sorten) ? notenfach.sorten : STANDARD_SORTEN;

@@ -10,6 +10,7 @@ import { ART_IDS, ARTEN, faecherIm, gewichteAusVerhaeltnis, hatEigeneGewichte, n
 import { fuerAlleFaecher, gewichteAus, mitSortenPaar, schieben, sortenPaar, teileVon } from "../../core/punkteseite.js";
 import { Dialog, Knopf, Pillen, SymbolKnopf } from "../basis.jsx";
 import ZahlFeld from "../ZahlFeld.jsx";
+import { NameBlatt } from "./Eintragen.jsx";
 
 const VORLAGEN = [[null, "Alle gleich"], [60, "60 : 40"], [200 / 3, "2 : 1"], [75, "3 : 1"]];
 
@@ -88,7 +89,7 @@ export default function Gewichtung({ notenfach, gezeigt, entwurf, aufSchliessen,
  */
 export function Sorten({ notenfach, aufSchliessen }) {
   const { notenfaecher, notenfachAendern } = useDaten();
-  const [verteilt, setVerteilt] = useState(false);
+  const [verteilt, setVerteilt] = useState(false), [neueArt, setNeueArt] = useState(null);
   const sorten = sortenVon(notenfach), andere = faecherIm(notenfaecher, notenfach.halbjahr).filter((f) => f.id !== notenfach.id);
   const setzen = (neu) => notenfachAendern(notenfach.id, { sorten: neu });
   const aendern = (sid, a) => setzen(sorten.map((x) => (x.id === sid ? { ...x, ...a } : x)));
@@ -107,17 +108,26 @@ export function Sorten({ notenfach, aufSchliessen }) {
             <h3>{ARTEN[art].name}</h3>
             <ZahlFeld wert={Math.round((notenfach.artGewicht?.[art] ?? 1) * 100) / 100} min={0} aria-label={"Gewicht " + ARTEN[art].name}
               aufAendern={(g) => notenfachAendern(notenfach.id, { artGewicht: { ...notenfach.artGewicht, [art]: g }, artGewichtEigen: true })} />
-            <SymbolKnopf symbol="plus" titel={"Sorte für " + ARTEN[art].name} onClick={() => setzen([...sorten, neueSorte({ art })])} />
+            <SymbolKnopf symbol="plus" titel={"Sorte für " + ARTEN[art].name} onClick={() => setNeueArt(art)} />
           </div>
           {sorten.filter((x) => x.art === art).map((x) => (
             <div key={x.id} className="sorten-zeile">
-              <input className="feld" value={x.name} placeholder="etwa GFS" aria-label="Name der Sorte" onChange={(e) => aendern(x.id, { name: e.target.value })} />
+              <SortenName name={x.name} setzen={(name) => aendern(x.id, { name })} />
               <ZahlFeld wert={x.gewicht} min={0} aria-label={"Gewicht " + (x.name || "der Sorte")} aufAendern={(g) => aendern(x.id, { gewicht: g })} />
               <SymbolKnopf symbol="muell" titel={"Sorte " + (x.name || "ohne Namen") + " entfernen"} onClick={() => loeschen(x)} />
             </div>
           ))}
         </section>
       ))}
+      {neueArt && <NameBlatt titel={"Neue Sorte, " + ARTEN[neueArt].name.toLowerCase()} ja="Anlegen" aufSchliessen={() => setNeueArt(null)}
+        aufFertig={(name) => { setzen([...sorten, neueSorte({ art: neueArt, name })]); setNeueArt(null); }} />}
     </Dialog>
   );
+}
+
+/** Der Name einer Sorte. Leer gespeichert wird er nie: Wer das Feld leer verlässt, hat wieder den alten. */
+function SortenName({ name, setzen }) {
+  const [text, setText] = useState(name);
+  return <input className="feld" value={text} placeholder="etwa GFS" aria-label="Name der Sorte" onBlur={() => { if (!text.trim()) setText(name); }}
+    onChange={(e) => { setText(e.target.value); if (e.target.value.trim()) setzen(e.target.value); }} />;
 }
