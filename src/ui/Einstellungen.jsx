@@ -60,7 +60,7 @@ function useStand() {
   return {
     ...gelesen,
     aussehen: istHell(a, systemDunkel()) ? "Hell" : GRUENDE[a.grundfarbe].name,
-    lernen: menge === "frei" ? "Runde mit allen fälligen" : "Runde mit " + runde,
+    lernen: menge === "frei" ? "Runde mit allen von heute" : "Runde mit " + runde,
     abitur: abiDatum(abi) || "nicht gewählt",
     stimme: e.vorlesenAutomatisch ? "liest vor" : "aus",
     cloud: gelesen.cloud === "verbunden" && wolkeStand.zustand === "fehler" ? "Abgleich hakt" : gelesen.cloud,

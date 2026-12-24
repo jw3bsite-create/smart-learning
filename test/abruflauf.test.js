@@ -236,7 +236,7 @@ test("Am Ende sinken genau die gekonnten Linien", () => {
   const linien = rundenLinien(ergebnisse, { "a:td": stand(18), "b:td": stand(2), "c:td": faellig("c") }, JETZT);
   assert.deepEqual(linien.map((l) => [l.alt, l.neu, l.tiefer]), [[0, 18, true], [0, 2, true], [0, 0, false]]);
   assert.equal(rundenSatz(linien), "Eine Karte kommt erst in über zwei Wochen wieder.");
-  assert.equal(rundenSatz(linien, { offen: 34 }), "Eine Karte kommt erst in über zwei Wochen wieder. 34 sind noch fällig.");
+  assert.equal(rundenSatz(linien, { offen: 34 }), "Eine Karte kommt erst in über zwei Wochen wieder. 34 sind heute noch dran.");
   assert.equal(rundenSatz(linien.slice(1)), "Eine Karte sitzt jetzt fester.");
   assert.equal(rundenSatz(linien, { uebung: true }), "Drei Karten geübt. Deine Termine bleiben, wie sie sind.");
   const viele = Array.from({ length: 28 }, (_, i) => ({ schluessel: "k" + i, alt: 0, neu: i < 20 ? 5 : 0, tiefer: i < 20 }));

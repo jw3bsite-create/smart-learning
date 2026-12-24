@@ -4,8 +4,10 @@
  */
 
 import React, { useEffect, useMemo, useState } from "react";
+import { sucheOeffnen } from "./Suche.jsx";
 import { useDaten } from "../../core/store.jsx";
 import { filterFuer, stapelGruppen, unterordner, NACH_FACH } from "../../core/stapelliste.js";
+import { dranText } from "../../core/warteschlange.js";
 import { loteVon } from "../../core/lote.js";
 import { fachStil } from "../../core/aussehen.js";
 import { gehe, erstellenOeffnen } from "../wege.js";
@@ -26,7 +28,7 @@ const AUFRAEUMEN = {
    man dieselbe Liste finden. */
 let letzterFilter = "alle";
 
-function HeuteKarte({ stapel, fach, heute }) {
+function HeuteKarte({ stapel, fach, ...dran }) {
   const { kartenVon, zustaende } = useDaten();
   const karten = kartenVon(stapel.id);
   const lote = useMemo(() => loteVon(karten, zustaende, stapel), [karten, zustaende, stapel]);
@@ -35,7 +37,7 @@ function HeuteKarte({ stapel, fach, heute }) {
     <button type="button" className="heute-karte fach" data-auf={weg} style={fachStil(fach.farbe)}
       onClick={(e) => aufgehen(e.currentTarget, weg)}>
       <span className="heute-lote"><Lote lote={lote} rand={15} hoechstens={26} /></span>
-      <span className="heute-text"><strong>{stapel.title || "Ohne Titel"}</strong><span>{heute} heute</span></span>
+      <span className="heute-text"><strong>{stapel.title || "Ohne Titel"}</strong><span>{dranText(dran)}</span></span>
     </button>
   );
 }
@@ -78,7 +80,7 @@ export default function Uebersicht({ mitFilter = null }) {
 
   return (
     <Seite titel="Stapel" className="stapel-uebersicht" rechts={<>
-      <SymbolKnopf symbol="lupe" titel="Suchen" groesse={26} onClick={() => gehe("/suche")} />
+      <SymbolKnopf symbol="lupe" titel="Suchen" groesse={26} onClick={sucheOeffnen} />
       <SymbolKnopf symbol="plus" titel="Erstellen" groesse={26} onClick={erstellenOeffnen} />
     </>}>
       {!stapel.some((s) => !s.deleted) ? <Leer /> : (

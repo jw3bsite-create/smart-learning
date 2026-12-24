@@ -23,14 +23,14 @@ import { Lote } from "../Lote.jsx";
 import { FrageInhalt } from "../Frage.jsx";
 
 /** Was in einem Stapel als Nächstes käme, samt dem, was er heute bringt. */
-function stelleIm(s, eintrag, karten, { fach, heute }) {
+function stelleIm(s, eintrag, karten, { fach, dran }) {
   let kk = null;
   try { kk = karteikartenStand((k) => localStorage.getItem(k), s.id, tagesSchluessel()); } catch { /* gesperrt */ }
   const abrufWeg = fach && !ruht(s) ? rundenOrt({ fachId: fach.id, stapelAuswahl: [s.id] }).weg : null;
-  return weitermachenStelle({ setId: s.id, eintrag, kk, karten, abschnitte: s.abschnitte || [], heute, abrufWeg, ruht: ruht(s) });
+  return weitermachenStelle({ setId: s.id, eintrag, kk, karten, abschnitte: s.abschnitte || [], dran, abrufWeg, ruht: ruht(s) });
 }
 
-/** „Karte 2 von 29“ oder „19 heute“. Bei Ordnern mit dem Stapel davor; wird es eng, weicht nur sein Name. */
+/** „Karte 2 von 29“ oder „12 fällig, 7 neu“. Bei Ordnern mit dem Stapel davor; wird es eng, weicht nur sein Name. */
 const Stelle = ({ x }) => (x.stelleName
   ? <><span className="weiter-stapel">{x.stelleName}</span><span className="weiter-zahl">, {x.stelleZahl}</span></>
   : <span className="weiter-zahl">{x.stelle}</span>);
@@ -55,7 +55,7 @@ export default function Weitermachen({ zuletzt }) {
     return weitermachenKarten({
       zuletzt: zuletzt.map(({ s, zeit }) => ({ stapel: s, zeit })), ordner, fachVon,
       feldVon: (s) => stelleIm(s, eintraege.get(s.id), kartenVon(s.id).filter((k) => !k.deleted),
-        { fach: fachVon(s.subjectId), heute: heuteDran({ stapel: [s], kartenVon, zustaende, faecher })[0]?.heute || 0 }),
+        { fach: fachVon(s.subjectId), dran: heuteDran({ stapel: [s], kartenVon, zustaende, faecher })[0] }),
       klausur: klausurKarte({ faecher, stapel, ordner, karten, zustaende }),
     });
   }, [zuletzt, ordner, fachVon, kartenVon, faecher, stapel, karten, zustaende, stellen]);

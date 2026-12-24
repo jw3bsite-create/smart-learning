@@ -51,23 +51,25 @@ const LERNMODI = new Set(["karten", "lernen", "schreiben", "buchstabieren",
  * Was auf einem Weg der App getan wird — oder `null`, wenn dort nichts zählt.
  *
  * Nicht gezählt werden Übersichten (Start, Fächer, Stapelliste, Fortschritt,
- * Punkte, Einstellungen): Dort wird geschaut, nicht gelernt.
+ * Punkte, Einstellungen): Dort wird geschaut, nicht gelernt. Die Runde auf der
+ * Startseite misst der Zeitmesser eigens (`anDerFrage`).
  *
  * `teile`       der Weg, zerlegt ("/stapel/s1/lernen" → ["stapel","s1","lernen"])
  * `fachVonStapel` setId → subjectId
+ * `fachZu`      (bereich, kennung) → subjectId einer Erklärung, einer Prüfung oder eines Tutors
  */
-export function taetigkeitFuer(teile, fachVonStapel = () => null) {
-  const [a, b, c] = teile || [];
+export function taetigkeitFuer(teile, fachVonStapel = () => null, fachZu = () => null) {
+  const [a, b, c, d] = teile || [];
   const lernen = (bereich, extra = {}) => ({ art: "lernen", bereich, setId: null, subjectId: null, ...extra });
   const mitStapel = (art, bereich, setId) =>
     ({ art, bereich, setId, subjectId: fachVonStapel(setId) || null });
+  /* „/pruefung/neu/<stapel>“ und „/pruefung/neu/fach/<fach>“: Das Blatt weiß schon, wofür. */
+  const mitEigenem = (bereich) => lernen(bereich, { subjectId: (b !== "neu" ? b && fachZu(bereich, b) : c === "fach" ? d : c && fachVonStapel(c)) || null });
 
   switch (a) {
     case "abrufen": return lernen("abrufen", { subjectId: fachOderKeins(b) });
     case "fragen": return lernen("fragen", { subjectId: fachOderKeins(b === "fehler" ? c : b) });
-    case "erklaeren": return lernen("erklaeren");
-    case "pruefung": return lernen("pruefung");
-    case "tutor": return lernen("tutor");
+    case "erklaeren": case "pruefung": case "tutor": return mitEigenem(a);
     case "vorab": return b ? mitStapel("lernen", "vorab", b) : null;
     case "stapel":
       if (!b || !c) return null;
@@ -81,7 +83,24 @@ export function taetigkeitFuer(teile, fachVonStapel = () => null) {
 /* Diese Wörter stehen im Weg an der Stelle des Fachs und meinen keines
    („/abrufen/alle“). Bis 23.12.2026 landeten sie als Fach in den Blöcken. */
 const KEIN_FACH = new Set(["alle", "fehler", "nachpruefung", "haerte"]);
-const fachOderKeins = (id) => (id && !KEIN_FACH.has(id) ? id : null);
+export const fachOderKeins = (id) => (id && !KEIN_FACH.has(id) ? id : null);
+
+/** Die Runde auf der Startseite ist die über alle Fächer. Groß geöffnet läuft derselbe Block weiter. */
+export const STARTRUNDE = Object.freeze(taetigkeitFuer(["abrufen"]));
+
+/* Am PC: die Ziffern der Antworten, Enter und ein Buchstabe, der das Feld öffnet. */
+const ANTWORTTASTE = /^([1-4]|Enter|\p{L})$/u;
+
+/**
+ * Ist diese Handlung auf der Startseite Arbeit an der Frage? Nur Tippen,
+ * Einschätzen und Bewerten. Scrollen oder ein Tipp daneben zählen nicht, sie
+ * halten die Uhr aber auch nicht an: Das tut erst die Pause über `LEERLAUF`.
+ *   antwort   geschah es im Antwortfeld oder auf den Antworten?
+ *   taste     sonst die gedrückte Taste, wenn sie der Frage galt
+ *   frage     steht überhaupt eine Frage da?
+ */
+export const anDerFrage = ({ art, antwort = false, taste = "", frage = false }) =>
+  (antwort ? ["pointerdown", "touchstart", "input", "keydown"].includes(art) : art === "keydown" && frage && ANTWORTTASTE.test(taste));
 
 const gleich = (x, y) => x && y && x.art === y.art && x.bereich === y.bereich
   && x.setId === y.setId && x.subjectId === y.subjectId;
@@ -141,17 +160,17 @@ export function alsDatensatz(b, jetzt = Date.now()) {
 }
 
 /* ===================================================================== */
-/*  Auswerten                                                            */
+/*  Auswerten (nach Fächern: fachzeit.js)                                */
 /* ===================================================================== */
 
-const leer = () => ({ lernen: 0, erstellen: 0 });
+export const leer = () => ({ lernen: 0, erstellen: 0 });
 
-function addiere(summe, block) {
+export function addiere(summe, block) {
   if (block.art in summe) summe[block.art] += block.sekunden || 0;
   return summe;
 }
 
-const gueltig = (b) => b && !b.deleted && typeof b.beginn === "number";
+export const gueltig = (b) => b && !b.deleted && typeof b.beginn === "number";
 
 /* „Heute“ beginnt um 4 Uhr (siehe util.js): Die Runde um halb eins zählt
    zum Tag davor. Wochen, Monate und Jahre bleiben beim Kalender. */
@@ -247,32 +266,18 @@ export function verlauf(bloecke, einheit = "tag", anzahl = 14, jetzt = Date.now(
   return saeulen;
 }
 
-/** Unter dieser Kennung steht die Zeit aller Fächer, die es nicht mehr gibt. */
-export const GELOESCHT = "geloescht";
+const EINZELNE = 3;
+export const UNGEMESSEN = "nicht gemessen";
 
 /**
- * Je Fach im Zeitraum, das meiste zuerst. Blöcke ohne Fach unter `null`.
- * Mit `gibtEs` kommen gelöschte Fächer in eine Zeile, `anzahl` sagt, wie viele.
+ * "unter 1 Min.", "25 Min.", "1 Std. 5 Min.", "12 Std."; "0 Min." nur, wenn gar
+ * nichts war. `antworten`: so oft wurde in dieser Zeit geantwortet. Einzelne
+ * dauern keine fünf Sekunden, dafür legt die Stoppuhr keinen Block an. Bei
+ * mehr lief sie nicht mit, etwa bis Ende 2026 auf der Startseite.
  */
-export function jeFach(bloecke, von = -Infinity, bis = Infinity, gibtEs = null) {
-  const weg = new Set();
-  const karte = new Map();
-  for (const b of bloecke) {
-    if (!gueltig(b) || b.beginn < von || b.beginn >= bis) continue;
-    let schluessel = fachOderKeins(b.subjectId);
-    if (schluessel && gibtEs && !gibtEs(schluessel)) { weg.add(schluessel); schluessel = GELOESCHT; }
-    if (!karte.has(schluessel)) karte.set(schluessel, { subjectId: schluessel, ...leer() });
-    addiere(karte.get(schluessel), b);
-  }
-  if (weg.size) karte.get(GELOESCHT).anzahl = weg.size;
-  return [...karte.values()]
-    .sort((x, y) => (y.lernen + y.erstellen) - (x.lernen + x.erstellen));
-}
-
-/** "unter 1 Min.", "25 Min.", "1 Std. 5 Min.", "12 Std." */
-export function dauerText(sekunden) {
-  const s = Math.max(0, Math.round(sekunden || 0));
-  if (s === 0) return "0 Min.";
+export function dauerText(sekunden, antworten = 0) {
+  if (!(sekunden > 0)) return !antworten ? "0 Min." : antworten <= EINZELNE ? "unter 1 Min." : UNGEMESSEN;
+  const s = Math.round(sekunden);
   if (s < 60) return "unter 1 Min.";
   const minuten = Math.round(s / 60);
   if (minuten < 60) return minuten + " Min.";
@@ -280,4 +285,11 @@ export function dauerText(sekunden) {
   const rest = minuten % 60;
   if (stunden >= 10 || rest === 0) return stunden + " Std.";
   return stunden + " Std. " + rest + " Min.";
+}
+
+/** Wie lange eine Runde oder eine Antwort dauerte: „34 Sek.“, ab einer Minute wie `dauerText`; leer unter einer Sekunde, da war nichts zu messen. */
+export function zeitLang(ms) {
+  if (!(ms >= 1000)) return "";
+  const s = Math.round(ms / 1000);
+  return s < 60 ? s + " Sek." : dauerText(s);
 }

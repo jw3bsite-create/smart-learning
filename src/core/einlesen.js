@@ -6,6 +6,7 @@
 
 import { SPALTEN_TRENNER, ankiLesen, aufbereiten, nurQuizletLink, quizletLesen, zerlege } from "./importer.js";
 import { anzahl } from "./util.js";
+import { blockAufEineZeile } from "./formel.js";
 import { KARTEN_MAX, paareBegrenzen } from "./grenzen.js";
 
 const TRENNUNG = {
@@ -39,6 +40,7 @@ function lesen(text, wahl) {
   if (nurQuizletLink(roh)) return { ...LEER, art: "link", link: roh.match(/https?:\/\/\S+/)?.[0] || "https://" + roh.split(/\s/)[0] };
   if (/^#\s*separator/im.test(roh)) return { ...LEER, art: "anki", paare: ankiLesen(text) };
   const { lesart = null, eigen = "", zeile = null, zeileEigen = "" } = wahl;
+  text = blockAufEineZeile(String(text).replace(/\r\n?/g, "\n"));
   if (lesart === "abwechselnd") return { ...LEER, ...quizletLesen(text, { abwechselnd: true }), art: "abwechselnd" };
   if (lesart || zeile) {
     const spalte = lesart || quizletLesen(text).spalte;

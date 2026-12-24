@@ -253,6 +253,15 @@ export function heuteAnstehend({
 }
 
 /**
+ * So heißt es überall, was dran ist: „58 fällig, 74 neu“, ohne den Teil, den
+ * es nicht gibt; "", wenn nichts wartet. „Fällig“ ist nie die Summe: Neue
+ * Karten waren noch nie dran.
+ */
+export function dranText({ faellig = 0, neu = 0 }) {
+  return [faellig ? faellig + " fällig" : "", neu ? neu + " neu" : ""].filter(Boolean).join(", ");
+}
+
+/**
  * Zieht `anzahl` Einträge zufällig, aber gewichtet, ohne Zurücklegen
  * (Efraimidis–Spirakis: Schlüssel = Zufall^(1/Gewicht), die größten gewinnen).
  */
@@ -273,9 +282,14 @@ export function gewichtetReihen(liste, gewicht, zufall = Math.random) {
     .map((x) => x.e);
 }
 
-/** Was in einem Fach ansteht — für die Übersicht. */
+/**
+ * Was in einem Fach ansteht — für die Übersicht. `stufen` teilt dieselben
+ * Abfragen danach auf, wie fest sie sitzen (`stufe` in fsrs.js); auch die nie
+ * gesehenen, die noch gar keinen Lernstand haben.
+ */
 export function fachZaehlung(karten, zustaende, stapelVon, fachId, zeit = Date.now()) {
   let faellig = 0, neu = 0, gesperrt = 0, gesamt = 0;
+  const stufen = [0, 0, 0, 0];
   /* „hängt“ zählt Karten — wie das Fehlerheft. Hängen beide Richtungen
      einer Karte, ist es trotzdem eine (vorher 10 hier, 6 dort). */
   const gesperrteKarten = new Set();
@@ -289,12 +303,13 @@ export function fachZaehlung(karten, zustaende, stapelVon, fachId, zeit = Date.n
     for (const richtung of richtungenFuer(karte, stapel)) {
       const z = zustaende[karte.id + ":" + richtung];
       gesamt += 1;
+      stufen[stufe(z)] += 1;
       if (z?.gesperrt) { gesperrt += 1; gesperrteKarten.add(karte.id); }
       else if (istNeu(z)) neu += 1;
       else if (istFaellig(z, zeit)) faellig += 1;
     }
   }
-  return { faellig, neu, gesperrt, gesamt, gesperrtKarten: gesperrteKarten.size };
+  return { faellig, neu, gesperrt, gesamt, stufen, gesperrtKarten: gesperrteKarten.size };
 }
 
 /**

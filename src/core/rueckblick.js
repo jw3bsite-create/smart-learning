@@ -1,11 +1,10 @@
 /* Was unter Fortschritt und Einschätzung steht, ohne Oberfläche. */
 
-import { anteileNachStufe } from "./fsrs.js";
 import { behaltenskurve, kalibrierung, kalibrierungJeFach, nachReihenfolge } from "./kalibrierung.js";
-import { dauerText, jahresBeginn, summe, verlauf } from "./lernzeit.js";
-import { tagesArt } from "./straehne.js";
-import { anzahl, lerntagBeginn, tagesSchluessel } from "./util.js";
-import { stapelStand } from "./warteschlange.js";
+import { dauerText, jahresBeginn, summe, verlauf, zeitLang } from "./lernzeit.js";
+import { tagesArt, zaehltFuerTag } from "./straehne.js";
+import { anzahl, aufHundert, kalenderSchluessel, lerntagBeginn, tagesSchluessel } from "./util.js";
+import { fachZaehlung, stapelKartenStand } from "./warteschlange.js";
 
 /** Tage, Wochen oder Monate, wie sie nebeneinander passen. */
 export const EINHEITEN = [
@@ -20,35 +19,41 @@ const laengenVon = (werte, mindest = 1) => {
 
 /**
  * Lernzeit und Abrufe je Zeitraum, das Jüngste zuletzt. Abrufe sind nur, was
- * im Abrufen bewertet wurde, wie überall, wo „Abrufe“ steht.
+ * im Abrufen bewertet wurde, wie überall, wo „Abrufe“ steht; `antworten`
+ * zählt auch die aus Übungen.
  */
 export function rueckblick(bloecke, reviews, einheit = "tag", jetzt = Date.now()) {
   const { zahl } = EINHEITEN.find((e) => e.wert === einheit) || EINHEITEN[0];
-  const raeume = verlauf(bloecke || [], einheit, zahl, jetzt).map((r) => ({ ...r, id: String(r.beginn), abrufe: 0 }));
+  const raeume = verlauf(bloecke || [], einheit, zahl, jetzt).map((r) => ({ ...r, id: String(r.beginn), abrufe: 0, antworten: 0 }));
   const erste = raeume[0].beginn;
   for (const r of reviews || []) {
-    if (!r || r.deleted || r.flag !== "normal" || !(r.zeit >= erste)) continue;
+    if (!r || r.deleted || !zaehltFuerTag(r) || !(r.zeit >= erste)) continue;
     const raum = raeume.find((x) => r.zeit >= x.beginn && r.zeit < x.ende);
-    if (raum) raum.abrufe += 1;
+    if (!raum) continue;
+    raum.antworten += 1;
+    if (r.flag === "normal") raum.abrufe += 1;
   }
   const laengen = laengenVon(raeume.map((r) => r.lernen));
   return raeume.map((r, i) => ({ ...r, laenge: laengen[i] }));
 }
+
+/** Wie lange gelernt wurde: nach einem einzigen Abruf „unter 1 Min.“ und nicht „0 Min.“. */
+export const raumZeit = (r) => dauerText(r.lernen, r.antworten);
 
 /**
  * Was in der Zeit war, in zwei Zeilen: „24 Abrufe“ und „10 Min. an Karten
  * geschrieben“. Die zweite kann leer sein, ihren Platz behält sie (Regel 257).
  */
 export const raumZeilen = (r) => [
-  r.abrufe ? anzahl(r.abrufe, "Abruf", "Abrufe") : r.lernen ? "Nur geübt" : "Nichts gelernt",
+  r.abrufe ? anzahl(r.abrufe, "Abruf", "Abrufe") : r.lernen || r.antworten ? "Nur geübt" : "Nichts gelernt",
   r.erstellen ? dauerText(r.erstellen) + " an Karten geschrieben" : "",
 ];
 export const raumText = (r) => raumZeilen(r).filter(Boolean).join(", ");
 
 export function jahrText(bloecke, jetzt = Date.now()) {
   const s = summe(bloecke || [], jahresBeginn(jetzt));
-  if (!s.lernen && !s.erstellen) return "";
-  return "Dieses Jahr " + dauerText(s.lernen) + " gelernt" + (s.erstellen ? " und " + dauerText(s.erstellen) + " an Karten geschrieben" : "") + ".";
+  const teile = [s.lernen && dauerText(s.lernen) + " gelernt", s.erstellen && dauerText(s.erstellen) + " an Karten geschrieben"].filter(Boolean);
+  return teile.length ? "Dieses Jahr " + teile.join(" und ") + "." : "";
 }
 
 /** So weit reicht die Tageszeile zurück, und so viele Tage zeigt sie mindestens. */
@@ -83,16 +88,34 @@ export function reiheText(s, { pensum, mindest, beste }) {
   return [heute, beste > s.laenge ? "Deine längste Reihe waren " + anzahl(beste, "Tag", "Tage") + "." : "", ruhe].filter(Boolean).join(" ");
 }
 
-/** Je Stapel mit Karten, wie viel davon sitzt: { stapel, karten, fest, abfragen, anteil }. */
+/** Die vier Stufen, wie sie heißen (Reihenfolge wie `stufe` in fsrs.js). */
+export const STUFEN = ["Ungesehen", "Im Aufbau", "Vertraut", "Fest"];
+
+/**
+ * Was sitzt, über alles im Plan: `{ gesamt, stufen: [{ name, anzahl, prozent }] }`.
+ * Gezählt sind Abfragen, nicht Karten (Regel F8): Der Hinweg kann sitzen,
+ * während der Rückweg hakt. Die vier ergeben zusammen genau `gesamt`.
+ */
+export function wasSitzt(karten, zustaende, stapelVon) {
+  const { gesamt, stufen } = fachZaehlung(karten, zustaende, stapelVon, null), prozent = aufHundert(stufen);
+  return { gesamt, stufen: STUFEN.map((name, i) => ({ name, anzahl: stufen[i], prozent: prozent[i] })) };
+}
+
+/**
+ * Je Stapel, wie viele seiner Karten sitzen, das Festeste zuerst:
+ * { stapel, gesamt, fest, vertraut }. Eine Karte sitzt so gut wie ihre
+ * schwächere Richtung (Regel F8); was nicht drankommt, zählt nicht mit.
+ */
 export function stapelStaende(stapel, kartenNachStapel, zustaende) {
   return stapel.flatMap((s) => {
-    const eigene = kartenNachStapel.get(s.id) || [];
-    if (!eigene.length) return [];
-    const stand = stapelStand(eigene, zustaende, s);
-    const stufen = anteileNachStufe(stand.zustaende);
-    return [{ stapel: s, karten: eigene.length, abfragen: stand.gesamt, fest: stufen[3], anteil: (stufen[3] + stufen[2] * 0.6) / Math.max(1, stand.gesamt) }];
-  });
+    const { gesamt, anteile } = stapelKartenStand(kartenNachStapel.get(s.id) || [], zustaende, s);
+    return gesamt ? [{ stapel: s, gesamt, fest: anteile[3], vertraut: anteile[2] }] : [];
+  }).sort((a, b) => b.fest / b.gesamt - a.fest / a.gesamt || b.vertraut / b.gesamt - a.vertraut / a.gesamt
+    || (a.stapel.title || "").localeCompare(b.stapel.title || "", "de"));
 }
+
+/** „0 von 9 fest, 8 vertraut“ */
+export const standText = ({ gesamt, fest, vertraut }) => fest + " von " + gesamt + " fest" + (vertraut ? ", " + vertraut + " vertraut" : "");
 
 /** Der Abstand der Behaltenskurve: kurz für die Linie, lang für den Satz. */
 export function abstandName(tage) {
@@ -143,23 +166,39 @@ export function gefuehlText(treffer) {
 }
 
 /**
- * Zuletzt Geübtes, das Jüngste zuerst. Eine Runde im Abrufen gehört zu einem
- * Fach oder zu allen, nicht zu einem Stapel. Was Stapel oder Fächer betraf,
- * die es nicht mehr gibt, steht in je einer Zeile, da, wo das Jüngste stünde.
- * → [{ s: Sitzung, name, uebungen }]
+ * Zuletzt Geübtes, das Jüngste zuerst. Gleiche Runden eines Kalendertags
+ * stehen in einer Zeile, sonst hinge viermal dasselbe untereinander. Eine
+ * Runde im Abrufen gehört zu einem Fach oder zu allen, nicht zu einem Stapel.
+ * Was Stapel oder Fächer betraf, die es nicht mehr gibt, steht in je einer
+ * Zeile, da, wo das Jüngste stünde.
+ * → [{ id, zeit, name, modus, runden, richtig, gesamt, punkte, dauer, geloescht }]
  */
 export function zuletztGeuebt(sitzungen, { stapelVon, fachVon }) {
-  const zeilen = [], sammel = {};
+  const zeilen = new Map();
   for (const s of [...sitzungen].sort((a, b) => b.zeit - a.zeit)) {
-    const art = s.setId ? "stapel" : "fach", id = s.setId || s.subjectId;
-    const ziel = !id ? { name: "Alle Fächer" } : art === "stapel" ? stapelVon(id) : fachVon(id);
-    if (ziel) { zeilen.push({ s, name: ziel.name || ziel.title || "Ohne Titel", uebungen: 1 }); continue; }
-    const schon = sammel[art];
-    if (schon) { schon.uebungen += 1; schon.weg.add(id); } else zeilen.push(sammel[art] = { s, uebungen: 1, weg: new Set([id]) });
+    const art = s.setId ? "stapel" : "fach", ort = s.setId || s.subjectId;
+    const ziel = !ort ? { name: "Alle Fächer" } : art === "stapel" ? stapelVon(ort) : fachVon(ort);
+    const schluessel = ziel ? [art, ort, s.modus, kalenderSchluessel(s.zeit)].join("|") : art;
+    let z = zeilen.get(schluessel);
+    if (!z) {
+      z = { id: s.id, zeit: s.zeit, name: ziel?.name || ziel?.title || "Ohne Titel", modus: s.modus, runden: 0, richtig: 0, gesamt: 0, punkte: s.punkte, dauer: s.dauer, geloescht: ziel ? null : { art, orte: new Set() } };
+      zeilen.set(schluessel, z);
+    }
+    z.runden += 1;
+    if (s.gesamt) { z.richtig += s.richtig || 0; z.gesamt += s.gesamt; }
+    z.geloescht?.orte.add(ort);
   }
-  return zeilen.map(({ weg, ...z }) => {
-    if (!weg) return z;
-    const [eins, viele] = z.s.setId ? ["Gelöschter Stapel", " gelöschte Stapel"] : ["Gelöschtes Fach", " gelöschte Fächer"];
-    return { ...z, name: weg.size > 1 ? weg.size + viele : eins };
+  return [...zeilen.values()].map((z) => {
+    if (!z.geloescht) return z;
+    const [eins, viele] = z.geloescht.art === "stapel" ? ["Gelöschter Stapel", " gelöschte Stapel"] : ["Gelöschtes Fach", " gelöschte Fächer"];
+    return { ...z, name: z.geloescht.orte.size > 1 ? z.geloescht.orte.size + viele : eins };
   });
+}
+
+/** „Abrufen, 5 von 6 richtig, 34 Sek.“, mehrere zusammen „Abrufen, 4 Runden, 18 von 21 richtig“; `namen`: Modus → Name. */
+export function uebungText(z, namen) {
+  if (z.geloescht && z.runden > 1) return z.runden + " Übungen";
+  const allein = z.runden === 1;
+  return [namen[z.modus] || z.modus, !allein && z.runden + " Runden", z.gesamt > 0 && z.richtig + " von " + z.gesamt + " richtig",
+    allein && z.punkte > 0 && anzahl(z.punkte, "Punkt", "Punkte"), allein && zeitLang(z.dauer)].filter(Boolean).join(", ");
 }

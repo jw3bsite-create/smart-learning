@@ -1,3 +1,5 @@
+import { dranText } from "./warteschlange.js";
+
 /*
  * „Weitermachen“ auf der Startseite (10.12.2026, Wunsch des Nutzers): der
  * Stapel, der zuletzt in den Karteikarten offen war, mit der Stelle, an der
@@ -89,18 +91,19 @@ export function weitermachenFeld({ eintrag, kk = null, karten = [], abschnitte =
  * dort „Karte 1 von 29“ oder der Platz der zuletzt gefragten Karte. Ohne
  * Stelle steht da, was heute wartet, und der Tipp ruft es ab.
  *
- * @param heute      was der Stapel heute bringt, dieselbe Zahl wie auf der Seite Stapel
+ * @param dran       was der Stapel heute bringt ({ faellig, neu }), geschrieben wie überall (Regel 91)
  * @param abrufWeg   die Runde dieses Stapels, null ohne Fach oder wenn er ruht
  * @returns { karte, richtung?, weg, stelle, gesamt } oder statt `stelle` ein `offen`
  */
-export function weitermachenStelle({ setId, eintrag, kk = null, karten = [], abschnitte = [], heute = 0, abrufWeg = null, ruht = false }) {
+export function weitermachenStelle({ setId, eintrag, kk = null, karten = [], abschnitte = [], dran = null, abrufWeg = null, ruht = false }) {
   const feld = weitermachenFeld({ eintrag: eintrag || { setId }, kk, karten, abschnitte });
   if (!feld) return null;
   if (feld.art === "karteikarten" && feld.stelle > 0)
     return { karte: feld.karten[feld.start], weg: "/stapel/" + setId + "/karten", stelle: feld.stelle, gesamt: feld.gesamt };
   const karte = feld.art === "abrufen" ? feld.karte || karten[0] : feld.karten[feld.start];
   const richtung = feld.art === "abrufen" && feld.karte ? feld.richtung : null;
-  if (heute > 0 && abrufWeg) return { karte, richtung, weg: abrufWeg, offen: heute + " heute" };
+  const wartet = dran ? dranText(dran) : "";
+  if (wartet && abrufWeg) return { karte, richtung, weg: abrufWeg, offen: wartet };
   const offen = ruht ? "Ruht im Abrufen" : abrufWeg ? "Heute nichts fällig" : karten.length === 1 ? "1 Karte" : karten.length + " Karten";
   return { karte, richtung, weg: "/stapel/" + setId, offen };
 }

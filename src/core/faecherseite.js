@@ -5,7 +5,7 @@
  */
 
 import { fachPunkte, halbjahrZiel } from "./noten.js";
-import { heuteAnstehend, stapelKartenStand, stapelStand, faelligJeTag } from "./warteschlange.js";
+import { dranText, heuteAnstehend, stapelKartenStand, stapelStand, faelligJeTag } from "./warteschlange.js";
 import { kommendeKlausuren, naechsteKlausur, tageBis, tageText, KLAUSUR_VORLAUF_TAGE } from "./klausuren.js";
 import { ruht } from "./model.js";
 import { kalenderSchluessel } from "./util.js";
@@ -37,19 +37,19 @@ export function fachAngabe({ fach, stapel, kartenVon, zustaende, faecher = [fach
     fest += stand.anteile[2] + stand.anteile[3];
   }
   const klausur = naechsteKlausur(fach, zeit);
+  const dran = heuteAnstehend({ karten, zustaende, stapelVon, faecherVon: () => faecher, fach, zeit });
   return {
     fach, karten, stapel: eigene.length, zahl: karten.length,
-    heute: karten.length ? heuteAnstehend({ karten, zustaende, stapelVon, faecherVon: () => faecher, fach, zeit }).gesamt : 0,
+    heute: dran.gesamt, faellig: dran.faellig, neu: dran.neu,
     naechste, sitzt: gesamt ? fest / gesamt : null,
     klausur, tage: klausur ? tageBis(klausur, zeit) : null,
   };
 }
 
 /** Rechts auf der geschlossenen Karte: die nahe Klausur, sonst was heute wartet. */
-export function rechtsText({ tage, heute, zahl }) {
+export function rechtsText({ tage, zahl, ...dran }) {
   if (tage !== null && tage <= KLAUSUR_VORLAUF_TAGE) return "Klausur " + tageText(tage);
-  if (heute > 0) return heute + " heute";
-  return zahl ? "" : "Noch leer";
+  return zahl ? dranText(dran) : "Noch leer";
 }
 
 /** Die Zeile darunter: „Klausur in 23 Tagen, 3 Stapel, 64 Karten“. */
@@ -79,6 +79,8 @@ export function fachPunkteStand({ notenfaecher, fachId, halbjahr, ziele = {} }) 
 /** Maße der Vorlage: Abstand der Karten, wie eng er werden darf, Höhe der untersten. */
 export const SCHRITT = 88;
 export const SCHRITT_ENG = 58;
+/** Enger wird es nicht, wenn die Zahl unter dem Namen steht. */
+export const SCHRITT_ZWEIZEILIG = 61;
 export const LETZTE = 92;
 
 /**
@@ -86,13 +88,25 @@ export const LETZTE = 92;
  * Namen noch lesbar sind; erst danach scrollt die Seite.
  *   platz   Punkte zwischen Überschrift und Leiste
  *   gr      Schriftstufe; größere Schrift braucht mehr Abstand
+ *   unten   die Zahl steht unter dem Namen (`namenMass`)
  */
-export function brieftasche({ anzahl, platz, gr = 1 }) {
-  const weit = SCHRITT * gr, eng = SCHRITT_ENG * gr, letzte = LETZTE * gr;
+export function brieftasche({ anzahl, platz, gr = 1, unten = false }) {
+  const weit = SCHRITT * gr, eng = (unten ? SCHRITT_ZWEIZEILIG : SCHRITT_ENG) * gr, letzte = LETZTE * gr;
   if (anzahl < 2) return { schritt: weit, letzte, hoehe: letzte, scrollt: letzte > platz };
   const schritt = Math.max(eng, Math.min(weit, (platz - letzte) / (anzahl - 1)));
   const hoehe = Math.round(schritt * (anzahl - 1) + letzte);
   return { schritt, letzte, hoehe, scrollt: hoehe > platz + 1 };
+}
+
+/**
+ * Wie Name und Zahl auf die geschlossenen Karten passen; der Name geht vor.
+ * `karten`: [{ name, zahl }], ihre Breiten in Punkten; `breite` die einer Karte.
+ *   unten   neben einen Namen passt die Zahl nicht, dann steht sie bei allen darunter
+ *   eng     je Karte, wie weit ein zu langer Name kleiner wird
+ */
+export function namenMass(karten, breite) {
+  const frei = breite - 2 * 22;
+  return { unten: karten.some((k) => k.zahl > 0 && k.name + 12 + k.zahl > frei), eng: karten.map((k) => Math.max(0.8, Math.min(1, frei / (k.name || 1)))) };
 }
 
 /** Ab diesem Weg bleibt eine herausgezogene Karte offen. */
@@ -127,13 +141,16 @@ export function ausblick({ zustaende, faecher = [], offen = {}, tage = AUSBLICK_
     const name = i === 0 ? "Heute" : i === 1 ? "Morgen" : i < 7 ? LANG[d.getDay()]
       : LANG[d.getDay()] + ", " + d.getDate() + "." + (d.getMonth() + 1) + ".";
     return { tag: i, kurz: LANG[d.getDay()].slice(0, 2), zahl, klausuren,
-      text: name + ", " + kartenText(zahl) + klausuren.map((f) => ", Klausur in " + f).join("") };
+      text: name + ", " + ((i === 0 && dranText(offen)) || kartenText(zahl)) + klausuren.map((f) => ", Klausur in " + f).join("") };
   });
 }
 
 /** Ein Satz zur Lage, wenn etwas liegen geblieben ist; sonst "". */
-export function lageSatz({ gesamt = 0, ueberfaellig = 0, portion = null, heute = 0, rest = 0 } = {}) {
-  if (portion && rest > 0) return "Davon genügen heute " + heute + ". Neue Karten warten, bis der Rückstand kleiner ist.";
+export function lageSatz({ gesamt = 0, neu = 0, ueberfaellig = 0, portion = null, heute = 0, rest = 0 } = {}) {
+  if (portion && rest > 0) {
+    /* Neue gibt es trotzdem, wenn nur ein Teil der Fächer zurückliegt. */
+    return (heute ? "Davon genügen heute " + heute + "." : "Genug für heute.") + (neu ? "" : " Neue Karten warten, bis der Rückstand kleiner ist.");
+  }
   if (ueberfaellig > 0 && ueberfaellig < gesamt) return ueberfaellig === 1 ? "Eine davon wartet schon länger." : ueberfaellig + " davon warten schon länger.";
   return "";
 }

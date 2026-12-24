@@ -5,7 +5,7 @@
 
 import React, { useMemo } from "react";
 import { useDaten } from "../../core/store.jsx";
-import { ordnerImFach, stapelImFach } from "../../core/fachordner.js";
+import { fachordnerListe } from "../../core/fachordner.js";
 import { ordnerPfad, stapelGruppen, stapelImOrdner, unterordner, NACH_FACH } from "../../core/stapelliste.js";
 import { fachStil } from "../../core/aussehen.js";
 import { gehe, zurueck, erstellenOeffnen } from "../wege.js";
@@ -18,7 +18,7 @@ import { useStapelAktionen } from "./Aktionen.jsx";
 function AlleOrdner() {
   const { ordner, stapel, faecher } = useDaten();
   const frei = useMemo(() => unterordner({ ordner, stapel, faecher }), [ordner, stapel, faecher]);
-  const inFaechern = useMemo(() => faecher.map((fach) => ({ fach, ordner: ordnerImFach(ordner, fach.id) })).filter((x) => x.ordner.length), [ordner, faecher]);
+  const inFaechern = useMemo(() => faecher.map((fach) => ({ fach, ordner: fachordnerListe(stapel, ordner, fach.id) })).filter((x) => x.ordner.length), [stapel, ordner, faecher]);
   return (
     <Seite titel="Ordner" zurueck={() => zurueck("/mehr")} rechts={<SymbolKnopf symbol="plus" titel="Erstellen" groesse={26} onClick={erstellenOeffnen} />}>
       {!frei.length && !inFaechern.length && (
@@ -30,7 +30,7 @@ function AlleOrdner() {
       {inFaechern.map(({ fach, ordner: drin }) => (
         <section key={fach.id} className="stapel-gruppe">
           <h3 className="fach stapel-gruppe-kopf" style={fachStil(fach.farbe)}>{fach.name}</h3>
-          {drin.map((o) => <OrdnerZeile key={o.id} ordner={o} zahl={stapelImFach(stapel, ordner, fach.id, o.id).length} aufTipp={() => gehe("/fach/" + fach.id + "/ordner/" + o.id)} />)}
+          {drin.map((a) => <OrdnerZeile key={a.ordner.id} ordner={a.ordner} zahl={a.stapel} aufTipp={() => gehe("/fach/" + fach.id + "/ordner/" + a.ordner.id)} />)}
         </section>))}
     </Seite>
   );

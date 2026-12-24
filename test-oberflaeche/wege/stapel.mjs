@@ -67,6 +67,15 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, weg, knopf, t
     await seite.goBack(); await warte(500);
     soll(await seite.locator(".such-feld").inputValue() === "tangente steigung", "der Begriff ist weg");
   });
+  await schritt("Suche öffnen: der Cursor steht im Feld, ein Tippfehler findet trotzdem", async () => {
+    await gehe("/mehr", 700);
+    await knopf("Suchen").click();
+    await warte(700);
+    soll(await seite.evaluate(() => document.activeElement?.classList.contains("such-feld")), "der Cursor steht nicht im Feld");
+    await seite.keyboard.type("tangentte steigung");
+    await warte(600);
+    soll(await seite.locator(".such-karte").count() > 0, "mit Tippfehler nichts gefunden");
+  });
   await schritt("Stapelseite: Linien wählen mit Finger und Tasten", async () => {
     await gehe("/stapel/s0_0", 900);
     const b = await seite.locator(".linienfeld").boundingBox();
@@ -165,5 +174,21 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, weg, knopf, t
     await imBlatt("Stapel").click(); await imBlatt("Selbst schreiben").click(); await warte(800);
     const neu = (await ausDb("sets")).find((s) => !vorher.has(s.id));
     soll(neu?.folderId === "o1" && neu.subjectId === "f1", "liegt in " + neu?.folderId + ", Fach " + neu?.subjectId);
+  });
+  await schritt("Ordner: Stapel in Unterordnern zählen mit, unter Mehr wie im Fach", async () => {
+    await gehe("/fach/f1/ordner/o1", 700);
+    await seite.evaluate(() => window.dispatchEvent(new CustomEvent("anchor:erstellen")));
+    await imBlatt("Ordner").click(); await warte(300);
+    await seite.locator(".dialog input").fill("Wahlrecht"); await seite.keyboard.press("Enter"); await warte(600);
+    const drunter = (await ausDb("folders")).find((o) => o.name === "Wahlrecht");
+    soll(drunter?.parentId === "o1", "liegt in " + drunter?.parentId);
+    await gehe("/fach/f1/ordner/" + drunter.id, 700);
+    await seite.evaluate(() => window.dispatchEvent(new CustomEvent("anchor:erstellen")));
+    await imBlatt("Stapel").click(); await imBlatt("Selbst schreiben").click(); await warte(800);
+    const sets = (await ausDb("sets")).filter((s) => !s.deleted && s.subjectId === "f1" && ["o1", drunter.id].includes(s.folderId)).length;
+    const zahl = async () => (await seite.getByRole("button", { name: /^Wahlen und Parteien/ }).first().innerText()).replace(/\s+/g, " ").trim();
+    await gehe("/ordner", 700); const unterMehr = await zahl();
+    await gehe("/fach/f1", 900); const imFach = await zahl();
+    soll(unterMehr === imFach && unterMehr.endsWith(sets + " Stapel"), "unter Mehr „" + unterMehr + "“, im Fach „" + imFach + "“, wirklich " + sets);
   });
 }

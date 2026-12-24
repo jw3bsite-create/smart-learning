@@ -7,7 +7,7 @@
  * Hintergrund. Rückgängig wartet, bis das Speichern durch ist.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useDaten, useMaskenVerzeichnis } from "../../core/store.jsx";
 import * as ablauf from "../../core/abruflauf.js";
 import { rundeBauen, rundeBeginnen, endspurtStapel } from "../../core/rundenbau.js";
@@ -26,8 +26,8 @@ import { abrufStapel } from "../../core/fachordner.js";
 import { aktiv } from "../../core/massnahmen.js";
 import { VORGABE_MENGE, umfangVon } from "../../core/rundenwahl.js";
 import { gewuenschteGroesse, groesseVergessen } from "../rundenwahl.js";
-import { rundeLaden, rundeSpeichern, rundeLoeschen } from "../runde.js";
-import { bereitlegen, bereitNehmen } from "./bereit.js";
+import { rundeLaden, rundeSpeichern, rundeLoeschen, rundenMerkmal } from "../runde.js";
+import { bereitlegen, bereitNehmen, zurueckgeben } from "./bereit.js";
 import { stapelGeoeffnet, stapelStelle } from "../zuletzt.js";
 import { erstesMal } from "../bedienung.js";
 import { useStoppuhr } from "../stoppuhr.js";
@@ -72,7 +72,7 @@ export function useAbruflauf(orte) {
     const gewuenscht = aufStart ? null : gewuenschteGroesse();
     /* Eine mitgegebene Startkarte oder eine gewählte Menge beginnt neu. */
     const neu = probe || (startSchluessel && !aufStart) || gewuenscht;
-    const bereit = neu || aufStart ? null : bereitNehmen(ort.basis, { ...daten, menge: vorgabe });
+    const bereit = aufStart ? orte.stand : neu ? null : bereitNehmen(ort.basis, { ...daten, menge: vorgabe });
     if (bereit) return bereit;
     const gespeichert = neu ? null : rundeLaden(ort.basis);
     return { titel: gespeichert?.titel || orte.titel, ...rundeBeginnen(plan({ groesse: gewuenscht || vorgabe, bruecke: brueckeSchluessel, ...(gewuenscht ? { portion: null } : {}),
@@ -101,7 +101,7 @@ export function useAbruflauf(orte) {
   /* Erinnerungszeit: bis zum Aufdecken, ohne Zeit im Hintergrund. Antwortzeit:
      bis zur Bewertung, sie sagt, ob jemand nur durchklickt. */
   const stoppuhr = useStoppuhr();
-  const uhr = useRef({ wo: null, beginn: 0, erinnert: null, antwort: null });
+  const uhr = useRef({ wo: null, beginn: anfang.uhren?.beginn || 0, erinnert: null, antwort: null });
   const uhrVorgabe = useRef(anfang.uhren);
   useEffect(() => {
     if (!wo || uhr.current.wo === wo) return;
@@ -294,10 +294,15 @@ export function useAbruflauf(orte) {
     tippUhr.current = setTimeout(() => { tippUhr.current = null; merken.current(); }, TIPPEN_MERKEN_MS);
     return () => clearTimeout(tippUhr.current);
   }, [eingabe]);
-  useEffect(() => {
+  /** Alles, womit dieselbe Runde anderswo weitergeht (bereit.js). */
+  const stand = () => ({ titel: name, lauf, id: rundenId.current, uhren: { ...uhr.current, gelaufen: stoppuhr.gelaufen() } });
+  const abgeben = useRef(null);
+  abgeben.current = () => { if (!probe && !aufStart) zurueckgeben(lauf.fertig ? null : { basis: ort.basis, karten, zustaende, menge: vorgabe, runde: rundenMerkmal(ort.basis), stand: stand() }); };
+  /* Beim Verlassen ist beides da, bevor die Startseite danach sieht: darum im Layout. */
+  useLayoutEffect(() => {
     const sofort = () => { if (tippUhr.current) { clearTimeout(tippUhr.current); tippUhr.current = null; merken.current(); } };
     window.addEventListener("pagehide", sofort);
-    return () => { window.removeEventListener("pagehide", sofort); sofort(); };
+    return () => { window.removeEventListener("pagehide", sofort); sofort(); abgeben.current(); };
   }, []);
 
   /* Ein einzeln abgerufener Stapel gilt als geöffnet und merkt sich die Karte. */
@@ -360,8 +365,7 @@ export function useAbruflauf(orte) {
     bewerten, nachInnehalten, meldung, meldungWeg: () => setMeldung(null), rueckgaengig, bewertungAendern, aendert,
     ausnehmen, karteHeraus, karteErneuert, warumFalsch, nochEineRunde, umfang, weiterMit, endspurt, ausblick,
     seit: rundeSeit,
-    /** Alles, womit dieselbe Runde anderswo weitergeht (bereit.js). */
-    stand: () => ({ titel: name, lauf, id: rundenId.current, uhren: { ...uhr.current, gelaufen: stoppuhr.gelaufen() } }),
+    stand,
     markieren: () => aufgabe && karteAendern(aufgabe.karte.id, { starred: !markiert(aufgabe.karte) }),
     markiert: Boolean(aufgabe && markiert(aufgabe.karte)), probe, fach,
   };

@@ -76,7 +76,7 @@ test("standGilt: ein Jahr, nicht aus der Zukunft", async () => {
 
 test("weitermachenStelle: eine Stelle nur nach dem Blättern in den Karteikarten", async () => {
   const { weitermachenStelle } = await import("../src/core/weitermachen.js");
-  const von = (mehr) => weitermachenStelle({ setId: "x", karten: stapelKarten, heute: 19, abrufWeg: "/abrufen/f/stapel/x", ...mehr });
+  const von = (mehr) => weitermachenStelle({ setId: "x", karten: stapelKarten, dran: { faellig: 12, neu: 7 }, abrufWeg: "/abrufen/f/stapel/x", ...mehr });
   const kk = { stelle: 2, gesamt: 4, ids: ["a", "b", "c", "d"], start: 2 };
   const geblaettert = von({ eintrag: { setId: "x", modus: "karteikarten" }, kk });
   assert.deepEqual([geblaettert.stelle, geblaettert.gesamt, geblaettert.weg], [2, 4, "/stapel/x/karten"]);
@@ -86,11 +86,11 @@ test("weitermachenStelle: eine Stelle nur nach dem Blättern in den Karteikarten
     { eintrag: { setId: "x", modus: "karteikarten" }, kk: { ...kk, stelle: 0, start: 0 } }]) {
     const s = von(mehr);
     assert.equal(s.stelle, undefined);
-    assert.equal(s.offen, "19 heute");
+    assert.equal(s.offen, "12 fällig, 7 neu");
     assert.equal(s.weg, "/abrufen/f/stapel/x");
     assert.ok(s.karte);
   }
-  assert.deepEqual([von({ heute: 0 }).offen, von({ heute: 0 }).weg], ["Heute nichts fällig", "/stapel/x"]);
+  assert.deepEqual([von({ dran: null }).offen, von({ dran: null }).weg], ["Heute nichts fällig", "/stapel/x"]);
   assert.equal(von({ abrufWeg: null, ruht: true }).offen, "Ruht im Abrufen");
   assert.equal(von({ abrufWeg: null }).offen, "4 Karten");
 });

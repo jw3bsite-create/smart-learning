@@ -32,7 +32,9 @@ export function WegLoesung({ r }) {
   const [notizen, setNotizen] = useMerker("schrittNotizen", {});
   const erschienen = useMemo(() => r.uhr.current.beginn || Date.now(), [r.wo]);
   const alt = notizFuer(notizen, aufgabe.schluessel, erschienen);
-  const [entwurf, setEntwurf] = useState("");
+  /* Die jetzige steht im Feld, auch wenn die Runde inzwischen groß oder klein weitergeht. */
+  const jetzige = alt ? "" : notizen[aufgabe.schluessel]?.text || "";
+  const [entwurf, setEntwurf] = useState(null);          // null: nichts Ungespeichertes
   return (
     <>
       <p className="weg-urteil">{genau ? "Der ganze Weg stimmt." : "Ab Schritt " + ((erstesFalsch ?? 0) + 1) + " stimmt es nicht mehr."}</p>
@@ -43,10 +45,13 @@ export function WegLoesung({ r }) {
             {s.frage && <span className="neben"><Formel text={s.frage} /></span>}
             <span className="weg-antwort"><Formel text={s.antwort} /></span>
             {i === erstesFalsch && !probe && (
-              <input className="feld klein" {...ANTWORTFELD} value={entwurf} onChange={(e) => setEntwurf(e.target.value)}
+              <input className="feld klein" {...ANTWORTFELD} value={entwurf ?? jetzige} onChange={(e) => setEntwurf(e.target.value)}
                 aria-label="Was habe ich falsch gedacht? Freiwillig" placeholder="Was habe ich falsch gedacht?"
                 onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); e.stopPropagation(); e.currentTarget.blur(); } }}
-                onBlur={() => { if (entwurf.trim()) setNotizen((alle) => notizSetzen(alle, aufgabe.schluessel, { schritt: i, text: entwurf })); }} />
+                onBlur={() => {
+                  if (entwurf?.trim() || (entwurf !== null && jetzige)) setNotizen((alle) => notizSetzen(alle, aufgabe.schluessel, { schritt: i, text: entwurf }));
+                  setEntwurf(null);
+                }} />
             )}
           </div>
         </div>

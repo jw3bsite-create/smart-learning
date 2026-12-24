@@ -22,10 +22,34 @@
 /*  Formeln im Text finden                                               */
 /* ===================================================================== */
 
+/* Das nächste schließende Zeichen ab `ab`, ohne `\$`; -1, wenn keines kommt. */
+function schluss(s, ab, zeichen) {
+  for (let j = ab; j < s.length; j++) if (s.startsWith(zeichen, j) && s[j - 1] !== "\\") return j;
+  return -1;
+}
+
+/*
+ * Die Formel, die bei `i` beginnt: `{ ende, inhalt, block }`, sonst `{ ende }`
+ * für Zeichen, die Text bleiben. `$$` wird immer als Paar genommen, sonst
+ * bliebe vor und hinter der Formel ein einzelnes Dollarzeichen stehen.
+ */
+function formelBei(s, i) {
+  if (s[i + 1] === "$") {
+    const j = schluss(s, i + 2, "$$");
+    const inhalt = j < 0 ? "" : s.slice(i + 2, j).trim();
+    return inhalt ? { ende: j + 2, inhalt, block: true } : { ende: i + 2 };
+  }
+  const j = schluss(s, i + 1, "$");
+  /* „5 $ und $$x$$“: Ein Geldbetrag greift nicht nach der nächsten Formel. */
+  const vorBlock = j > 0 && s[j + 1] === "$" && /\s/.test(s[j - 1]);
+  return j < 0 || vorBlock ? { ende: i + 1 } : { ende: j + 1, inhalt: s.slice(i + 1, j), block: false };
+}
+
 /**
- * Zerlegt Text in Stücke: gewöhnlicher Text und Formeln zwischen `$…$`.
- * Ein einzelnes Dollarzeichen ohne Gegenstück bleibt Text — „5 $" soll kein
- * halber Formelsatz werden.
+ * Zerlegt Text in Stücke: gewöhnlicher Text, Formeln zwischen `$…$` und
+ * abgesetzte zwischen `$$…$$` (`block`, auch über mehrere Zeilen). Ein
+ * Dollarzeichen ohne Gegenstück bleibt Text, „5 $“ soll kein halber
+ * Formelsatz werden.
  */
 export function teile(text) {
   const s = String(text ?? "");
@@ -34,18 +58,14 @@ export function teile(text) {
   let i = 0;
   while (i < s.length) {
     if (s[i] === "\\" && s[i + 1] === "$") { rest += "$"; i += 2; continue; }
-    if (s[i] === "$") {
-      let j = i + 1;
-      while (j < s.length && !(s[j] === "$" && s[j - 1] !== "\\")) j++;
-      if (j < s.length && j > i + 1) {
-        if (rest) { stuecke.push({ formel: false, inhalt: rest }); rest = ""; }
-        stuecke.push({ formel: true, inhalt: s.slice(i + 1, j) });
-        i = j + 1;
-        continue;
-      }
+    if (s[i] !== "$") { rest += s[i]; i += 1; continue; }
+    const f = formelBei(s, i);
+    if (f.inhalt === undefined) rest += s.slice(i, f.ende);
+    else {
+      if (rest) { stuecke.push({ formel: false, inhalt: rest }); rest = ""; }
+      stuecke.push(f.block ? { formel: true, inhalt: f.inhalt, block: true } : { formel: true, inhalt: f.inhalt });
     }
-    rest += s[i];
-    i += 1;
+    i = f.ende;
   }
   if (rest) stuecke.push({ formel: false, inhalt: rest });
   return stuecke;
@@ -107,7 +127,15 @@ const RUECK_HOCH = Object.fromEntries(Object.entries(HOCH).map(([a, b]) => [b, a
  * ein Glied haben, sonst läse sich „x/2" als „(x)/(2)".
  */
 export function alsKlartext(text) {
-  return teile(text).map((t) => (t.formel ? formelKlartext(t.inhalt) : t.inhalt)).join("");
+  let aus = "", nachBlock = false;
+  for (const t of teile(text)) {
+    let stueck = t.formel ? formelKlartext(t.block ? t.inhalt.replace(/\s*\n\s*/g, " ") : t.inhalt) : t.inhalt;
+    /* Eine abgesetzte Formel klebt nicht am Wort daneben. */
+    if ((t.block || nachBlock) && aus && !/\s$/.test(aus) && !/^[\s.,;:!?)]/.test(stueck)) stueck = " " + stueck;
+    aus += stueck;
+    nachBlock = !!t.block;
+  }
+  return aus;
 }
 
 function klammer(teil) {
@@ -173,7 +201,7 @@ export function editorZuKatex(latex) {
 }
 
 /**
- * Wo im Kartentext die Formeln stehen. → [{ anfang, ende, inhalt }]
+ * Wo im Kartentext die Formeln stehen. → [{ anfang, ende, inhalt, block }]
  * `anfang` zeigt auf das öffnende, `ende` hinter das schließende
  * Dollarzeichen. Damit lässt sich eine Formel gezielt ersetzen, ohne den
  * Text drumherum anzufassen.
@@ -184,16 +212,10 @@ export function formelStellen(text) {
   let i = 0;
   while (i < s.length) {
     if (s[i] === "\\" && s[i + 1] === "$") { i += 2; continue; }
-    if (s[i] === "$") {
-      let j = i + 1;
-      while (j < s.length && !(s[j] === "$" && s[j - 1] !== "\\")) j++;
-      if (j < s.length && j > i + 1) {
-        stellen.push({ anfang: i, ende: j + 1, inhalt: s.slice(i + 1, j) });
-        i = j + 1;
-        continue;
-      }
-    }
-    i += 1;
+    if (s[i] !== "$") { i += 1; continue; }
+    const f = formelBei(s, i);
+    if (f.inhalt !== undefined) stellen.push({ anfang: i, ende: f.ende, inhalt: f.inhalt, block: f.block });
+    i = f.ende;
   }
   return stellen;
 }
@@ -202,5 +224,17 @@ export function formelStellen(text) {
 export function ersetzeFormel(text, stelle, latex) {
   const s = String(text ?? "");
   const neu = editorZuKatex(latex);
-  return s.slice(0, stelle.anfang) + (neu ? "$" + neu + "$" : "") + s.slice(stelle.ende);
+  const zeichen = stelle.block ? "$$" : "$";
+  return s.slice(0, stelle.anfang) + (neu ? zeichen + neu + zeichen : "") + s.slice(stelle.ende);
+}
+
+/**
+ * Für eingefügte Listen, die Zeile für Zeile gelesen werden: Eine abgesetzte
+ * Formel rückt auf eine Zeile, sonst zerschnitte sie die Karte. Nur was nach
+ * Formel aussieht, zwei „$$“ als Preisstufen bleiben auf ihren Zeilen.
+ */
+export function blockAufEineZeile(text) {
+  return String(text ?? "").replace(/(?<!\\)\$\$([^$\t]*?)(?<!\\)\$\$/g, (alles, innen) =>
+    (/[\\^_{}=]/.test(innen) && !/\n[ \t]*\n/.test(innen)
+      ? "$$" + innen.trim().replace(/\s*\n\s*/g, " ") + "$$" : alles));
 }

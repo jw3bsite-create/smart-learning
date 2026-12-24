@@ -83,6 +83,22 @@ export function fachordnerZweig(ordner, kennung) {
 }
 
 /**
+ * Wie viele Stapel in einem Ordner liegen, die seiner Unterordner mitgezählt —
+ * eine Rechnung für jede Stelle, an der ein Ordner mit seiner Zahl steht.
+ * Ruhende zählen mit, sie liegen ja darin; `fachId` lässt nur die eines Fachs
+ * gelten.
+ */
+export function stapelImZweig(stapel, ordner, ordnerId, fachId = null) {
+  const zweig = fachordnerZweig(ordner, ordnerId);
+  return stapel.filter((s) => !s.deleted && zweig.has(s.folderId) && (!fachId || s.subjectId === fachId)).length;
+}
+
+/** Die Ordner einer Ebene im Fach mit ihrer Zahl: `[{ ordner, stapel }]`. */
+export function fachordnerListe(stapel, ordner, fachId, elternId = null) {
+  return ordnerImFach(ordner, fachId, elternId).map((o) => ({ ordner: o, stapel: stapelImZweig(stapel, ordner, o.id, fachId) }));
+}
+
+/**
  * Was beim Auflösen eines Fachordners geschieht: Seine Stapel und
  * Unterordner rücken eine Ebene hinauf, er selbst geht in den Papierkorb.
  * Kein Stapel und keine Karte wird dabei gelöscht.

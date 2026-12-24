@@ -1,8 +1,8 @@
 /* Stapelliste, Suche und Stapelseite (core/stapelliste.js, core/stapelseite.js). */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { heuteDran, stapelAngaben, filterFuer, stapelGruppen, stapelZusatz, unterordner, stapelImOrdner, ordnerPfad, suche } from "../src/core/stapelliste.js";
-import { kartenFolge, anfangDavon, abrufKnopf, gesunken, karteBei, kartenTage } from "../src/core/stapelseite.js";
+import { heuteDran, stapelAngaben, filterFuer, stapelGruppen, stapelZusatz, vorlesText, unterordner, stapelImOrdner, ordnerPfad, suche, trefferText } from "../src/core/stapelliste.js";
+import { kartenFolge, anfangDavon, abrufKnopf, knopfSatz, gesunken, karteBei, kartenTage } from "../src/core/stapelseite.js";
 
 const TAG = 86400000;
 const zeit = new Date(2026, 11, 22, 12).getTime();
@@ -25,7 +25,7 @@ const heute = heuteDran({ stapel, kartenVon, zustaende, faecher, zeit });
 const angaben = stapelAngaben({ stapel, kartenVon, faecher, ordner, reviews, heute, zeit });
 
 test("Heute dran: das Meiste zuerst, ohne Ruhende und ohne Stapel ohne Fach", () => {
-  assert.deepEqual(heute.map((x) => [x.stapel.id, x.heute]), [["a", 2], ["k", 1]]);
+  assert.deepEqual(heute.map((x) => [x.stapel.id, x.heute, x.faellig, x.neu]), [["a", 2, 2, 0], ["k", 1, 1, 0]]);
 });
 
 test("Filter: nur Fächer mit Stapeln, Aufräumen nur bei Bedarf", () => {
@@ -63,8 +63,21 @@ test("Die kleine Zeile nennt, wonach sortiert ist, und immer Klausur und Ruhe", 
   assert.equal(stapelZusatz(stapel[4], mit.get("r"), "fach"), "Ruht im Abrufen");
   assert.equal(stapelZusatz(stapel[1], mit.get("k"), "fach"), "");
   assert.equal(stapelZusatz(stapel[1], mit.get("k"), "karten"), "Eine Karte");
-  assert.equal(stapelZusatz(stapel[1], mit.get("k"), "faellig"), "1 heute");
+  assert.equal(stapelZusatz(stapel[1], mit.get("k"), "faellig"), "1 fällig");
   assert.equal(stapelZusatz(stapel[3], mit.get("o"), "gelernt"), "Noch nie gelernt");
+});
+
+test("Vorgelesen wird dieselbe Zahl, die auch zu sehen ist", () => {
+  const stapel = { id: "b", subjectId: "f", title: "Vokabeln", richtungen: ["td", "dt"] };
+  const karten = [1, 2, 3].map((i) => ({ id: "v" + i, setId: "b", term: "a", definition: "b" }));
+  const dran = { reps: 2, state: 2, stability: 3, due: 1 };
+  const zustaende = { "v1:td": dran, "v1:dt": dran, "v2:td": dran };   // v2 in der einen Richtung nie gesehen, v3 in keiner
+  const [x] = heuteDran({ stapel: [stapel], kartenVon: () => karten, zustaende, faecher: [{ id: "f", name: "Spanisch", neuProTag: 0 }] });
+  assert.equal(x.faellig, 3);
+  assert.equal(vorlesText({ stapel, karten, zustaende }), "3 Karten, 3 fällig");
+  assert.equal(vorlesText({ stapel, karten, zustaende, zusatz: "3 fällig, 2 neu" }), "3 Karten", "nicht zweimal");
+  assert.equal(vorlesText({ stapel: { ...stapel, ruht: { seit: 1, tage: 9 } }, karten, zustaende }), "3 Karten", "Ruhendes kommt nicht dran");
+  assert.equal(vorlesText({ stapel, karten: karten.slice(2), zustaende }), "eine Karte");
 });
 
 test("Ordner: Fachordner fehlen oben, Unterordner zählen mit", () => {
@@ -87,6 +100,34 @@ test("Suche: alle Wörter, egal wo sie stehen, auch in Formeln", () => {
   assert.deepEqual(s("steigung berechnen").karten.map((k) => k.id), ["w"], "auch die Schritte eines Rechenwegs");
   assert.deepEqual(s("mathe").faecher.map((f) => f.id), ["m"]);
   assert.deepEqual(s("analysis").ordner.map((o) => o.id), ["fo"]);
+});
+
+test("Suche verzeiht einen Tippfehler je Wort, Umlaute und Betonungszeichen", () => {
+  const mehr = [karte("e", "a", { term: "Echokammer im Netz", definition: "Straße, Café" }),
+    karte("g", "a", { term: "Änderungsrate", definition: "Steigung" }),
+    karte("j", "a", { term: "Sturm auf die Bastille", definition: "1789" }),
+    karte("i", "a", { term: "IT und pH", definition: "kurz" }),
+    karte("x", "a", { term: "Echokamer", definition: "falsch geschrieben" })];
+  const s = (b) => suche(b, { stapel, karten: mehr, faecher, ordner }).karten.map((k) => k.id);
+  assert.deepEqual(s("echokamer"), ["x", "e"], "genaue Treffer zuerst");
+  assert.deepEqual(s("echokammer"), ["e", "x"]);
+  for (const wort of ["ekhokammer", "echokammmer", "echkammer", "ehcokammer"]) assert.ok(s(wort).includes("e"), wort);
+  assert.deepEqual(s("ekhokamer"), ["x"], "zwei Fehler sind zu viel");
+  assert.deepEqual(s("Aenderungsrate"), ["g"]);
+  assert.deepEqual(s("anderungsrate"), ["g"]);
+  assert.deepEqual(s("strasse cafe"), ["e"]);
+  assert.deepEqual(s("echokamer steigung"), [], "jedes Wort muss treffen");
+  assert.deepEqual(s("1789"), ["j"]);
+  assert.deepEqual(s("1798"), [], "Zahlen vertragen keinen Tippfehler");
+  assert.deepEqual(s("pk"), [], "kurze Wörter auch nicht");
+  assert.deepEqual(suche("lyrick", { stapel, karten: mehr, faecher, ordner }).stapel.map((x) => x.id), ["l"]);
+});
+
+test("Gezählt wird in ganzen Wörtern, Nullen fehlen", () => {
+  const t = (f, o, s, k) => trefferText({ faecher: Array(f), ordner: Array(o), stapel: Array(s), karten: Array(k) });
+  assert.equal(t(0, 0, 0, 1), "1 Karte");
+  assert.equal(t(1, 0, 2, 3), "3 Karten, 2 Stapel, 1 Fach");
+  assert.equal(t(2, 1, 0, 0), "2 Fächer, 1 Ordner");
 });
 
 /* ------------------------------ Stapelseite ---------------------------- */
@@ -124,6 +165,10 @@ test("Der Anfang der Liste endet nie auf einer Überschrift", () => {
 });
 
 test("Der große Knopf hält, was er sagt", () => {
+  /* Darunter steht, woraus die Zahl besteht, sobald neue dabei sind. */
+  assert.equal(knopfSatz({ heute: 12, faellig: 8, neu: 4 }), "8 fällig, 4 neu");
+  assert.equal(knopfSatz({ heute: 8, faellig: 8, neu: 0 }), "");
+  assert.equal(knopfSatz({ heute: 0, faellig: 0, neu: 0, naechste: zeit + TAG }, zeit), "Heute ist hier nichts fällig. Die nächste Karte kommt morgen.");
   assert.deepEqual(abrufKnopf(0), { text: "Noch eine Runde", menge: null });
   assert.deepEqual(abrufKnopf(1), { text: "Eine Karte abrufen", menge: "frei" });
   assert.deepEqual(abrufKnopf(6), { text: "6 Karten abrufen", menge: "frei" });

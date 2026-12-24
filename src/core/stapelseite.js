@@ -8,6 +8,7 @@ import { gliederung } from "./abschnitte.js";
 import { istRelevant, richtungenFuer } from "./model.js";
 import { tageBisTermin } from "./lote.js";
 import { umfangVon } from "./rundenwahl.js";
+import { dranText } from "./warteschlange.js";
 import { lerntagBeginn } from "./util.js";
 
 export const KARTEN_FOLGEN = [{ id: "eigen", name: "Der Reihe nach" }, { id: "schwach", name: "Schwächste zuerst" }];
@@ -85,6 +86,13 @@ export function naechsterSatz(naechste, zeit = Date.now()) {
   const tage = Math.max(1, Math.round((lerntagBeginn(naechste) - lerntagBeginn(zeit)) / 86400000));
   return "Heute ist hier nichts fällig. Die nächste Karte kommt " + (tage === 1 ? "morgen." : "in " + tage + " Tagen.");
 }
+
+/**
+ * Der Satz unter dem großen Knopf: woraus seine Zahl besteht, sobald neue
+ * Karten dabei sind, und wann es weitergeht, wenn heute nichts wartet.
+ */
+export const knopfSatz = ({ heute, faellig, neu, naechste }, zeit = Date.now()) =>
+  (heute ? (neu ? dranText({ faellig, neu }) : "") : naechsterSatz(naechste, zeit));
 
 /** Welche Linien seit dem letzten Besuch tiefer hängen, in ihrer Folge. */
 export function gesunken(vorher, lote) {
