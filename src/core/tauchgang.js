@@ -57,9 +57,9 @@ export const istNacht = (zeit = Date.now()) => { const h = new Date(zeit).getHou
  * er später, soll das Bild nicht springen.
  */
 export function feld({ breite, hoehe, textOben = hoehe, textZuerst = textOben }) {
-  const f = breite < 600 ? Math.min(breite / BREITE, Math.max(0.85, textZuerst / 250)) : klammer(hoehe / 632, 0.9, 1.9);
+  const f = breite < 600 ? Math.min(breite / BREITE, Math.max(0.85, textZuerst / 262)) : klammer(hoehe / 632, 0.9, 1.9);
   const b = Math.min(breite / f, 460);
-  return { f, breite: b, links: (breite - b * f) / 2, luft: (breite / f - b) / 2, halt: klammer(textOben / f - 190, 58, HALT) };
+  return { f, breite: b, links: (breite - b * f) / 2, luft: (breite / f - b) / 2, halt: klammer(textOben / f - 178, 58, HALT) };
 }
 
 /* ------------------------------- Die Linien ------------------------------ */

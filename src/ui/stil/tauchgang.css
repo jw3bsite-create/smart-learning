@@ -15,6 +15,8 @@
 
 .tauch-fuss { position: absolute; left: 0; right: 0; bottom: 0; max-height: 100%; padding-top: 70px; will-change: transform; }
 .tauch-fuss.rollt { overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; }
+/* Den Abstand nach oben hat schon der Verlauf darüber. */
+.tauch .abruf-ende-text { padding-top: 0; }
 /* Fachfarben für dunklen Grund, auch bei heller Farbwahl. */
 :root .tauch .fach { --f-seite: var(--f-hell); }
 

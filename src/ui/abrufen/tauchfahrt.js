@@ -203,7 +203,8 @@ export function useTauchfahrt(refs, bild, { nacht, aufAnkunft }) {
       zug = null;
       if (!war) return;
       if (!war.zieht && z.fuss) { if (e.type === "pointerup") angekommen(); return; }
-      if (war.zieht || z.ort < 0 || z.ort > z.ziel) gleiten(auslauf(z.ort, war.zieht && e.type === "pointerup" ? -tempoAmEnde(war, e.timeStamp) : 0, z.ziel));
+      const schwung = war.zieht && e.type === "pointerup" && bewegt() ? -tempoAmEnde(war, e.timeStamp) : 0;
+      if (war.zieht || z.ort < 0 || z.ort > z.ziel) gleiten(auslauf(z.ort, schwung, z.ziel));
     };
     const rad = (e) => {
       if (e.ctrlKey || imText(e.target) || !z.begonnen) return;

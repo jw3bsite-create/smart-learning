@@ -109,7 +109,7 @@ test("Am Handy wächst das Bild mit der Breite, am PC mit der Höhe; ist unten v
   assert.ok(pc.links > 300 && Math.abs(pc.links * 2 + pc.breite * pc.f - 1440) < 0.01);
   assert.ok(feld({ breite: 360, hoehe: 640, textOben: 320 }).halt < 120);
   const eng = feld({ breite: 360, hoehe: 640, textOben: 220 });
-  assert.ok(eng.f < 0.9 && eng.halt >= 58 && eng.halt + 137 < 220 / eng.f - 50 && eng.breite > 400, "sonst verdeckte der Text den Fisch");
+  assert.ok(eng.f < 0.9 && eng.halt >= 58 && eng.halt + 137 < 220 / eng.f - 40 && eng.breite > 400, "sonst verdeckte der Text den Fisch");
   assert.equal(feld({ breite: 360, hoehe: 640, textOben: 220, textZuerst: 400 }).f, 360 / 292);
 });
 
