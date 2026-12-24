@@ -273,6 +273,11 @@ test("Offene Runde, am anderen Gerät ging es weiter: Dort Beantwortetes fällt 
   assert.deepEqual([mitB.vonDort, mitB.weiter, mitB.lauf.stelle, mitB.lauf.ergebnisse.length, mitB.id], [true, true, 2, 2, "r1"]);
   assert.ok(offene(mitB).includes("b") && offene(mitB).includes("a"), offene(mitB));
 
+  /* Kommt er erst danach, holt er nach, was fehlt, und die offene Karte bleibt aufgedeckt. */
+  const spaetB = ziehen({ ...hier, lauf: { ...einschaetzen(nurB.lauf, 1, { danach: true, einTipp: true }), haken: [2] } }, { ...eigen, "b:td": stand("b", JETZT + 9000) }, schnapp(dort, JETZT + 9001));
+  assert.deepEqual([aktuelle(nurB.lauf).schluessel, aktuelle(spaetB.lauf).schluessel, spaetB.lauf.phase, spaetB.lauf.haken, spaetB.weiter, spaetB.lauf.stelle], ["c:td", "c:td", "aufgedeckt", [2], false, 2]);
+  assert.ok(offene(spaetB).includes("b"), offene(spaetB));
+
   /* Beide machten weiter: Der Schnappschuss kennt a nicht, also gilt die Runde von hier. */
   const ohneA = schnapp({ ...lauf(["a", "b", "c", "d"]) }, JETZT + 9001);
   assert.equal(ziehen(hier, eigen, ohneA), null);

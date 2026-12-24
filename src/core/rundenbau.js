@@ -132,10 +132,10 @@ export function rundeNachziehen(plan, { mit, gespeichert = null, davor, danach =
   if (gespeichert && (gespeichert.id === mit.id || !mit.id) && rundeGilt(gespeichert, { zeit })) {
     const eigene = lauf.ergebnisse.map((e) => e.zeit), dort = new Set(gespeichert.ergebnisse.map((e) => e.zeit));
     const erledigt = weg.has(hier.schluessel) || gespeichert.ergebnisse.some((e) => e.schluessel === hier.schluessel && !eigene.includes(e.zeit));
-    const neu = mitAugenblick(rundeBeginnen(plan, { gespeichert, danach, zeit }), mit, { gespeichert, zeit });
-    const dieselbe = aktuelle(neu.lauf)?.schluessel === hier.schluessel && neu.lauf.stelle === lauf.stelle;
+    const neu = rundeBeginnen(plan, { gespeichert, danach, zeit }), dieselbe = aktuelle(neu.lauf)?.schluessel === hier.schluessel;
+    /* Dieselbe Karte kann dort an anderer Stelle stehen: Kam der Schnappschuss erst nach den Lernständen, fehlt hier schon, was dort beantwortet ist. */
     if (neu.id === gespeichert.id && eigene.every((z) => dort.has(z)) && (erledigt || dieselbe))
-      return { lauf: neu.lauf, id: neu.id, uhren: neu.uhren, weiter: erledigt, vonDort: true };
+      return { ...(erledigt ? neu : { id: neu.id, lauf: antwortUebernehmen(neu.lauf, lauf), uhren: mit.uhren }), weiter: erledigt, vonDort: true };
   }
   return weg.size ? { lauf: schluesselHeraus(lauf, weg, { danach }), id: mit.id, uhren: null, weiter: weg.has(hier.schluessel), vonDort: false } : null;
 }

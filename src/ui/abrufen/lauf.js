@@ -395,7 +395,7 @@ export function useAbruflauf(orte) {
     if (!x.lauf.fertig) gemerkt.current = x.lauf;
     if (x.vonDort) gesichert.current = s.zeit;
     rundenId.current = x.id;
-    uhrVorgabe.current = x.weiter ? x.uhren : null;
+    uhrVorgabe.current = x.weiter || x.lauf.stelle !== lauf.stelle ? x.uhren : null;
     setLauf(x.lauf);
     if (x.weiter) setMeldung({ zeit: Date.now(), text: "Am anderen Gerät schon beantwortet" });
   };
