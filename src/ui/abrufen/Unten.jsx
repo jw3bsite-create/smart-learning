@@ -2,6 +2,9 @@
  * Die Antworten unten: Feld, „Wie sicher bist du?“, dann die Bewertung. Immer
  * am selben Platz, damit der Daumen nicht suchen muss. `aufStart`: unter der
  * Frage der Startseite, ohne „Kommt nicht dran“ und „Warum lag ich falsch?“.
+ *
+ * Jede Karte hat ihre eigenen Knöpfe (`key={wo}`): Zieht die Runde nach, während
+ * ein Finger aufliegt, gälte das Loslassen sonst für die nächste Karte (269).
  */
 
 import React, { useEffect, useState } from "react";
@@ -31,10 +34,10 @@ export default function Unten({ r, feld, feldOffen, wahlfrei, tippen, imKopf, wa
               : breit ? <p className="abruf-frage-dazu">{r.grund || WIE_GUT}</p>
                 : r.grund && <div className="bewertung-grund"><span className="abruf-meldung">{r.grund}</span></div>}
             <p className="nur-vorlesen" role="status">{r.grund}</p>
-            <Bewertung r={r} schutz={schutz} breit={breit} />
+            <Bewertung key={wo} r={r} schutz={schutz} breit={breit} />
           </>
         )}
-        {!lauf.innehalten && !r.probe && !aufStart && <button type="button" className="abruf-leise" onClick={wenn(r.ausnehmen)}>Kommt nicht dran</button>}
+        {!lauf.innehalten && !r.probe && !aufStart && <button key={wo} type="button" className="abruf-leise" onClick={wenn(r.ausnehmen)}>Kommt nicht dran</button>}
       </footer>
     );
   }
@@ -62,9 +65,9 @@ export default function Unten({ r, feld, feldOffen, wahlfrei, tippen, imKopf, wa
           : lauf.phase === "tippen" && wahlfrei && !rechenweg && (
             <button type="button" className="textknopf" onClick={() => (feldOffen ? imKopf() : tippen())}>{feldOffen ? "Lieber im Kopf" : "Lieber tippen"}</button>)}
       </div>
-      {einschaetzung ? <Einschaetzung waehlen={waehlen} schluessel={wo + lauf.phase} />
-        : rechenweg ? <Knopf art="voll breit" disabled={!lauf.eingabe.trim()} onClick={wenn(r.schrittPruefen)}>{letzterSchritt ? "Weg abschließen" : "Nächster Schritt"}</Knopf>
-          : <Knopf art="voll breit" onClick={wenn(fertig)}>{r.danach && !r.aufgabe.wiederholung ? "Antwort fertig" : "Lösung zeigen"}</Knopf>}
+      {einschaetzung ? <Einschaetzung key={wo} waehlen={waehlen} schluessel={wo + lauf.phase} />
+        : rechenweg ? <Knopf key={wo} art="voll breit" disabled={!lauf.eingabe.trim()} onClick={wenn(r.schrittPruefen)}>{letzterSchritt ? "Weg abschließen" : "Nächster Schritt"}</Knopf>
+          : <Knopf key={wo} art="voll breit" onClick={wenn(fertig)}>{r.danach && !r.aufgabe.wiederholung ? "Antwort fertig" : "Lösung zeigen"}</Knopf>}
     </footer>
   );
 }

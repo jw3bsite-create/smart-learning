@@ -1,6 +1,6 @@
 /* Beide Geräte haben dieselbe Runde offen, und dieses deckt eine Karte erst auf, nachdem das andere sie beantwortet
    hat. Sein gespeicherter Stand ist dann jünger als die Antwort und weiß trotzdem nichts von ihr. */
-import { cloudAnschliessen, oeffnen, warte, vorstellen, UHR } from "../hilfen.mjs";
+import { cloudAnschliessen, finger, oeffnen, warte, vorstellen, UHR } from "../hilfen.mjs";
 import { mitEigenen, rundeStellen, KARTEN } from "./abrufen-gross.mjs";
 import { anmelden, griffe, wiederDa } from "./abrufen-geraete.mjs";
 
@@ -22,7 +22,7 @@ export async function pruefen(w) {
       await cloudAnschliessen(b, cloud);
       await anmelden(griffe(b));
       for (const s of [a, b]) await griffe(s).gehe("/start");
-      await tun(a, b);
+      await tun(a, b, eins.kontext);
     } finally { await eins.schliessen(); await andres.schliessen(); }
   };
   const frage = (s, wo) => s.locator(FRAGE[wo]).innerText();
@@ -70,5 +70,21 @@ export async function pruefen(w) {
     await griffe(a).neuLaden();
     soll((await frage(a, KLEIN)) === KARTEN.lang[0], "nach dem Neuladen: " + await frage(a, KLEIN));
     soll((await verbucht(a, "gk_kurz")) === "normal", "verbucht: " + await verbucht(a, "gk_kurz"));
+  }));
+
+  await schritt("Der Finger liegt noch auf „Unsicher“, und die Karte wechselt: Loslassen gilt nicht für die nächste", () => zuZweit(async (a, b, kontext) => {
+    await antworten(b, KLEIN);
+    await warte(2300);
+    await holt(b);
+    const f = await finger(kontext, a), r = await a.locator(KLEIN + " .einschaetzung button").nth(1).boundingBox();
+    await f.auf({ x: r.x + r.width / 2, y: r.y + r.height / 2 });
+    await holt(a);
+    soll((await frage(a, KLEIN)) === KARTEN.lang[0], "nach dem Abgleich: " + await frage(a, KLEIN));
+    soll(!(await a.locator(".antwort-marke.da").count()), "die Markierung steht noch auf der nächsten Karte");
+    await f.los();
+    await warte(700);
+    soll(!(await a.locator(KLEIN + " .bewertung").count()), "die nächste Karte wurde aufgedeckt");
+    await antworten(a, KLEIN);
+    soll((await verbucht(a, "gk_lang")) === "normal", "danach lässt sie sich nicht beantworten");
   }));
 }
