@@ -36,10 +36,13 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, knopf, ausDb,
     soll(stand.breit <= 0, "seitlich zu breit um " + stand.breit);
   });
   const abschnitt = (name) => seite.locator(".rueckblick section").filter({ has: seite.getByRole("heading", { name, exact: true }) });
-  await schritt("Was sitzt: die vier Stufen ergeben zusammen hundert Prozent", async () => {
+  await schritt("Was sitzt: vier Schichten, nach unten dunkler, ergeben zusammen den Bestand", async () => {
     await gehe("/statistik", 900);
-    const teile = await abschnitt("Was sitzt").locator(".faeden dd").allInnerTexts();
-    soll(teile.length === 4 && teile.reduce((n, t) => n + parseInt(t, 10), 0) === 100, "es sind " + teile.join(", "));
+    const kasten = abschnitt("Was sitzt"), teile = await kasten.locator(".tiefen b").allInnerTexts();
+    const bestand = Number(/von (\d+) Abfragen/.exec(await kasten.locator("p.neben").innerText())?.[1]);
+    soll(teile.length === 4 && bestand > 0 && teile.reduce((n, t) => n + Number(t), 0) === bestand, teile.join(" + ") + " ist nicht " + bestand);
+    const hell = await kasten.locator(".tiefen li").evaluateAll((liste) => liste.map((e) => getComputedStyle(e).backgroundColor.match(/\d+/g).reduce((n, x) => n + Number(x), 0)));
+    soll(hell.every((h, i) => !i || h < hell[i - 1]), "nicht dunkler nach unten: " + hell);
   });
   await schritt("Was heute dran ist, steht unter Fortschritt und in der Rundenauswahl gleich", async () => {
     const satz = await abschnitt("Was sitzt").locator("p.neben").innerText();
@@ -53,6 +56,25 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, knopf, ausDb,
     soll(await blatt.getByRole("button", { name: "Alle " + alle, exact: true }).count() === 1, "kein Knopf „Alle " + alle + "“");
     await seite.keyboard.press("Escape"); await warte(400);
     await gehe("/statistik", 900);
+  });
+  await schritt("Logbuch: Ein Tipp auf die Lerntage zeigt dieselbe Reihe wie der Fortschritt und führt dorthin", async () => {
+    const reihe = await abschnitt("In Folge").locator(".rueck-zahl").innerText(), satz = await abschnitt("In Folge").locator("p.neben").innerText();
+    await gehe("/start", 900);
+    soll(!await seite.locator(".fisch").count(), "der Fisch schwimmt auf der Startseite");
+    await seite.locator(".start-woche").click();
+    const blatt = seite.getByRole("dialog", { name: "Logbuch" });
+    await blatt.waitFor();
+    soll(await blatt.locator(".fisch").count() === 1, "kein Fisch im Logbuch");
+    soll(await blatt.locator(".logbuch-tage").innerText() === reihe + " am Stück", "im Logbuch: " + await blatt.locator(".logbuch-tage").innerText() + ", im Fortschritt: " + reihe);
+    const wert = (name) => blatt.locator(".listenzeile").filter({ hasText: name }).locator(".zeile-wert").innerText();
+    const beste = await wert("Längste Reihe"), laenger = /längste Reihe waren (\d+ Tage?)/.exec(satz)?.[1];
+    soll(beste === (laenger || reihe), "längste Reihe: " + beste + ", sonst: " + (laenger || reihe));
+    soll(/^[0-2] von 2$/.test(await wert("Ruhetage übrig")), "Ruhetage: " + await wert("Ruhetage übrig"));
+    await seite.keyboard.press("Escape"); await warte(400);
+    soll(!await seite.getByRole("dialog").count(), "Esc schließt nicht");
+    await seite.locator(".start-woche").click();
+    await blatt.getByRole("button", { name: "Fortschritt ansehen" }).click(); await warte(900);
+    soll((await seite.evaluate(() => location.hash)) === "#/statistik" && !await seite.getByRole("dialog").count(), "nicht beim Fortschritt");
   });
   await schritt("Zeit je Fach führt ins Fach, Stapel in den Stapel", async () => {
     await seite.locator(".zeit-fach").first().click();
@@ -114,5 +136,47 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, knopf, ausDb,
     await gehe("/statistik", 1200);
     const da = await neue(), sekunden = da.map((z) => z.sekunden).sort((a, b) => b - a), n = (await abrufe()) - vorher;
     soll(n === 4 && da.length === 2 && da.every((z) => z.art === "lernen" && z.bereich === "abrufen") && sekunden[0] > 95 && sekunden[0] < 125 && sekunden[1] >= 20 && sekunden[1] < 35, n + " Abrufe, gezählt: " + JSON.stringify(da));
+  });
+  await schritt("Was sitzt: Bei 360 Punkten und großer Schrift bricht neben vierstelligen Zahlen kein Name", async () => {
+    await gehe("/statistik", 900);
+    const vorher = seite.viewportSize(), gebrochen = [];
+    for (const breite of [390, 375, 360, 320]) {
+      await seite.setViewportSize({ width: breite, height: 844 }); await warte(200);
+      gebrochen.push(...await abschnitt("Was sitzt").locator(".tiefen").evaluate((e, b) => {
+        document.documentElement.style.setProperty("--gr", "1.12");
+        e.querySelectorAll("b").forEach((z, i) => { z.dataset.echt ??= z.textContent; z.textContent = 2345 - i; });
+        const aus = [...e.querySelectorAll("strong")].filter((s) => s.offsetHeight > parseFloat(getComputedStyle(s).lineHeight) * 1.5).map((s) => b + ": " + s.textContent);
+        if (e.scrollWidth > e.clientWidth) aus.push(b + ": zu breit");
+        e.querySelectorAll("b").forEach((z) => { z.textContent = z.dataset.echt; });
+        document.documentElement.style.removeProperty("--gr");
+        return aus;
+      }, breite));
+    }
+    await seite.setViewportSize(vorher);
+    soll(!gebrochen.length, "gebrochen: " + gebrochen.join(", "));
+  });
+  await schritt("Logbuch: Solange ältere Antworten noch laden, steht keine Zahl da, und danach springt nichts", async () => {
+    /* Ab 4.000 Antworten kommen zuerst nur 35 Tage. Der Rest wird hier zwei Sekunden aufgehalten. */
+    const muster = (await ausDb("reviews")).find((r) => r.flag === "normal"), mittag = new Date().setHours(12, 0, 0, 0);
+    await einspielen(seite, { reviews: Array.from({ length: 4800 }, (_, i) => ({ ...muster, id: "alt" + i, zeit: mittag - (100 + (i % 120)) * 86400000 + i * 100 })) });
+    await seite.addInitScript(() => {
+      const echt = IDBObjectStore.prototype.getAll;
+      IDBObjectStore.prototype.getAll = function (...a) {
+        const anfrage = echt.apply(this, a), ende = Date.now() + 2500;
+        const halten = () => { if (Date.now() < ende) this.count().onsuccess = halten; };
+        if (this.name === "reviews" && !a.length) halten();
+        return anfrage;
+      };
+    });
+    await gehe("/start"); await seite.reload();
+    await seite.locator(".start-woche").click();
+    const blatt = seite.getByRole("dialog", { name: "Logbuch" });
+    await blatt.waitFor(); await warte(600);
+    const frueh = await blatt.innerText(), hoch = (await blatt.boundingBox()).height, fisch = await blatt.locator(".fisch").evaluate((e) => getComputedStyle(e).visibility);
+    soll(!/\d/.test(frueh) && fisch === "hidden", "vor dem Rest steht da: " + frueh.replace(/\n+/g, " / ") + ", Fisch " + fisch);
+    await blatt.getByText("120 Tage").waitFor({ timeout: 8000 }); await warte(500);
+    soll(Math.abs((await blatt.boundingBox()).height - hoch) < 1, "das Blatt springt von " + hoch + " auf " + (await blatt.boundingBox()).height);
+    soll(await blatt.locator(".fisch").evaluate((e) => getComputedStyle(e).visibility === "visible"), "der Fisch fehlt");
+    await seite.keyboard.press("Escape"); await warte(400);
   });
 }

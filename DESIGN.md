@@ -75,6 +75,10 @@ Wechsel dorthin lief mit 11 Bildern in der Sekunde.
 
 Die Lerntage stehen als sieben Striche da oder, wer will, als Strichliste (`ui/Lerntage.jsx`),
 gezeichnet wie mit dem Stift oder hängend: gerade Striche an einer Leine, am heutigen der Anker.
+Ein Tipp darauf öffnet das Logbuch (`ui/Logbuch.jsx`) mit dem Anglerfisch und seinem Licht.
+
+Unter Wasser (Logbuch, „Was sitzt“) ist es bei jeder Farbwahl dunkel: Schrift dort nur in
+`--wasser-text` und `--wasser-neben`, die Farben der Schichten stehen bei der Zeichnung.
 
 ## Bewegung (226)
 

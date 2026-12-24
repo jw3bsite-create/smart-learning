@@ -1,0 +1,41 @@
+/*
+ * Das Logbuch: Tage am Stück, Rekord und Ruhetage, darüber der Anglerfisch mit
+ * seinem Licht. Es öffnet sich mit einem Tipp auf die Lerntage der Startseite.
+ * Gerechnet wird in core/straehne.js und core/laune.js. Hier steht nie ein
+ * Vorwurf, auch nach langer Pause nicht. Solange ältere Antworten noch laden
+ * (`verlaufDa`), bleiben Fisch und Zahlen leer, sonst feierte er einen Rekord,
+ * der keiner ist. Ihr Platz bleibt.
+ */
+
+import React, { useMemo, useState } from "react";
+import { useDaten } from "../core/store.jsx";
+import { RUHETAGE_JE_MONAT, laengsteStraehne, rekordHeute, straehne } from "../core/straehne.js";
+import { laune, wasserFarbe } from "../core/laune.js";
+import { anzahl } from "../core/util.js";
+import { gehe } from "./wege.js";
+import { Dialog, Zeile } from "./basis.jsx";
+import { Fisch } from "./Fisch.jsx";
+
+export default function Logbuch({ aufSchliessen }) {
+  const { reviews, einstellungen, offen, verlaufDa } = useDaten();
+  const mindest = Number(einstellungen.mindesttagAbrufe) || undefined;
+  const [jetzt] = useState(Date.now);
+  const { s, beste, rekord, fisch } = useMemo(() => {
+    const reihe = straehne(reviews, { mindest, jetzt }), neu = rekordHeute(reviews, { mindest, jetzt });
+    return { s: reihe, rekord: neu, beste: laengsteStraehne(reviews, undefined, mindest),
+      fisch: laune({ jetzt, reviews, offen: offen.gesamt, mindest, straehne: reihe, rekord: neu }) };
+  }, [reviews, mindest, jetzt, offen.gesamt]);
+  return (
+    <Dialog titel="Logbuch" aufSchliessen={aufSchliessen}>
+      <div className="logbuch" aria-busy={!verlaufDa}>
+        <div className="logbuch-wasser" style={{ background: wasserFarbe(jetzt) }}><Fisch {...fisch} /></div>
+        <p className="logbuch-tage">{anzahl(s.laenge, "Tag", "Tage")} am Stück</p>
+        {!s.laenge && s.mitHeute > 1 && <p className="logbuch-weiter unten-8">Lernst du heute, geht deine Reihe weiter. Dann sind es {s.mitHeute} Tage.</p>}
+        <p className="neben unten-16">Je mehr Tage am Stück, desto weiter leuchtet der Anker, und ganz aus geht er nie.</p>
+        <Zeile name="Längste Reihe" wert={anzahl(beste, "Tag", "Tage") + (rekord ? ", seit heute" : "")} />
+        <Zeile name="Ruhetage übrig" unter="in diesem Monat" wert={s.ruhetageUebrig + " von " + RUHETAGE_JE_MONAT} />
+        <Zeile name="Fortschritt ansehen" pfeil onClick={() => { aufSchliessen(); gehe("/statistik"); }} />
+      </div>
+    </Dialog>
+  );
+}

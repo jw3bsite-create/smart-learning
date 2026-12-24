@@ -36,7 +36,17 @@ und `ui/abrufen/*` zeichnen. Prüfungen: `abruflauf`, `ablauf`, `runde`,
   rechnet ab 4 Uhr oder mittags, nie ab Mitternacht.
 - **(F7)** Ruhetage gelten erst, wenn danach wieder ein Lerntag kommt, und je
   Kalendermonat; eine Lücke über den Monatswechsel bekommt nicht das doppelte Kontingent.
+  Wie viele übrig sind, zählt die Reihe, die mit dem heutigen Tag entsteht (`mitHeute`): Nach
+  einem verpassten Tag stand sonst „2 von 2“ neben einer Reihe, die keinen Tag mehr aushält.
+  Strähne und längste Reihe zählen beide mit `reiheBis` (`straehne.js`): Getrennt gerechnet
+  ließ der Rekord Ruhetage aus und war kürzer als die laufende Reihe.
 - **(122)** Ein Tag ist voll ab 15 Abrufen, gehalten ab `mindesttagAbrufe` (5, `tagesArt`).
+- **(268)** Licht und Laune des Anglerfischs (`core/laune.js`) werden jedes Mal aus `reviews`
+  gerechnet und nie gespeichert, sonst liefen zwei Geräte auseinander. Ein Lerntag heißt dort
+  dasselbe wie in der Strähne. Auch ein Ruhetag nimmt dem Licht ein Drittel. Ein neuer Rekord
+  ist nur der eine Tag, an dem die alte längste Reihe überholt wird (`rekordHeute`), sonst
+  strahlte er wochenlang. Zu sehen ist er im Logbuch, am Rundenende und im Widget, nie beim
+  Abrufen und nie auf der Startseite. `test/laune.test.js`.
 
 ## Die Karte in der Runde
 
@@ -122,7 +132,7 @@ und `ui/abrufen/*` zeichnen. Prüfungen: `abruflauf`, `ablauf`, `runde`,
   den ganzen Platz, auch auf die Antwort; Häkchen, Ton, Bild und Felder darin behalten ihren
   eigenen Tipp. Knopf für Tastatur und Vorleser ist allein die Frage (47). Nach „groß“ steht auch
   die Runde durch die Fehler von gestern wieder da, nach jedem anderen Weg die Tagesrunde.
-- **(268)** Bleibt eine Runde offen, während ein anderes Gerät weiterlernt, zieht sie nach dem Abgleich
+- **(269)** Bleibt eine Runde offen, während ein anderes Gerät weiterlernt, zieht sie nach dem Abgleich
   nach (`rundeNachziehen`): Was dort beantwortet ist, kommt hier nicht mehr, sonst würde es zweimal
   verbucht und der Abstand wüchse doppelt. Kennt der Stand von dort alle Antworten von hier, gilt er,
   sonst bleibt die Runde von hier. Eigene Antworten erkennt man an ihrer Zeit, darum bleiben die

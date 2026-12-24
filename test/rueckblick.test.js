@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { abstandName, behalten, einschaetzung, gefuehlText, jahrText, raumText, raumZeit, reiheText, rueckblick, standText, stapelStaende, tageszeile, uebungText, wasSitzt, zuletztGeuebt } from "../src/core/rueckblick.js";
-import { aufHundert, lerntagBeginn, tagesSchluessel } from "../src/core/util.js";
+import { aufteilen, lerntagBeginn, tagesSchluessel } from "../src/core/util.js";
 
 const TAG = 86400000;
 const NAMEN = { karten: "Karteikarten", abrufen: "Abrufen", fragen: "Fragen", meteor: "Meteor" };
@@ -89,7 +89,7 @@ test("Behalten zeigt nur Abstände mit genug Antworten", () => {
   assert.deepEqual([1, 7, 30, 90, 365].map((t) => abstandName(t).kurz), ["1 Tag", "7 Tage", "1 Monat", "3 Monate", "1 Jahr"]);
 });
 
-test("Was sitzt: Die vier Stufen ergeben zusammen jede Abfrage im Plan und genau hundert Prozent", () => {
+test("Was sitzt: Die vier Stufen ergeben zusammen jede Abfrage im Plan", () => {
   const stapel = [{ id: "a", subjectId: "f", termLang: "de" }, { id: "ruht", subjectId: "f", ruht: { seit: 1, tage: 9 } }, { id: "los", subjectId: null }];
   const stapelVon = (id) => stapel.find((s) => s.id === id) || null;
   const karte = (id, setId = "a", mehr = {}) => ({ id, setId, term: "x", definition: "y", ...mehr });
@@ -101,16 +101,15 @@ test("Was sitzt: Die vier Stufen ergeben zusammen jede Abfrage im Plan und genau
   assert.equal(s.gesamt, 8, "acht Abfragen: die Lücken zählen einzeln, Ruhendes, Abgehaktes und Fachloses nicht");
   assert.deepEqual(s.stufen.map((x) => [x.name, x.anzahl]), [["Ungesehen", 5], ["Im Aufbau", 1], ["Vertraut", 1], ["Fest", 1]]);
   assert.equal(s.stufen.reduce((n, x) => n + x.anzahl, 0), s.gesamt);
-  assert.equal(s.stufen.reduce((n, x) => n + x.prozent, 0), 100, "einzeln gerundet wären es 102");
-  assert.deepEqual(wasSitzt([], {}, stapelVon).stufen.map((x) => x.anzahl + x.prozent), [0, 0, 0, 0]);
+  assert.deepEqual(wasSitzt([], {}, stapelVon).stufen.map((x) => x.anzahl), [0, 0, 0, 0]);
 });
 
 test("Anteile nach dem größten Rest ergeben immer hundert", () => {
-  assert.deepEqual(aufHundert([1, 1, 1]), [34, 33, 33]);
-  assert.deepEqual(aufHundert([597, 53, 60, 45]), [79, 7, 8, 6]);
-  assert.deepEqual(aufHundert([0, 0, 0]), [0, 0, 0]);
-  assert.deepEqual(aufHundert([0, 999, 1]), [0, 100, 0]);
-  for (let i = 1; i < 300; i += 1) assert.equal(aufHundert([i, (i * 7) % 31, (i * i) % 53, 0]).reduce((a, b) => a + b, 0), 100, "bei " + i);
+  assert.deepEqual(aufteilen(100, [1, 1, 1]), [34, 33, 33]);
+  assert.deepEqual(aufteilen(100, [597, 53, 60, 45]), [79, 7, 8, 6]);
+  assert.deepEqual(aufteilen(100, [0, 0, 0]), [100, 0, 0]);
+  assert.deepEqual(aufteilen(100, [0, 999, 1]), [0, 100, 0]);
+  for (let i = 1; i < 300; i += 1) assert.equal(aufteilen(100, [i, (i * 7) % 31, (i * i) % 53, 0]).reduce((a, b) => a + b, 0), 100, "bei " + i);
 });
 
 test("Je Stapel steht, wie viele Karten fest und wie viele vertraut sind", () => {

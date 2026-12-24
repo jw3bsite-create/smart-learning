@@ -184,6 +184,17 @@ export async function pruefen(w) {
     soll(!(await w.weg()).startsWith("/abrufen"), "noch im Abrufen: " + (await w.weg()));
   });
 
+  await schritt("Auch die Lerntage unter „Genug für heute“ öffnen das Logbuch", async () => {
+    await gehe("/start", 900);
+    const tage = seite.locator(".start-genug").getByRole("button", { name: /^Gelernt/ });
+    soll(await tage.count() === 1, "die Lerntage sind kein Knopf");
+    const flaeche = await tage.boundingBox();
+    soll(flaeche.width >= 44 && flaeche.height >= 44, "zu klein: " + JSON.stringify(flaeche));
+    await tage.click();
+    await seite.getByRole("dialog", { name: "Logbuch" }).waitFor();
+    await seite.keyboard.press("Escape"); await warte(400);
+  });
+
   await schritt("Anker gedrückt halten: nur dieses Fach, so viele Karten", async () => {
     await gehe("/start");
     const anker = await seite.locator(".reiter.abruf").boundingBox();
