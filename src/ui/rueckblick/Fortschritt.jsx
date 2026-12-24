@@ -7,10 +7,8 @@
 import React, { useMemo, useState } from "react";
 import { useDaten } from "../../core/store.jsx";
 import { MINDESTTAG, TAGESPENSUM, abrufeJeTag, laengsteStraehne, straehne } from "../../core/straehne.js";
-import { reiheText, stapelStaende, tageszeile, zuletztGeuebt } from "../../core/rueckblick.js";
+import { reiheText, stapelStaende, tageszeile, wasSitzt, zuletztGeuebt } from "../../core/rueckblick.js";
 import { eigenleistung } from "../../core/generator.js";
-import { fachZaehlung, zustaendeImPlan } from "../../core/warteschlange.js";
-import { anteileNachStufe } from "../../core/fsrs.js";
 import { punkteText, uebersicht } from "../../core/noten.js";
 import { anzahl, datumKurz, zeitLang } from "../../core/util.js";
 import { MODI } from "../../modes/modi.js";
@@ -54,17 +52,15 @@ function Reihe() {
 }
 
 function WasSitzt() {
-  const { karten, zustaende, stapelVon } = useDaten();
-  const { stufen, zahl } = useMemo(() => ({
-    stufen: anteileNachStufe(zustaendeImPlan(karten, zustaende, stapelVon)), zahl: fachZaehlung(karten, zustaende, stapelVon, null),
-  }), [karten, zustaende, stapelVon]);
-  if (!zahl.gesamt) return null;
+  const { karten, zustaende, stapelVon, offen } = useDaten();
+  const { gesamt, stufen } = useMemo(() => wasSitzt(karten, zustaende, stapelVon), [karten, zustaende, stapelVon]);
+  if (!gesamt) return null;
   return (
     <section>
       <h2>Was sitzt</h2>
-      {/* Gezählt je Abfragerichtung: Land → Hauptstadt kann sitzen, während der Rückweg hakt. */}
-      <p className="neben">{anzahl(stufen[3], "Abfrage sitzt", "Abfragen sitzen")} fest von {zahl.gesamt}, fällig {zahl.faellig === 1 ? "ist eine" : "sind " + zahl.faellig}.</p>
-      <Faeden label="Anteil je Stufe" klasse="kurz" bis={Math.max(...stufen) / zahl.gesamt} werte={["Ungesehen", "Im Aufbau", "Vertraut", "Fest"].map((name, i) => ({ name, anteil: stufen[i] / zahl.gesamt, stark: i === 3 }))} />
+      <p className="neben">{anzahl(stufen[3].anzahl, "Abfrage sitzt", "Abfragen sitzen")} fest von {gesamt}, fällig {offen.faellig === 1 ? "ist eine" : "sind " + offen.faellig}.</p>
+      <Faeden label="Anteil je Stufe" klasse="kurz" bis={Math.max(...stufen.map((s) => s.anzahl)) / gesamt}
+        werte={stufen.map((s, i) => ({ name: s.name, anteil: s.anzahl / gesamt, prozent: s.prozent, stark: i === 3 }))} />
     </section>
   );
 }

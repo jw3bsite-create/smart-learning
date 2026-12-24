@@ -4,8 +4,8 @@ import { anteileNachStufe } from "./fsrs.js";
 import { behaltenskurve, kalibrierung, kalibrierungJeFach, nachReihenfolge } from "./kalibrierung.js";
 import { dauerText, jahresBeginn, summe, verlauf } from "./lernzeit.js";
 import { tagesArt } from "./straehne.js";
-import { anzahl, lerntagBeginn, tagesSchluessel } from "./util.js";
-import { stapelStand } from "./warteschlange.js";
+import { anzahl, aufHundert, lerntagBeginn, tagesSchluessel } from "./util.js";
+import { fachZaehlung, stapelStand } from "./warteschlange.js";
 
 /** Tage, Wochen oder Monate, wie sie nebeneinander passen. */
 export const EINHEITEN = [
@@ -81,6 +81,19 @@ export function reiheText(s, { pensum, mindest, beste }) {
   const ruhe = ["Die Ruhetage sind für diesen Monat verbraucht.", "Ein Ruhetag ist diesen Monat noch frei."][s.ruhetageUebrig]
     || "Zwei Ruhetage sind diesen Monat noch frei.";
   return [heute, beste > s.laenge ? "Deine längste Reihe waren " + anzahl(beste, "Tag", "Tage") + "." : "", ruhe].filter(Boolean).join(" ");
+}
+
+/** Die vier Stufen, wie sie heißen (Reihenfolge wie `stufe` in fsrs.js). */
+export const STUFEN = ["Ungesehen", "Im Aufbau", "Vertraut", "Fest"];
+
+/**
+ * Was sitzt, über alles im Plan: `{ gesamt, stufen: [{ name, anzahl, prozent }] }`.
+ * Gezählt sind Abfragen, nicht Karten (Regel F8): Der Hinweg kann sitzen,
+ * während der Rückweg hakt. Die vier ergeben zusammen genau `gesamt`.
+ */
+export function wasSitzt(karten, zustaende, stapelVon) {
+  const { gesamt, stufen } = fachZaehlung(karten, zustaende, stapelVon, null), prozent = aufHundert(stufen);
+  return { gesamt, stufen: STUFEN.map((name, i) => ({ name, anzahl: stufen[i], prozent: prozent[i] })) };
 }
 
 /** Je Stapel mit Karten, wie viel davon sitzt: { stapel, karten, fest, abfragen, anteil }. */

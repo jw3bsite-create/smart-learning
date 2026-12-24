@@ -19,7 +19,9 @@ und `ui/abrufen/*` zeichnen. Prüfungen: `abruflauf`, `ablauf`, `runde`,
   zählt je Richtung. Neben „Karten“ steht `stapelKartenStand` (schwächste Richtung).
   Richtungen nie als `td`/`dt` hart schreiben, sondern `richtungenFuer(karte, stapel)`:
   Lückentexte haben `c1`, `c2` …, Aufgaben keine. Lernstände gelöschter Karten bleiben
-  in `zustaende`; wer zählt, nimmt `zustaendeImPlan` oder geht über die Karten.
+  in `zustaende`; wer zählt, nimmt `zustaendeImPlan` oder geht über die Karten. Nie
+  Gesehenes hat gar keinen Lernstand und fehlt in `zustaendeImPlan`: Anteile am ganzen
+  Bestand kommen aus `fachZaehlung().stufen` („Was sitzt“ ergab sonst 21 %).
 - **(F9)** Fortschritt kommt aus `cardstates`, nicht aus `progress`. Der alte Fächerplan
   lebt nur für die Übungsmodi.
 - **(135)** Zahlen hängen auch an der Uhr: `offen` in `core/store.jsx` zählt alle fünf

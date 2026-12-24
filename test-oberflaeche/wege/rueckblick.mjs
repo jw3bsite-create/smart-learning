@@ -34,12 +34,18 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, knopf }) {
     soll(stand.texte.length > 10 && stand.texte.some((t) => /an Karten geschrieben/.test(t)), "der Text wechselt nicht: " + stand.texte[0]);
     soll(stand.breit <= 0, "seitlich zu breit um " + stand.breit);
   });
+  const abschnitt = (name) => seite.locator(".rueckblick section").filter({ has: seite.getByRole("heading", { name, exact: true }) });
+  await schritt("Was sitzt: die vier Stufen ergeben zusammen hundert Prozent", async () => {
+    await gehe("/statistik", 900);
+    const teile = await abschnitt("Was sitzt").locator(".faeden dd").allInnerTexts();
+    soll(teile.length === 4 && teile.reduce((n, t) => n + parseInt(t, 10), 0) === 100, "es sind " + teile.join(", "));
+  });
   await schritt("Zeit je Fach führt ins Fach, Stapel in den Stapel", async () => {
     await seite.locator(".zeit-fach").first().click();
     await seite.locator(".fach-lote, .fach-kopf, h1").first().waitFor();
     soll((await seite.evaluate(() => location.hash)).startsWith("#/fach/"), "kein Fach offen");
     await gehe("/statistik", 900);
-    await seite.locator(".rueckblick section").filter({ has: seite.getByRole("heading", { name: "Stapel", exact: true }) }).locator(".listenzeile").first().click();
+    await abschnitt("Stapel").locator(".listenzeile").first().click();
     await warte(500);
     soll((await seite.evaluate(() => location.hash)).startsWith("#/stapel/"), "kein Stapel offen");
   });
