@@ -11,7 +11,7 @@ Reihenfolge: A, B, E, C, D (nur vorbereiten), dann der Suchtrupp mit `AUFGABEN.m
 | B Fehler (B1 bis B19) | zusammengeführt bis auf B1, B2, B12, B18: die werden auf `bau/abruf` nachgebessert |
 | E Anker und Anglerfisch | Anker, Angel und alle Symbole neu (Wunsch vom 24.12. abends), überall eine Zeichnung. Der Fisch selbst (`ui/Fisch.jsx`, pendelnd) ist fertig, aber noch auf keiner Seite: „Genug für heute“, Licht und Laune, Fortschritt und Widgetbilder folgen |
 | C Klarer machen (C1 bis C25) | offen |
-| D Adresse | offen |
+| D Adresse | verschoben: wird ein eigener Auftrag (Wunsch vom 24.12.), siehe „Später“ |
 | Teil 2, Suchtrupp | Funde vom ersten Durchgang liegen in `funde/`, sie werden am neuen Stand nachgeprüft |
 
 **Als Nächstes:** `bau/abruf` durchsehen und zusammenführen, dann den Fisch auf seine Seiten bringen (E2 bis E6).
@@ -27,7 +27,9 @@ Bilder: [Handy](stand/a-handy.webp), [PC](stand/a-pc.webp) für Block A, [Anker 
 - **Schläft (E4).** Zwei Vorgaben treffen sich: Er schläft, wenn alles erledigt ist, und Lernen weckt
   ihn für eine Stunde. Es gilt erst die Stunde nach der letzten Karte, danach schläft er.
 - **App-Symbol (E1, D6).** Das neue Symbol liegt im Sammelzweig. Am iPhone zeigt es sich erst, wenn
-  Anchor neu zum Home-Bildschirm kommt, also am Umzugstag.
+  Anchor neu zum Home-Bildschirm kommt. Der Nutzer möchte es unabhängig vom Umzug. Nach dem
+  Veröffentlichen gibt es dafür eine Anleitung: erst Abgleich und Sicherung prüfen, dann das neue
+  neben das alte legen und die Zahlen vergleichen.
 
 - **„Leicht“ mit Punkten zum Abhaken (B18).** Bisher blieb „Leicht“ bei solchen Karten immer weg, wenn
   im Kopf geantwortet wurde, auch mit allen Häkchen. Jetzt gilt: alle abgehakt, dann geht es.
@@ -41,6 +43,13 @@ Bilder: [Handy](stand/a-handy.webp), [PC](stand/a-pc.webp) für Block A, [Anker 
 - Weitermachen und „Heute dran“ schnell wischen, auch senkrecht auf einer Karte beginnen.
 - Neues Symbol im Browser-Reiter und beim Laden; Anker in der Leiste und in der Strichliste.
 - Tonkarte vom anderen Gerät: Erscheint die Zeit beim Abspielen?
+
+## Später, als eigener Auftrag
+
+- **Neue Adresse und Nutzung durch die Klasse.** Wunschadresse: anchor-abi.web.app, es eilt nicht.
+  Adresse, Anbieter und fremde Konten zusammen betrachten. Vorher zu klären: Rechte und
+  Mengengrenzen der Cloud mit mehreren Konten, Datenschutz, wer die Daten der anderen verwaltet, und
+  ob Fächer und Vorgaben für andere passen. Ausgangspunkt für den Umzug ist Abschnitt D des Auftrags.
 
 ## Offen für dich
 
