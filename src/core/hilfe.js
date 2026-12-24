@@ -248,7 +248,7 @@ export const FRAGEN = [
       "Im besten Fall hängt „Sicher“ tief und „Keine Ahnung“ kurz. Sind alle drei Linien etwa gleich lang, sagt dein Gefühl noch wenig aus. Horch dann genauer hin, ehe du aufdeckst.",
       "Wer nach dem Antworten einschätzt, hat es leichter als davor. Beides steht darum getrennt.",
       "Was zu schnell beantwortet ist, um gelesen zu sein, wird festgehalten, zählt aber weder für den Plan noch für die Tage in Folge.",
-      "Wie die Lerntage auf der Startseite aussehen, wählst du unter Einstellungen, Aussehen: als Woche oder als Strichliste über alle Tage am Stück. Gezählt wird dasselbe.",
+      "Wie die Lerntage auf der Startseite aussehen, wählst du unter Einstellungen, Aussehen: als Woche, als Strichliste über alle Tage am Stück oder als hängende Strichliste. Gezählt wird dasselbe.",
     ],
   },
   {

@@ -1,7 +1,9 @@
 /* Die Lerntage als Strichliste (core/strichliste.js). */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { strichliste } from "../src/core/strichliste.js";
+import { haengend, strichliste } from "../src/core/strichliste.js";
+import { aussehenAus, aussehenInForm } from "../src/core/aussehen.js";
+import { einstellungenInForm } from "../src/core/form.js";
 
 const anzahl = (d) => (d.match(/M/g) || []).length;
 const striche = (l) => anzahl(l.da) + anzahl(l.kreuz) + (l.letzter ? 1 : 0);
@@ -23,4 +25,36 @@ test("zu sehen sind die vier jüngsten Bündel; die Striche wackeln nicht", () =
   assert.equal(strichliste(400).breite, strichliste(20).breite);
   assert.ok(strichliste(11).da.startsWith(strichliste(9).da), "ein neuer Tag verschiebt die alten nicht");
   assert.equal(striche(strichliste(undefined)), 0);
+});
+
+test("hängend: je Tag ein Strich an der Leine, der fünfte quer, nichts auf Vorrat", () => {
+  const h = haengend(12, true);
+  assert.deepEqual([anzahl(h.da) + 1, h.letzter.da, h.letzter.quer, h.mehr], [12, true, false, false]);
+  assert.equal(haengend(5, true).letzter.quer, true);
+  assert.equal(haengend(1, true).da, "");
+});
+
+test("hängend: fehlt heute noch, hängt der heutige Strich blass an der nächsten Stelle", () => {
+  const offen = haengend(3, false), fertig = haengend(4, true);
+  assert.equal(offen.letzter.da, false);
+  assert.equal(offen.letzter.d, fertig.letzter.d);
+  assert.equal(offen.da, fertig.da);
+  assert.deepEqual([haengend(0, false).letzter.da, haengend(0, false).da], [false, ""]);
+  assert.equal(haengend(4, false).letzter.quer, true);
+});
+
+test("hängend: zu sehen sind die vier jüngsten Bündel, die Liste wächst nicht weiter", () => {
+  assert.equal(haengend(20, true).mehr, false);
+  const l = haengend(23, true);
+  assert.deepEqual([anzahl(l.da) + 1, l.mehr], [18, true]);
+  assert.equal(haengend(20, false).mehr, true);
+  assert.equal(haengend(123, true).breite, haengend(23, true).breite);
+  assert.ok(haengend(120, true).breite <= 300, "passt auch bei 360 Punkten");
+});
+
+test("die Wahl „hängend“ kommt durch Sicherung und Abgleich, Fremdes fällt auf die Striche zurück", () => {
+  assert.equal(einstellungenInForm({ lerntage: "haengend" }).lerntage, "haengend");
+  assert.equal(aussehenInForm({ lerntage: "haengend" }).lerntage, "haengend");
+  assert.equal(aussehenAus({ lerntage: "wellen" }).lerntage, "striche");
+  assert.equal(aussehenAus({}).lerntage, "striche");
 });

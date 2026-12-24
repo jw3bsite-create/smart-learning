@@ -17,6 +17,7 @@ import { ankerWeg, rundeOffen, rundeRest } from "../core/runde.js";
 import { rundenLaden, useRunde, rundeLoeschen } from "./runde.js";
 import { bestaetigen } from "./Rueckfragen.jsx";
 import { SymbolKnopf } from "./basis.jsx";
+import { AnkerForm } from "./Lote.jsx";
 import RundenBlatt from "./RundenBlatt.jsx";
 import { bereitWeg, useBereitWeg } from "./abrufen/bereit.js";
 import { bewegt } from "./uebergang.js";
@@ -50,8 +51,7 @@ function Zeichen({ i, blitz }) {
     <span className="reiter-zeichen"><span className={blitz ? undefined : "anker-schwung"}><span className="anker-senken">
       <svg {...s} {...strich} strokeWidth="1.8">
         {blitz ? <path d="M13 2L4 14h7l-1 8 9-12h-7z" /> : <>
-          <path d="M12 -20V1.7" strokeWidth="1.3" opacity=".75" /><circle cx="12" cy="3.7" r="2" />
-          <path d="M12 5.7V19M8.6 9.2h6.8M5 12.2c.2 4.2 3 6.8 7 6.8s6.8-2.6 7-6.8" /></>}
+          <path d="M12 -20V1.7" strokeWidth="1.3" opacity=".75" /><AnkerForm /></>}
       </svg>
     </span></span></span>);
   if (i === 3) return <svg {...s} {...strich}><rect x="4" y="9" width="16" height="11" rx="2.5" /><path d="M6.5 5.8h11M8.5 3h7" /></svg>;
