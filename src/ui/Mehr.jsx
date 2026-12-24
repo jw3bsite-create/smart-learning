@@ -117,9 +117,9 @@ export default function Mehr() {
       </div>
       <div className="spalte-rechts">
       <h2 className="mehr-erste unten-12">Anders lernen</h2>
-      <Zeile name="Erklären" wert="du erklärst, KI findet Lücken" onClick={() => gehe("/erklaeren")} />
-      <Zeile name="Fragen" wert="schnelle Runde" onClick={() => gehe("/fragen")} />
-      <Zeile name="Prüfungen" wert="auf Zeit, ohne Hilfe" onClick={() => gehe("/pruefung")} />
+      <Zeile className="mehr-weg" name="Erklären" wert="du erklärst, KI findet Lücken" onClick={() => gehe("/erklaeren")} />
+      <Zeile className="mehr-weg" name="Schnellrunde" wert="quer durch, ohne Termine" onClick={() => gehe("/fragen")} />
+      <Zeile className="mehr-weg" name="Prüfungen" wert="auf Zeit, ohne Hilfe" onClick={() => gehe("/pruefung")} />
       <h2 className="oben-32 unten-12">Verwalten</h2>
       <Zeile name="Ordner" onClick={() => gehe("/ordner")} />
       <Zeile name="Papierkorb" onClick={() => gehe("/papierkorb")} />

@@ -91,7 +91,7 @@ export default function Einstellungen({ aufAbgleich, teil = null }) {
     <>
       {Object.entries(SEITEN).filter(([k]) => k !== "regeln").map(([k, [titel]]) => (
         <Zeile key={k} name={titel} wert={stand[k]} className={amPC && (k === hier || (hier === "regeln" && k === "lernen")) ? "hier" : ""} onClick={() => gehe("/einstellungen/" + k)} />))}
-      <Zeile name="Fragen zur App" onClick={() => gehe("/hilfe")} />
+      <Zeile name="Hilfe" onClick={() => gehe("/hilfe")} />
       <AlsApp />
     </>);
   if (amPC) {

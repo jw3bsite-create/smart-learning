@@ -12,6 +12,8 @@
 .auskunft.schlecht::before { background: var(--rot); }
 
 .feld.zahl-kurz { flex: none; width: 92px; text-align: center; }
+/* Eine Vorgabe gilt wie jede andere Zahl und steht darum genauso hell da; erst beim Tippen tritt sie zurück. */
+.feld.zahl-kurz:not(:focus)::placeholder { color: var(--text); }
 /* Der Code zum Scannen: dunkel auf Weiß, sonst liest ihn keine Kamera. */
 .qr { display: block; width: min(220px, 70%); aspect-ratio: 1; margin: 0 auto 20px; padding: 14px; border-radius: 20px; background: #fff; }
 .umbricht { overflow-wrap: anywhere; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: var(--s15); }

@@ -90,8 +90,6 @@
 .weiter-stapel { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .weiter-zahl { flex: none; }
 
-.start-faecher { display: flex; justify-content: space-between; gap: 6px 16px; flex-wrap: wrap; margin-top: 26px; }
-.start-faecher button { display: flex; align-items: center; gap: 10px; min-height: 48px; font-size: var(--s18); font-weight: 500; }
 .start-abschnitt { margin-top: 70px; }
 .start-abschnitt > h2 { margin-bottom: 16px; }
 .start-abschnitt.vorschlaege { margin-top: 64px; }
@@ -119,10 +117,10 @@
 .gleichung-formel { width: 96px; min-height: 48px; padding: 4px 12px; border-radius: 13px; }
 .chemie-formel { font-family: var(--titelschrift); font-size: 25px; letter-spacing: -0.02em; line-height: 1.2; }
 .chemie-formel :is(sub, sup) { font-size: 0.6em; line-height: 0; }
-.gleichung-zahlen { display: flex; gap: 6px; margin-top: 20px; padding: 0 24px; overflow-x: auto; scrollbar-width: none; }
-.gleichung-zahlen::-webkit-scrollbar { display: none; }
-.gleichung-zahlen button { flex: none; width: 44px; height: 48px; border-radius: 14px; color: var(--neben); font-size: var(--s19); font-weight: 500; text-align: center; }
+.gleichung-zahlen { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); margin: 16px -8px 0; }
+.gleichung-zahlen button { min-width: 0; height: 48px; border-radius: 14px; color: var(--neben); font-size: var(--s19); font-weight: 500; text-align: center; }
 .gleichung-zahlen button[aria-pressed="true"] { color: var(--text); }
+.gleichung-zahlen .gleichung-mehr { grid-column: span 2; padding-left: 8px; color: var(--akzent-text); font-size: var(--s17); text-align: left; }
 .gleichung-antwort { min-height: 50px; margin-top: 14px; font-size: var(--s16); color: var(--neben); }
 .gleichung-antwort.gut { color: var(--text); }
 .gleichung-knoepfe { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; }
@@ -196,7 +194,6 @@
   .weiter-termin { left: 20px; right: 20px; }
   .weiter-text strong { margin: 0; font-size: var(--s18); line-height: 1.2; }
   .weiter-frage-text { margin-top: 8px; -webkit-line-clamp: 3; }
-  .start-faecher { justify-content: flex-start; gap: 6px 36px; }
 
   .start-abschnitt, .start-abschnitt.vorschlaege { margin-top: 64px; }
   .start-abschnitt.vorschlaege { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }

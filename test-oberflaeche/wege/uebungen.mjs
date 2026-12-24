@@ -1,4 +1,4 @@
-/* Schreiben, Lernen, Buchstabieren, Fragen, Vorab: einmal von Anfang bis Ende.
+/* Schreiben, Lernen, Buchstabieren, Schnellrunde, Vorab: einmal von Anfang bis Ende.
    Der Tippschutz ist aus, sonst wartet der Test an jeder Karte. */
 export const lage = { bestand: { einstellungen: { tippSchutz: "aus" } } };
 
@@ -48,7 +48,7 @@ export async function pruefen({ seite, schritt, soll, warte, schutzVorbei, gehe,
     await unten("Einmal richtig schreiben").click();
     soll(await seite.locator(".abruf-feld .feld").count() === 1, "das Feld zum Abschreiben fehlt");
   });
-  await schritt("Fragen: zehn Fragen, eine kommt nicht dran", async () => {
+  await schritt("Schnellrunde: zehn Fragen, eine kommt nicht dran", async () => {
     await gehe("/fragen");
     await knopf("10").click();
     await los("10 Fragen");

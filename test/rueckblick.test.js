@@ -5,7 +5,7 @@ import { abstandName, behalten, einschaetzung, gefuehlText, jahrText, raumText, 
 import { aufteilen, lerntagBeginn, tagesSchluessel } from "../src/core/util.js";
 
 const TAG = 86400000;
-const NAMEN = { karten: "Karteikarten", abrufen: "Abrufen", fragen: "Fragen", meteor: "Meteor" };
+const NAMEN = { karten: "Karteikarten", abrufen: "Abrufen", fragen: "Schnellrunde", meteor: "Meteor" };
 const jetzt = new Date(2026, 11, 1, 15, 0).getTime();   // Dienstag, 1. Dezember, 15 Uhr
 const heute = lerntagBeginn(jetzt);
 
@@ -143,7 +143,7 @@ test("Zuletzt geübt: gleiche Runden eines Tages stehen in einer Zeile", () => {
     abruf("davor", mittag - TAG, 1, 2, 400), abruf("t1", mittag - 2 * TAG, 3, 4, 0, { setId: "a", modus: "meteor", punkte: 36 })], wo);
   assert.deepEqual(zeilen.map((z) => [z.id, z.name, z.zeit, uebungText(z, NAMEN)]), [
     ["4", "Alle Fächer", mittag + 180e3, "Abrufen, 4 Runden, 18 von 21 richtig"],
-    ["f", "Alle Fächer", mittag + 100e3, "Fragen, 2 von 3 richtig, 2 Min."],
+    ["f", "Alle Fächer", mittag + 100e3, "Schnellrunde, 2 von 3 richtig, 2 Min."],
     ["m", "Mathe", mittag + 90e3, "Abrufen, 3 von 4 richtig, 34 Sek."],
     ["davor", "Alle Fächer", mittag - TAG, "Abrufen, 1 von 2 richtig"],
     ["t1", "A", mittag - 2 * TAG, "Meteor, 3 von 4 richtig, 36 Punkte"]]);

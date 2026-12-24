@@ -49,7 +49,7 @@ export default function Einschaetzung() {
           <p className="rueck-zahl">{e.treffer === null ? "–" : prozent(e.treffer)}</p>
           <p>{e.treffer === null ? "" : "So oft stimmt es, wenn du „sicher“ sagst. "}{gefuehlText(e.treffer)}</p>
           <Faeden label="Gewusst je Einschätzung" werte={STUFEN.map((name, i) => ({ name, anteil: e.stufen[i + 1].quote, stark: i === 0 }))} />
-          <p className="neben oben-16">Gut ist eine Treppe nach rechts. <HilfeLink frage="einschaetzung" titel="Was die Einschätzung misst" /></p>
+          <p className="neben oben-16">Gut ist, wenn Sicher tief hängt und Keine Ahnung kaum. <HilfeLink frage="einschaetzung" titel="Was die Einschätzung misst" /></p>
         </section>
         {e.entwicklung && (
           <section>

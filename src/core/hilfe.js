@@ -1,5 +1,5 @@
 /*
- * Fragen zur App: alles, was sich erklären lässt, ohne auf der Seite zu
+ * Die Hilfe: alles, was sich erklären lässt, ohne auf der Seite zu
  * stehen. Dort führt höchstens ein kleines „?“ (`HilfeLink` in ui/basis.jsx)
  * zur passenden Frage. Rückfragen und Warnungen, die vor einem Fehler
  * schützen, bleiben an ihrer Stelle.

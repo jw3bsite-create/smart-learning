@@ -51,8 +51,8 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, knopf, text, 
     await seite.keyboard.press("Escape");
   });
 
-  await schritt("Fragen zur App: suchen, lesen, zurück", async () => {
-    await gehe("/hilfe"); await seite.getByLabel("In den Fragen suchen").fill("daten sehen"); await warte(200);
+  await schritt("Hilfe: suchen, lesen, zurück", async () => {
+    await gehe("/hilfe"); await seite.getByLabel("In der Hilfe suchen").fill("daten sehen"); await warte(200);
     await seite.locator(".teil .listenzeile").first().click(); await warte(400);
     soll((await text(".hilfe-antwort")).length > 40, "keine Antwort");
   });

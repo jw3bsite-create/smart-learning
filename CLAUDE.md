@@ -28,7 +28,7 @@ Bereichs.** Jede Regel hat eine feste Nummer, der Code nennt sie (`Regel 7`,
 | Datei | Wann |
 |---|---|
 | [regeln/abrufen.md](regeln/abrufen.md) | Runde, Bewertung, Wiedervorlage, Planer, Zählungen, Strähne, Lernzeit |
-| [regeln/uebungen.md](regeln/uebungen.md) | Karteikarten, Lernen, Test …, Fragen, Fehlerheft, Erklären, Prüfungen |
+| [regeln/uebungen.md](regeln/uebungen.md) | Karteikarten, Lernen, Test …, Schnellrunde, Fehlerheft, Erklären, Prüfungen |
 | [regeln/karten.md](regeln/karten.md) | Kartenarten, Editor, Bilder, Ton, Einlesen, Papierkorb |
 | [regeln/daten.md](regeln/daten.md) | Speichern, Sicherung, Abgleich, Cloud, Konto, Sicherheit |
 | [regeln/punkte.md](regeln/punkte.md) | Fächer, Klausuren, Punkte, Gleichungen |
@@ -68,7 +68,7 @@ node werkzeug/auswertung.mjs <sicherung.json> [--planer]
 
 | | Übungen | Abrufen (der Lernweg) |
 |---|---|---|
-| Modi | Karteikarten, Lernen, Schreiben, Buchstabieren, Test, Zuordnen, Meteor, Fragen, Fehlerheft | Abrufen, Startseite |
+| Modi | Karteikarten, Lernen, Schreiben, Buchstabieren, Test, Zuordnen, Meteor, Schnellrunde, Fehlerheft | Abrufen, Startseite |
 | Ablauf | je Modus | Frage → antworten → einschätzen (deckt auf) → bewerten |
 | Reviews | `flag: "practice"` | `flag: "normal"` |
 | Wirkung auf Termine | **keine** | FSRS rechnet neu |

@@ -1,11 +1,10 @@
 /*
- * Lernvorschläge: höchstens drei Hinweise, welcher Weg gerade lohnt (einer
- * auf der Startseite, alle unter Fortschritt), dazu die zuletzt gelernten
- * Fächer.
+ * Lernvorschläge: höchstens drei Hinweise auf der Startseite, welcher Weg
+ * gerade lohnt.
  *
  * Die Vorschläge nennen nie einzelne Karten oder Themen: Was wiederholt wird,
  * entscheidet weiter der Plan (Regel 7). Sie zeigen nur auf Wege, die es
- * schon gibt — Endspurt, Fehlerheft, Erklären, Einschätzung, Fächer, Fragen.
+ * schon gibt — Endspurt, Fehlerheft, Erklären, Einschätzung, Fächer, Schnellrunde.
  */
 
 import { fehlerListe, heftListe, nurVorhandene, sicherVorEinerWoche } from "./fehler.js";
@@ -112,27 +111,10 @@ export function lernvorschlaege({
   if (offen === 0) {
     liste.push({
       id: "fragen", titel: "Noch etwas üben",
-      text: "Fragen aus allen Fächern. Deine Termine bleiben, wie sie sind.",
+      text: "Eine Schnellrunde quer durch. Deine Termine bleiben, wie sie sind.",
       weg: "/fragen",
     });
   }
 
   return liste.slice(0, hoechstens);
-}
-
-/**
- * Zuletzt gelernte Fächer (Startseite, 16.12.2026, Wunsch des Nutzers): je
- * Fach die jüngste Antwort, gleich aus welchem Modus — Abrufen eines Fachs
- * zählt hier ausdrücklich mit. Gelöschte Fächer fallen weg. Nennt nur Wege,
- * keine Karten (Regel 7).
- */
-export function zuletztGelernteFaecher(reviews, faecher, anzahl = 3) {
-  const offen = new Map((faecher || []).filter((f) => f && !f.deleted).map((f) => [f.id, f]));
-  const juengst = new Map();
-  for (const r of reviews || []) {
-    if (!r || r.deleted || !r.subjectId || !offen.has(r.subjectId)) continue;
-    if ((juengst.get(r.subjectId) || 0) < r.zeit) juengst.set(r.subjectId, r.zeit);
-  }
-  return [...juengst].sort((a, b) => b[1] - a[1]).slice(0, anzahl)
-    .map(([id, zeit]) => ({ fach: offen.get(id), zeit }));
 }

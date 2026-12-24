@@ -50,7 +50,7 @@ export default function Lernen() {
       <Wahl titel="Karten je Runde" wert={menge} setzen={setMenge}
         wahl={MENGEN.map((m) => ({ wert: m.id, name: Number.isFinite(m.zahl) ? String(m.zahl) : "Alle von heute" }))} />
       <ZahlZeile name="Neue Karten am Tag" unter="in allen Fächern zusammen" leer="frei" wert={e.neuGesamtProTag} setzen={setzen("neuGesamtProTag")} />
-      {aktiv(e, "f7") && <ZahlZeile name="Karten am Tag bei Rückstau" unter="solange ein Fach weit zurückliegt" leer={TAGESPORTION}
+      {aktiv(e, "f7") && <ZahlZeile name="Karten bei Rückstau" unter="solange ein Fach weit zurückliegt" leer={TAGESPORTION}
         wert={e.tagesportion} setzen={setzen("tagesportion")} />}
       <ZahlZeile name="Ein Tag zählt ab" unter="so vielen abgerufenen Karten" von={1} bis={15} wert={e.mindesttagAbrufe ?? 5} setzen={setzen("mindesttagAbrufe")} />
       <Zeile name="Lernregeln" wert={regelnAn === MASSNAHMEN.length ? "alle an" : regelnAn + " von " + MASSNAHMEN.length + " an"}

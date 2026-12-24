@@ -20,7 +20,9 @@ import { Knopf, Pillen, Dialog } from "./basis.jsx";
 import { ANTWORTFELD, useBreit } from "./bedienung.js";
 
 const SPEICHER = "kk:reaktion";
-/* So weit reicht die Reihe zum Antippen; größer als 25 ist keine Lösung. */
+/* Zum Antippen stehen 1 bis 12 da, der Rest unter „mehr“; größer als 25 ist keine
+   Lösung. „mehr“ steht immer da: Sonst verriete es, dass eine große Zahl fehlt. */
+const VORN = 12;
 const ZAHLEN = Array.from({ length: 25 }, (_, i) => i + 1);
 
 function geloestHeute() {
@@ -109,6 +111,7 @@ function Gleichung({ stufe }) {
   const [aufgegeben, setAufgegeben] = useState(false);
   const [tipp, setTipp] = useState(0);                 // wie viele Hinweise schon kamen
   const [weg, setWeg] = useState(false);
+  const [alleZahlen, setAlleZahlen] = useState(false);
   const [geloest, setGeloest] = useState(geloestHeute);
   const tipps = useMemo(() => hinweise(aufgabe), [aufgabe]);
   const fertig = ergebnis?.status === "ausgeglichen" || aufgegeben;
@@ -126,7 +129,7 @@ function Gleichung({ stufe }) {
     const a = aufgabeDesTages(Date.now(), versatz + 1, vorrat);
     setVersatz((v) => v + 1);
     setZahlen(Array(a.links.length + a.rechts.length).fill(""));
-    setGewaehlt(0); setFormel(""); setErgebnis(null); setAufgegeben(false); setTipp(0);
+    setGewaehlt(0); setFormel(""); setErgebnis(null); setAufgegeben(false); setTipp(0); setAlleZahlen(false);
   };
   const setzen = (i, wert) => {
     setZahlen((alt) => alt.map((x, j) => (j === i ? String(wert) : x)));
@@ -194,8 +197,10 @@ function Gleichung({ stufe }) {
       {namenNoetig && (
         <p className="neben klein oben-16">{namen.slice(0, aufgabe.links.length).map((n) => n ?? "?").join(" + ")} → {namen.slice(aufgabe.links.length).map((n) => n ?? "?").join(" + ")}</p>)}
       {!fertig && !breit && (
-        <div className="gleichung-zahlen randlos" role="group" aria-label="Zahlen">
-          {ZAHLEN.map((n) => <button key={n} type="button" tabIndex={-1} aria-pressed={zahlen[gewaehlt] === String(n)} onClick={() => antippen(n)}>{n}</button>)}
+        <div className="gleichung-zahlen" role="group" aria-label="Zahlen">
+          {ZAHLEN.slice(0, alleZahlen ? undefined : VORN).map((n) => <button key={n} type="button" tabIndex={-1} aria-pressed={zahlen[gewaehlt] === String(n)} onClick={() => antippen(n)}>{n}</button>)}
+          <button type="button" className="gleichung-mehr" aria-expanded={alleZahlen} aria-label={alleZahlen ? "Weniger Zahlen" : "Mehr Zahlen"}
+            onClick={() => setAlleZahlen((a) => !a)}>{alleZahlen ? "weniger" : "mehr"}</button>
         </div>)}
       <div className="gleichung-fuss">
       <p className={"gleichung-antwort" + (ergebnis?.status === "ausgeglichen" ? " gut" : "")} role="status">{text}

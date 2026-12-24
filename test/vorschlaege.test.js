@@ -1,7 +1,7 @@
-/* Lernvorschläge und zuletzt gelernte Fächer (core/vorschlaege.js). */
+/* Lernvorschläge (core/vorschlaege.js). */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { lernvorschlaege, zuletztGelernteFaecher, FEHLER_AB } from "../src/core/vorschlaege.js";
+import { lernvorschlaege, FEHLER_AB } from "../src/core/vorschlaege.js";
 
 const TAG = 86400000;
 const jetzt = new Date(2026, 11, 1, 15, 0).getTime();   // Dienstag, 1. Dezember, 15 Uhr
@@ -49,11 +49,4 @@ test("Vorschläge: Überschätzung, Stapel ohne Fach, alles erledigt", () => {
   assert.deepEqual(v.map((x) => x.id), ["kalibrierung", "ohnefach", "fragen"]);
   assert.match(v[0].text, /30 %/);
   assert.match(v[1].text, /Einer hat noch kein Fach und kommt/);
-});
-
-test("Zuletzt gelernte Fächer: jüngstes zuerst, ohne gelöschte Fächer und zurückgenommene Antworten", () => {
-  const faecher = [{ id: "a", name: "A" }, { id: "b", name: "B" }, { id: "c", name: "C", deleted: true }];
-  const reviews = [{ subjectId: "a", zeit: 5 }, { subjectId: "b", zeit: 9 }, { subjectId: "a", zeit: 7 },
-    { subjectId: "c", zeit: 20 }, { subjectId: "b", zeit: 30, deleted: true }];
-  assert.deepEqual(zuletztGelernteFaecher(reviews, faecher).map((x) => [x.fach.id, x.zeit]), [["b", 9], ["a", 7]]);
 });
