@@ -79,6 +79,7 @@ export default function Uebersicht({ halbjahr, waehlen, laufend, farben }) {
   } else if (leer) text = lage.hinter ? "Blass dahinter: " + lage.hinter : "Noch keine Punkte in " + halbjahr + ".";
   else text = dran?.probiert ? dran.name + ", " + dran.punkte + (dran.sonst === null ? "" : " statt " + dran.sonst) : probiert ? "Nur ausprobiert" : "Halten und ziehen probiert aus, Tippen öffnet.";
 
+  const zumBalken = Math.round(stand.verschenkt) > 0 ? "Rot holst du auch mit lauter 15 nicht mehr." : "";
   const eintragen = () => { setProbe({}); setBlatt("eintragen"); };
   const zielBlatt = { art: abi ? "abi" : halbjahr };
   const bedarf = abi || !hier.length ? "" : offeneSatz(halbjahrBedarf(faecherIm(alle, halbjahr), ziel));
@@ -139,6 +140,7 @@ export default function Uebersicht({ halbjahr, waehlen, laufend, farben }) {
         <span><span className="neben">Abi</span><span><b>{hoch}</b><span className="neben">{stand.ziel === null ? " von " + ABI_MAX : ", Ziel " + stand.ziel}</span></span></span>
         <Balken max={ABI_MAX} erreicht={stand.erreicht} verschenkt={stand.verschenkt} hochgerechnet={abi ? stand.wert : stand.hochgerechnet} ziel={stand.ziel} />
       </button>
+      {zumBalken && <p className="neben punkte-balkentext">{zumBalken}</p>}
 
       {saeulen.length > 0 && (
         <div className={"saeulen" + (abi ? " weit" : "") + (leer ? " leer" : "")} style={{ "--n": saeulen.length }}>

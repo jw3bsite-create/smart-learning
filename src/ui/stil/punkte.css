@@ -17,6 +17,7 @@
 .punkte-abi > span:first-child { display: flex; justify-content: space-between; }
 .punkte-abi b { font-weight: 600; }
 .punkte-abi .zielbalken { height: 14px; margin-top: 5px; --rund: 7px; }
+.punkte-balkentext { margin: -4px 0 4px; text-wrap: balance; font-size: var(--s15); line-height: 1.35; }
 .punkte-abi .zb-bahn { transform: scaleY(0.57); transition: transform calc(0.3s * var(--wechsel)); }
 .punkte-abi.dick .zb-bahn { transform: none; }
 
