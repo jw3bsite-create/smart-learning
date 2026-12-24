@@ -10,7 +10,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useDaten, useMaskenVerzeichnis } from "../../core/store.jsx";
 import * as ablauf from "../../core/abruflauf.js";
-import { rundeBauen, rundeBeginnen, endspurtStapel } from "../../core/rundenbau.js";
+import { rundeBauen, rundeBeginnen, mitAugenblick, endspurtStapel } from "../../core/rundenbau.js";
 import { rundeSchnappschuss, rundenOrt } from "../../core/runde.js";
 import { erinnerungVorbei, hinweisFrei, HINWEIS_NACH_MS } from "../../core/ablauf.js";
 import { aufgabeTeile, frageText } from "../../core/aufgabenteile.js";
@@ -28,7 +28,7 @@ import { abrufStapel } from "../../core/fachordner.js";
 import { aktiv } from "../../core/massnahmen.js";
 import { VORGABE_MENGE, umfangVon } from "../../core/rundenwahl.js";
 import { gewuenschteGroesse, groesseVergessen } from "../rundenwahl.js";
-import { rundeLaden, rundeSpeichern, rundeLoeschen, rundenMerkmal } from "../runde.js";
+import { rundeLaden, rundeSpeichern, rundeLoeschen } from "../runde.js";
 import { bereitlegen, bereitNehmen, zurueckgeben } from "./bereit.js";
 import { stapelGeoeffnet, stapelStelle } from "../zuletzt.js";
 import { erstesMal } from "../bedienung.js";
@@ -77,12 +77,14 @@ export function useAbruflauf(orte) {
     const gewuenscht = aufStart ? null : gewuenschteGroesse();
     /* Eine mitgegebene Startkarte oder eine gewählte Menge beginnt neu. */
     const neu = probe || (startSchluessel && !aufStart) || gewuenscht;
-    const bereit = aufStart ? orte.stand : neu ? null : bereitNehmen(ort.basis, { ...daten, menge: vorgabe });
-    if (bereit) return bereit;
-    const gespeichert = neu ? null : rundeLaden(ort.basis);
-    return { titel: gespeichert?.titel || orte.titel, ...rundeBeginnen(plan({ groesse: gewuenscht || vorgabe, bruecke: brueckeSchluessel, ...(gewuenscht ? { portion: null } : {}),
+    const mit = aufStart ? orte.stand : neu ? null : bereitNehmen(ort.basis, { ...daten, menge: vorgabe });
+    /* Nur angesehen, nichts getan: Dann liegt die Runde nirgends, und das Mitgegebene ist ihr Schnappschuss. */
+    const gespeichert = neu ? null : rundeLaden(ort.basis) || (mit && !mit.id && mit.lauf.aufgaben.length
+      ? rundeSchnappschuss({ id: null, ...ort, titel: mit.titel, sitzung: mit.lauf, ...mit.lauf, zeit: mit.uhren.beginn }) : null);
+    const beginn = rundeBeginnen(plan({ groesse: gewuenscht || vorgabe, bruecke: brueckeSchluessel, ...(gewuenscht ? { portion: null } : {}),
       ganzerStapel: ganzerStapel && stapelAuswahl?.length === 1 ? alleStapelVon(stapelAuswahl[0]) : null }), {
-      gespeichert, start: startSchluessel, danach }) };
+      gespeichert, start: startSchluessel, danach });
+    return { titel: gespeichert?.titel || orte.titel, ...mitAugenblick(beginn, mit, { gespeichert }) };
   });
   useEffect(() => {
     if (aufStart) return;
@@ -113,7 +115,9 @@ export function useAbruflauf(orte) {
     const v = uhrVorgabe.current;
     uhrVorgabe.current = null;
     uhr.current = { wo, beginn: v?.beginn || Date.now(), erinnert: v?.erinnert ?? null, antwort: v?.antwort ?? null };
-    if (uhr.current.erinnert === null) stoppuhr.starten(v?.gelaufen);
+    /* Auch die angehaltene Uhr kennt, was gemessen ist: „Weiterschreiben“ setzt sie fort. */
+    stoppuhr.starten(uhr.current.erinnert ?? v?.gelaufen);
+    if (uhr.current.erinnert !== null) stoppuhr.anhalten();
   }, [wo]);
   useEffect(() => {
     if (wo && erinnerungVorbei(lauf.phase, { danach }) && uhr.current.erinnert === null) uhr.current.erinnert = stoppuhr.anhalten();
@@ -318,7 +322,7 @@ export function useAbruflauf(orte) {
   /** Alles, womit dieselbe Runde anderswo weitergeht (bereit.js). */
   const stand = () => ({ titel: name, lauf, id: rundenId.current, uhren: { ...uhr.current, gelaufen: stoppuhr.gelaufen() } });
   const abgeben = useRef(null);
-  abgeben.current = () => { if (!probe && !aufStart) zurueckgeben(lauf.fertig ? null : { basis: ort.basis, karten, zustaende, menge: vorgabe, runde: rundenMerkmal(ort.basis), stand: stand() }); };
+  abgeben.current = () => { if (!probe && !aufStart) zurueckgeben(lauf.fertig ? null : { basis: ort.basis, bruecke: brueckeSchluessel, stand: stand() }); };
   /* Beim Verlassen ist beides da, bevor die Startseite danach sieht: darum im Layout. */
   useLayoutEffect(() => {
     const sofort = () => { if (tippUhr.current) { clearTimeout(tippUhr.current); tippUhr.current = null; merken.current(); } };

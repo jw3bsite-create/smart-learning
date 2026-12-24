@@ -8,7 +8,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { neuerLauf, aktuelle, einschaetzen, antwortFertig, weiterschreiben, schrittPruefen, hakenUm, stimmtGenau, haeltInne,
   flagFuer, nachBewertung, verbuchtNachtragen, spaeterErneut, karteHeraus, karteErneuern, balkenStuecke, beantwortet, umfangSetzen, nochDazu, wiederInRunde } from "../src/core/abruflauf.js";
-import { rundeBauen, rundeBeginnen, mitErster } from "../src/core/rundenbau.js";
+import { rundeBauen, rundeBeginnen, mitErster, mitAugenblick } from "../src/core/rundenbau.js";
 import { rundenLinien, rundenSatz, tageKurz, terminKurz } from "../src/core/rundenende.js";
 import { rundeSchnappschuss, rundenOrt, ankerWeg, rundeBegonnen } from "../src/core/runde.js";
 import { NOTEN, KONFIDENZ, neuerZustand } from "../src/core/fsrs.js";
@@ -201,6 +201,27 @@ test("Was inzwischen anderswo abgerufen wurde, fragt die alte Runde nicht noch e
   const inzwischen = { ...zustaende, "a:td": { ...zustaende["a:td"], last_review: JETZT + 1000 }, "c:td": { ...zustaende["c:td"], last_review: JETZT + 2000 } };
   const r = rundeBeginnen({ ...plan, zustaende: inzwischen }, { gespeichert: s, danach: true, zeit: JETZT + 5000 });
   assert.deepEqual(r.lauf.aufgaben.map((a) => a.schluessel), ["b:td", "d:td", "e:td", "f:td"]);
+});
+
+test("Startseite und groß: Aus dem Augenblick gilt nur, was zur selben offenen Karte gehört", () => {
+  const nehmen = (gespeichert, mit, wahl = {}) => {
+    const zeit = wahl.zeit ?? JETZT + 60000, plan = { karten, zustaende: wahl.zustaende || {}, stapelVon, faecher: [], groesse: "klein" };
+    return mitAugenblick(rundeBeginnen(plan, { gespeichert, danach: true, zeit }), mit, { gespeichert, zeit });
+  };
+  const l = bewerten({ ...lauf(["a", "b", "c"]), phase: "aufgedeckt" }, NOTEN.GUT);
+  const offen = { ...einschaetzen(l, 1, { danach: true, einTipp: true }), haken: [1] }, uhren = { beginn: JETZT, erinnert: 4000 };
+  const s = rundeSchnappschuss({ id: "r1", ...rundenOrt({}), sitzung: offen, ...offen, haken: [], zeit: JETZT });
+  const mit = { id: "r1", uhren, lauf: { ...offen, innehalten: { note: 1, ab: JETZT } } };
+  const da = nehmen(s, mit);
+  assert.deepEqual([aktuelle(da.lauf).schluessel, da.lauf.haken, da.lauf.innehalten?.note, da.uhren], ["b:td", [1], 1, uhren]);
+  /* Am anderen Gerät ist b beantwortet, mit und ohne dessen Stand der Runde. */
+  const dort = bewerten(offen, NOTEN.GUT), weiter = rundeSchnappschuss({ id: "r1", ...rundenOrt({}), sitzung: dort, ...dort, zeit: JETZT + 30000 });
+  for (const x of [nehmen(weiter, mit), nehmen(s, mit, { zustaende: { "b:td": { ...faellig("b"), last_review: JETZT + 30000 } } })])
+    assert.deepEqual([aktuelle(x.lauf).schluessel, x.lauf.phase, x.lauf.haken, x.uhren.erinnert], ["c:td", "tippen", [], null]);
+  const morgen = nehmen(s, mit, { zeit: JETZT + 14 * 3600000 });
+  assert.deepEqual([aktuelle(morgen.lauf).schluessel, morgen.lauf.phase, morgen.lauf.ergebnisse.length, morgen.uhren.erinnert], ["b:td", "tippen", 0, null]);
+  assert.equal(nehmen(s, { ...mit, id: "r2" }).uhren.erinnert, null, "eine andere Runde");
+  assert.equal(nehmen(s, null).lauf.stelle, 1);
 });
 
 test("Orte: Die Basis behält die Form gespeicherter Runden", () => {

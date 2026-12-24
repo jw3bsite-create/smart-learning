@@ -189,6 +189,16 @@ export async function pruefen(w) {
     soll((await w.weg()) === "/start", "der zweite Tipp öffnete die Runde");
   });
 
+  await schritt("Mit der Maus vom Häkchen auf den Text gezogen: Das öffnet nichts", async () => {
+    await rundeStellen(w, "punkte", "lang");
+    await aufdecken(KLEIN);
+    const h = await seite.locator(KLEIN + " .kernpunkte button").first().boundingBox(), t = await seite.getByText("Drei Merkmale").boundingBox();
+    await seite.mouse.move(h.x + 60, h.y + h.height / 2); await seite.mouse.down();
+    await seite.mouse.move(t.x + 60, t.y + t.height / 2, { steps: 5 }); await seite.mouse.up();
+    await warte(400);
+    soll((await w.weg()) === "/start" && (await haken(w, KLEIN)) === "---", (await w.weg()) + " " + await haken(w, KLEIN));
+  });
+
   await schritt("Fehler von gestern: Tipp auf die Antwort, zurück beim selben Fehler, groß Bewertetes zählt mit", async () => {
     await rundeStellen(w, "lang", "kurz");
     await seite.locator(".tagesfrage-frage").click();

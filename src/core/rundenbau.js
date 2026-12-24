@@ -14,7 +14,7 @@ import { sanfterRahmen } from "./flow.js";
 import { vorgezogen } from "./bruecke.js";
 import { ganzesFach, stapelDerKlausur } from "./klausuren.js";
 import { umfangVon } from "./rundenwahl.js";
-import { neuerLauf, laufAusRunde } from "./abruflauf.js";
+import { neuerLauf, laufAusRunde, aktuelle, antwortUebernehmen } from "./abruflauf.js";
 import { rundeGilt, rundeOffen, rundeWiederherstellen, offeneKarte } from "./runde.js";
 
 export const ENDSPURT_UMFANG = 40;
@@ -59,6 +59,21 @@ export function mitErster(sitzung, schluessel, { karten, zustaende, stapelVon, a
   if (!gebaut) return sitzung;
   const erste = alsUebung && vorgezogen(gebaut.zustand) ? { ...gebaut, vorgezogen: true } : gebaut;
   return { ...sitzung, aufgaben: [erste, ...sitzung.aufgaben.slice(0, Math.max(0, sitzung.aufgaben.length - 1))] };
+}
+
+/**
+ * Dieselbe Runde geht an einem anderen Platz weiter (Startseite und groß,
+ * Regel 251). `beginn` kommt aus `rundeBeginnen`, also aus dem Schnappschuss
+ * und dem jetzigen Bestand. Aus dem Augenblick (`mit`) gilt nur, was zur
+ * offenen Karte gehört und in keinem Schnappschuss steht, und nur, solange
+ * dort noch dieselbe Karte wartet: Ein anderes Gerät kann die Runde inzwischen
+ * weitergeführt haben, oder es ist ein neuer Lerntag.
+ */
+export function mitAugenblick(beginn, mit, { gespeichert, zeit = Date.now() }) {
+  const hier = aktuelle(beginn.lauf), dort = aktuelle(mit?.lauf);
+  if (!hier || !dort || hier.schluessel !== dort.schluessel || beginn.lauf.stelle !== mit.lauf.stelle
+    || beginn.id !== mit.id || !rundeGilt(gespeichert, { zeit })) return beginn;
+  return { ...beginn, lauf: antwortUebernehmen(beginn.lauf, mit.lauf), uhren: mit.uhren };
 }
 
 /**

@@ -93,10 +93,13 @@ und `ui/abrufen/*` zeichnen. Prüfungen: `abruflauf`, `ablauf`, `runde`,
   führt Effekte beim Entwickeln doppelt aus.
 - **(251)** Die Runde auf der Startseite ist dieselbe wie die des Ankers (`ui/start/Tagesfrage.jsx`):
   einschätzen, Lösung und bewerten geschehen dort, groß geht es mit derselben Karte und
-  demselben Stand weiter. Was schon beantwortet ist, steht im Schnappschuss; der Augenblick
-  dazwischen geht über `ui/abrufen/bereit.js` mit, hin und zurück, und gilt nur, solange Bestand
-  und Rundengröße dieselben sind. Aus dem Schnappschuss allein begänne die Uhr der Karte neu, und
-  eine Bewertung gleich nach dem Schließen zählte als Durchklicken. Zum Großwerden tippt man auf
+  demselben Stand weiter. Welche Karte dran ist, sagt immer der Schnappschuss, zusammen mit dem
+  jetzigen Bestand. Der Augenblick (Uhren, Häkchen, Getipptes) geht über `ui/abrufen/bereit.js`
+  mit, hin und zurück, und gilt nur, wenn dort dieselbe Karte an derselben Stelle steht und der
+  Lerntag derselbe ist (`mitAugenblick`). Der ganze Lauf ging einmal mit: Dann verbuchte die
+  Startseite eine Karte doppelt, die am anderen Gerät schon beantwortet war. Ohne den Augenblick
+  begänne die Uhr der Karte neu, und eine Bewertung gleich nach dem Schließen zählte als
+  Durchklicken. Zum Großwerden tippt man auf
   den ganzen Platz, auch auf die Antwort; Häkchen, Ton, Bild und Felder darin behalten ihren
   eigenen Tipp. Knopf für Tastatur und Vorleser ist allein die Frage (47). Nach „groß“ steht auch
   die Runde durch die Fehler von gestern wieder da, nach jedem anderen Weg die Tagesrunde.

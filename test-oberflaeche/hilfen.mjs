@@ -35,10 +35,10 @@ export async function server(ordner = fileURLToPath(new URL("../dist", import.me
 /** Schreibt einen Bestand unmittelbar in die Datenbank der offenen Seite. */
 export const einspielen = (seite, bestand) => seite.evaluate(rohSchreiben, bestand);
 
-/** Eine Cloud im Arbeitsspeicher unter CLOUD_ADRESSE, nur für diese Seite. */
+/** Eine Cloud im Arbeitsspeicher unter CLOUD_ADRESSE, nur für diese Seite; mit `cloud` dieselbe wie auf einem anderen Gerät. */
 export const CLOUD_ADRESSE = "https://klicktest.supabase.co", CLOUD_SCHLUESSEL = "sb_publishable_klicktest";
-export async function cloudAnschliessen(seite) {
-  const cloud = await starteCloud();
+export async function cloudAnschliessen(seite, cloud = null) {
+  cloud ??= await starteCloud();
   await seite.route(CLOUD_ADRESSE + "/**", async (weg) => {
     const a = await weg.fetch({ url: weg.request().url().replace(CLOUD_ADRESSE, "http://127.0.0.1:" + cloud.port) });
     await weg.fulfill({ response: a, headers: { ...a.headers(), "access-control-allow-origin": "*" } });

@@ -43,6 +43,10 @@ export function laufAusRunde(sitzung, s, { danach = false } = {}) {
     haken: s.haken || [], masken: s.masken || {}, mitHinweis: Boolean(s.mitHinweis), schrittNr: s.schrittNr || 0, schrittErgebnisse: s.schrittErgebnisse || [] };
 }
 
+/** Was an der offenen Karte schon geschah, aus einem anderen Lauf derselben Runde. */
+export const antwortUebernehmen = (lauf, von) => ({ ...lauf, phase: von.phase,
+  ...Object.fromEntries(Object.keys(leereAntwort).map((k) => [k, von[k]])) });
+
 export const aktuelle = (lauf) => lauf?.aufgaben[lauf.stelle] || null;
 
 /** Steht die Einschätzung gleich bei der Frage und deckt mit einem Tipp auf (f1)? */
