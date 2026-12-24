@@ -137,4 +137,46 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, knopf, ausDb,
     const da = await neue(), sekunden = da.map((z) => z.sekunden).sort((a, b) => b - a), n = (await abrufe()) - vorher;
     soll(n === 4 && da.length === 2 && da.every((z) => z.art === "lernen" && z.bereich === "abrufen") && sekunden[0] > 95 && sekunden[0] < 125 && sekunden[1] >= 20 && sekunden[1] < 35, n + " Abrufe, gezählt: " + JSON.stringify(da));
   });
+  await schritt("Was sitzt: Bei 360 Punkten und großer Schrift bricht neben vierstelligen Zahlen kein Name", async () => {
+    await gehe("/statistik", 900);
+    const vorher = seite.viewportSize(), gebrochen = [];
+    for (const breite of [390, 375, 360, 320]) {
+      await seite.setViewportSize({ width: breite, height: 844 }); await warte(200);
+      gebrochen.push(...await abschnitt("Was sitzt").locator(".tiefen").evaluate((e, b) => {
+        document.documentElement.style.setProperty("--gr", "1.12");
+        e.querySelectorAll("b").forEach((z, i) => { z.dataset.echt ??= z.textContent; z.textContent = 2345 - i; });
+        const aus = [...e.querySelectorAll("strong")].filter((s) => s.offsetHeight > parseFloat(getComputedStyle(s).lineHeight) * 1.5).map((s) => b + ": " + s.textContent);
+        if (e.scrollWidth > e.clientWidth) aus.push(b + ": zu breit");
+        e.querySelectorAll("b").forEach((z) => { z.textContent = z.dataset.echt; });
+        document.documentElement.style.removeProperty("--gr");
+        return aus;
+      }, breite));
+    }
+    await seite.setViewportSize(vorher);
+    soll(!gebrochen.length, "gebrochen: " + gebrochen.join(", "));
+  });
+  await schritt("Logbuch: Solange ältere Antworten noch laden, steht keine Zahl da, und danach springt nichts", async () => {
+    /* Ab 4.000 Antworten kommen zuerst nur 35 Tage. Der Rest wird hier zwei Sekunden aufgehalten. */
+    const muster = (await ausDb("reviews")).find((r) => r.flag === "normal"), mittag = new Date().setHours(12, 0, 0, 0);
+    await einspielen(seite, { reviews: Array.from({ length: 4800 }, (_, i) => ({ ...muster, id: "alt" + i, zeit: mittag - (100 + (i % 120)) * 86400000 + i * 100 })) });
+    await seite.addInitScript(() => {
+      const echt = IDBObjectStore.prototype.getAll;
+      IDBObjectStore.prototype.getAll = function (...a) {
+        const anfrage = echt.apply(this, a), ende = Date.now() + 2500;
+        const halten = () => { if (Date.now() < ende) this.count().onsuccess = halten; };
+        if (this.name === "reviews" && !a.length) halten();
+        return anfrage;
+      };
+    });
+    await gehe("/start"); await seite.reload();
+    await seite.locator(".start-woche").click();
+    const blatt = seite.getByRole("dialog", { name: "Logbuch" });
+    await blatt.waitFor(); await warte(600);
+    const frueh = await blatt.innerText(), hoch = (await blatt.boundingBox()).height, fisch = await blatt.locator(".fisch").evaluate((e) => getComputedStyle(e).visibility);
+    soll(!/\d/.test(frueh) && fisch === "hidden", "vor dem Rest steht da: " + frueh.replace(/\n+/g, " / ") + ", Fisch " + fisch);
+    await blatt.getByText("120 Tage").waitFor({ timeout: 8000 }); await warte(500);
+    soll(Math.abs((await blatt.boundingBox()).height - hoch) < 1, "das Blatt springt von " + hoch + " auf " + (await blatt.boundingBox()).height);
+    soll(await blatt.locator(".fisch").evaluate((e) => getComputedStyle(e).visibility === "visible"), "der Fisch fehlt");
+    await seite.keyboard.press("Escape"); await warte(400);
+  });
 }
