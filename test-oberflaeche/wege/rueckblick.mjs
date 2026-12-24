@@ -36,10 +36,13 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, knopf, ausDb,
     soll(stand.breit <= 0, "seitlich zu breit um " + stand.breit);
   });
   const abschnitt = (name) => seite.locator(".rueckblick section").filter({ has: seite.getByRole("heading", { name, exact: true }) });
-  await schritt("Was sitzt: die vier Stufen ergeben zusammen hundert Prozent", async () => {
+  await schritt("Was sitzt: vier Schichten, nach unten dunkler, ergeben zusammen den Bestand", async () => {
     await gehe("/statistik", 900);
-    const teile = await abschnitt("Was sitzt").locator(".faeden dd").allInnerTexts();
-    soll(teile.length === 4 && teile.reduce((n, t) => n + parseInt(t, 10), 0) === 100, "es sind " + teile.join(", "));
+    const kasten = abschnitt("Was sitzt"), teile = await kasten.locator(".tiefen b").allInnerTexts();
+    const bestand = Number(/von (\d+) Abfragen/.exec(await kasten.locator("p.neben").innerText())?.[1]);
+    soll(teile.length === 4 && bestand > 0 && teile.reduce((n, t) => n + Number(t), 0) === bestand, teile.join(" + ") + " ist nicht " + bestand);
+    const hell = await kasten.locator(".tiefen li").evaluateAll((liste) => liste.map((e) => getComputedStyle(e).backgroundColor.match(/\d+/g).reduce((n, x) => n + Number(x), 0)));
+    soll(hell.every((h, i) => !i || h < hell[i - 1]), "nicht dunkler nach unten: " + hell);
   });
   await schritt("Was heute dran ist, steht unter Fortschritt und in der Rundenauswahl gleich", async () => {
     const satz = await abschnitt("Was sitzt").locator("p.neben").innerText();

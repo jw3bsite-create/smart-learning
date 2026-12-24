@@ -19,6 +19,9 @@
   --rot: #ff8794;              /* Verschenktes und Warnungen */
   --auf-rot: #08222a;
   --schleier: rgba(2, 14, 18, 0.66);
+  /* Unter Wasser ist es bei jeder Farbwahl dunkel, auch bei heller. */
+  --wasser-text: #f7fbfa;
+  --wasser-neben: #a9c9c3;
 
   /* Schrift. --gr und --fr sind die Stufen Klein, Normal, Groß. */
   --gr: 1;
