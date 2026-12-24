@@ -12,7 +12,7 @@
 
 import React, { useEffect, useState } from "react";
 import { useDaten } from "../core/store.jsx";
-import { gehe, jetzigerWeg, START } from "./wege.js";
+import { gehe, jetzigerWeg, reiterVon, START } from "./wege.js";
 import { ankerWeg, rundeOffen, rundeRest } from "../core/runde.js";
 import { rundenLaden, useRunde, rundeLoeschen } from "./runde.js";
 import { bestaetigen } from "./Rueckfragen.jsx";
@@ -24,17 +24,9 @@ import { bewegt } from "./uebergang.js";
 import { useLeistenzug } from "./leistenzug.js";
 
 const REITER = [
-  { name: "Start", ziel: START, wege: ["start"] },
-  { name: "Fächer", ziel: "/faecher", wege: ["faecher", "fach"] },
-  { name: "Abrufen", ziel: "/abrufen/alle", wege: ["abrufen"] },
-  { name: "Stapel", ziel: "/", wege: ["", "ordner", "ohnefach", "stapel", "suche", "aehnlich"] },
-  { name: "Mehr", ziel: "/mehr", wege: null },          // alles Übrige
+  { name: "Start", ziel: START }, { name: "Fächer", ziel: "/faecher" }, { name: "Abrufen", ziel: "/abrufen/alle" },
+  { name: "Stapel", ziel: "/" }, { name: "Mehr", ziel: "/mehr" },
 ];
-/** Welcher Reiter zu einem Weg gehört. */
-export function reiterVon(weg) {
-  const i = REITER.findIndex((r) => r.wege?.includes(weg[0] || ""));
-  return i < 0 ? REITER.length - 1 : i;
-}
 
 function Zeichen({ i, blitz }) {
   const strich = { fill: "none", stroke: "currentColor", strokeWidth: 1.7, strokeLinecap: "round", strokeLinejoin: "round" };
@@ -62,7 +54,7 @@ export default function Leiste({ weg, geht = false }) {
   const { einstellungen, offen } = useDaten();
   const [wahl, setWahl] = useState(false);
   const faellig = offen?.heute ?? offen?.gesamt ?? 0;
-  const gewaehlt = reiterVon(weg);
+  const gewaehlt = reiterVon("/" + weg.join("/"));
   /* Wohin es gerade geht: Die Marke wartet nicht, bis die Seite steht. */
   const [hin, setHin] = useState(null);
   useEffect(() => { setHin(null); }, [weg.join("/")]);

@@ -1,7 +1,7 @@
 /* Die untere Leiste mit dem Finger: tippen, halten, ziehen, abbrechen. */
 import { finger } from "../hilfen.mjs";
 
-export async function pruefen({ seite, kontext, schritt, soll, warte, gehe, weg }) {
+export async function pruefen({ seite, kontext, schritt, soll, warte, gehe, weg, knopf, neuLaden }) {
   const f = await finger(kontext, seite);
   const mitte = async (i) => { const b = await seite.locator(".hauptleiste .reiter").nth(i).boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
   /* Die Form steht im Umriss: „M links oben H rechts …“. `teile` zählt Kapsel und Hals. */
@@ -73,5 +73,41 @@ export async function pruefen({ seite, kontext, schritt, soll, warte, gehe, weg 
     soll(await seite.getByText("Wie viele Karten?").count() === 1 && await weg() === "/", "das Loslassen hat etwas ausgelöst");
     await seite.keyboard.press("Escape"); await warte(400);
     await f.tippen(await mitte(0)); await warte(500); soll(await weg() === "/start", "danach reagiert die Leiste nicht");
+  });
+  await schritt("Markiert bleibt der Reiter, aus dem man kam, auch bei Zurück, Vor und Neuladen", async () => {
+    const reiter = () => seite.locator(".hauptleiste .reiter.an .reiter-wort").innerText();
+    const erwartet = async (name, wann) => soll(await reiter() === name, wann + ": markiert ist " + await reiter() + " statt " + name);
+    /* Jedes Umspringen der Markierung wird mitgeschrieben, auch ein kurzes. */
+    const horchen = () => seite.evaluate(() => {
+      window.__marken = [];
+      const lesen = () => { const w = document.querySelector(".hauptleiste .reiter.an .reiter-wort")?.textContent; if (w && window.__marken.at(-1) !== w) window.__marken.push(w); };
+      lesen();
+      window.__augen?.disconnect();
+      window.__augen = new MutationObserver(lesen);
+      window.__augen.observe(document.querySelector(".hauptleiste"), { subtree: true, attributes: true, attributeFilter: ["class"] });
+    });
+    const marken = () => seite.evaluate(() => window.__marken.join(" "));
+    await gehe("/mehr", 800);
+    await horchen();
+    await knopf("Ordner").click(); await warte(900);
+    soll(await weg() === "/ordner", "Weg: " + await weg());
+    await erwartet("Mehr", "Ordner aus Mehr");
+    soll(await marken() === "Mehr", "die Markierung sprang: " + await marken());
+    await neuLaden(); await erwartet("Mehr", "neu geladen");
+    await gehe("/mehr", 700);
+    await knopf("Suchen").click(); await warte(900);
+    await erwartet("Mehr", "Suche aus Mehr");
+    await seite.evaluate(() => window.history.back()); await warte(900); await erwartet("Mehr", "zurück");
+    await gehe("/faecher", 900); await horchen();
+    await gehe("/fach/f0", 900); await erwartet("Fächer", "Fach");
+    await seite.locator(".fach-inhalt .stapel-zeile, .fach-inhalt .listenzeile").filter({ hasText: "Sinus und Cosinus" }).first().click(); await warte(1000);
+    soll((await weg()).startsWith("/stapel/"), "Weg: " + await weg());
+    await erwartet("Fächer", "Stapel aus Fächer");
+    await seite.evaluate(() => window.history.back()); await warte(900); await erwartet("Fächer", "zurück ins Fach");
+    await seite.evaluate(() => window.history.forward()); await warte(900); await erwartet("Fächer", "wieder vor");
+    soll(await marken() === "Fächer", "die Markierung sprang: " + await marken());
+    await neuLaden(); await erwartet("Fächer", "Stapel neu geladen");
+    await f.tippen(await mitte(3)); await warte(900); await erwartet("Stapel", "Reiter getippt");
+    await gehe("/start", 700); await erwartet("Start", "Start");
   });
 }

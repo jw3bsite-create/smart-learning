@@ -41,3 +41,17 @@ test("nach dem Zurückgehen bleibt der Weg nach vorn erhalten", () => {
   wege = fortschreiben(wege, 2, "/fehler", { neu: true }); // und woandershin
   assert.deepEqual(wege, ["/start", "/fach/m", "/fehler"]);
 });
+
+test("die Markierung bleibt beim Reiter, aus dem man kam", async () => {
+  const { reiterFuer, herkunftNach, reiterNachAdresse } = await import("../src/core/verlauf.js");
+  const gang = (...wege) => { let h = null; return wege.map((w) => { h = herkunftNach(w, h); return reiterFuer(w, h); }); };
+  assert.deepEqual(gang("/mehr", "/ordner", "/ordner/o1", "/stapel/s1"), [4, 4, 4, 4]);
+  assert.deepEqual(gang("/mehr", "/suche"), [4, 4]);
+  assert.deepEqual(gang("/faecher", "/fach/f1", "/stapel/s1", "/stapel/s1/bearbeiten"), [1, 1, 1, 1]);
+  assert.deepEqual(gang("/start", "/fach/f1", "/", "/stapel/s1"), [0, 0, 3, 3]);
+  /* Das Abrufen leuchtet beim Anker, dahinter gilt wieder der alte Reiter. */
+  assert.deepEqual(gang("/faecher", "/abrufen/f1", "/fach/f1"), [1, 2, 1]);
+  /* Ohne Herkunft gilt die Adresse. */
+  assert.equal(reiterFuer("/stapel/s1", null), 3);
+  assert.equal(reiterNachAdresse("/papierkorb"), 4);
+});
