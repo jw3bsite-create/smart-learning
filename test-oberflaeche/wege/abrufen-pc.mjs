@@ -1,5 +1,7 @@
 /* Abrufen am PC, nur mit der Tastatur. */
-export const lage = { pc: true };
+import { KARTEN, haken, mitEigenen, rundeStellen } from "./abrufen-gross.mjs";
+
+export const lage = { pc: true, roh: mitEigenen };
 
 export async function pruefen(w) {
   const { seite, schritt, soll, warte, gehe, text, ausDb } = w;
@@ -36,5 +38,38 @@ export async function pruefen(w) {
     await seite.keyboard.press("Escape");
     await seite.locator(".tagesfrage .bewertung").waitFor();
     soll(!(await seite.locator(".fortsetzen").count()), "„Fortsetzen“ neben derselben Runde");
+  });
+  await schritt("Von der Startseite groß: Enter auf der Frage, Klick auf die Antwort; Markieren und Häkchen öffnen nichts", async () => {
+    await rundeStellen(w, "punkte", "lang");
+    await warte(1100);
+    await seite.keyboard.press("2");
+    await seite.locator(".tagesfrage .kernpunkte button").first().waitFor();
+    await warte(500);
+    const halte = await seite.locator(".tagesfrage-platz").evaluate((p) => [...p.querySelectorAll("*")].filter((e) => e.tabIndex >= 0 && !e.closest(".kernpunkte")).map((e) => e.className));
+    soll(halte.length === 1 && !(await seite.locator(".tagesfrage-platz [role=button] button, .tagesfrage-platz button [role=button]").count()), "Halte im Platz: " + halte.join(", "));
+    await seite.locator(".tagesfrage .kernpunkte button").nth(1).focus();
+    await seite.keyboard.press("Enter");
+    await warte(300);
+    soll((await haken(w, ".tagesfrage")) === "-x-" && (await w.weg()) === "/start", "Enter auf dem Häkchen: " + await haken(w, ".tagesfrage") + " " + await w.weg());
+    await seite.locator(".tagesfrage-frage").focus();
+    await seite.keyboard.press("Enter");
+    await seite.locator(".abrufen .abruf-loesung").waitFor({ timeout: 2000 });
+    soll((await text(".abruf-frage .frage")) === KARTEN.punkte[0] && (await haken(w, ".abrufen")) === "-x-", "groß: " + (await text(".abruf-frage .frage")) + " " + await haken(w, ".abrufen"));
+    await warte(500);
+    await seite.locator(".abrufen .kernpunkte button").nth(2).click();
+    await seite.keyboard.press("Escape");
+    await seite.locator(".tagesfrage .bewertung").waitFor();
+    await warte(500);
+    soll((await text(".tagesfrage-frage .frage")) === KARTEN.punkte[0] && (await haken(w, ".tagesfrage")) === "-xx", "zurück: " + (await text(".tagesfrage-frage .frage")) + " " + await haken(w, ".tagesfrage"));
+    const b = await seite.getByText("Drei Merkmale").boundingBox(), y = b.y + b.height / 2;
+    await seite.mouse.move(b.x + 5, y); await seite.mouse.down(); await seite.mouse.move(b.x + 180, y, { steps: 6 }); await seite.mouse.up();
+    await warte(300);
+    soll((await seite.evaluate(() => String(window.getSelection()))).length > 5 && (await w.weg()) === "/start", "Markieren öffnete die Runde");
+    await seite.mouse.click(b.x + 40, y);
+    await warte(300);
+    soll((await w.weg()) === "/start", "Markiertes wegklicken öffnete die Runde");
+    await seite.mouse.click(b.x + 40, y);
+    await seite.locator(".abrufen .abruf-loesung").waitFor({ timeout: 2000 });
+    soll((await haken(w, ".abrufen")) === "-xx", "nach dem Klick groß: " + await haken(w, ".abrufen"));
   });
 }

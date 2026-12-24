@@ -46,6 +46,12 @@ export function rundeLaden(basis = null) {
   return rundeAusListe(rundenLaden(), { basis });
 }
 
+/** Erkennt, ob sich die Runde eines Orts geändert hat; leer, wenn es keine gibt. */
+export function rundenMerkmal(basis) {
+  const r = rundeLaden(basis);
+  return r ? r.id + "@" + r.zeit : "";
+}
+
 export function rundeSpeichern(schnappschuss) {
   const liste = rundenLaden();
   /* Nur wieder geöffnet, nichts getan: Der Stand behält seine Zeit, sonst

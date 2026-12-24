@@ -21,9 +21,9 @@
    wo sie sind, von der Frage über die Lösung bis zur nächsten Frage. */
 .tagesfrage { position: relative; margin: 0 -6px; }
 /* Auf kleinen Schirmen rückt die Frage zusammen, damit die Antworten über der Leiste stehen. */
-.tagesfrage-platz { display: flex; flex-direction: column; height: clamp(190px, 100dvh - 546px, 306px); animation: frage-da calc(0.18s * var(--wechsel)) ease-out; }
+.tagesfrage-platz { display: flex; flex-direction: column; cursor: pointer; height: clamp(190px, 100dvh - 546px, 306px); animation: frage-da calc(0.18s * var(--wechsel)) ease-out; }
 @keyframes frage-da { from { opacity: 0; } }
-.tagesfrage-frage { flex: 1; padding: 14px 8px; border-radius: 24px; cursor: pointer; }
+.tagesfrage-frage { flex: 1; padding: 14px 8px; border-radius: 24px; }
 .tagesfrage.tippt .tagesfrage-platz { height: clamp(120px, 100dvh - 612px, 240px); }
 @media (max-height: 520px) and (min-width: 861px) { .tagesfrage .tagesfrage-platz { height: max(96px, 100dvh - 318px); } }
 .tagesfrage-stelle { display: block; margin-bottom: 14px; font-family: var(--schriftart); font-size: var(--s16); }
