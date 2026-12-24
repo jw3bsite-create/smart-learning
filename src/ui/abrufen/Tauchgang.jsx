@@ -65,7 +65,10 @@ function useMass(wurzel, fuss) {
       const daneben = u.offsetLeft > 0;                // Handy quer
       const neu = { breite: daneben ? u.offsetLeft : w.clientWidth, hoehe: w.clientHeight,
         textOben: daneben ? w.clientHeight : u.offsetTop + parseFloat(stil.paddingTop), schrift: parseFloat(stil.getPropertyValue("--gr")) || 1 };
-      setMass((alt) => (alt && Object.keys(neu).every((k) => Math.abs(alt[k] - neu[k]) < 0.6 && (k !== "schrift" || alt[k] === neu[k])) ? alt : neu));
+      setMass((alt) => {
+        neu.textZuerst = alt && Math.abs(alt.breite - neu.breite) < 1 && Math.abs(alt.hoehe - neu.hoehe) < 1 ? alt.textZuerst : neu.textOben;
+        return alt && Object.keys(neu).every((k) => Math.abs(alt[k] - neu[k]) < 0.6 && (k !== "schrift" || alt[k] === neu[k])) ? alt : neu;
+      });
     };
     messen();
     const horcher = new ResizeObserver(messen);

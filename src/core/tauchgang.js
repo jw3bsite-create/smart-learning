@@ -52,12 +52,14 @@ export const istNacht = (zeit = Date.now()) => { const h = new Date(zeit).getHou
  * Wie groß das Feld auf dem Bildschirm steht. Am Handy wächst alles mit der
  * Breite, am PC mit der Höhe, und das Feld wird breiter. `textOben`: Dort
  * beginnt der Text darunter. Wird es eng, hält die Fahrt früher, sonst
- * schwämme der Fisch hinter den Knöpfen.
+ * schwämme der Fisch hinter den Knöpfen; reicht das nicht, wird alles etwas
+ * kleiner. Das richtet sich nach `textZuerst`, dem Text bei der Ankunft: Wächst
+ * er später, soll das Bild nicht springen.
  */
-export function feld({ breite, hoehe, textOben = hoehe }) {
-  const f = breite < 600 ? breite / BREITE : klammer(hoehe / 632, 0.9, 1.9);
+export function feld({ breite, hoehe, textOben = hoehe, textZuerst = textOben }) {
+  const f = breite < 600 ? Math.min(breite / BREITE, Math.max(0.85, textZuerst / 250)) : klammer(hoehe / 632, 0.9, 1.9);
   const b = Math.min(breite / f, 460);
-  return { f, breite: b, links: (breite - b * f) / 2, luft: (breite / f - b) / 2, halt: klammer(textOben / f - 150, 64, HALT) };
+  return { f, breite: b, links: (breite - b * f) / 2, luft: (breite / f - b) / 2, halt: klammer(textOben / f - 190, 58, HALT) };
 }
 
 /* ------------------------------- Die Linien ------------------------------ */
@@ -107,18 +109,21 @@ function beschriften(linien, beste, { breite, punkt, schrift }) {
   const am = (l, x, y, an) => ({ von: l, text: l.text, x: glatt(x), y: glatt(y), an });
   const amAnker = [am(beste, X + 28, Y + 28, "start"), am(beste, X - 28, Y + 28, "end"), am(beste, X, Y + 54, "middle")];
   if (linien.length <= ENG) {
-    /* Alle beschriftet. Wo zwei Texte sich träfen, rückt einer eine Zeile tiefer. */
-    let bester = [];
-    for (const anfang of amAnker) {
+    /* Alle beschriftet. Träfen sich zwei Texte, steht Gleiches auf gleicher Höhe
+       nur einmal da, und der Rest rückt eine Zeile tiefer. */
+    let bester = [], fehlen = Infinity;
+    const reihe = linien.filter((l) => l !== beste).sort((a, b) => Math.abs(a.x - X) - Math.abs(b.x - X) || a.x - b.x);
+    for (const eng of [false, true]) for (const anfang of amAnker) {
       texte.length = 0;
-      if (!frei(anfang)) continue;
+      if (!fehlen || !frei(anfang)) continue;
       texte.push(anfang);
-      for (const l of [...linien].sort((a, b) => Math.abs(a.x - X) - Math.abs(b.x - X) || a.x - b.x)) {
-        const t = l !== beste && [22, 38, 54, 70].map((dy) => am(l, l.x, l.y + dy, "middle")).find((k) => frei(k));
-        if (t) texte.push(t);
+      let ohne = 0;
+      for (const l of reihe) {
+        if (eng && texte.some((t) => t.text === l.text && t.von.y === l.y)) continue;
+        const t = (eng ? [22, 38, 54] : [22]).map((dy) => am(l, l.x, l.y + dy, "middle")).find((k) => frei(k));
+        if (t) texte.push(t); else ohne += 1;
       }
-      if (texte.length > bester.length) bester = [...texte];
-      if (texte.length === linien.length) break;
+      if (ohne < fehlen) { fehlen = ohne; bester = [...texte]; }
     }
     return bester;
   }

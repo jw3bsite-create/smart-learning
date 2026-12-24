@@ -24,9 +24,12 @@ test("Bis fünf Karten in der Reihenfolge der Runde, alle beschriftet, auch bei 
   for (const tage of [[3], [1, 2], [0, 9, 4], [1, 3, 1, 4, 2], [12, 4, 58, 31, 1], [0, 0, 0, 0, 0], [1, 1, 1, 1, 1], [40, 41, 42, 43, 44]]) {
     const alle = tage.map((t, i) => karte(i, t, t ? {} : { wann: "heute noch" })), bild = tauchbild(alle);
     assert.deepEqual(bild.linien.map((l) => l.schluessel), alle.map((l) => l.schluessel));
-    assert.equal(bild.texte.length, tage.length, tage.join());
+    /* Was denselben Text auf derselben Höhe trüge, darf wegfallen, wenn es sonst zu eng wird. */
+    for (const l of bild.linien) assert.ok(bild.texte.some((t) => t.text === l.text && t.von.y === l.y), tage.join());
     assert.equal(bild.beste.tage, Math.max(...tage));
   }
+  assert.equal(tauchbild([1, 3, 1, 4, 2].map((t, i) => karte(i, t))).texte.length, 5);
+  assert.equal(tauchbild(Array.from({ length: 5 }, (_, i) => karte(i, 0, { wann: "heute noch" }))).texte.length, 1);
   const schnell = tauchbild([5, 9, 3, 2, 8].map((t, i) => karte(i, t, i % 2 ? { gezaehlt: false, wann: "nicht gezählt" } : {})));
   assert.equal(schnell.texte.length, 5);
 });
@@ -105,6 +108,9 @@ test("Am Handy wächst das Bild mit der Breite, am PC mit der Höhe; ist unten v
   assert.equal(pc.breite, 460);
   assert.ok(pc.links > 300 && Math.abs(pc.links * 2 + pc.breite * pc.f - 1440) < 0.01);
   assert.ok(feld({ breite: 360, hoehe: 640, textOben: 320 }).halt < 120);
+  const eng = feld({ breite: 360, hoehe: 640, textOben: 220 });
+  assert.ok(eng.f < 0.9 && eng.halt >= 58 && eng.halt + 137 < 220 / eng.f - 50 && eng.breite > 400, "sonst verdeckte der Text den Fisch");
+  assert.equal(feld({ breite: 360, hoehe: 640, textOben: 220, textZuerst: 400 }).f, 360 / 292);
 });
 
 test("Der Fisch zieht eine geschlossene Acht und wendet an beiden Enden", () => {
