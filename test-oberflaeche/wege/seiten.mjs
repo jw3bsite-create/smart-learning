@@ -59,5 +59,15 @@ export async function pruefen({ seite, schritt, soll, warte, gehe }) {
   await gehe("/stapel/s0_0/schreiben", 900);
   await seite.getByRole("button", { name: /Karten schreiben$/ }).click(); await warte(900);
   if (!await seite.locator(".frage").first().evaluate((e) => getComputedStyle(e).userSelect === "text").catch(() => false)) falsch.push("Kartentext beim Üben lässt sich nicht markieren");
+  /* Lange eigene Texte und Rückmeldungen. Ihre Seiten brauchen einen weiten Vorlauf, geprüft wird die Stilregel. */
+  falsch.push(...await seite.evaluate(() => [[".eigener-text", "p"], [".gespraech", "p"], [".kriterium", "p"], [".punkte-gruppe", "p"], [".aufgabe-text", "span"], [".luecken", "li"]]
+    .filter(([huelle, innen]) => {
+      const h = document.body.appendChild(document.createElement("div"));
+      h.className = huelle.slice(1);
+      const k = h.appendChild(document.createElement(innen));
+      const zu = getComputedStyle(k).userSelect === "none";
+      h.remove();
+      return zu;
+    }).map(([huelle]) => huelle + " lässt sich nicht markieren")));
   await schritt("Titel, Knöpfe und Leisten sind nicht markierbar, Eingaben, Hilfe und Kartentext schon", () => soll(!falsch.length, falsch.join(" · ")));
 }

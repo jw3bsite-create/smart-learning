@@ -90,7 +90,8 @@ Regeln, die man dem Aussehen nicht ansieht.
   `onClick` sein Versprechen zurückgeben (`onClick={anlegen}`, nicht `() => { anlegen(); }`).
 
 - **(neu)** Markieren ist an der Wurzel aus (`grund.css`), an ist es nur an benannten Stellen:
-  Eingaben, Kartentext (nicht beim Abrufen), Hilfe, Links, Schlüssel, Meldungen. Wer neuen Text
+  Eingaben, Kartentext (nicht beim Abrufen), eigene lange Texte und Rückmeldungen darauf, Hilfe,
+  Links, Schlüssel, Meldungen. Wer neuen Text
   zum Abschreiben zeigt, trägt ihn dort ein. In Knöpfen bleibt es aus.
 
 ## Wege
