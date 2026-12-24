@@ -323,6 +323,12 @@ main[data-hinten] { position: fixed; inset: 0; z-index: 0; overflow: hidden; }
 .strichliste { display: flex; flex-direction: column; align-items: flex-start; gap: 9px; min-height: 62px; font-size: var(--s17); font-weight: 500; line-height: 1.15; color: var(--text); }
 .strichliste svg { display: block; overflow: visible; }
 .strichliste .da { fill: var(--akzent-text); } .strichliste .letzter { fill: var(--text); } .strichliste .offen { fill: var(--gewaehlt); }
+/* Hängend: dieselben Farben, aber gezogene Linien statt gefüllter Formen. */
+.strichliste.haengend :is(.leine, .da, .letzter) { fill: none; stroke-width: 2.4px; stroke-linecap: round; stroke-linejoin: round; }
+.strichliste.haengend .leine { stroke: color-mix(in srgb, var(--neben) 45%, transparent); stroke-width: 1.5px; }
+.strichliste.haengend .da { stroke: var(--akzent-text); }
+.strichliste.haengend .letzter { stroke: var(--text); }
+.strichliste.haengend .letzter.offen { stroke: var(--gewaehlt); }
 .strichliste .neu { animation: strich-zieht calc(0.3s * var(--wechsel)) calc(0.16s * var(--wechsel)) cubic-bezier(0.3, 0, 0.1, 1) backwards; }
 .strichliste .neu.quer { animation-name: strich-quer; animation-duration: calc(0.38s * var(--wechsel)); }
 @keyframes strich-zieht { from { transform: scaleY(0); } 80% { transform: scaleY(1.06); } }
