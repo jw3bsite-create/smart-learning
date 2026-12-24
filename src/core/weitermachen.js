@@ -80,3 +80,27 @@ export function weitermachenFeld({ eintrag, kk = null, karten = [], abschnitte =
   const i = Math.max(0, karten.findIndex((k) => k.id === eintrag.karteId));
   return { art: "stapel", karten, start: i, abschnitt: abschnittVon(karten[i]) };
 }
+
+/*
+ * Was eine Karte in „Weitermachen“ zeigt und wohin der Tipp führt.
+ *
+ * Eine Stelle gibt es nur in den Karteikarten, und erst, wenn dort geblättert
+ * wurde. Beim Abrufen und auf der Stapelseite gibt es keine; vorher stand
+ * dort „Karte 1 von 29“ oder der Platz der zuletzt gefragten Karte. Ohne
+ * Stelle steht da, was heute wartet, und der Tipp ruft es ab.
+ *
+ * @param heute      was der Stapel heute bringt, dieselbe Zahl wie auf der Seite Stapel
+ * @param abrufWeg   die Runde dieses Stapels, null ohne Fach oder wenn er ruht
+ * @returns { karte, richtung?, weg, stelle, gesamt } oder statt `stelle` ein `offen`
+ */
+export function weitermachenStelle({ setId, eintrag, kk = null, karten = [], abschnitte = [], heute = 0, abrufWeg = null, ruht = false }) {
+  const feld = weitermachenFeld({ eintrag: eintrag || { setId }, kk, karten, abschnitte });
+  if (!feld) return null;
+  if (feld.art === "karteikarten" && feld.stelle > 0)
+    return { karte: feld.karten[feld.start], weg: "/stapel/" + setId + "/karten", stelle: feld.stelle, gesamt: feld.gesamt };
+  const karte = feld.art === "abrufen" ? feld.karte || karten[0] : feld.karten[feld.start];
+  const richtung = feld.art === "abrufen" && feld.karte ? feld.richtung : null;
+  if (heute > 0 && abrufWeg) return { karte, richtung, weg: abrufWeg, offen: heute + " heute" };
+  const offen = ruht ? "Ruht im Abrufen" : abrufWeg ? "Heute nichts fällig" : karten.length === 1 ? "1 Karte" : karten.length + " Karten";
+  return { karte, richtung, weg: "/stapel/" + setId, offen };
+}

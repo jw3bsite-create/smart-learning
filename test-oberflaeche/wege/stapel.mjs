@@ -7,6 +7,20 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, weg, knopf, t
   const imBlatt = (n) => seite.locator(".dialog, .menue").last().getByRole("button", { name: n }).first();
   const menue = async (punkt) => { await knopf("Mehr zum Stapel").click(); await warte(300); await imBlatt(punkt).click(); await warte(400); };
 
+  await schritt("Weitermachen: ohne Stelle steht da, was heute wartet, und der Tipp ruft es ab", async () => {
+    const vektoren = (await ausDb("sets")).find((x) => x.title === "Vektoren");
+    await gehe("/stapel/" + vektoren.id, 900);
+    await gehe("/start", 900);
+    const feld = seite.locator(".weiter-karte", { hasText: "Vektoren" }).first();
+    const zeile = await feld.locator(".weiter-stelle").innerText();
+    soll(!/Karte 1 von/.test(zeile), "behauptet eine Stelle: " + zeile);
+    await gehe("/", 900);
+    const dort = await seite.locator(".heute-karte", { hasText: "Vektoren" }).locator(".heute-text span").innerText();
+    soll(zeile.endsWith(dort), "Start sagt „" + zeile + "“, die Seite Stapel „" + dort + "“");
+    await gehe("/start", 900);
+    await feld.click(); await warte(1200);
+    soll((await weg()).startsWith("/abrufen/") && (await weg()).includes(vektoren.id), "öffnet " + await weg());
+  });
   await schritt("Übersicht: heute dran, nach Fach gegliedert", async () => {
     await gehe("/", 900);
     soll(await seite.locator(".heute-karte").count() > 1, "keine Karten unter „Heute dran“");

@@ -83,7 +83,10 @@
 .weiter-text strong { margin-top: 2px; font-size: var(--s19); font-weight: 600; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .weiter-frage-text { margin-top: 14px; font-size: calc(25px * var(--fr)); line-height: 1.18; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 .weiter-frage-text .frage { display: inline; line-height: 1.18; letter-spacing: -0.012em; }
-.weiter-stelle { position: absolute; left: 22px; right: 20px; bottom: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.weiter-stelle { position: absolute; left: 22px; right: 20px; bottom: 20px; }
+.weiter-ort { display: flex; min-width: 0; white-space: nowrap; }
+.weiter-stapel { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.weiter-zahl { flex: none; }
 
 .start-faecher { display: flex; justify-content: space-between; gap: 6px 16px; flex-wrap: wrap; margin-top: 26px; }
 .start-faecher button { display: flex; align-items: center; gap: 10px; min-height: 48px; font-size: var(--s18); font-weight: 500; }

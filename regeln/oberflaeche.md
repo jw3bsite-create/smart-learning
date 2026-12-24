@@ -109,7 +109,9 @@ Regeln, die man dem Aussehen nicht ansieht.
 - **(105)** „Zuletzt gelernt“ zählt Geöffnetes (`ui/zuletzt.js`), nicht, was im Abrufen eines
   Fachs zufällig dran war (`NICHT_GEOEFFNET`).
 - **(186, 189)** Weitermachen je Stapel (`core/weitermachen.js`): die gemerkte Stelle, vom
-  Abrufen nur die Frage. Ein bloßes Öffnen behält die Stelle.
+  Abrufen nur die Frage. Ein bloßes Öffnen behält die Stelle. Eine Stelle gibt es nur, wo in den Karteikarten
+  geblättert wurde; sonst steht da, was heute wartet („19 heute“, `heuteDran`), und der Tipp ruft den
+  Stapel ab (`weitermachenStelle`). Nie wieder „Karte 1 von 29“ aus einer fehlenden Stelle.
 - **(192)** Vorschläge (`core/vorschlaege.js`) nennen nur Wege, nie einzelne Karten (Regel 7).
 
 ## PC
