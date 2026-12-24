@@ -7,20 +7,20 @@ Reihenfolge: A, B, E, C, D (nur vorbereiten), dann der Suchtrupp mit `AUFGABEN.m
 
 | Block | Stand |
 |---|---|
-| A Wünsche (A1 bis A3) | zusammengeführt, alle Prüfungen bestanden; zu A1 werden zwei Funde der Durchsicht nachgebessert |
-| B Fehler (B1 bis B19) | B8, B13, B14 zusammengeführt; in Arbeit: `bau/abruf` (B1, B2, B12, B18), `bau/zahlen` (B3, B4, B5, B15, B17), `bau/leiste` (B6, B7, B9, B10, B11, B16, B19) |
-| E Anker und Anglerfisch | Zeichnungen liegen in `src/core/fischbild.js` (Zweig `bau/fisch`) |
+| A Wünsche (A1 bis A3) | zusammengeführt, alle Prüfungen bestanden; die Nachbesserung zu A1 kommt mit `bau/abruf` |
+| B Fehler (B1 bis B19) | zusammengeführt bis auf B1, B2, B12, B18: die werden auf `bau/abruf` nachgebessert |
+| E Anker und Anglerfisch | Anker, Angel und alle Symbole neu (Wunsch vom 24.12. abends), überall eine Zeichnung. Der Fisch selbst (`ui/Fisch.jsx`, pendelnd) ist fertig, aber noch auf keiner Seite: „Genug für heute“, Licht und Laune, Fortschritt und Widgetbilder folgen |
 | C Klarer machen (C1 bis C25) | offen |
 | D Adresse | offen |
 | Teil 2, Suchtrupp | Funde vom ersten Durchgang liegen in `funde/`, sie werden am neuen Stand nachgeprüft |
 
-**Als Nächstes:** die drei laufenden Zweige von B durchsehen und zusammenführen, Probe erneuern, dann E.
+**Als Nächstes:** `bau/abruf` durchsehen und zusammenführen, dann den Fisch auf seine Seiten bringen (E2 bis E6).
 
-Bilder: [Handy](stand/a-handy.webp), [PC](stand/a-pc.webp) für Block A.
+Bilder: [Handy](stand/a-handy.webp), [PC](stand/a-pc.webp) für Block A, [Anker vorher und nachher](stand/e-anker.webp).
 
 ## Entscheidungen, wo der Auftrag offen war
 
-- **Vorlagen.** Das Zip lag nicht bei. Die Vorlage im Netz enthält alle Zeichnungen, Zeiten und
+- **Vorlagen.** Das Zip lag auch beim zweiten Mal nicht bei, die Symbole sind darum aus denselben Zeichnungen erzeugt. Die Vorlage im Netz enthält alle Zeichnungen, Zeiten und
   Formeln als Code, sie sind von dort Zeichen für Zeichen übernommen. Nur die Android-Fassung mit
   mehr Rand entsteht hier aus demselben Bild, kleiner gesetzt.
 - **Widget (E6).** Eine Scriptable-Aufgabe gibt es im Projekt nicht. Es entstehen nur die Bilder.
@@ -39,7 +39,7 @@ Bilder: [Handy](stand/a-handy.webp), [PC](stand/a-pc.webp) für Block A.
 
 - Geht beim Tipp auf die Lupe die Tastatur gleich auf?
 - Weitermachen und „Heute dran“ schnell wischen, auch senkrecht auf einer Karte beginnen.
-- Startseite: Antwort lange drücken und markieren, dann danebentippen. Das darf nicht öffnen.
+- Neues Symbol im Browser-Reiter und beim Laden; Anker in der Leiste und in der Strichliste.
 - Tonkarte vom anderen Gerät: Erscheint die Zeit beim Abspielen?
 
 ## Offen für dich
