@@ -91,9 +91,8 @@ Regeln, die man dem Aussehen nicht ansieht.
 
 - **(266)** Markieren ist an der Wurzel aus (`grund.css`), an ist es nur an benannten Stellen:
   Eingaben, Kartentext (nicht beim Abrufen), eigene lange Texte und Rückmeldungen darauf, Hilfe,
-  Links, Schlüssel, Meldungen. Wer neuen Text
-  zum Abschreiben zeigt, trägt ihn dort ein. In Knöpfen bleibt es aus. Mit der Maus
-  auch die aufgedeckte Lösung auf der Startseite (Markieren öffnet dort die Runde nicht).
+  Links, Schlüssel, Meldungen. Wer neuen Text zum Abschreiben zeigt, trägt ihn dort ein.
+  In Knöpfen und beim Abrufen bleibt es aus, auch am PC und auf der Startseite (Wunsch des Nutzers).
 
 ## Wege
 

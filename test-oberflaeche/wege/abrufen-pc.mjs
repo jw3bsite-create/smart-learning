@@ -49,7 +49,7 @@ export async function pruefen(w) {
     await seite.locator(".tagesfrage .bewertung").waitFor();
     soll(!(await seite.locator(".fortsetzen").count()), "„Fortsetzen“ neben derselben Runde");
   });
-  await schritt("Von der Startseite groß: Enter auf der Frage, Klick auf die Antwort; Markieren und Häkchen öffnen nichts", async () => {
+  await schritt("Von der Startseite groß: Enter auf der Frage, Klick auf die Antwort; Häkchen öffnen nichts, markieren lässt sich beim Abrufen nichts", async () => {
     await rundeStellen(w, "punkte", "lang");
     await warte(1100);
     await seite.keyboard.press("2");
@@ -74,10 +74,8 @@ export async function pruefen(w) {
     const b = await seite.getByText("Drei Merkmale").boundingBox(), y = b.y + b.height / 2;
     await seite.mouse.move(b.x + 5, y); await seite.mouse.down(); await seite.mouse.move(b.x + 180, y, { steps: 6 }); await seite.mouse.up();
     await warte(300);
-    soll((await seite.evaluate(() => String(window.getSelection()))).length > 5 && (await w.weg()) === "/start", "Markieren öffnete die Runde");
-    await seite.mouse.click(b.x + 40, y);
-    await warte(300);
-    soll((await w.weg()) === "/start", "Markiertes wegklicken öffnete die Runde");
+    soll((await seite.evaluate(() => String(window.getSelection()))) === "", "Beim Abrufen ließ sich Text markieren");
+    if ((await w.weg()) !== "/start") { await seite.keyboard.press("Escape"); await seite.locator(".tagesfrage .bewertung").waitFor(); await warte(500); }
     await seite.mouse.click(b.x + 40, y);
     await seite.locator(".abrufen .abruf-loesung").waitFor({ timeout: 2000 });
     soll((await haken(w, ".abrufen")) === "-xx", "nach dem Klick groß: " + await haken(w, ".abrufen"));
