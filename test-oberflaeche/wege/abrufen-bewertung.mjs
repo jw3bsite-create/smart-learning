@@ -3,6 +3,7 @@ import * as model from "../../src/core/model.js";
 import { neuerZustand } from "../../src/core/fsrs.js";
 import { standNachAntwort } from "../../src/core/lernstand.js";
 import { terminKurz } from "../../src/core/rundenende.js";
+import { finger } from "../hilfen.mjs";
 import { mitEigenen, rundeStellen } from "./abrufen-gross.mjs";
 
 const TAG = 86400000;
@@ -56,6 +57,51 @@ export async function pruefen(w) {
     await warte(1500);
     await seite.locator(KLEIN + " .bewertung button").nth(2).click();
     soll((await gespeichert("punkte")) === tage[1], "gespeichert: " + await gespeichert("punkte") + ", auf dem Knopf: " + tage[1]);
+  });
+
+  /** Wo alles steht, damit nichts springt. */
+  const plaetze = (wo) => seite.evaluate((x) => [".bewertung", ".bewertung button:last-child", ".abruf-loesung", ".kernpunkte button", ".abruf-loesung .passend-text"]
+    .map((s) => { const b = document.querySelector(x + " " + s)?.getBoundingClientRect(); return b ? [b.x, b.y, b.width, b.height].map(Math.round).join(",") : "fehlt"; }).join(" | "), wo);
+  const leicht = (wo) => seite.locator(wo + " .bewertung button").nth(3);
+  const heute = async () => (await ausDb("reviews")).filter((r) => r.zeit > Date.now() - 600000).length;
+
+  await schritt("„Leicht“ steht immer da: blass sagt es, warum nicht, nichts springt und nichts wird verbucht", async () => {
+    await rundeStellen(w, "punkte", "kurz", "lang");
+    const schon = await heute(), f = await finger(w.kontext, seite);
+    await aufdecken(KLEIN);
+    for (const wo of [KLEIN, GROSS]) {
+      if (wo === GROSS) { await seite.locator(".tagesfrage-frage").click(); await seite.locator(GROSS + " .bewertung").waitFor(); await schutzVorbei(); }
+      soll((await seite.locator(wo + " .bewertung button").count()) === 4 && (await leicht(wo).getAttribute("aria-disabled")) === "true", wo + ": „Leicht“ fehlt oder gilt als wählbar");
+      const steht = await plaetze(wo), b = await leicht(wo).boundingBox();
+      await f.auf({ x: b.x + b.width / 2, y: b.y + b.height / 2 }); await warte(250);
+      soll(!(await seite.locator(wo + " .antwort-marke.da").count()), wo + ": die Markierung rastet auf dem blassen Knopf ein");
+      await f.los(); await warte(300);
+      soll(await seite.locator(wo).getByText("Erst wenn alle Punkte sitzen").first().isVisible(), wo + ": kein Grund zu sehen");
+      soll((await plaetze(wo)) === steht, wo + ": es springt\n      " + steht + "\n      " + await plaetze(wo));
+      await warte(3000);
+      soll(!(await seite.getByText("Erst wenn alle Punkte sitzen").count()), wo + ": der Grund geht nicht weg");
+      for (const taste of ["4", "Alt+4"]) {
+        await seite.keyboard.press(taste);
+        await seite.locator(wo).getByText("Erst wenn alle Punkte sitzen").first().waitFor({ timeout: 1000 });
+        await warte(3000);
+      }
+    }
+    soll((await heute()) === schon, "der blasse Knopf hat verbucht");
+    const steht = await plaetze(GROSS);
+    for (let i = 0; i < 3; i += 1) await seite.locator(GROSS + " .kernpunkte button").nth(i).click();
+    soll((await leicht(GROSS).getAttribute("aria-disabled")) !== "true" && (await plaetze(GROSS)) === steht, "nach dem Abhaken: noch blass oder verrutscht");
+    await leicht(GROSS).click(); await warte(500);
+    soll((await ausDb("reviews")).some((r) => r.cardId === "gk_punkte" && r.bewertung === 4 && r.zeit > Date.now() - 60000), "„Leicht“ nicht verbucht");
+    await knopf("Runde verlassen").click();
+  });
+
+  await schritt("Mit Hinweis bleibt „Leicht“ blass, auch wenn alle Punkte sitzen", async () => {
+    await rundeStellen(w, "fehler", "lang");
+    await seite.evaluate(() => { const [r] = JSON.parse(localStorage.getItem("kk:abrufRunden")); localStorage.setItem("kk:abrufRunden", JSON.stringify([{ ...r, phase: "aufgedeckt", konfidenz: 1, mitHinweis: true, haken: [0, 1, 2] }])); });
+    await w.neuLaden();
+    await seite.locator(KLEIN + " .bewertung").waitFor(); await schutzVorbei();
+    await leicht(KLEIN).click({ force: true });      // sonst wartet der Test, bis der Knopf nicht mehr blass ist
+    await seite.locator(KLEIN).getByText("Nicht mit Hinweis").first().waitFor({ timeout: 1000 });
   });
 
   await schritt("Vier Knöpfe auf 360 Punkten mit großer Schrift: nichts bricht um, nichts ragt hinaus", async () => {

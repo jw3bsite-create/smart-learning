@@ -45,12 +45,16 @@ und `ui/abrufen/*` zeichnen. Prüfungen: `abruflauf`, `ablauf`, `runde`,
 - **(175)** Vor dem Aufdecken führt „Weiterschreiben“ (Rücktaste) zurück ins Tippen
   (`eingabeWiederOffen`), die Erinnerungszeit läuft weiter. Nie beim Rechenweg.
 - **(172)** „Hinweis zeigen“ erst nach zehn Sekunden sichtbarer Zeit (`HINWEIS_NACH_MS`),
-  je Erscheinen neu; genutzt heißt `reviews.mitHinweis` und kein „Leicht“. In den
-  Karteikarten kommt der Hinweis sofort (so gewünscht).
+  je Erscheinen neu; genutzt heißt `reviews.mitHinweis`, und „Leicht“ bleibt blass, auch wenn
+  alle Punkte sitzen („Nicht mit Hinweis“). In den Karteikarten kommt der Hinweis sofort
+  (so gewünscht).
 - **(120)** Kernpunkte: Zeilen mit `•` auf der Rückseite werden nach dem Aufdecken
   abgehakt. Was daraus folgte (alle: Gut, ab der Hälfte: Schwer, sonst Nochmal), steht nur in
   `reviews.kernpunkte.vorbelegt`, damit sich später vergleichen lässt. Hervorgehoben wird es
-  nicht mehr (256). Leeres Feld mit Kernpunkten: kein „Leicht“.
+  nicht mehr (256). „Leicht“ geht erst, wenn alle abgehakt sind, ob getippt oder im Kopf
+  geantwortet. Es fehlt aber nie: Vier Noten stehen immer am selben Platz, sonst tippt der Daumen
+  daneben. Es ist dann blass (`aria-disabled`), die Markierung rastet dort nicht ein, und ein Tipp
+  oder die 4 sagt kurz den Grund (`ohneLeicht`).
 - **(256)** **Schalter gleiten, Antworten nicht.** Einschätzung, Bewertung und die Antworten der
   Übungen stehen in `ui/Antworten.jsx`: nichts ist vorausgewählt, auch nicht nach „Genau richtig“,
   und Enter bewertet nicht. Die Markierung erscheint erst unter dem aufgelegten Finger und folgt

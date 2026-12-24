@@ -231,7 +231,7 @@ export async function pruefen(w) {
     for (let i = 0; i < 4; i += 1) await punkte.nth(i).click();
     await warte(300);
     soll(Number(await seite.locator(".bewertung .antwort-marke").evaluate((m) => getComputedStyle(m).opacity)) === 0, "eine Note ist hervorgehoben");
-    soll((await seite.locator(".bewertung button").count()) === 3, "„Leicht“ trotz leerem Feld");
+    soll((await seite.locator(".bewertung button").count()) === 4, "es stehen nicht vier Noten da");
   });
 
   await schritt("Antworten mit dem Finger: Markierung nur darunter, Wegziehen bricht ab, Loslassen wählt", async () => {

@@ -53,10 +53,11 @@
 .antwort-marke.da { opacity: 1; }
 .antwortpille > button { position: relative; min-height: 60px; border-radius: 31px; font-size: min(var(--s17), 4.9vw); font-weight: 500; line-height: 1.2; text-align: center; color: var(--text);
   transition: color 0.2s, background var(--kurz); }
+.antwortpille > button > * { transition: opacity 0.2s; } .antwortpille > button[aria-disabled] > * { opacity: 0.42; }
 .antwortpille.einschaetzung { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.3fr); }
 .antwortpille kbd { display: inline-grid; place-items: center; width: 26px; height: 26px; margin-left: 12px; border-radius: 8px;
   background: var(--linie); color: var(--neben); font: 500 14px/1 var(--schriftart); vertical-align: middle; }
-@media (hover: hover) { .antwortpille:not(:active) > button:not(:disabled):hover { background: color-mix(in srgb, var(--gewaehlt) 55%, transparent); } }
+@media (hover: hover) { .antwortpille:not(:active) > button:not(:disabled, [aria-disabled]):hover { background: color-mix(in srgb, var(--gewaehlt) 55%, transparent); } }
 
 /* Geschafft: die Linien von heute, darüber gelegt der Satz. */
 .start-genug { position: relative; min-height: 412px; margin-top: 2px; padding-top: 222px; }

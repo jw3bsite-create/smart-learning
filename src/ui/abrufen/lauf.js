@@ -20,7 +20,7 @@ import { zeitenAusVerlauf, stapelMedian, referenz, kappen, ersterVersuch, werteF
 import { NOTEN, KONFIDENZ, neuerZustand } from "../../core/fsrs.js";
 import { vorschau } from "../../core/lernstand.js";
 import { id as neueId, neuesReview } from "../../core/model.js";
-import { kernpunkte, leichtErlaubt, kernpunktDaten } from "../../core/kernpunkte.js";
+import { kernpunkte, ohneLeicht, kernpunktDaten } from "../../core/kernpunkte.js";
 import { maskenAntwort } from "../../core/masken.js";
 import { standKurz, terminKurz } from "../../core/rundenende.js";
 import { gewichtNachKlausur, klausurHoechst } from "../../core/klausuren.js";
@@ -41,6 +41,7 @@ import { gehe, ersetze } from "../wege.js";
 /** So lange steht die Meldung nach einer Bewertung; mit einem Hinweis länger. */
 const MELDUNG_MS = 5000;
 const MELDUNG_LANG_MS = 14000;
+const GRUND_MS = 2600;
 /** Getipptes wird erst nach dieser Pause gemerkt, nicht bei jedem Zeichen. */
 const TIPPEN_MERKEN_MS = 400;
 
@@ -144,7 +145,14 @@ export function useAbruflauf(orte) {
   const getippt = lauf.eingabe.trim() || maskenAntwort(teile?.frageBild ? masken.get(teile.frageBild) ?? [] : [], lauf.masken);
   const punkte = useMemo(() => (teile && !rechenweg && aktiv(einstellungen, "m1") ? kernpunkte(teile.loesung) : []), [teile, einstellungen]);
   const genau = lauf.phase === "aufgedeckt" && ablauf.stimmtGenau(lauf, teile);
-  const leicht = leichtErlaubt(punkte.length, !getippt, lauf.mitHinweis);
+  const keinLeicht = ohneLeicht(punkte.length, lauf.haken.length, lauf.mitHinweis);
+  /* Wer trotzdem darauf tippt, liest kurz den Grund. */
+  const [gefragt, setGefragt] = useState(null);
+  useEffect(() => {
+    if (!gefragt) return undefined;
+    const t = setTimeout(() => setGefragt(null), GRUND_MS);
+    return () => clearTimeout(t);
+  }, [gefragt]);
   /** Womit die Runde eine Antwort einordnet (wiedervorlage.js); `erinnert` ist die Zeit bis zum Aufdecken. */
   const einordnung = (erinnert, jetzt) => {
     const zeiten = zeitenAusVerlauf(reviews, aufgabe.karte.setId);
@@ -226,7 +234,8 @@ export function useAbruflauf(orte) {
   };
 
   const bewerten = async (note) => {
-    if (lauf.phase !== "aufgedeckt" || lauf.innehalten || (note === NOTEN.LEICHT && !leicht)) return;
+    if (lauf.phase !== "aufgedeckt" || lauf.innehalten) return;
+    if (note === NOTEN.LEICHT && keinLeicht) { setGefragt({ wo }); return; }
     /* Sicher, aber falsch: erst lesen, dann verbuchen. Die Antwortzeit gilt
        bis hierher, nicht bis „Weiter“. */
     if (ablauf.haeltInne(lauf, note, aktiv(einstellungen, "f8"))) {
@@ -384,7 +393,7 @@ export function useAbruflauf(orte) {
 
   return {
     lauf, aufgabe, teile, rechenweg, wo, anlass, danach, ort, anfang, uebungsRunde: Boolean(lauf.cram || lauf.zusatz === "vorziehen"),
-    einTippOffen: ablauf.einTippOffen(lauf, opt), getippt, punkte, genau, leicht, wann,
+    einTippOffen: ablauf.einTippOffen(lauf, opt), getippt, punkte, genau, wann, keinLeicht: Boolean(keinLeicht), grund: gefragt?.wo === wo ? keinLeicht : null,
     hinweis: hinweisText, hinweisDa: hinweisFrei({ hinweis: hinweisText, sichtbarMs: hinweisMs, phase: lauf.phase }),
     uhr, schreiben, maskeSchreiben, einschaetzen, antwortFertig, weiterschreiben, schrittPruefen, hakenUm, hinweisZeigen,
     bewerten, nachInnehalten, meldung, meldungWeg: () => setMeldung(null), rueckgaengig, bewertungAendern, aendert,

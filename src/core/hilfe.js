@@ -45,7 +45,7 @@ export const FRAGEN = [
       "Nochmal: nicht gewusst. Die Karte kommt in dieser Runde wieder und bald darauf erneut.",
       "Schwer: gewusst, aber mit Mühe. Der nächste Abstand wächst nur wenig.",
       "Gut: gewusst. Der Normalfall.",
-      "Leicht: sofort und mühelos. Der Abstand wächst deutlich.",
+      "Leicht: sofort und mühelos. Der Abstand wächst deutlich. Hat die Lösung Punkte zum Abhaken, geht es erst, wenn alle sitzen, und mit Hinweis gar nicht. Dann ist der Knopf blass.",
       "Darunter steht, wann die Karte dann wiederkommt: „in 8 Karten“, „am Ende“ oder „1 Min.“ heißt noch in dieser Runde. „10 Min.“ heißt, dass sie danach wieder fällig ist, „18 Tage“, dass sie so lange Ruhe gibt.",
       "Vorausgewählt ist nie etwas. Es zählt die Antwort, über der du loslässt; ziehst du den Finger weg, zählt keine.",
       "Vertippt? Unten steht kurz „Rückgängig“. Später geht es bis zum Ende der Runde über die drei Punkte, „Bewertungen dieser Runde“.",

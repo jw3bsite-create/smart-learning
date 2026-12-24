@@ -14,6 +14,8 @@ import Zeichenleiste from "../Zeichenleiste.jsx";
 import { ANTWORTFELD, useTippSchutz } from "../bedienung.js";
 import { Knopf, SymbolKnopf, useMerker } from "../basis.jsx";
 
+const WIE_GUT = "Wie gut wusstest du es?";
+
 export default function Unten({ r, feld, feldOffen, wahlfrei, tippen, imKopf, waehlen, fertig, breit, aufStart = false }) {
   const { lauf, teile, rechenweg, wo } = r;
   const [zeichen, setZeichen] = useMerker("abrufZeichen", false);
@@ -25,8 +27,10 @@ export default function Unten({ r, feld, feldOffen, wahlfrei, tippen, imKopf, wa
       <footer className="abruf-unten">
         {lauf.innehalten ? <Innehalten r={r} aufStart={aufStart} /> : (
           <>
-            {aufStart ? <div className="abruf-zeile"><span>Wie gut wusstest du es?</span></div>
-              : breit && <p className="abruf-frage-dazu">Wie gut wusstest du es?</p>}
+            {aufStart ? <div className="abruf-zeile"><span>{r.grund || WIE_GUT}</span></div>
+              : breit ? <p className="abruf-frage-dazu">{r.grund || WIE_GUT}</p>
+                : r.grund && <div className="bewertung-grund"><span className="abruf-meldung">{r.grund}</span></div>}
+            <p className="nur-vorlesen" role="status">{r.grund}</p>
             <Bewertung r={r} schutz={schutz} breit={breit} />
           </>
         )}
@@ -67,10 +71,9 @@ export default function Unten({ r, feld, feldOffen, wahlfrei, tippen, imKopf, wa
 
 /* Nichts ist vorausgewählt, auch nicht nach abgehakten Punkten oder genau richtigem Text: Die Note wählt der Mensch (Regel 1). */
 function Bewertung({ r, schutz, breit }) {
-  const noten = [NOTEN.NOCHMAL, NOTEN.SCHWER, NOTEN.GUT, ...(r.leicht ? [NOTEN.LEICHT] : [])];
   return (
-    <Antworten label="Wie gut wusstest du es?" klasse="bewertung" schutz={schutz} waehlen={r.bewerten}
-      wahl={noten.map((note) => ({ wert: note, inhalt: (
+    <Antworten label={WIE_GUT} klasse="bewertung" schutz={schutz} waehlen={r.bewerten}
+      wahl={[NOTEN.NOCHMAL, NOTEN.SCHWER, NOTEN.GUT, NOTEN.LEICHT].map((note) => ({ wert: note, blass: note === NOTEN.LEICHT && r.keinLeicht, inhalt: (
         <>
           <span className="bewertung-name">{NOTEN_NAMEN[note]}{breit && <kbd aria-hidden="true">{note}</kbd>}</span>
           <span className="bewertung-wann">{r.wann?.[note]}</span>
