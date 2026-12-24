@@ -106,8 +106,25 @@
 @keyframes runde-da { from { opacity: 0; translate: 0 -16px; scale: 0.92; } }
 .fortsetzen .symbolknopf { width: 44px; margin-right: 6px; color: var(--neben); }
 
+/* Beim Runterrollen bleibt am Handy nur ein runder Knopf, rechts über der Leiste. Bewegt werden nur Deckung, Ort und Größe. */
+.fortsetzen-knopf { display: none; }
+@media (max-width: 860px) {
+  .fortsetzen, .fortsetzen-dahinter, .leiste-verlauf { transition: opacity var(--kurz), transform var(--gleiten), visibility 0s; }
+  .fortsetzen { transform-origin: 100% 50%; }
+  .fortsetzen-knopf { display: grid; place-items: center; position: fixed; z-index: 39; width: 52px; height: 52px; border-radius: 50%;
+    bottom: calc(var(--leiste-unten) + var(--leiste-hoehe) + 8px); right: max(14px, calc(50vw - 210px));
+    background: var(--akzent); color: var(--auf-akzent); opacity: 0; visibility: hidden; transform: scale(0.6);
+    transition: opacity var(--kurz), transform var(--gleiten), visibility 0s var(--kurz); }
+  .fortsetzen-knopf span { position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; border-radius: 10px;
+    background: var(--gewaehlt); color: var(--text); font-size: var(--s13); line-height: 20px; text-align: center; }
+  .runde-klein :is(.fortsetzen, .fortsetzen-dahinter) { opacity: 0; visibility: hidden; transform: translateX(-50%) scale(0.6);
+    transition: opacity var(--kurz), transform var(--gleiten), visibility 0s var(--kurz); }
+  .runde-klein .fortsetzen-knopf { opacity: 1; visibility: visible; transform: scale(1); transition: opacity var(--kurz), transform var(--gleiten), visibility 0s; }
+  .runde-klein .leiste-verlauf { transform: translateY(72px); }
+}
+
 /* Bei offener Tastatur treten die festen Leisten beiseite (tastatur.js). */
-.tastatur-offen :is(.hauptleiste, .fortsetzen, .fortsetzen-dahinter, .leiste-verlauf) { display: none; }
+.tastatur-offen :is(.hauptleiste, .fortsetzen, .fortsetzen-dahinter, .fortsetzen-knopf, .leiste-verlauf) { display: none; }
 
 /* -------------------------------- Knopf -------------------------------- */
 .knopf { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 6px 20px;
@@ -374,7 +391,7 @@ html.zieht, html.zieht * { user-select: none; -webkit-user-select: none; cursor:
 /* Finger weggezogen: Der Tipp gilt nicht (main.jsx). */
 .druck-weg { opacity: 1 !important; scale: 1 !important; }
 @media (pointer: coarse) { .knopf, .listenzeile, .reiter, .symbolknopf, .pille, .marke-wahl { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; } }
-@media print { .hauptleiste, .leiste-verlauf, .fortsetzen, .fortsetzen-dahinter, .kopf, .knopf { display: none; } body { background: #fff; color: #000; } }
+@media print { .hauptleiste, .leiste-verlauf, .fortsetzen, .fortsetzen-dahinter, .fortsetzen-knopf, .kopf, .knopf { display: none; } body { background: #fff; color: #000; } }
 .mengen { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; padding-bottom: 6px; }
 .mengen .knopf { min-height: 60px; padding: 0 8px; border-radius: 30px; font-size: var(--s19); white-space: nowrap; }
 .mengen .knopf[aria-pressed="true"] { box-shadow: inset 0 0 0 1.5px var(--text); }
@@ -385,6 +402,7 @@ html.zieht, html.zieht * { user-select: none; -webkit-user-select: none; cursor:
 /* Unterseiten schieben sich am Handy herein und wieder hinaus (wege.js); die Leiste bleibt stehen. */
 [data-schub] .hauptleiste { view-transition-name: leiste; }
 [data-schub] .fortsetzen { view-transition-name: fortsetzen; }
+[data-schub] .fortsetzen-knopf { view-transition-name: fortsetzen-knopf; }
 :root[data-schub]::view-transition-old(root), :root[data-schub]::view-transition-new(root) { mix-blend-mode: normal; }
 :root[data-schub="vor"]::view-transition-old(root) { animation: schub-links 0.38s cubic-bezier(0.3, 0, 0.1, 1) both; }
 :root[data-schub="vor"]::view-transition-new(root) { animation: von-rechts 0.38s cubic-bezier(0.3, 0, 0.1, 1) both; }

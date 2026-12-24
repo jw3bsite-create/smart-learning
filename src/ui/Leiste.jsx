@@ -22,6 +22,7 @@ import { AnkerForm } from "./Lote.jsx";
 import RundenBlatt from "./RundenBlatt.jsx";
 import { bereitWeg, useBereitWeg } from "./abrufen/bereit.js";
 import { bewegt } from "./uebergang.js";
+import { schrumpfStand } from "../core/leistenform.js";
 import { useLeistenzug } from "./leistenzug.js";
 
 const REITER = [
@@ -96,7 +97,28 @@ export default function Leiste({ weg, geht = false }) {
  * Ein Tipp führt zu der Karte zurück, an der man war. Das Kreuz beendet sie:
  * Bewertetes bleibt verbucht, nur Reihenfolge und Wiedervorlagen verfallen.
  */
+const ABSPIELEN = <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M6.5 4.2v11.6L15.8 10z" /></svg>;
+
+/** Klein, solange nach unten gerollt wird (nur das Telefon zeigt es, Stilblatt). Jede neue Seite beginnt ganz. */
+function useGeschrumpft(weg) {
+  const [klein, setKlein] = useState(false);
+  useEffect(() => {
+    let stand = { klein: false, wende: window.scrollY };
+    setKlein(false);
+    const rollen = () => {
+      stand = schrumpfStand(stand, window.scrollY, document.documentElement.scrollHeight - window.innerHeight);
+      setKlein(stand.klein);
+    };
+    window.addEventListener("scroll", rollen, { passive: true });
+    return () => window.removeEventListener("scroll", rollen);
+  }, [weg]);
+  return klein;
+}
+
 export function Fortsetzen({ weg }) {
+  /* In den Einstellungen reicht immer der Knopf. */
+  const geschrumpft = useGeschrumpft(weg);
+  const klein = geschrumpft || weg.startsWith("/einstellungen");
   const { stapel, ordner, faecher } = useDaten();
   const runden = useRunden(), dort = useRundenDort();
   /* Steht sie gerade auf der Startseite, wartet sie nirgends. */
@@ -108,8 +130,9 @@ export function Fortsetzen({ weg }) {
     const k = document.documentElement.classList;
     k.toggle("mit-runde", Boolean(runde));
     k.toggle("mit-runden", mehr > 1);
-    return () => k.remove("mit-runde", "mit-runden");
-  }, [Boolean(runde), mehr > 1]);
+    k.toggle("runde-klein", Boolean(runde) && klein);
+    return () => k.remove("mit-runde", "mit-runden", "runde-klein");
+  }, [Boolean(runde), mehr > 1, klein]);
   if (!runde) return meldung || null;
   const name = rundenName(runde, { stapel, ordner, faecher });
   const { geschafft, noch } = rundeFortschritt(runde);
@@ -130,7 +153,7 @@ export function Fortsetzen({ weg }) {
       {/* Mit neuer Kennung neu eingesetzt: Die nachrückende Runde kommt sichtbar von hinten. */}
       <div key={runde.id} className="fortsetzen" role="region" aria-label={mehr > 1 ? "Offene Runde, " + mehr + " Runden offen" : "Offene Runde"}>
         <button type="button" className="fortsetzen-los" onClick={() => gehe(runde.weg)}>
-          <span className="fortsetzen-zeichen"><svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M6.5 4.2v11.6L15.8 10z" /></svg></span>
+          <span className="fortsetzen-zeichen">{ABSPIELEN}</span>
           <span className="nur-vorlesen">Fortsetzen: </span>
           <span className="fortsetzen-worte">
             <span className="fortsetzen-name">{name}</span>
@@ -139,6 +162,9 @@ export function Fortsetzen({ weg }) {
         </button>
         <SymbolKnopf symbol="kreuz" groesse={18} titel="Runde beenden" onClick={beenden} />
       </div>
+      <button type="button" className="fortsetzen-knopf" aria-label={"Fortsetzen: " + name} onClick={() => gehe(runde.weg)}>
+        {ABSPIELEN}{mehr > 1 && <span aria-hidden="true">{mehr}</span>}
+      </button>
       {meldung}
     </>
   );

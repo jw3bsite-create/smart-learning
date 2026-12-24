@@ -110,4 +110,27 @@ export async function pruefen({ seite, kontext, schritt, soll, warte, gehe, weg,
     await f.tippen(await mitte(3)); await warte(900); await erwartet("Stapel", "Reiter getippt");
     await gehe("/start", 700); await erwartet("Start", "Start");
   });
+  await schritt("„Fortsetzen“ wird beim Runterrollen zum Knopf neben der Leiste, beim Hochrollen wieder ganz", async () => {
+    await gehe("/abrufen/alle", 1300);
+    await warte(1600);
+    await knopf(/^Unsicher/).click(); await warte(700);
+    await seite.getByRole("button", { name: /^Gut/ }).first().click(); await warte(700);
+    await knopf("Runde verlassen").click(); await warte(700);
+    const zu = (w) => seite.locator(w).evaluate((e) => { const c = getComputedStyle(e); return c.visibility === "visible" && Number(c.opacity) > 0.9; });
+    const rolle = async (y) => { await seite.evaluate((v) => window.scrollTo(0, v), y); await warte(600); };
+    await gehe("/mehr", 900);
+    soll(await zu(".fortsetzen") && !(await zu(".fortsetzen-knopf")), "oben nicht ganz");
+    await rolle(200);
+    soll(!(await zu(".fortsetzen")) && await zu(".fortsetzen-knopf"), "beim Runterrollen nicht klein");
+    const k = await seite.locator(".fortsetzen-knopf").boundingBox(), l = await seite.locator(".hauptleiste").boundingBox();
+    soll(k.width >= 44 && k.height >= 44 && k.y + k.height <= l.y && k.x + k.width <= l.x + l.width + 1, "der Knopf steht falsch: " + JSON.stringify(k));
+    await rolle(190); soll(await zu(".fortsetzen-knopf"), "zittert bei kleiner Bewegung");
+    await rolle(100);
+    soll(await zu(".fortsetzen") && !(await zu(".fortsetzen-knopf")), "beim Hochrollen nicht wieder ganz");
+    await gehe("/einstellungen", 900);
+    soll(!(await zu(".fortsetzen")) && await zu(".fortsetzen-knopf"), "in den Einstellungen nicht nur der Knopf");
+    await seite.locator(".fortsetzen-knopf").click(); await warte(900);
+    soll((await weg()).startsWith("/abrufen"), "der Knopf setzt nicht fort: " + await weg());
+    await knopf("Runde verlassen").click(); await warte(700);
+  });
 }

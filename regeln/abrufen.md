@@ -101,7 +101,9 @@ und `ui/abrufen/*` zeichnen. Prüfungen: `abruflauf`, `ablauf`, `runde`,
   zählt „1 geschafft, noch 40“ (geschafft: was einmal saß, auch wenn es wiederkommt), nennt das
   Gestartete (`rundenName`) und zeigt an, wenn mehrere Runden offen sind; nach dem Beenden sagt sie,
   welche jetzt da ist. Wo eine Seite die Runde selbst mit „Runde fortsetzen“ anbietet, meldet sie
-  das (`useRundeHier`), und nur diese Runde fehlt in der Leiste.
+  das (`useRundeHier`), und nur diese Runde fehlt in der Leiste. Am Handy
+  wird sie beim Runterrollen zum runden Knopf (`schrumpfStand`; das Nachfedern am Seitenende zählt
+  nicht), in den Einstellungen bleibt es beim Knopf.
 - **(253)** Die Größe lässt sich mitten in der Runde ändern (`umfangSetzen`, Tipp auf „noch 39“).
   Beantwortetes bleibt gezählt, hinzu kommt nur, was ohnehin fällig ist (Regel 7).
 - **(70)** Wiedervorlage nach Erinnerungszeit (`core/wiedervorlage.js`, Zahlen in `WERTE`):
