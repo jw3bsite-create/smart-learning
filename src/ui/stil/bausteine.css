@@ -66,6 +66,8 @@
   :root[data-glas="ja"] .hauptleiste { --ankerkreis: color-mix(in srgb, var(--akzent) 22%, transparent); background: color-mix(in srgb, var(--leiste) 66%, transparent);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 13%, transparent); }
   :root[data-glas="ja"] .hauptleiste, :root[data-glas="ja"]::view-transition-group(leiste) { -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6); border-radius: 34px; }
+  /* Im Übergang rundet `border-radius` allein die Unschärfe nicht: Hinter der Leiste stand ein eckiges Rechteck. */
+  :root[data-glas="ja"]::view-transition-group(leiste) { clip-path: inset(0 round 34px); }
   :root[data-glas="ja"] .reiter { color: var(--text); }
   :root[data-glas="ja"] .leiste-verlauf { background: linear-gradient(transparent, color-mix(in srgb, var(--grund) 45%, transparent)); }
 }
