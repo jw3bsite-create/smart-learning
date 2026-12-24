@@ -77,6 +77,9 @@
 @media (min-width: 861px) { .zeichen-gruppen, .zeichen-tasten { flex-wrap: wrap; overflow: visible; } }
 
 .formel .katex { font-size: 1.08em; }
+/* Abgesetzt: eine eigene Zeile; was breiter ist als sie, lässt sich darin schieben. */
+.formel.block { display: block; max-width: 100%; min-width: 0; overflow: auto hidden; overscroll-behavior-x: contain; }
+.formel.block .katex-display { margin: 0; padding: 6px 0; }
 .formel.klickbar { padding: 2px 6px; margin: 0 -6px; border-radius: 10px; cursor: pointer; }
 @media (hover: hover) { .formel.klickbar:hover { background: var(--gewaehlt); } }
 .formel-halter { min-height: 84px; }
