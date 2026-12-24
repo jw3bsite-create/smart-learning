@@ -9,7 +9,7 @@ import { klausurJeStapel, stapelSortieren, SORTIERUNGEN, FLACH, tageBis, tageTex
 import { allgemeineOrdner } from "./fachordner.js";
 import { ordnerZweig, ruht, schritteVon } from "./model.js";
 import { alsKlartext } from "./formel.js";
-import { datumKurz } from "./util.js";
+import { anzahl, datumKurz } from "./util.js";
 
 /** Nach Fach gliedert die Liste, alle übrigen reihen sie durch. */
 export const NACH_FACH = "fach";
@@ -124,7 +124,15 @@ export function ordnerPfad(ordner, id) {
 
 /* --------------------------------- Suche ------------------------------- */
 
-const klein = (text) => String(text || "").toLocaleLowerCase("de");
+/* Erst ab so vielen Buchstaben verzeiht ein Suchwort einen Tippfehler; „IT“
+   oder „Haus“ träfen sonst halbe Stapel. Wörter mit Ziffern nie. */
+export const TIPPFEHLER_AB = 5;
+
+/* Gleich ist, was man gleich meint: groß und klein, ä und ae, ß und ss, é und e. */
+const UMSCHRIFT = { "ä": "ae", "ö": "oe", "ü": "ue", "ß": "ss" };
+const klein = (text) => String(text || "").toLocaleLowerCase("de").normalize("NFC")
+  .replace(/[äöüß]/g, (z) => UMSCHRIFT[z]).normalize("NFD").replace(/\p{M}/gu, "");
+
 /** Der Text zum Suchen, einmal je Karte: roh und mit gelesenen Formeln. */
 export function suchtext(karte) {
   const teile = [karte.term, karte.definition, ...schritteVon(karte).flatMap((s) => [s.frage, s.antwort])];
@@ -132,16 +140,84 @@ export function suchtext(karte) {
   return roh.includes("$") ? roh + "\n" + teile.map((t) => klein(alsKlartext(t))).join("\n") : roh;
 }
 
-/** Findet, was alle Wörter enthält: Fächer, Ordner, Stapel, Karten. */
+const woerterIn = (text) => text.match(/[\p{L}\p{N}]+/gu) || [];
+
+/* Beginnt irgendwo in `wort` etwas, das `such` bis auf einen Fehler gleicht:
+   ein Zeichen zu viel, zu wenig, falsch oder zwei vertauscht? */
+export function fastDarin(such, wort) {
+  const n = such.length;
+  for (let i = 0; i + n - 1 <= wort.length; i++) {
+    let k = 0;
+    while (k < n && such[k] === wort[i + k]) k++;
+    const rest = (abSuch, abWort) => wort.startsWith(such.slice(abSuch), i + abWort);
+    if (k === n || rest(k + 1, k + 1) || rest(k, k + 1) || rest(k + 1, k)
+      || (such[k] === wort[i + k + 1] && such[k + 1] === wort[i + k] && rest(k + 2, k + 2))) return true;
+  }
+  return false;
+}
+
+/* Die Wörter aller Karten, einmal je Textsammlung zerlegt. */
+const zerlegt = new WeakMap();
+export function wortschatz(texte) {
+  let w = zerlegt.get(texte);
+  if (!w) {
+    const jeKarte = new Map(), alle = new Set();
+    for (const [id, text] of texte) {
+      const eigene = [...new Set(woerterIn(text))];
+      jeKarte.set(id, eigene);
+      for (const x of eigene) alle.add(x);
+    }
+    zerlegt.set(texte, w = { jeKarte, alle: [...alle] });
+  }
+  return w;
+}
+
+/**
+ * Findet, was jedes Wort enthält: Fächer, Ordner, Stapel, Karten. Ein
+ * Tippfehler je Wort ist erlaubt; was genau passt, steht vorn.
+ */
 export function suche(begriff, { stapel, karten, faecher, ordner, texte }) {
-  const worte = klein(begriff).split(/\s+/).filter(Boolean);
-  if (!worte.length) return null;
-  const passt = (text) => worte.every((w) => text.includes(w));
-  const treffer = karten.filter((k) => !k.deleted && passt(texte ? texte.get(k.id) || "" : suchtext(k)));
-  return {
-    faecher: faecher.filter((f) => !f.deleted && passt(klein(f.name))),
-    ordner: ordner.filter((o) => !o.deleted && passt(klein(o.name))),
-    stapel: stapel.filter((s) => !s.deleted && passt(klein(s.title) + "\n" + klein(s.description))),
-    karten: treffer,
+  const eingabe = klein(begriff).split(/\s+/).filter(Boolean);
+  if (!eingabe.length) return null;
+  const sammlung = texte || new Map(karten.map((k) => [k.id, suchtext(k)]));
+  const { jeKarte, alle } = wortschatz(sammlung);
+  const gesucht = eingabe.map((wort) => {
+    const kern = wort.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
+    const nachsicht = kern.length >= TIPPFEHLER_AB && /^\p{L}+$/u.test(kern);
+    return { wort, kern: nachsicht ? kern : null };
+  });
+  /* Welche Wörter der Karten einem Suchwort fast gleichen, steht vorab fest. */
+  const aehnlich = gesucht.map((g) => g.kern && new Set(alle.filter((x) => fastDarin(g.kern, x))));
+  /* 0: genau, 1: mit Tippfehlern, -1: passt nicht. */
+  const rang = (text, fast) => {
+    let r = 0;
+    for (let i = 0; i < gesucht.length; i++) {
+      if (text.includes(gesucht[i].wort)) continue;
+      if (!gesucht[i].kern || !fast(i)) return -1;
+      r = 1;
+    }
+    return r;
   };
+  const geordnet = (liste, bewerte) => {
+    const genau = [], ungefaehr = [];
+    for (const x of liste) {
+      if (x.deleted) continue;
+      const r = bewerte(x);
+      if (r === 0) genau.push(x); else if (r === 1) ungefaehr.push(x);
+    }
+    return genau.concat(ungefaehr);
+  };
+  const nachText = (text) => rang(text, (i) => woerterIn(text).some((x) => fastDarin(gesucht[i].kern, x)));
+  return {
+    faecher: geordnet(faecher, (f) => nachText(klein(f.name))),
+    ordner: geordnet(ordner, (o) => nachText(klein(o.name))),
+    stapel: geordnet(stapel, (s) => nachText(klein(s.title) + "\n" + klein(s.description))),
+    karten: geordnet(karten, (k) => rang(sammlung.get(k.id) || "", (i) => jeKarte.get(k.id)?.some((x) => aehnlich[i].has(x)))),
+  };
+}
+
+/** „3 Karten, 1 Fach“: was die Suche gefunden hat, ohne Nullen. */
+export function trefferText({ karten, stapel, faecher, ordner }) {
+  return [[karten, "Karte", "Karten"], [stapel, "Stapel", "Stapel"], [faecher, "Fach", "Fächer"], [ordner, "Ordner", "Ordner"]]
+    .filter(([liste]) => liste.length).map(([liste, ein, mehr]) => anzahl(liste.length, ein, mehr)).join(", ");
 }

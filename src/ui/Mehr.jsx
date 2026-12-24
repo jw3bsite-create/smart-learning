@@ -4,6 +4,7 @@
  */
 
 import React, { useEffect, useMemo, useState } from "react";
+import { sucheOeffnen } from "./stapel/Suche.jsx";
 import { useDaten, useWolkeStand } from "../core/store.jsx";
 import { gehe } from "./wege.js";
 import { fehlerListe, gesternZumUeben, nurVorhandene } from "../core/fehler.js";
@@ -80,7 +81,7 @@ export default function Mehr() {
   const sicher = stufen[1];
   return (
     <Seite titel="Mehr" className="spalten" rechts={<>
-      <SymbolKnopf symbol="lupe" titel="Suchen" groesse={26} onClick={() => gehe("/suche")} />
+      <SymbolKnopf symbol="lupe" titel="Suchen" groesse={26} onClick={sucheOeffnen} />
       <SymbolKnopf symbol="regler" titel="Einstellungen" groesse={26} onClick={() => gehe("/einstellungen")} />
     </>}>
       <Mitteilungen />

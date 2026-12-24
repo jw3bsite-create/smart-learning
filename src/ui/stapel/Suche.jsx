@@ -4,9 +4,9 @@
  * Suche, wie sie war.
  */
 
-import React, { useDeferredValue, useEffect, useMemo, useState } from "react";
+import React, { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useDaten } from "../../core/store.jsx";
-import { suche, suchtext } from "../../core/stapelliste.js";
+import { suche, suchtext, trefferText, wortschatz } from "../../core/stapelliste.js";
 import { fachStil } from "../../core/aussehen.js";
 import { gehe, zurueck } from "../wege.js";
 import Formel, { Vorderseite } from "../Formel.jsx";
@@ -17,6 +17,27 @@ import StapelZeile from "./StapelZeile.jsx";
 /** So viele Karten stehen zuerst da. */
 const ERST = 30;
 
+/*
+ * Am iPhone geht die Tastatur nur auf, wenn der Fokus noch im Tipp gesetzt
+ * wird (Regel 188). Die Seite steht da erst einen Augenblick später, darum
+ * hält ein unsichtbares Feld den Fokus, bis das richtige ihn übernimmt.
+ */
+let vorfeld = null;
+function vorfeldWeg() { vorfeld?.remove(); vorfeld = null; }
+
+export function sucheOeffnen() {
+  vorfeldWeg();
+  vorfeld = document.createElement("input");
+  vorfeld.type = "search";
+  vorfeld.setAttribute("aria-label", "Suchen");
+  vorfeld.autocomplete = "off";
+  vorfeld.style.cssText = "position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px";
+  document.body.appendChild(vorfeld);
+  vorfeld.focus({ preventScroll: true });
+  setTimeout(vorfeldWeg, 4000);
+  gehe("/suche");
+}
+
 /** Was zu `begriff` passt; `hier` ist der Stapel, der am PC daneben offen ist. */
 export function Treffer({ begriff, hier = null }) {
   const { stapel, karten, faecher, ordner, kartenVon, zustaende, fachVon, stapelVon } = useDaten();
@@ -24,10 +45,12 @@ export function Treffer({ begriff, hier = null }) {
   const texte = useMemo(() => new Map(karten.map((k) => [k.id, suchtext(k)])), [karten]);
   const treffer = useMemo(() => suche(begriff, { stapel, karten, faecher, ordner, texte }), [begriff, stapel, karten, faecher, ordner, texte]);
   useEffect(() => { setZeigt(ERST); }, [begriff]);
+  /* Die Wörter aller Karten vor dem ersten Anschlag zerlegen, nicht in ihm. */
+  useEffect(() => { const t = setTimeout(() => wortschatz(texte), 0); return () => clearTimeout(t); }, [texte]);
   const nichts = treffer && !treffer.faecher.length && !treffer.ordner.length && !treffer.stapel.length && !treffer.karten.length;
   return (
     <>
-      <p className="nur-vorlesen" role="status">{!treffer ? "" : nichts ? "Nichts gefunden" : treffer.karten.length + " Karten, " + treffer.stapel.length + " Stapel"}</p>
+      <p className="nur-vorlesen" role="status">{!treffer ? "" : nichts ? "Nichts gefunden" : trefferText(treffer)}</p>
       {nichts && <p className="neben oben-24">Nichts gefunden. Versuch es mit weniger Wörtern.</p>}
       {treffer?.faecher.length > 0 && <section className="stapel-gruppe"><h3 className="stapel-gruppe-kopf">Fächer</h3>
         {treffer.faecher.map((f) => <Zeile key={f.id} name={f.name} onClick={() => gehe("/fach/" + f.id)} />)}</section>}
@@ -58,13 +81,24 @@ export function Treffer({ begriff, hier = null }) {
 export default function Suche({ begriff = "" }) {
   const [eingabe, setEingabe] = useState(begriff);
   const spaeter = useDeferredValue(eingabe);
+  const feld = useRef(null);
+  const neu = useRef(!begriff);
+  /* Nur wer die Suche neu öffnet, will gleich tippen. Zurück aus einem Treffer
+     soll die Tastatur die Ergebnisse nicht verdecken. `autoFocus` reicht nicht:
+     Die Seite wird verborgen vorbereitet (ui/Buehne.jsx). */
+  useLayoutEffect(() => {
+    if (!neu.current) return;
+    if (vorfeld?.value) setEingabe(vorfeld.value);
+    feld.current.focus({ preventScroll: true });
+    vorfeldWeg();
+  }, []);
   useEffect(() => {
     const t = setTimeout(() => window.history.replaceState(window.history.state, "", "#/suche" + (eingabe.trim() ? "/" + encodeURIComponent(eingabe.trim()) : "")), 250);
     return () => clearTimeout(t);
   }, [eingabe]);
   return (
     <Seite titel="Suche" zurueck={() => zurueck("/")}>
-      <input className="feld such-feld" type="search" enterKeyHint="search" autoFocus autoComplete="off" autoCorrect="off" spellCheck={false}
+      <input ref={feld} className="feld such-feld" type="search" enterKeyHint="search" autoComplete="off" autoCorrect="off" spellCheck={false}
         placeholder="Karte, Stapel, Fach" aria-label="Suchen" value={eingabe} onChange={(e) => setEingabe(e.target.value)}
         onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} />
       <Treffer begriff={spaeter} />

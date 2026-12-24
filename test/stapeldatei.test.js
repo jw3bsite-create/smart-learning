@@ -7,6 +7,7 @@ import assert from "node:assert/strict";
 import {
   ohneStapeldatei, stapeldateiLesen, alsStapeldatei, passendesFach, artenZaehlen, artenSatz, istStapelDateiname, FORMAT,
 } from "../src/core/stapeldatei.js";
+import { alsCsv } from "../src/core/importer.js";
 
 const beispiel = {
   format: FORMAT, fassung: 1, titel: "Ableitungen", fach: "Mathematik",
@@ -121,4 +122,12 @@ test("Eine unfertige Karte macht die gesicherte Datei nicht unlesbar", () => {
 
 test("Eine Tabelle nur aus Trennzeichen wird gemeldet, nicht geworfen", () => {
   assert.deepEqual(stapeldateiLesen(";;\n;;").fehler, ["In der Tabelle steht keine Karte."]);
+});
+
+test("Abgesetzte Formeln überstehen Stapeldatei und Tabelle hin und zurück", () => {
+  const karte = { id: "k", term: "Formel:\n$$\n\\frac{a}{b}\n$$", definition: "$$x$$ und $y$" };
+  const zurueck = stapeldateiLesen(alsStapeldatei({ title: "T" }, [karte]));
+  assert.deepEqual([zurueck.stapel.karten[0].term, zurueck.stapel.karten[0].definition], [karte.term, karte.definition]);
+  const tabelle = stapeldateiLesen(alsCsv([karte]), { dateiname: "t.csv" });
+  assert.deepEqual([tabelle.stapel.karten[0].term, tabelle.stapel.karten[0].definition], [karte.term, karte.definition]);
 });

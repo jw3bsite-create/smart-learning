@@ -14,6 +14,8 @@ Regeln, die man dem Aussehen nicht ansieht.
 - **(188)** **Nie auf `visualViewport` hin etwas verschieben oder rollen.** Safari rollt das Feld
   selbst ins Bild; alles, was dabei nachhilft, lässt die Seite zucken. Der Fokus fürs Tippen
   wird synchron im Tipp gesetzt (`flushSync`), sonst öffnet das iPhone die Tastatur nicht.
+  Steht das Feld erst auf der nächsten Seite, hält ein unsichtbares Feld den Fokus, bis es da
+  ist (`sucheOeffnen`); `autoFocus` greift dort nicht, weil die Seite verborgen entsteht.
 - **(80)** Zieht man den Finger von einem Knopf weg, schluckt `main.jsx` den Klick.
 - **(144)** Die Scrollstelle übersteht jeden Dialog (`stelleMerken`, `stelleZurueck`): Safari
   setzt sie bei `overflow: hidden` zurück. Im Chromium zeigt sich der Fehler nicht.

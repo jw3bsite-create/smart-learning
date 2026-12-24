@@ -2,7 +2,7 @@
  * Kartentext mit Formeln anzeigen.
  *
  * Gewöhnlicher Text läuft unverändert durch — kein zusätzliches Element,
- * keine andere Schrift. Nur was zwischen `$…$` steht, setzt KaTeX. So sieht
+ * keine andere Schrift. Nur was zwischen `$…$` oder `$$…$$` steht, setzt KaTeX. So sieht
  * keine der vielen Karten ohne Formel durch diese Komponente anders aus.
  *
  * KaTeX maskiert, was es bekommt, und führt ohne `trust` keine Befehle aus,
@@ -10,7 +10,7 @@
  * HTML hier unbedenklich, auch bei Karten, die aus fremden Quellen kommen.
  */
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { teile } from "../core/formel.js";
 import { clozeTeile, kartenArt } from "../core/model.js";
 
@@ -33,18 +33,19 @@ function katexLaden() {
 
 const gesetzt = new Map();
 
-function setze(formel) {
-  if (gesetzt.has(formel)) return gesetzt.get(formel);
+function setze({ inhalt: formel, block = false }) {
+  const schluessel = (block ? "$$" : "$") + formel;
+  if (gesetzt.has(schluessel)) return gesetzt.get(schluessel);
   let html;
   try {
     /* throwOnError aus: Eine halb getippte Formel (etwa beim Bearbeiten)
        erscheint rot statt die ganze Karte abstürzen zu lassen. */
-    html = katex.renderToString(formel, { throwOnError: false, strict: "ignore", output: "html" });
+    html = katex.renderToString(formel, { throwOnError: false, strict: "ignore", output: "html", displayMode: block });
   } catch (e) {
     html = formel.replace(/[&<>"]/g, (z) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[z]));
   }
   if (gesetzt.size > 500) gesetzt.clear();
-  gesetzt.set(formel, html);
+  gesetzt.set(schluessel, html);
   return html;
 }
 
@@ -60,8 +61,43 @@ export default function Formel(props) {
     ? <span className="absaetze">{inhalt}</span> : inhalt;
 }
 
+/*
+ * Eine abgesetzte Formel, die breiter ist als ihr Platz, wird kleiner gesetzt,
+ * höchstens bis KLEINSTENS; erst darüber hinaus lässt sie sich schieben. Auf
+ * Karten zum Wischen und beim Abrufen ginge das Schieben nämlich unter.
+ */
+const KLEINSTENS = 0.6;
+
+function Abgesetzt(props) {
+  const ref = useRef(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const passen = () => {
+      el.style.fontSize = "";
+      const platz = el.clientWidth, breite = el.scrollWidth;
+      if (platz && breite > platz) el.style.fontSize = Math.max(KLEINSTENS, platz / breite) + "em";
+    };
+    passen();
+    const beobachter = typeof ResizeObserver === "function" ? new ResizeObserver(passen) : null;
+    beobachter?.observe(el);
+    document.fonts?.addEventListener("loadingdone", passen);   // erst mit den Schriften stimmt die Breite
+    return () => { beobachter?.disconnect(); document.fonts?.removeEventListener("loadingdone", passen); };
+  }, [props.dangerouslySetInnerHTML.__html]);
+  return <span ref={ref} {...props} />;
+}
+
+/* Die abgesetzte Formel steht schon für sich: Der Umbruch davor und danach
+   gäbe sonst je eine Leerzeile dazu. */
+const ohneRandumbruch = (stuecke) => stuecke.map((s, i) => {
+  if (s.formel) return s;
+  let inhalt = s.inhalt;
+  if (stuecke[i - 1]?.block) inhalt = inhalt.replace(/^[ \t]*\n/, "");
+  if (stuecke[i + 1]?.block) inhalt = inhalt.replace(/\n[ \t]*$/, "");
+  return { ...s, inhalt };
+});
+
 function FormelInhalt({ text, aufFormel = null }) {
-  const stuecke = useMemo(() => teile(text), [text]);
+  const stuecke = useMemo(() => ohneRandumbruch(teile(text)), [text]);
   const mitFormel = stuecke.some((s) => s.formel);
   const [, setGeladen] = useState(Boolean(katex));
   useEffect(() => {
@@ -76,13 +112,15 @@ function FormelInhalt({ text, aufFormel = null }) {
         if (!s.formel) return <React.Fragment key={i}>{s.inhalt}</React.Fragment>;
         nummer += 1;
         const n = nummer;
+        const art = s.block ? "formel block" : "formel";
+        const Huelle = s.block ? Abgesetzt : "span";
         return aufFormel
-          ? <span key={i} className="formel klickbar" role="button" tabIndex={0}
+          ? <Huelle key={i} className={art + " klickbar"} role="button" tabIndex={0}
               title="Formel bearbeiten"
               onClick={() => aufFormel(n)}
               onKeyDown={(e) => { if (e.key === "Enter") aufFormel(n); }}
-              dangerouslySetInnerHTML={{ __html: setze(s.inhalt) }} />
-          : <span key={i} className="formel" dangerouslySetInnerHTML={{ __html: setze(s.inhalt) }} />;
+              dangerouslySetInnerHTML={{ __html: setze(s) }} />
+          : <Huelle key={i} className={art} dangerouslySetInnerHTML={{ __html: setze(s) }} />;
       })}
     </>
   );
