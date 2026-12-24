@@ -37,6 +37,19 @@ Bilder: [Handy](stand/a-handy.webp), [PC](stand/a-pc.webp) für Block A, [Anker 
 - **„Ein Wisch ist eine Karte“ (A2)** gilt für den Schwung. Wer mit dem Finger selbst über mehrere
   Karten zieht, kommt so weit, wie er zieht.
 
+- **Neue Abstände (B1)** streuen fest je Karte: Was auf dem Knopf steht, wird gespeichert. Das gilt für
+  neue Antworten, alte Termine bleiben, wie sie sind.
+- **„Leicht“ (B18)** steht immer an seinem Platz, blass, solange es nicht geht, auch in „Diese Runde“.
+- **„Doch zählen“ (B12)** gibt es an der Meldung und danach in „Diese Runde“.
+- **Fortsetzen (C13)** schrumpft zu einem runden Knopf rechts über der Leiste: Daneben ist kein Platz.
+- **Seiten am PC (B16)** beginnen links an derselben Kante, auch die Startseite.
+- **Offene Runde auf zwei Geräten.** Was am anderen Gerät beantwortet ist, fällt nach dem Abgleich aus
+  der Runde. Beantworten beide dieselbe Karte vor dem Abgleich, zählen beide Antworten.
+- **Licht (E3)** wird auch an einem Ruhetag kleiner, die Reihe reißt dabei nicht. **Rekord** ist nur der
+  Tag, an dem die alte längste Reihe überholt wird, sonst strahlte er wochenlang.
+- **Kürzung vom 24.12.** Block C kommt ganz, C5 in einer schlanken Fassung (Zurücknehmen gleich danach
+  und über die Sicherung). Teil 2 prüft vor allem die vorhandenen Funde nach, die Sicherheit bleibt gründlich.
+
 ## Am iPhone zu prüfen
 
 - Geht beim Tipp auf die Lupe die Tastatur gleich auf?
