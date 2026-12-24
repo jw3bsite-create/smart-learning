@@ -184,3 +184,9 @@ begänne ihr Stichtag vor dem Bau.
   Blöcke liegen nicht im React-Zustand und werden nur geschrieben, wenn sich ihr Ende
   geändert hat, sonst schöbe ein offenes Fenster den Abgleich endlos hinaus. Im
   Prüfbrowser ist `document.hasFocus()` falsch, dort wird nichts gemessen.
+- **(neu)** „Zeit je Fach“ rechnet `core/fachzeit.js` erst zur Anzeige: Die Zeit vor einer
+  Antwort zählt zum Fach ihrer Karte. Ein Block kennt nur das Fach aus der Adresse, darum
+  standen zwei Stunden aus Runden über alle Fächer unter „Ohne Fach“. Gespeicherte Blöcke
+  werden dafür nie umgeschrieben. Die Fächer ergeben zusammen genau die Gesamtzeit; was
+  nicht sicher ist, heißt „Gemischt“, „Ohne Fach“ sind nur Stapel ohne Fach. Balken und
+  Reihenfolge messen beide das Lernen.

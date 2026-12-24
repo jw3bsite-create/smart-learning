@@ -6,9 +6,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  Stoppuhr, taetigkeitFuer, LEERLAUF, MINDEST, summe, verlauf, jeFach, GELOESCHT,
+  Stoppuhr, taetigkeitFuer, LEERLAUF, MINDEST, summe, verlauf,
   dauerText, wochenBeginn, kalenderwoche,
 } from "../src/core/lernzeit.js";
+import { GELOESCHT, GEMISCHT, jeFach } from "../src/core/fachzeit.js";
 
 const SEK = 1000;
 const MIN = 60 * SEK;
@@ -29,6 +30,14 @@ test("Lernmodi zählen als Lernen, Bearbeiten als Erstellen", () => {
   assert.equal(bearbeiten.art, "erstellen");
   assert.equal(bearbeiten.subjectId, "f1", "das Fach kommt über den Stapel");
   assert.equal(taetigkeitFuer(["stapel", "s1", "entwuerfe"]).art, "erstellen");
+});
+
+test("Erklären, Prüfung und Tutor kennen ihr Fach aus dem, was offen ist", () => {
+  const fachZu = (bereich, id) => ({ "erklaeren:x1": "f1", "pruefung:p1": "f2", "tutor:mathe": "f3" })[bereich + ":" + id];
+  const fach = (...weg) => taetigkeitFuer(weg, (s) => (s === "s1" ? "f4" : null), fachZu).subjectId;
+  assert.deepEqual([fach("erklaeren", "x1"), fach("pruefung", "p1"), fach("tutor", "mathe")], ["f1", "f2", "f3"]);
+  assert.deepEqual([fach("erklaeren", "neu", "s1"), fach("pruefung", "neu", "s1"), fach("pruefung", "neu", "fach", "f5")], ["f4", "f4", "f5"]);
+  assert.deepEqual([fach("erklaeren"), fach("erklaeren", "x9"), fach("pruefung", "neu"), taetigkeitFuer(["tutor", "mathe"]).subjectId], [null, null, null, null]);
 });
 
 test("Übersichten zählen nicht", () => {
@@ -190,14 +199,14 @@ test("je Fach, das meiste zuerst, ohne Fach für sich", () => {
     block(tag(16), 100, "lernen", { subjectId: "a" }),
     block(tag(16), 500, "lernen", { subjectId: "b" }),
     block(tag(16), 50, "erstellen", { subjectId: "a" }),
-    block(tag(16), 70, "lernen", { subjectId: null }),
+    block(tag(16), 70, "lernen", { setId: "s", subjectId: null }),
     block(tag(1), 9999, "lernen", { subjectId: "a" }),
   ];
   const liste = jeFach(bloecke, tag(10));
   assert.deepEqual(liste.map((f) => f.subjectId), ["b", "a", null]);
   assert.deepEqual(liste[1], { subjectId: "a", lernen: 100, erstellen: 50 });
   assert.equal(summe(bloecke).lernen, 10669);
-  const ohneB = jeFach([...bloecke, block(tag(16), 30, "lernen", { subjectId: "c" })], tag(10), Infinity, (id) => id === "a");
+  const ohneB = jeFach([...bloecke, block(tag(16), 30, "lernen", { subjectId: "c" })], tag(10), Infinity, { gibtEs: (id) => id === "a" });
   assert.deepEqual(ohneB, [{ subjectId: GELOESCHT, lernen: 530, erstellen: 0, anzahl: 2 }, { subjectId: "a", lernen: 100, erstellen: 50 },
     { subjectId: null, lernen: 70, erstellen: 0 }], "gelöschte Fächer in einer Zeile");
 });
@@ -218,5 +227,5 @@ test("„alle“ und das Fehlerheft sind kein Fach", () => {
   assert.equal(taetigkeitFuer(["fragen", "fehler", "f1", "woche"]).subjectId, "f1");
   assert.equal(taetigkeitFuer(["fragen", "f1"]).subjectId, "f1");
   const alt = [{ id: "x", art: "lernen", beginn: 1000, ende: 61000, subjectId: "alle" }];   // so liegt es noch in der Datenbank
-  assert.deepEqual(jeFach(alt, 0, Infinity, () => null).map((z) => z.subjectId), [null]);
+  assert.deepEqual(jeFach([{ ...alt[0], sekunden: 60 }], 0, Infinity, { gibtEs: () => null }).map((z) => z.subjectId), [GEMISCHT]);
 });

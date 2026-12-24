@@ -9,6 +9,7 @@
 import { useEffect, useRef } from "react";
 import { useDaten } from "../core/store.jsx";
 import { Stoppuhr, taetigkeitFuer } from "../core/lernzeit.js";
+import { fachZumTutor } from "../core/tutor.js";
 
 /* Eigene Handlungen. Bewusst ohne Mausbewegung: Ein Zeiger, der über ein
    Fenster auf dem zweiten Bildschirm streift, ist kein Lernen. */
@@ -20,7 +21,7 @@ const SICHERN_ALLE = 30 * 1000;
 const imBlick = () => document.visibilityState === "visible" && document.hasFocus();
 
 export default function Zeitmesser({ weg }) {
-  const { stapelVon, lernzeitSpeichern } = useDaten();
+  const { stapelVon, lernzeitSpeichern, faecher, erklaerungen, pruefungen } = useDaten();
   const uhr = useRef(null);
   if (!uhr.current) uhr.current = new Stoppuhr();
   const taetigkeit = useRef(null);
@@ -28,7 +29,13 @@ export default function Zeitmesser({ weg }) {
 
   // Immer die neuesten Funktionen, ohne die Horcher neu anzuhängen.
   const aktuell = useRef({});
-  aktuell.current = { stapelVon, lernzeitSpeichern };
+  const fachVonStapel = (setId) => stapelVon(setId)?.subjectId;
+  const fachZu = (bereich, kennung) => {
+    if (bereich === "tutor") return fachZumTutor(faecher, kennung)?.id;
+    const x = (bereich === "erklaeren" ? erklaerungen : pruefungen).find((y) => y.id === kennung);
+    return x?.subjectId || fachVonStapel(x?.setId);
+  };
+  aktuell.current = { lernzeitSpeichern, taetigkeit: (teile) => taetigkeitFuer(teile, fachVonStapel, fachZu) };
 
   /* Nur schreiben, was sich geändert hat. Sonst schriebe ein offenes, aber
      unberührtes Fenster alle halbe Minute denselben Block — und jeder dieser
@@ -43,8 +50,7 @@ export default function Zeitmesser({ weg }) {
   /* Ein Seitenwechsel ist selbst eine Handlung — er kommt ja aus einem Klick. */
   useEffect(() => {
     const teile = weg.split("/").filter(Boolean);
-    taetigkeit.current = taetigkeitFuer(teile,
-      (setId) => aktuell.current.stapelVon(setId)?.subjectId);
+    taetigkeit.current = aktuell.current.taetigkeit(teile);
     ablegen(imBlick()
       ? uhr.current.regung(Date.now(), taetigkeit.current)
       : uhr.current.anhalten());
