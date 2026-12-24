@@ -4,3 +4,5 @@
 .logbuch-tage { margin: 22px 0 6px; font-family: var(--titelschrift); font-size: var(--s32); line-height: 1.15; }
 .logbuch :is(.fisch, .logbuch-tage, .logbuch-weiter, .zeile-wert) { transition: opacity var(--gleiten); }
 .logbuch[aria-busy="true"] :is(.fisch, .logbuch-tage, .logbuch-weiter, .zeile-wert) { visibility: hidden; opacity: 0; }
+/* Die Lerntage unter „Genug für heute“; am PC stehen dort keine (start.css), also auch kein leerer Knopf. */
+@media (min-width: 861px) and (pointer: fine) { .start-lerntage { display: none; } }

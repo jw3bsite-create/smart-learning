@@ -118,7 +118,7 @@ export default function Startseite() {
           <p className="neben">{lage === "genug" ? genugSatz({ gelernt: gelernt.length, offen: offen.gesamt, neu: offen.neu, morgen })
             : morgen ? "Morgen " + (morgen === 1 ? "wartet eine Karte." : "warten " + morgen + " Karten.") : "Neue Karten kommen dazu, sobald du welche anlegst."}</p>
           <div className="start-genug-zeile">
-            <Lerntage woche={woche} />
+            <button type="button" className="start-lerntage" aria-haspopup="dialog" onClick={() => setLogbuch(true)}><Lerntage woche={woche} /></button>
             {offen.gesamt > 0 ? <Knopf onClick={() => setMehr(true)}>Noch eine</Knopf>
               : <Knopf onClick={() => gehe("/fragen")}>Fragen üben</Knopf>}
           </div>
