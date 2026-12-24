@@ -111,7 +111,7 @@ img, svg { display: block; }
  * Schlüssel und Meldungen.
  */
 html { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-input, textarea, select, [contenteditable="true"],
+input, textarea, select, math-field, [contenteditable="true"],
 :is(.absaetze, .frage, .test-loesung):not(button *, .abrufen:not(.ueben) *, .tagesfrage *),
 .hilfe-antwort, .anleitung, .code, a[href]:not(.knopf), .auskunft, .hinweis p, .meldung span, .notfall, .warnt:not(button), .fehlt {
   -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }

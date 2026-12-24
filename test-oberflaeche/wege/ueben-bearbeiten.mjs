@@ -82,6 +82,20 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, knopf, neuLad
     await neuLaden();
     await seite.getByText("Abschnitt aus dem Test").waitFor({ timeout: 4000 });
   });
+  await schritt("Formel-Editor: im Bruch den Nenner antippen und dort schreiben", async () => {
+    await gehe("/stapel/s0_0/bearbeiten", 1500);
+    await seite.locator("textarea.bk-feld").first().click(); await warte(400);
+    await knopf(/Zeichen und Formeln/).click(); await warte(500);
+    await knopf(/^Formel …/).click(); await warte(1800);
+    await seite.locator(".formel-bausteine button").first().click(); await warte(400);
+    await seite.keyboard.type("a"); await warte(200);
+    const b = await seite.locator("math-field").boundingBox();
+    await seite.mouse.click(b.x + 28, b.y + b.height / 2 + 16); await warte(400);
+    await seite.keyboard.type("b"); await warte(300);
+    const wert = await seite.evaluate(() => document.querySelector("math-field").getValue("latex"));
+    soll(wert === "\\frac{a}{b}", "getippt wurde " + wert);
+    await gehe("/stapel/s0_0", 900);
+  });
   await schritt("Bearbeiten: ein leerer neuer Stapel wird beim Verlassen angeboten zu löschen", async () => {
     await gehe("/", 600);
     await seite.keyboard.press("Alt+n");
