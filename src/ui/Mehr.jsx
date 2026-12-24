@@ -22,13 +22,13 @@ import Seite from "./Seite.jsx";
 
 /** Was etwas zu tun gibt: Klausur, ruhender Stapel, lange nicht gelernt, Cloud. */
 function Mitteilungen() {
-  const { stapel, faecher, karten, zustaende, reviews, stapelVon, einstellungen, setzeEinstellung, stapelAendern } = useDaten();
+  const { stapel, ordner, faecher, karten, zustaende, reviews, stapelVon, einstellungen, setzeEinstellung, stapelAendern } = useDaten();
   const wolkeStand = useWolkeStand();
   const verworfen = einstellungen.mitteilungenVerworfen || {};
   const [takt, setTakt] = useState(0);
   useEffect(() => { const t = setInterval(() => setTakt((x) => x + 1), 15 * 60000); return () => clearInterval(t); }, []);
-  const liste = useMemo(() => mitteilungenBilden({ stapel, faecher, karten, zustaende, reviews, stapelVon, verworfen }),
-    [stapel, faecher, karten, zustaende, reviews, stapelVon, verworfen, takt]);
+  const liste = useMemo(() => mitteilungenBilden({ stapel, ordner, faecher, karten, zustaende, reviews, stapelVon, verworfen }),
+    [stapel, ordner, faecher, karten, zustaende, reviews, stapelVon, verworfen, takt]);
   const cloud = wolkeStand.zustand === "fehler";
   const neueFassung = useNeueFassung();
   if (!liste.length && !cloud && !neueFassung) return null;
