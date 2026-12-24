@@ -130,6 +130,28 @@ export async function pruefen(w) {
     soll((await frage(KLEIN)) === KARTEN.fehler[0] && !(await antworten("fehler")).length && (await stand("fehler")).reps === reps && (await stand("fehler")).due === due, JSON.stringify([await antworten("fehler"), await stand("fehler")]));
   });
 
+  await schritt("Letzte Karte der Runde zu schnell: Über der nächsten Runde steht es noch, „Doch zählen“ und Rückgängig gelten der von eben", async () => {
+    await stellen("kurz");
+    const { reps } = await stand("kurz");
+    await schnell(KLEIN);
+    await seite.locator(KLEIN + " .einschaetzung").waitFor(); await warte(600);
+    const naechste = await frage(KLEIN);
+    soll(naechste !== KARTEN.kurz[0] && /Zu schnell, zählt nicht/.test(await text(KLEIN + " " + MELDUNG)), "über „" + naechste + "“ steht: " + await seite.locator(KLEIN + " " + MELDUNG).allInnerTexts());
+    await seite.locator(KLEIN).getByRole("button", { name: "Doch zählen" }).click(); await warte(400);
+    soll((await antworten("kurz"))[0].flag === "normal" && (await stand("kurz")).reps === reps + 1 && (await frage(KLEIN)) === naechste, JSON.stringify(await antworten("kurz")));
+    await schutzVorbei();
+    await seite.locator(KLEIN).getByRole("button", { name: "Rückgängig" }).click();
+    await seite.locator(KLEIN + " .bewertung").waitFor();
+    soll((await frage(KLEIN)) === KARTEN.kurz[0] && !(await antworten("kurz")).length, "zurück bei: " + await frage(KLEIN));
+    await warte(400);
+    const runden = () => seite.evaluate(() => JSON.parse(localStorage.getItem("kk:abrufRunden")).filter((r) => r.id !== "rfach").map((r) => [r.id, r.stelle, r.ergebnisse.length].join()).join(" "));
+    soll((await runden()) === "rtest,0,0", "gemerkt: " + await runden());
+    await schutzVorbei(); await seite.locator(KLEIN + " .bewertung button").nth(2).click(); await warte(600);
+    soll((await frage(KLEIN)) !== KARTEN.kurz[0] && /^Gut/.test(await text(KLEIN + " " + MELDUNG)) && (await antworten("kurz")).length === 1, "danach: " + await frage(KLEIN));
+    const sitzungen = (await ausDb("sessions")).filter((x) => x.zeit > seit);
+    soll(sitzungen.length === 1 && sitzungen[0].gesamt === 1, "Sitzungen: " + JSON.stringify(sitzungen));
+  });
+
   await schritt("Neu geladen mitten in der Lösung: Die Zeit davor zählt mit", async () => {
     await stellen("kurz", "lang");
     await warte(1600);

@@ -90,9 +90,9 @@ const markiert = () => window.getSelection()?.isCollapsed === false;
 export default function Tagesfrage({ offen, geschafft, fehler, ab, setAb, ...rest }) {
   const { karten, zustaende } = useDaten();
   const [menge] = useMerker("abrufGroesse", VORGABE_MENGE);
-  /* `stand`: womit das große Abrufen gerade schloss. */
-  const [{ nr, stand }, setRunde] = useState({ nr: 0, stand: null });
-  const neu = (stand = null) => setRunde((r) => ({ nr: r.nr + 1, stand }));
+  /* `stand`: womit das große Abrufen gerade schloss. `meldung`: was nach der letzten Karte der Runde davor noch dasteht. */
+  const [{ nr, stand, meldung }, setRunde] = useState({ nr: 0, stand: null, meldung: null });
+  const neu = (stand = null, meldung = null) => setRunde((r) => ({ nr: r.nr + 1, stand, meldung }));
   /* Fest, bis ein anderer Fehler oben steht: Was beantwortet ist, fällt aus der Liste der Fehler.
      Ein Stand von davor (`seit`) gehört zu einer anderen Runde. */
   const reihe = useRef({ ab: null, bruecke: null, seit: 0 });
@@ -123,14 +123,14 @@ export default function Tagesfrage({ offen, geschafft, fehler, ab, setAb, ...res
   const begonnen = useMemo(() => { const r = rundeLaden(ALLE); return rundeGilt(r) && (rundeBegonnen(r) || r.phase === "aufgedeckt"); }, [nr]);
   const steht = useRef(-1);
   if (ab === null && (offen || begonnen)) steht.current = nr;
-  const weiter = () => neu();
+  const weiter = (meldung) => neu(null, meldung);
   if (ab !== null) return <Fehlerrunde key={ab + nr} stand={mit} fehler={fehler} bruecke={bruecke} setAb={setAb} />;
   if (steht.current !== nr) return geschafft;
-  return <Tagesrunde key={nr} stand={mit} nochmal={offen ? weiter : null} geschafft={geschafft} fehler={fehler} setAb={setAb} {...rest} />;
+  return <Tagesrunde key={nr} stand={mit} meldung={meldung} nochmal={offen ? weiter : null} geschafft={geschafft} fehler={fehler} setAb={setAb} {...rest} />;
 }
 
 /* Die Runde über alles: geht weiter, wo sie heute steht, sonst beginnt sie mit der Tagesfrage. */
-function Tagesrunde({ stand, schon, zuletztIds, nochmal, ...rest }) {
+function Tagesrunde({ stand, meldung, schon, zuletztIds, nochmal, ...rest }) {
   const { karten, zustaende, stapelVon, faecher, stapel, ordner, einstellungen } = useDaten();
   const [start] = useState(() => {
     if (rundeLaden(ALLE)) return null;
@@ -142,10 +142,10 @@ function Tagesrunde({ stand, schon, zuletztIds, nochmal, ...rest }) {
     if (!start) return;
     try { localStorage.setItem(MERKER, JSON.stringify({ tag: tagesSchluessel(), schluessel: start })); } catch { /* gesperrt */ }
   }, []);
-  const r = useAbruflauf({ startSchluessel: start, aufStart: true, stand });
+  const r = useAbruflauf({ startSchluessel: start, aufStart: true, stand, meldung });
   /* Die Runde ist um, die Tagesmenge noch nicht: gleich die nächste, sobald alles gespeichert ist. */
   const fertig = r.lauf.fertig && Boolean(nochmal) && r.lauf.ergebnisse.every((e) => e.verbucht);
-  useEffect(() => { if (fertig) nochmal(); }, [fertig]);
+  useEffect(() => { if (fertig) nochmal(r.meldungMitnehmen()); }, [fertig]);
   return <Platz r={r} {...rest} />;
 }
 

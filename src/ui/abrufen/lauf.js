@@ -206,7 +206,8 @@ export function useAbruflauf(orte) {
     setLauf((l) => ablauf.weiterschreiben(l, opt));
   };
 
-  const [meldung, setMeldung] = useState(null);
+  /* Von der Runde davor: Ging die letzte Karte zu schnell, steht es auf der Startseite noch über der nächsten Runde. */
+  const [meldung, setMeldung] = useState(orte.meldung || null);
   useEffect(() => {
     if (!meldung) return undefined;
     const t = setTimeout(() => setMeldung(null), meldung.text || meldung.umbau || meldung.zuSchnell ? MELDUNG_LANG_MS : MELDUNG_MS);
@@ -236,12 +237,14 @@ export function useAbruflauf(orte) {
       konfidenz: lauf.konfidenz, fach: fachVon(aufgabe.fachId), zeit, ...angaben });
     const speichern = neu.current ? neu.current.then(los) : los();
     speichert(zeit, speichern.then((verbucht) => ({ verbucht })));
-    setLauf(ablauf.nachBewertung(lauf, note, {
+    const nachher = ablauf.nachBewertung(lauf, note, {
       ...ordnung, angaben: { ...angaben, zuSchnell, stimmtGenau: genau, frage: frageText(teile), loesung: teile.loesung },
-    }));
+    });
+    setLauf(nachher);
     const sicherFalsch = note === NOTEN.NOCHMAL && lauf.konfidenz === KONFIDENZ.SICHER;
-    const davor = { lauf: { ...lauf, innehalten: null }, wo, uhren: { ...uhr.current, antwort: zuSchnell ? null : angaben.antwortzeit } };
-    setMeldung({ note, zeit, aufgabe, speichern, davor, sicherFalsch, zuSchnell, umbau: umbau && !zuSchnell ? aufgabe.karte : null,
+    const davor = { lauf: { ...lauf, innehalten: null }, wo, uhren: { ...uhr.current, antwort: zuSchnell ? null : angaben.antwortzeit },
+      id: rundenId.current, seit: rundeSeit.current };
+    setMeldung({ note, zeit, aufgabe, ergebnis: nachher.ergebnisse.at(-1), speichern, davor, sicherFalsch, zuSchnell, umbau: umbau && !zuSchnell ? aufgabe.karte : null,
       text: umbau || zuSchnell ? null : sicherFalsch && erstesMal("sicher-falsch") ? "Morgen steht sie bei den Fehlern von gestern."
         : note === NOTEN.NOCHMAL && erstesMal("nochmal") ? "Die Karte kommt in dieser Runde noch einmal." : null });
     nachtragen(zeit, unterwegs.get(zeit));
@@ -271,10 +274,17 @@ export function useAbruflauf(orte) {
 
   const rueckgaengig = async () => {
     if (!meldung) return;
-    const { speichern, davor } = meldung;
+    const { speichern, davor, sitzung } = meldung;
     setMeldung(null);
     await abrufZuruecknehmen(await speichern);
     bewertet.current = null;
+    /* Sie stammt aus der Runde davor: Die geht weiter, die neue war noch unberührt. */
+    if (sitzung !== undefined) {
+      if (rundenId.current && rundenId.current !== davor.id) rundeLoeschen(rundenId.current);
+      rundenId.current = davor.id;
+      rundeSeit.current = davor.seit;
+      sitzungsId.current = sitzung;
+    }
     uhr.current = { ...davor.uhren, wo: davor.wo };
     setLauf(davor.lauf);
   };
@@ -285,10 +295,9 @@ export function useAbruflauf(orte) {
    * Verbuchen, falls es noch läuft.
    */
   const [aendert, setAendert] = useState(false);
-  const neuVerbuchen = (i, mehr, speichern = null) => {
-    const e = lauf.ergebnisse[i];
-    const a = lauf.aufgaben.find((x) => x.schluessel === e?.schluessel);
-    if (neu.current || !a || !(e.verbucht || speichern) || festWeil(i)) return null;
+  const neuVerbuchen = (e, mehr, speichern = null) => {
+    const a = [...lauf.aufgaben, meldung?.aufgabe].find((x) => x && x.schluessel === e?.schluessel);
+    if (neu.current || !a || !(e.verbucht || speichern) || festWeil(e)) return null;
     const { note, zuSchnell } = { ...e, ...mehr };
     setAendert(true);
     const verbuchen = async () => {
@@ -307,19 +316,20 @@ export function useAbruflauf(orte) {
     return neu.current.then((x) => x.verbucht);
   };
   /** Warum sich eine Antwort dieser Runde nicht mehr ändern lässt, oder null. */
-  const festWeil = (i) => {
-    if (ablauf.spaeterErneut(lauf, i)) return "Kam danach noch einmal.";
-    const { review, vorher, schluessel } = lauf.ergebnisse[i].verbucht || {};
+  const festWeil = (e) => {
+    const i = lauf.ergebnisse.indexOf(e);
+    if (i >= 0 && ablauf.spaeterErneut(lauf, i)) return "Kam danach noch einmal.";
+    const { review, vorher, schluessel } = e.verbucht || {};
     if (!review || !verlaufDa) return null;
     return standNachAenderung({ stand: zustaende[schluessel], vorher, weg: review, neu: { ...review, flag: "normal" }, einstellungen,
       antworten: reviews.filter((x) => x.cardId === review.cardId && x.richtung === review.richtung) }) ? null
       : "Danach anderswo abgerufen, darum nicht mehr zu ändern.";
   };
-  const bewertungAendern = (i, note) => { if (lauf.ergebnisse[i]?.note !== note && neuVerbuchen(i, { note })) setMeldung(null); };
+  const bewertungAendern = (e, note) => { if (e.note !== note && neuVerbuchen(e, { note })) setMeldung(null); };
   const dochZaehlen = (zeit) => {
-    const i = lauf.ergebnisse.findIndex((e) => e.zeit === zeit), dieselbe = meldung?.zeit === zeit;
-    const speichern = lauf.ergebnisse[i]?.zuSchnell && neuVerbuchen(i, { zuSchnell: false }, dieselbe ? meldung.speichern : null);
-    if (speichern && dieselbe) setMeldung({ ...meldung, zuSchnell: false, speichern });
+    const dabei = meldung?.zeit === zeit ? meldung : null, e = lauf.ergebnisse.find((x) => x.zeit === zeit) || dabei?.ergebnis;
+    const speichern = e?.zuSchnell && neuVerbuchen(e, { zuSchnell: false }, dabei?.speichern);
+    if (speichern && dabei) setMeldung({ ...dabei, zuSchnell: false, speichern });
   };
 
   const karteHeraus = (id) => { setMeldung(null); setLauf((l) => ablauf.karteHeraus(l, id, { danach })); };
@@ -442,7 +452,7 @@ export function useAbruflauf(orte) {
     bewerten, nachInnehalten, meldung, meldungWeg: () => setMeldung(null), rueckgaengig, bewertungAendern, dochZaehlen, festWeil, aendert,
     ausnehmen, karteHeraus, karteErneuert, warumFalsch, nochEineRunde, umfang, weiterMit, endspurt, ausblick,
     seit: rundeSeit,
-    stand,
+    stand, meldungMitnehmen: () => meldung && { ...meldung, sitzung: sitzungsId.current },
     markieren: () => aufgabe && karteAendern(aufgabe.karte.id, { starred: !markiert(aufgabe.karte) }),
     markiert: Boolean(aufgabe && markiert(aufgabe.karte)), probe, fach,
   };

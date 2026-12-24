@@ -32,7 +32,7 @@ export default function DieseRunde({ r, aufSchliessen, bearbeiten = null }) {
         </div>
       ))}
       {lauf.ergebnisse.map((e, i) => {
-        const weil = e.verbucht && r.festWeil(i), fest = !e.verbucht || Boolean(weil);
+        const weil = e.verbucht && r.festWeil(e), fest = !e.verbucht || Boolean(weil);
         const unter = [e.zuSchnell && "Zu schnell, zählt nicht.", weil].filter(Boolean).join(" ");
         return (
           <div key={i} className="runden-zeile">
@@ -43,7 +43,7 @@ export default function DieseRunde({ r, aufSchliessen, bearbeiten = null }) {
             </button>
             {offen === i && !fest && (
               <>
-                <Pillen label="Bewertung ändern" className="unten-16" gesperrt={r.aendert} wert={e.note} setzen={(n) => r.bewertungAendern(i, n)}
+                <Pillen label="Bewertung ändern" className="unten-16" gesperrt={r.aendert} wert={e.note} setzen={(n) => r.bewertungAendern(e, n)}
                   wahl={[1, 2, 3, 4].map((n) => ({ wert: n, name: NOTEN_NAMEN[n] }))} />
                 {e.zuSchnell && <Knopf art="klein" className="unten-16" disabled={r.aendert} onClick={() => r.dochZaehlen(e.zeit)}>Doch zählen</Knopf>}
               </>

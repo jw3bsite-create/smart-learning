@@ -42,8 +42,9 @@ und `ui/abrufen/*` zeichnen. Prüfungen: `abruflauf`, `ablauf`, `runde`,
 - **(45)** Ein leeres Feld ist kein Durchklicken: Im Kopf geantwortet und ehrlich
   bewertet ist abgerufen (`reviews.ohneEingabe`). Unecht ist nur, was zu schnell kommt
   (`PLAUSIBEL_AB_MS`, vom Erscheinen bis zur Bewertung), und das nie still: Statt „Rückgängig“ steht
-  „Zu schnell, zählt nicht“ mit „Doch zählen“, am Rundenende „nicht gezählt“. „Doch zählen“ nimmt
-  zurück und verbucht zur selben Zeit neu (96, `zaehlt`), die gemessene Zeit bleibt. Nach dem
+  „Zu schnell, zählt nicht“ mit „Doch zählen“, am Rundenende „nicht gezählt“. „Doch zählen“
+  verbucht zur selben Zeit neu (96, `zaehlt`), die gemessene Zeit bleibt. War es die letzte Karte
+  auf der Startseite, geht die Meldung samt Rückgängig in die nächste Runde mit. Nach dem
   Neuladen einer aufgedeckten Karte läuft ihre Uhr weiter (`beginn` im Schnappschuss).
 - **(208)** Vorgabe ist die Antwort im Kopf; „Lieber tippen“ gilt nur für die eine Karte.
 - **(175)** Vor dem Aufdecken führt „Weiterschreiben“ (Rücktaste) zurück ins Tippen
