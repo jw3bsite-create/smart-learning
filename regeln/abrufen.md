@@ -154,7 +154,10 @@ und `ui/abrufen/*` zeichnen. Prüfungen: `abruflauf`, `ablauf`, `runde`,
   Datenspeicher. Bestehende Lernstände werden nicht neu gerechnet.
 - **(216)** Der Lernstand folgt aus den Antworten (`core/lernstand.js`): `spur` zählt, aus
   welchen er entstand; passt sie nach dem Abgleich nicht, wird nachgerechnet. FSRS streut
-  mit fester Saat, darum kommt überall dasselbe heraus.
+  mit fester Saat, darum kommt überall dasselbe heraus. Seit `reviews.fassung` 3 hängt sie an
+  Karte, Richtung und Wiederholung, und die Tage zählen nach Lerntagen: Vorher zeigte derselbe
+  Knopf binnen Minuten 22, 17 und 20 Tage. Ältere Antworten rechnen weiter mit der alten Saat.
+  Der Knopf fragt `vorschau`, und die ruft dieselbe Funktion wie das Verbuchen, samt Aufschlag.
 
 ## Maßnahmen aus der Recherche vom 1.12.2026
 

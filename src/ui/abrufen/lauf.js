@@ -14,11 +14,12 @@ import { rundeBauen, rundeBeginnen, endspurtStapel } from "../../core/rundenbau.
 import { rundeSchnappschuss, rundenOrt } from "../../core/runde.js";
 import { erinnerungVorbei, hinweisFrei, HINWEIS_NACH_MS } from "../../core/ablauf.js";
 import { aufgabeTeile, frageText } from "../../core/aufgabenteile.js";
-import { baueWeitere, weitereZaehlung, heuteAnstehend, wirksameRetention, tageBisPruefung, CRAM_AB_TAGEN,
+import { baueWeitere, weitereZaehlung, heuteAnstehend, tageBisPruefung, CRAM_AB_TAGEN,
   faelligJeTag, zustaendeImPlan } from "../../core/warteschlange.js";
 import { zeitenAusVerlauf, stapelMedian, referenz, kappen, ersterVersuch, werteFuer, istProblemkarte } from "../../core/wiedervorlage.js";
-import { NOTEN, KONFIDENZ, vorschau, neuerZustand } from "../../core/fsrs.js";
-import { id as neueId } from "../../core/model.js";
+import { NOTEN, KONFIDENZ, neuerZustand } from "../../core/fsrs.js";
+import { vorschau } from "../../core/lernstand.js";
+import { id as neueId, neuesReview } from "../../core/model.js";
 import { kernpunkte, leichtErlaubt, kernpunktDaten } from "../../core/kernpunkte.js";
 import { maskenAntwort } from "../../core/masken.js";
 import { gewichtNachKlausur, klausurHoechst } from "../../core/klausuren.js";
@@ -30,6 +31,7 @@ import { rundeLaden, rundeSpeichern, rundeLoeschen, rundenMerkmal } from "../run
 import { bereitlegen, bereitNehmen, zurueckgeben } from "./bereit.js";
 import { stapelGeoeffnet, stapelStelle } from "../zuletzt.js";
 import { erstesMal } from "../bedienung.js";
+import { tagesSchluessel } from "../../core/util.js";
 import { useStoppuhr } from "../stoppuhr.js";
 import { useMerker } from "../basis.jsx";
 import { bestaetigen } from "../Rueckfragen.jsx";
@@ -47,7 +49,7 @@ export function useAbruflauf(orte) {
   const { fachId = null, faecherIds = null, ordnerAuswahl = null, stapelAuswahl = null, startSchluessel = null,
     brueckeSchluessel = null, ganzerStapel = false, aufStart = false } = orte;
   const daten = useDaten();
-  const { karten, zustaende, stapelVon: alleStapelVon, faecher, fachVon, einstellungen, stapel, ordner, reviews, probe, offen,
+  const { karten, zustaende, stapelVon: alleStapelVon, faecher, fachVon, einstellungen, stapel, ordner, reviews, verlaufDa, probe, offen,
     abrufVerbuchen, abrufZuruecknehmen, karteAendern, sitzungMerken, erklaerungAnlegen } = daten;
   const fach = fachId ? fachVon(fachId) : null;
   const danach = aktiv(einstellungen, "m2");
@@ -136,12 +138,18 @@ export function useAbruflauf(orte) {
   const punkte = useMemo(() => (teile && !rechenweg && aktiv(einstellungen, "m1") ? kernpunkte(teile.loesung) : []), [teile, einstellungen]);
   const genau = lauf.phase === "aufgedeckt" && ablauf.stimmtGenau(lauf, teile);
   const leicht = leichtErlaubt(punkte.length, !getippt, lauf.mitHinweis);
+  /* Was nach dem Tipp gespeichert würde: erst nach dem Aufdecken, vorher steht
+     die Einschätzung nicht fest, und an ihr hängt der Aufschlag. */
   const abstaende = useMemo(() => {
-    if (!aufgabe) return null;
-    const f = fachVon(aufgabe.fachId);
-    const zustand = zustaende[aufgabe.schluessel] || neuerZustand(aufgabe.karte.id, aufgabe.richtung, aufgabe.karte.setId, aufgabe.fachId);
-    return vorschau(zustand, { zielRetention: wirksameRetention(f, Date.now(), { anheben: !aktiv(einstellungen, "m3") }), maximalTage: f?.maximalTage ?? 3650 });
-  }, [wo, lauf.phase === "aufgedeckt"]);
+    if (!aufgabe || lauf.phase !== "aufgedeckt") return null;
+    const { karte, richtung, fachId: subjectId, schluessel } = aufgabe;
+    return vorschau({
+      basis: zustaende[schluessel] || neuerZustand(karte.id, richtung, karte.setId, subjectId),
+      review: neuesReview({ cardId: karte.id, richtung, konfidenz: lauf.konfidenz }),
+      historie: reviews.filter((x) => x.cardId === karte.id && x.richtung === richtung),
+      fach: fachVon(subjectId), einstellungen,
+    });
+  }, [wo, lauf.phase, zustaende[aufgabe?.schluessel], verlaufDa, tagesSchluessel()]);
 
   /* ------------------------------- Schritte ------------------------------ */
   const opt = { danach, einTipp, rechenweg };

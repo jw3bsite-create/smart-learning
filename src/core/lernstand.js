@@ -18,11 +18,15 @@
  * Danach stimmt die Spur auf jedem Gerät, und es kehrt Ruhe ein.
  */
 
-import { bewerteKarte, neuerZustand, LEECH_AB } from "./fsrs.js";
+import { bewerteKarte, neuerZustand, LEECH_AB, NOTEN } from "./fsrs.js";
 import { aufschlagFuer } from "./kalibrierung.js";
 import { wirksameRetention } from "./warteschlange.js";
 import { aktiv } from "./massnahmen.js";
 import { gleich } from "./feldzeit.js";
+import { lerntagBeginn } from "./util.js";
+
+/** Ab dieser Fassung (`reviews.fassung`) hängt der Termin nicht mehr am Augenblick der Antwort. */
+const FEST_AB = 3;
 
 /** Zählt diese Antwort für den Termin? */
 const zaehltFuerTermin = (r) => r && !r.deleted && r.flag === "normal";
@@ -53,12 +57,27 @@ export const spurPasst = (stand, antworten) => {
  * Richtung bis hierher, diese eingeschlossen.
  */
 export function standNachAntwort({ basis, review, historie, fach = null, einstellungen = {} }) {
+  const fest = review.fassung >= FEST_AB;
   const neu = bewerteKarte(basis, review.bewertung, {
-    zielRetention: wirksameRetention(fach, review.zeit, { anheben: !aktiv(einstellungen, "m3") }),
+    zielRetention: wirksameRetention(fach, fest ? lerntagBeginn(review.zeit) : review.zeit, { anheben: !aktiv(einstellungen, "m3") }),
     maximalTage: fach?.maximalTage ?? 3650,
-    zeit: review.zeit, wirksam: true, aufschlag: aufschlagFuer(historie),
+    zeit: review.zeit, wirksam: true, aufschlag: aufschlagFuer(historie), fest,
   });
   return { ...neu, spur: spurVon(historie, basis.spur?.ab || 0) };
+}
+
+/**
+ * Was jede der vier Noten bewirken würde: → { 1: ms bis zum Termin, … }.
+ *
+ * Gerechnet wird mit derselben Funktion wie beim Verbuchen und mit der Antwort,
+ * die dabei entstünde (`review`, noch ohne Note). Der Aufschlag hängt auch an
+ * ihr: Ein „Sicher“ mit „Nochmal“ kürzt schon diesen Termin.
+ */
+export function vorschau({ basis, review, historie = [], fach = null, einstellungen = {} }) {
+  return Object.fromEntries(Object.values(NOTEN).map((note) => {
+    const r = { ...review, bewertung: note };
+    return [note, standNachAntwort({ basis, review: r, historie: [...historie, r], fach, einstellungen }).due - r.zeit];
+  }));
 }
 
 /**
