@@ -8,7 +8,7 @@ import React, { useMemo, useState } from "react";
 import { useDaten } from "../../core/store.jsx";
 import { dauerText, jahresBeginn, monatsBeginn, wochenBeginn } from "../../core/lernzeit.js";
 import { GELOESCHT, GEMISCHT, jeFach, zeitspuren } from "../../core/fachzeit.js";
-import { EINHEITEN, jahrText, raumText, raumZeilen, rueckblick } from "../../core/rueckblick.js";
+import { EINHEITEN, jahrText, raumText, raumZeilen, raumZeit, rueckblick } from "../../core/rueckblick.js";
 import { fachStil } from "../../core/aussehen.js";
 import { gehe } from "../wege.js";
 import { useBreit } from "../bedienung.js";
@@ -37,17 +37,17 @@ export function Lernzeit({ bloecke }) {
       <div className="rueck-stand">
         <AnStelle stelle={stelle}>{(id) => {
           const der = raum(id), [abrufe, geschrieben] = raumZeilen(der);
-          return <><p className="rueck-zahl">{dauerText(der.lernen)}</p><p>{der.lang}</p><p>{abrufe}</p><p>{geschrieben}</p></>;
+          return <><p className="rueck-zahl">{raumZeit(der)}</p><p>{der.lang}</p><p>{abrufe}</p><p>{geschrieben}</p></>;
         }}</AnStelle>
       </div>
       <Linienfeld key={einheit} name="Lernzeit durchgehen" lote={raeume} stelle={stelle} ersatz={letzter.id} beimZeigen={amPC}
-        text={(id) => { const der = raum(id); return der.lang + ": " + dauerText(der.lernen) + ", " + raumText(der); }} />
+        text={(id) => { const der = raum(id); return der.lang + ": " + raumZeit(der) + ", " + raumText(der); }} />
       <p className="rueck-achse" aria-hidden="true"><span>{raeume[0].kurz}</span><span>{letzter.kurz}</span></p>
       <p className="neben oben-16">{jahrText(bloecke)} <HilfeLink frage="lernzeit" titel="Was als Lernzeit zählt" /></p>
       <Zeile className="oben-8" name="Als Tabelle" pfeil onClick={() => setTabelle(true)} />
       {tabelle && (
         <Dialog titel="Lernzeit" aufSchliessen={() => setTabelle(false)}>
-          {[...raeume].reverse().map((r) => <Zeile key={r.id} name={r.lang} unter={raumText(r)} wert={dauerText(r.lernen)} />)}
+          {[...raeume].reverse().map((r) => <Zeile key={r.id} name={r.lang} unter={raumText(r)} wert={raumZeit(r)} />)}
         </Dialog>)}
     </section>
   );

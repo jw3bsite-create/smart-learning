@@ -3,7 +3,7 @@
 import { anteileNachStufe } from "./fsrs.js";
 import { behaltenskurve, kalibrierung, kalibrierungJeFach, nachReihenfolge } from "./kalibrierung.js";
 import { dauerText, jahresBeginn, summe, verlauf } from "./lernzeit.js";
-import { tagesArt } from "./straehne.js";
+import { tagesArt, zaehltFuerTag } from "./straehne.js";
 import { anzahl, aufHundert, lerntagBeginn, tagesSchluessel } from "./util.js";
 import { fachZaehlung, stapelStand } from "./warteschlange.js";
 
@@ -20,35 +20,41 @@ const laengenVon = (werte, mindest = 1) => {
 
 /**
  * Lernzeit und Abrufe je Zeitraum, das Jüngste zuletzt. Abrufe sind nur, was
- * im Abrufen bewertet wurde, wie überall, wo „Abrufe“ steht.
+ * im Abrufen bewertet wurde, wie überall, wo „Abrufe“ steht; `geantwortet`
+ * gilt auch nach einer Übung.
  */
 export function rueckblick(bloecke, reviews, einheit = "tag", jetzt = Date.now()) {
   const { zahl } = EINHEITEN.find((e) => e.wert === einheit) || EINHEITEN[0];
-  const raeume = verlauf(bloecke || [], einheit, zahl, jetzt).map((r) => ({ ...r, id: String(r.beginn), abrufe: 0 }));
+  const raeume = verlauf(bloecke || [], einheit, zahl, jetzt).map((r) => ({ ...r, id: String(r.beginn), abrufe: 0, geantwortet: false }));
   const erste = raeume[0].beginn;
   for (const r of reviews || []) {
-    if (!r || r.deleted || r.flag !== "normal" || !(r.zeit >= erste)) continue;
+    if (!r || r.deleted || !zaehltFuerTag(r) || !(r.zeit >= erste)) continue;
     const raum = raeume.find((x) => r.zeit >= x.beginn && r.zeit < x.ende);
-    if (raum) raum.abrufe += 1;
+    if (!raum) continue;
+    raum.geantwortet = true;
+    if (r.flag === "normal") raum.abrufe += 1;
   }
   const laengen = laengenVon(raeume.map((r) => r.lernen));
   return raeume.map((r, i) => ({ ...r, laenge: laengen[i] }));
 }
+
+/** Wie lange gelernt wurde: nach einem einzigen Abruf „unter 1 Min.“ und nicht „0 Min.“. */
+export const raumZeit = (r) => dauerText(r.lernen, r.geantwortet);
 
 /**
  * Was in der Zeit war, in zwei Zeilen: „24 Abrufe“ und „10 Min. an Karten
  * geschrieben“. Die zweite kann leer sein, ihren Platz behält sie (Regel 257).
  */
 export const raumZeilen = (r) => [
-  r.abrufe ? anzahl(r.abrufe, "Abruf", "Abrufe") : r.lernen ? "Nur geübt" : "Nichts gelernt",
+  r.abrufe ? anzahl(r.abrufe, "Abruf", "Abrufe") : r.lernen || r.geantwortet ? "Nur geübt" : "Nichts gelernt",
   r.erstellen ? dauerText(r.erstellen) + " an Karten geschrieben" : "",
 ];
 export const raumText = (r) => raumZeilen(r).filter(Boolean).join(", ");
 
 export function jahrText(bloecke, jetzt = Date.now()) {
   const s = summe(bloecke || [], jahresBeginn(jetzt));
-  if (!s.lernen && !s.erstellen) return "";
-  return "Dieses Jahr " + dauerText(s.lernen) + " gelernt" + (s.erstellen ? " und " + dauerText(s.erstellen) + " an Karten geschrieben" : "") + ".";
+  const teile = [s.lernen && dauerText(s.lernen) + " gelernt", s.erstellen && dauerText(s.erstellen) + " an Karten geschrieben"].filter(Boolean);
+  return teile.length ? "Dieses Jahr " + teile.join(" und ") + "." : "";
 }
 
 /** So weit reicht die Tageszeile zurück, und so viele Tage zeigt sie mindestens. */

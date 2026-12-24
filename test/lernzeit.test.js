@@ -213,6 +213,8 @@ test("je Fach, das meiste zuerst, ohne Fach für sich", () => {
 
 test("Dauern lesen sich natürlich", () => {
   assert.equal(dauerText(0), "0 Min.");
+  assert.equal(dauerText(0.3), "unter 1 Min.", "auch ein Bruchteil ist nicht nichts");
+  assert.deepEqual([dauerText(0, true), dauerText(0, false), dauerText(300, true)], ["unter 1 Min.", "0 Min.", "5 Min."]);
   assert.equal(dauerText(40), "unter 1 Min.");
   assert.equal(dauerText(90), "2 Min.");
   assert.equal(dauerText(3600), "1 Std.");

@@ -9,6 +9,7 @@ import { gehe } from "./wege.js";
 import { fehlerListe, gesternZumUeben, nurVorhandene } from "../core/fehler.js";
 import { einschaetzung } from "../core/rueckblick.js";
 import { verlauf, wochenBeginn, summe, dauerText } from "../core/lernzeit.js";
+import { zaehltFuerTag } from "../core/straehne.js";
 import { ABI_MAX, abiStand } from "../core/noten.js";
 import { mitteilungenBilden, verworfenAufraeumen, RUHE } from "../core/mitteilungen.js";
 import { seitenFuer } from "../core/kartenseiten.js";
@@ -73,9 +74,9 @@ export default function Mehr() {
   const stufen = useMemo(() => einschaetzung(reviews).stufen, [reviews]);
   const woche = useMemo(() => {
     const tage = verlauf(bloecke || [], "tag", 7).map((s) => s.lernen);
-    const s = summe(bloecke || [], wochenBeginn(Date.now()));
-    return { tage, hoechst: Math.max(...tage, 1), text: dauerText(s.lernen) };
-  }, [bloecke]);
+    const ab = wochenBeginn(Date.now()), s = summe(bloecke || [], ab);
+    return { tage, hoechst: Math.max(...tage, 1), text: dauerText(s.lernen, reviews.some((r) => !r.deleted && r.zeit >= ab && zaehltFuerTag(r))) };
+  }, [bloecke, reviews]);
   const abi = useMemo(() => abiStand(notenfaecher, einstellungen.ziele?.abi ?? null), [notenfaecher, einstellungen.ziele]);
   const sicher = stufen[1];
   return (

@@ -44,7 +44,7 @@ export function tagesArt(anzahl, pensum = TAGESPENSUM, mindest = MINDESTTAG) {
 export const RUHETAGE_JE_MONAT = 2;
 
 /** Zählt für die Strähne: gewertete Abrufe und Übung, aber nichts Unechtes. */
-const zaehltFuerTag = (r) =>
+export const zaehltFuerTag = (r) =>
   r.flag === "normal" || r.flag === "practice" || r.flag === "cram";
 
 /**

@@ -248,10 +248,14 @@ export function verlauf(bloecke, einheit = "tag", anzahl = 14, jetzt = Date.now(
   return saeulen;
 }
 
-/** "unter 1 Min.", "25 Min.", "1 Std. 5 Min.", "12 Std." */
-export function dauerText(sekunden) {
-  const s = Math.max(0, Math.round(sekunden || 0));
-  if (s === 0) return "0 Min.";
+/**
+ * "unter 1 Min.", "25 Min.", "1 Std. 5 Min.", "12 Std."; "0 Min." nur, wenn gar
+ * nichts war. `dochEtwas`: Es wurde geantwortet, auch wenn nichts gemessen ist.
+ * Unter fünf Sekunden legt die Stoppuhr keinen Block an.
+ */
+export function dauerText(sekunden, dochEtwas = false) {
+  if (!(sekunden > 0)) return dochEtwas ? "unter 1 Min." : "0 Min.";
+  const s = Math.round(sekunden);
   if (s < 60) return "unter 1 Min.";
   const minuten = Math.round(s / 60);
   if (minuten < 60) return minuten + " Min.";

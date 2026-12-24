@@ -1,7 +1,7 @@
 /* Fortschritt und Einschätzung (core/rueckblick.js). */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { abstandName, behalten, einschaetzung, gefuehlText, jahrText, raumText, reiheText, rueckblick, stapelStaende, tageszeile, wasSitzt, zuletztGeuebt } from "../src/core/rueckblick.js";
+import { abstandName, behalten, einschaetzung, gefuehlText, jahrText, raumText, raumZeit, reiheText, rueckblick, stapelStaende, tageszeile, wasSitzt, zuletztGeuebt } from "../src/core/rueckblick.js";
 import { aufHundert, lerntagBeginn, tagesSchluessel, zeitLang } from "../src/core/util.js";
 
 const TAG = 86400000;
@@ -27,6 +27,16 @@ test("Rückblick: vierzehn Lerntage, Abrufe nur aus dem Abrufweg", () => {
   assert.equal(rueckblick(null, [], "tag", jetzt).length, 14);   // Zeiten noch nicht geladen
   assert.equal(jahrText(bloecke, jetzt), "Dieses Jahr 30 Min. gelernt und 1 Min. an Karten geschrieben.");
   assert.equal(jahrText([], jetzt), "");
+});
+
+test("Nach einem einzigen Abruf steht „unter 1 Min.“, ohne jede Antwort „0 Min.“", () => {
+  /* Unter fünf Sekunden legt die Stoppuhr keinen Block an, auf der Startseite misst sie gar nicht. */
+  const r = rueckblick([], [{ zeit: heute + 60e3, flag: "normal" }, { zeit: heute - 3600e3, flag: "practice" }, { zeit: heute - TAG - 1000, flag: "implausible" }], "tag", jetzt);
+  assert.deepEqual(r.slice(-3).map((x) => [raumZeit(x), raumText(x)]), [["0 Min.", "Nichts gelernt"], ["unter 1 Min.", "Nur geübt"], ["unter 1 Min.", "1 Abruf"]]);
+  assert.equal(raumZeit(rueckblick([{ beginn: heute + 60e3, sekunden: 600, art: "lernen" }], [], "tag", jetzt)[13]), "10 Min.");
+  assert.equal(raumZeit(rueckblick([{ beginn: heute + 60e3, sekunden: 600, art: "erstellen" }], [], "tag", jetzt)[13]), "0 Min.", "Karten schreiben ist kein Lernen");
+  assert.equal(jahrText([{ beginn: heute, sekunden: 600, art: "erstellen" }], jetzt), "Dieses Jahr 10 Min. an Karten geschrieben.");
+  assert.equal(jahrText([{ beginn: heute, sekunden: 600, art: "lernen" }], jetzt), "Dieses Jahr 10 Min. gelernt.");
 });
 
 test("Tageszeile: beginnt am ersten Lerntag, zeigt aber mindestens vier Wochen", () => {
