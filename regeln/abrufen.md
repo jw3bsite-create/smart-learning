@@ -181,7 +181,9 @@ und `ui/abrufen/*` zeichnen. Prüfungen: `abruflauf`, `ablauf`, `runde`,
 - **(neu)** Am Rundenende taucht die Ansicht an den Linien hinab bis zur festesten Karte, dort hängt
   der Anker (`core/tauchgang.js`). Gelobt wird nur, was zählt (`tauchText`): War alles zu schnell,
   steht das als Überschrift da. „Fester“ sitzt erst, was frühestens morgen wiederkommt; eine neue
-  Karte, die in zehn Minuten wieder dran ist, galt vorher als fester. Alles bleibt während der Fahrt
+  Karte, die in zehn Minuten wieder dran ist, galt vorher als fester. „Fester“ und „länger als zwei
+  Wochen“ zählen nur gewertete Antworten, die in der Runde nie falsch waren (`haelt`), sonst lobte
+  der Satz nach einem ganzen Stapel, was vorher schon saß. Alles bleibt während der Fahrt
   bedienbar: Ein Tipp ins Wasser überspringt sie, ein Knopf nicht, er bleibt nur unter dem Finger
   stehen. Solange ältere Antworten laden (`verlaufDa`), schaut der Fisch froh und strahlt nie, danach
   wird sein Licht langsam heller. Am Ende der Übungen kommt er nicht vor, dort ändert sich kein Termin.

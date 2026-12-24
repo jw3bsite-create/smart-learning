@@ -263,11 +263,12 @@ export function tauchText(alle, { offen = 0, morgen = 0, uebung = false } = {}) 
   if (!alle.length) return text("Runde zu Ende.", "Beantwortet hast du darin nichts.");
   if (uebung) return { titel: "Geschafft.", satz: karten(n) + " geübt. Deine Termine bleiben, wie sie sind." };
   if (!n) return text("Zu schnell.", alle.length === 1 ? "Die Karte zählt so nicht." : `Von den ${zahl(alle.length)} Karten zählt keine.`);
-  const lange = linien.filter((l) => l.neu > LANG_AB_TAGEN).length, fester = linien.filter((l) => l.tiefer).length;
+  const lange = linien.filter((l) => l.haelt && l.neu > LANG_AB_TAGEN).length, fester = linien.filter((l) => l.tiefer).length;
   const davon = (k, eins, viele) => (k === n ? "alle " + viele : zahl(k) + " " + (k === 1 ? eins : viele));
   const satz = () => {
     if (n === 1) {
-      const t = linien[0].neu;
+      const { neu: t, haelt } = linien[0];
+      if (t > 0 && !haelt) return "Eine Karte abgerufen, bald kommt sie wieder.";
       return t > 0 ? "Eine Karte hält jetzt " + (t === 1 ? "einen Tag" : tageKurz(t)) + "." : "Eine Karte, sie kommt heute noch einmal.";
     }
     if (lange) return `${karten(n)}, ${davon(lange, "hält", "halten")} länger als zwei Wochen.`;

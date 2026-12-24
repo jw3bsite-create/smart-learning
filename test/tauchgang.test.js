@@ -8,7 +8,7 @@ import { tageKurz } from "../src/core/rundenende.js";
 /* Dieselbe Streuung wie in der Vorlage: wenige sehr feste, viele lockere. */
 const misch = (n) => ((n * 9301 + 49297) % 233280) / 233280;
 const runde = (n) => Array.from({ length: n }, (_, i) => karte(i, Math.max(1, Math.round(Math.exp(misch(i * 7 + n) ** 2 * 3.7)))));
-const karte = (i, neu, mehr = {}) => ({ schluessel: "k" + i, alt: 0, neu, tiefer: neu > 0, gezaehlt: true, wann: tageKurz(neu), ...mehr });
+const karte = (i, neu, mehr = {}) => ({ schluessel: "k" + i, alt: 0, neu, tiefer: neu > 0, haelt: true, gezaehlt: true, wann: tageKurz(neu), ...mehr });
 const steigt = (reihe) => reihe.every((y, i) => !i || y >= reihe[i - 1]);
 
 test("Tiefe und Dauer wie in der Vorlage, auch weit unten höchstens 2,15 Sekunden", () => {

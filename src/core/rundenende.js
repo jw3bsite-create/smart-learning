@@ -16,21 +16,24 @@ export const LANG_AB_TAGEN = 14;
 /* `tageBisTermin` nennt alles noch nicht Fällige mindestens einen Tag; hier ist heute noch heute. */
 const tage = (zustand, zeit) => (zustand && !istNeu(zustand) && lerntagBeginn(zustand.due) <= lerntagBeginn(zeit) ? 0 : tageBisTermin(zustand, zeit));
 
-/** Je Karte der Stand vor der Runde und danach, in Tagen bis zum Termin. `gezaehlt`: Eine Antwort war nicht zu schnell. */
+/** Je Karte der Stand vor der Runde und danach, in Tagen bis zum Termin. `gezaehlt`: Eine Antwort war nicht zu
+ *  schnell. `haelt`: Eine wurde gewertet, und keine war falsch. Nur dann ist es das Verdienst dieser Runde, dass sie sitzt. */
 export function rundenLinien(ergebnisse, zustaende = {}, zeit = Date.now()) {
   const je = new Map();
   for (const e of ergebnisse || []) {
     if (!e?.schluessel) continue;
     const jetzt = tage(zustaende[e.schluessel], zeit);
     const alt = je.get(e.schluessel), gezaehlt = !e.zuSchnell || Boolean(alt?.gezaehlt);
+    const falsch = e.note === NOTEN.NOCHMAL || Boolean(alt?.falsch);
+    const gewertet = (!e.zuSchnell && (e.flag ?? "normal") === "normal") || Boolean(alt?.gewertet);
     je.set(e.schluessel, {
-      schluessel: e.schluessel, note: e.note, gezaehlt,
+      schluessel: e.schluessel, note: e.note, gezaehlt, falsch, gewertet, haelt: gewertet && !falsch,
       alt: alt ? alt.alt : e.verbucht?.zustand ? tage(e.verbucht.vorher, zeit) : jetzt,
       neu: jetzt, wann: gezaehlt ? standKurz(zustaende[e.schluessel], zeit) : "nicht gezählt",
     });
   }
   /* Was heute noch einmal kommt, sitzt nicht fester, auch wenn es vorher neu war. */
-  return [...je.values()].map((x) => ({ ...x, tiefer: x.note !== NOTEN.NOCHMAL && x.neu > Math.max(0, x.alt) }));
+  return [...je.values()].map((x) => ({ ...x, tiefer: x.haelt && x.neu > Math.max(0, x.alt) }));
 }
 
 /** „18 Tage“, „5 Monate“, „1,5 Jahre“. */
