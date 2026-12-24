@@ -7,7 +7,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   Stoppuhr, taetigkeitFuer, LEERLAUF, MINDEST, summe, verlauf,
-  dauerText, wochenBeginn, kalenderwoche,
+  dauerText, zeitLang, wochenBeginn, kalenderwoche,
 } from "../src/core/lernzeit.js";
 import { GELOESCHT, GEMISCHT, jeFach } from "../src/core/fachzeit.js";
 
@@ -220,6 +220,8 @@ test("Dauern lesen sich natürlich", () => {
   assert.equal(dauerText(3600), "1 Std.");
   assert.equal(dauerText(3900), "1 Std. 5 Min.");
   assert.equal(dauerText(12 * 3600 + 600), "12 Std.");
+  assert.equal(zeitLang(0) + zeitLang(40) + zeitLang(undefined), "", "da war nichts zu messen");
+  assert.deepEqual([1000, 33600, 59400, 59600, 89000, 95000, 3900000].map(zeitLang), ["1 Sek.", "34 Sek.", "59 Sek.", "1 Min.", "1 Min.", "2 Min.", "1 Std. 5 Min."]);
 });
 
 test("„alle“ und das Fehlerheft sind kein Fach", () => {

@@ -7,11 +7,11 @@
 import React, { useMemo, useState } from "react";
 import { useDaten } from "../../core/store.jsx";
 import { MINDESTTAG, TAGESPENSUM, abrufeJeTag, laengsteStraehne, straehne } from "../../core/straehne.js";
-import { reiheText, standText, stapelStaende, tageszeile, wasSitzt, zuletztGeuebt } from "../../core/rueckblick.js";
+import { reiheText, standText, stapelStaende, tageszeile, uebungText, wasSitzt, zuletztGeuebt } from "../../core/rueckblick.js";
 import { dranText } from "../../core/warteschlange.js";
 import { eigenleistung } from "../../core/generator.js";
 import { punkteText, uebersicht } from "../../core/noten.js";
-import { anzahl, datumKurz, zeitLang } from "../../core/util.js";
+import { anzahl, datumKurz } from "../../core/util.js";
 import { MODI } from "../../modes/modi.js";
 import { gehe } from "../wege.js";
 import { useBreit, useZweiSpalten } from "../bedienung.js";
@@ -85,16 +85,12 @@ function JeStapel() {
   );
 }
 
-const RundeZeile = ({ s, name, uebungen }) => (
-  <Zeile name={name} unter={uebungen > 1 ? uebungen + " Übungen" : [MODUS_NAME[s.modus] || s.modus, s.gesamt ? s.richtig + " von " + s.gesamt + " richtig" : "", s.punkte ? s.punkte + " Punkte" : "", zeitLang(s.dauer)].filter(Boolean).join(", ")}
-    wert={datumKurz(s.zeit)} />);
-
 function Uebungen() {
   const { sitzungen, stapelVon, fachVon } = useDaten();
   const [alle, setAlle] = useState(false);
   const letzte = useMemo(() => zuletztGeuebt(sitzungen, { stapelVon, fachVon }).slice(0, RUNDEN), [sitzungen, stapelVon, fachVon]);
   if (!letzte.length) return null;
-  const zeile = (z) => <RundeZeile key={z.s.id} {...z} />;
+  const zeile = (z) => <Zeile key={z.id} name={z.name} unter={uebungText(z, MODUS_NAME)} wert={datumKurz(z.zeit)} />;
   return (
     <section>
       <h2>Zuletzt geübt</h2>

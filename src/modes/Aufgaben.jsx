@@ -71,7 +71,7 @@ export default function Aufgaben({ setId, aufSchliessen }) {
                   <span className="zeile-name">{k.operator || "Aufgabe"}</span>
                   <span className="zeile-unter eine-zeile">{(k.term || "").slice(0, 120)}</span>
                 </span>
-                <span className="zeile-wert">{letzter ? letzter.punkte + " von " + letzter.maxPunkte : minutenVon(k) ? minutenVon(k) + " min" : ""}</span>
+                <span className="zeile-wert">{letzter ? letzter.punkte + " von " + letzter.maxPunkte : minutenVon(k) ? minutenVon(k) + " Min." : ""}</span>
               </button>
             );
           })}

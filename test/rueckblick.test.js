@@ -1,10 +1,11 @@
 /* Fortschritt und Einschätzung (core/rueckblick.js). */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { abstandName, behalten, einschaetzung, gefuehlText, jahrText, raumText, raumZeit, reiheText, rueckblick, standText, stapelStaende, tageszeile, wasSitzt, zuletztGeuebt } from "../src/core/rueckblick.js";
-import { aufHundert, lerntagBeginn, tagesSchluessel, zeitLang } from "../src/core/util.js";
+import { abstandName, behalten, einschaetzung, gefuehlText, jahrText, raumText, raumZeit, reiheText, rueckblick, standText, stapelStaende, tageszeile, uebungText, wasSitzt, zuletztGeuebt } from "../src/core/rueckblick.js";
+import { aufHundert, lerntagBeginn, tagesSchluessel } from "../src/core/util.js";
 
 const TAG = 86400000;
+const NAMEN = { karten: "Karteikarten", abrufen: "Abrufen", fragen: "Fragen", meteor: "Meteor" };
 const jetzt = new Date(2026, 11, 1, 15, 0).getTime();   // Dienstag, 1. Dezember, 15 Uhr
 const heute = lerntagBeginn(jetzt);
 
@@ -119,14 +120,26 @@ test("Je Stapel steht, wie viele Karten fest und wie viele vertraut sind", () =>
     "je Karte zählt die schwächere Richtung, das Festeste steht oben; ohne Karten und nur mit Aufgaben fehlt der Stapel");
 });
 
-test("zuletzt geübt: Gelöschtes in je einer Zeile, Runden im Abrufen beim Fach", () => {
-  const s = (id, setId, zeit, subjectId) => ({ id, setId, zeit, subjectId });
+test("Zuletzt geübt: Gelöschtes in je einer Zeile, Runden im Abrufen beim Fach", () => {
+  const s = (id, setId, zeit, subjectId) => ({ id, setId, zeit, subjectId, modus: setId ? "karten" : "abrufen" });
   const wo = { stapelVon: (id) => (id === "a" ? { title: "A" } : null), fachVon: (id) => (id === "m" ? { name: "Mathe" } : null) };
-  const zeilen = zuletztGeuebt([s("1", "a", 1), s("2", "x", 2), s("3", "a", 4), s("4", "y", 3), s("5", "x", 5),
+  const zeilen = zuletztGeuebt([s("1", "a", 1), s("2", "x", 2), s("3", "a", 4 + 2 * TAG), s("4", "y", 3), s("5", "x", 5),
     s("6", null, 6, "m"), s("7", null, 7, null), s("8", null, 8, "weg"), s("9", null, 0, "weg")], wo);
-  assert.deepEqual(zeilen.map((z) => [z.s.id, z.name, z.uebungen]), [["8", "Gelöschtes Fach", 2], ["7", "Alle Fächer", 1], ["6", "Mathe", 1],
-    ["5", "2 gelöschte Stapel", 3], ["3", "A", 1], ["1", "A", 1]]);
-  assert.equal(zeitLang(0) + zeitLang(40) + zeitLang(undefined), "", "keine „0.0 s“");
-  assert.equal(zeitLang(12340), "12,3 s");
-  assert.equal(zeitLang(245000), "4:05 min");
+  assert.deepEqual(zeilen.map((z) => [z.id, z.name, uebungText(z, NAMEN)]), [["3", "A", "Karteikarten"], ["8", "Gelöschtes Fach", "2 Übungen"],
+    ["7", "Alle Fächer", "Abrufen"], ["6", "Mathe", "Abrufen"], ["5", "2 gelöschte Stapel", "3 Übungen"], ["1", "A", "Karteikarten"]]);
+});
+
+test("Zuletzt geübt: gleiche Runden eines Tages stehen in einer Zeile", () => {
+  const wo = { stapelVon: () => ({ title: "A" }), fachVon: () => ({ name: "Mathe" }) };
+  const abruf = (id, zeit, richtig, gesamt, dauer, mehr) => ({ id, setId: null, subjectId: null, modus: "abrufen", zeit, richtig, gesamt, dauer, ...mehr });
+  const mittag = new Date(2026, 10, 30, 12, 0).getTime();
+  const zeilen = zuletztGeuebt([abruf("1", mittag, 5, 6, 33600), abruf("2", mittag + 60e3, 4, 5, 30800), abruf("3", mittag + 120e3, 5, 5, 46700), abruf("4", mittag + 180e3, 4, 5, 20000),
+    abruf("m", mittag + 90e3, 3, 4, 33600, { subjectId: "m" }), abruf("f", mittag + 100e3, 2, 3, 95000, { modus: "fragen" }),
+    abruf("davor", mittag - TAG, 1, 2, 400), abruf("t1", mittag - 2 * TAG, 3, 4, 0, { setId: "a", modus: "meteor", punkte: 36 })], wo);
+  assert.deepEqual(zeilen.map((z) => [z.id, z.name, z.zeit, uebungText(z, NAMEN)]), [
+    ["4", "Alle Fächer", mittag + 180e3, "Abrufen, 4 Runden, 18 von 21 richtig"],
+    ["f", "Alle Fächer", mittag + 100e3, "Fragen, 2 von 3 richtig, 2 Min."],
+    ["m", "Mathe", mittag + 90e3, "Abrufen, 3 von 4 richtig, 34 Sek."],
+    ["davor", "Alle Fächer", mittag - TAG, "Abrufen, 1 von 2 richtig"],
+    ["t1", "A", mittag - 2 * TAG, "Meteor, 3 von 4 richtig, 36 Punkte"]]);
 });

@@ -1,9 +1,9 @@
 /* Was unter Fortschritt und Einschätzung steht, ohne Oberfläche. */
 
 import { behaltenskurve, kalibrierung, kalibrierungJeFach, nachReihenfolge } from "./kalibrierung.js";
-import { dauerText, jahresBeginn, summe, verlauf } from "./lernzeit.js";
+import { dauerText, jahresBeginn, summe, verlauf, zeitLang } from "./lernzeit.js";
 import { tagesArt, zaehltFuerTag } from "./straehne.js";
-import { anzahl, aufHundert, lerntagBeginn, tagesSchluessel } from "./util.js";
+import { anzahl, aufHundert, kalenderSchluessel, lerntagBeginn, tagesSchluessel } from "./util.js";
 import { fachZaehlung, stapelKartenStand } from "./warteschlange.js";
 
 /** Tage, Wochen oder Monate, wie sie nebeneinander passen. */
@@ -166,23 +166,39 @@ export function gefuehlText(treffer) {
 }
 
 /**
- * Zuletzt Geübtes, das Jüngste zuerst. Eine Runde im Abrufen gehört zu einem
- * Fach oder zu allen, nicht zu einem Stapel. Was Stapel oder Fächer betraf,
- * die es nicht mehr gibt, steht in je einer Zeile, da, wo das Jüngste stünde.
- * → [{ s: Sitzung, name, uebungen }]
+ * Zuletzt Geübtes, das Jüngste zuerst. Gleiche Runden eines Kalendertags
+ * stehen in einer Zeile, sonst hinge viermal dasselbe untereinander. Eine
+ * Runde im Abrufen gehört zu einem Fach oder zu allen, nicht zu einem Stapel.
+ * Was Stapel oder Fächer betraf, die es nicht mehr gibt, steht in je einer
+ * Zeile, da, wo das Jüngste stünde.
+ * → [{ id, zeit, name, modus, runden, richtig, gesamt, punkte, dauer, geloescht }]
  */
 export function zuletztGeuebt(sitzungen, { stapelVon, fachVon }) {
-  const zeilen = [], sammel = {};
+  const zeilen = new Map();
   for (const s of [...sitzungen].sort((a, b) => b.zeit - a.zeit)) {
-    const art = s.setId ? "stapel" : "fach", id = s.setId || s.subjectId;
-    const ziel = !id ? { name: "Alle Fächer" } : art === "stapel" ? stapelVon(id) : fachVon(id);
-    if (ziel) { zeilen.push({ s, name: ziel.name || ziel.title || "Ohne Titel", uebungen: 1 }); continue; }
-    const schon = sammel[art];
-    if (schon) { schon.uebungen += 1; schon.weg.add(id); } else zeilen.push(sammel[art] = { s, uebungen: 1, weg: new Set([id]) });
+    const art = s.setId ? "stapel" : "fach", ort = s.setId || s.subjectId;
+    const ziel = !ort ? { name: "Alle Fächer" } : art === "stapel" ? stapelVon(ort) : fachVon(ort);
+    const schluessel = ziel ? [art, ort, s.modus, kalenderSchluessel(s.zeit)].join("|") : art;
+    let z = zeilen.get(schluessel);
+    if (!z) {
+      z = { id: s.id, zeit: s.zeit, name: ziel?.name || ziel?.title || "Ohne Titel", modus: s.modus, runden: 0, richtig: 0, gesamt: 0, punkte: s.punkte, dauer: s.dauer, geloescht: ziel ? null : { art, orte: new Set() } };
+      zeilen.set(schluessel, z);
+    }
+    z.runden += 1;
+    if (s.gesamt) { z.richtig += s.richtig || 0; z.gesamt += s.gesamt; }
+    z.geloescht?.orte.add(ort);
   }
-  return zeilen.map(({ weg, ...z }) => {
-    if (!weg) return z;
-    const [eins, viele] = z.s.setId ? ["Gelöschter Stapel", " gelöschte Stapel"] : ["Gelöschtes Fach", " gelöschte Fächer"];
-    return { ...z, name: weg.size > 1 ? weg.size + viele : eins };
+  return [...zeilen.values()].map((z) => {
+    if (!z.geloescht) return z;
+    const [eins, viele] = z.geloescht.art === "stapel" ? ["Gelöschter Stapel", " gelöschte Stapel"] : ["Gelöschtes Fach", " gelöschte Fächer"];
+    return { ...z, name: z.geloescht.orte.size > 1 ? z.geloescht.orte.size + viele : eins };
   });
+}
+
+/** „Abrufen, 5 von 6 richtig, 34 Sek.“, mehrere zusammen „Abrufen, 4 Runden, 18 von 21 richtig“; `namen`: Modus → Name. */
+export function uebungText(z, namen) {
+  if (z.geloescht && z.runden > 1) return z.runden + " Übungen";
+  const allein = z.runden === 1;
+  return [namen[z.modus] || z.modus, !allein && z.runden + " Runden", z.gesamt > 0 && z.richtig + " von " + z.gesamt + " richtig",
+    allein && z.punkte > 0 && anzahl(z.punkte, "Punkt", "Punkte"), allein && zeitLang(z.dauer)].filter(Boolean).join(", ");
 }

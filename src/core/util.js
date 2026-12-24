@@ -39,15 +39,6 @@ export function aufteilen(zahl, gewichte) {
 /** Anteile in ganzen Prozent, die zusammen hundert ergeben; ohne Bestand überall 0. */
 export const aufHundert = (zahlen) => (zahlen.some(Boolean) ? aufteilen(100, zahlen) : zahlen.map(() => 0));
 
-/** „12,3 s“ oder „4:05 min“; leer unter einer Sekunde, da war nichts zu messen. */
-export function zeitLang(ms) {
-  const s = Math.round(ms / 100) / 10;
-  if (!(s >= 1)) return "";
-  if (s < 60) return s.toFixed(1).replace(".", ",") + " s";
-  const m = Math.floor(s / 60);
-  return m + ":" + String(Math.floor(s % 60)).padStart(2, "0") + " min";
-}
-
 const TAGE = ["Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag"];
 
 export function datumKurz(ms) {

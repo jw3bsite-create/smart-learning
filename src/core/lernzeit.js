@@ -264,3 +264,10 @@ export function dauerText(sekunden, dochEtwas = false) {
   if (stunden >= 10 || rest === 0) return stunden + " Std.";
   return stunden + " Std. " + rest + " Min.";
 }
+
+/** Wie lange eine Runde oder eine Antwort dauerte: „34 Sek.“, ab einer Minute wie `dauerText`; leer unter einer Sekunde, da war nichts zu messen. */
+export function zeitLang(ms) {
+  if (!(ms >= 1000)) return "";
+  const s = Math.round(ms / 1000);
+  return s < 60 ? s + " Sek." : dauerText(s);
+}

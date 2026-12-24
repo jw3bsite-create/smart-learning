@@ -1,4 +1,5 @@
 /* Fortschritt, Einschätzung und Auswertung. */
+import { einspielen } from "../hilfen.mjs";
 export async function pruefen({ seite, schritt, soll, warte, gehe, knopf }) {
   const zahl = () => seite.locator(".rueck-zahl").first().innerText();
   await schritt("Fortschritt: mit den Pfeiltasten durch die Tage, in Wochen und als Tabelle", async () => {
@@ -68,6 +69,15 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, knopf }) {
     await abschnitt("Stapel").getByRole("button", { name: /^Alle Stapel/ }).click(); await warte(500);
     await seite.locator(".dialog .stapel-zeile").last().click(); await warte(900);
     soll((await seite.evaluate(() => location.hash)).startsWith("#/stapel/") && !await seite.locator(".dialog").count(), "aus dem Blatt kein Stapel offen");
+  });
+  await schritt("Zuletzt geübt: vier gleiche Runden eines Tages sind eine Zeile", async () => {
+    const mittag = new Date(); mittag.setHours(12, 0, 0, 0); mittag.setDate(mittag.getDate() - 1);
+    const runde = (i, mehr) => ({ id: "zr" + i, setId: null, subjectId: null, modus: "abrufen", zeit: mittag.getTime() + i * 60000, updatedAt: 1, richtig: 4, gesamt: 5, dauer: 33600, ...mehr });
+    await einspielen(seite, { sessions: [runde(1), runde(2), runde(3), runde(4, { richtig: 6, gesamt: 6 }), runde(5, { modus: "fragen" })] });
+    await seite.reload(); await warte(900);
+    await gehe("/statistik", 900);
+    const texte = (await abschnitt("Zuletzt geübt").locator(".listenzeile").allTextContents()).join(" | ");
+    soll(texte === "Alle FächerFragen, 4 von 5 richtig, 34 Sek.gestern | Alle FächerAbrufen, 4 Runden, 18 von 21 richtiggestern", "es steht: " + texte);
   });
   await schritt("Einschätzung: dieselbe Zahl wie unter Mehr", async () => {
     await gehe("/mehr");
