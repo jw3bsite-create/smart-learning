@@ -97,6 +97,12 @@ export async function pruefen({ seite, kontext, schritt, soll, warte, gehe, weg,
     await gehe("/mehr", 700);
     await knopf("Suchen").click(); await warte(900);
     await erwartet("Mehr", "Suche aus Mehr");
+    await seite.locator("input.such-feld").fill("tangente"); await warte(800);
+    /* Erst wenn die Leiste neu zeichnet, zeigt sich, was sie dafür hält. */
+    await seite.evaluate(() => document.activeElement.blur()); await warte(300);
+    await f.auf(await mitte(2)); await warte(700); await f.los(); await warte(500);
+    await seite.keyboard.press("Escape"); await warte(500);
+    await erwartet("Mehr", "Suchbegriff getippt, Auswahl geöffnet und geschlossen");
     await seite.evaluate(() => window.history.back()); await warte(900); await erwartet("Mehr", "zurück");
     await gehe("/faecher", 900); await horchen();
     await gehe("/fach/f0", 900); await erwartet("Fächer", "Fach");

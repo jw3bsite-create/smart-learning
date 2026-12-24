@@ -3,7 +3,7 @@
  * geht, wie man zurückkommt und was der Browserverlauf davon weiß.
  */
 
-import { fortschreiben, vorheriger, herkunftNach, reiterFuer, reiterNachAdresse } from "../core/verlauf.js";
+import { fortschreiben, vorheriger, herkunftNach, reiterFuer, derselbeOrt, reiterNachAdresse } from "../core/verlauf.js";
 import { umgeleitet } from "./korbprobe.js";
 import { wuenschen } from "./uebergang.js";
 
@@ -99,7 +99,7 @@ export function stelleFest() {
 }
 
 /** Welcher Reiter der Leiste bei `weg` leuchtet. Passt der Eintrag nicht zum Weg, gilt die Adresse. */
-export const reiterVon = (weg) => reiterFuer(weg, weg === jetzigerWeg() ? window.history.state?.slReiter : reiterNachAdresse(weg));
+export const reiterVon = (weg) => reiterFuer(weg, derselbeOrt(weg, jetzigerWeg()) ? window.history.state?.slReiter : reiterNachAdresse(weg));
 
 /** Der Weg vor dem jetzigen, oder null. */
 export function vorigerWeg() {

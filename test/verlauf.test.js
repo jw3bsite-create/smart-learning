@@ -43,7 +43,7 @@ test("nach dem Zurückgehen bleibt der Weg nach vorn erhalten", () => {
 });
 
 test("die Markierung bleibt beim Reiter, aus dem man kam", async () => {
-  const { reiterFuer, herkunftNach, reiterNachAdresse } = await import("../src/core/verlauf.js");
+  const { reiterFuer, herkunftNach, reiterNachAdresse, derselbeOrt } = await import("../src/core/verlauf.js");
   const gang = (...wege) => { let h = null; return wege.map((w) => { h = herkunftNach(w, h); return reiterFuer(w, h); }); };
   assert.deepEqual(gang("/mehr", "/ordner", "/ordner/o1", "/stapel/s1"), [4, 4, 4, 4]);
   assert.deepEqual(gang("/mehr", "/suche"), [4, 4]);
@@ -51,6 +51,9 @@ test("die Markierung bleibt beim Reiter, aus dem man kam", async () => {
   assert.deepEqual(gang("/start", "/fach/f1", "/", "/stapel/s1"), [0, 0, 3, 3]);
   /* Das Abrufen leuchtet beim Anker, dahinter gilt wieder der alte Reiter. */
   assert.deepEqual(gang("/faecher", "/abrufen/f1", "/fach/f1"), [1, 2, 1]);
+  /* Der getippte Suchbegriff macht aus der Suche keinen anderen Ort. */
+  assert.equal(derselbeOrt("/suche", "/suche/tangente"), true);
+  assert.equal(derselbeOrt("/stapel/s1", "/stapel/s2"), false);
   /* Ohne Herkunft gilt die Adresse. */
   assert.equal(reiterFuer("/stapel/s1", null), 3);
   assert.equal(reiterNachAdresse("/papierkorb"), 4);

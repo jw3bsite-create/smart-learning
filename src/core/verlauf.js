@@ -48,6 +48,9 @@ const bereich = (weg) => weg.split("/").filter(Boolean)[0] || "";
 /** Der Reiter nach der Adresse allein, etwa bei einem Link von außen. */
 export const reiterNachAdresse = (weg) => NACH_ADRESSE[bereich(weg)] ?? 4;
 
+/** Ob zwei Wege derselbe Eintrag sind: In der Suche steht der Begriff in der Adresse und ändert sich beim Tippen. */
+export const derselbeOrt = (a, b) => a === b || (bereich(a) === "suche" && bereich(b) === "suche");
+
 /** Welcher Reiter bei `weg` leuchtet, wenn der Eintrag die Herkunft `herkunft` trägt. */
 export function reiterFuer(weg, herkunft) {
   if (bereich(weg) === "abrufen") return 2;
