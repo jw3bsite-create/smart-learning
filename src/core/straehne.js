@@ -129,27 +129,29 @@ function reiheBis(tage, ende) {
  * ja noch nicht vorbei. Gezählt wird dann ab gestern.
  *
  * `mitHeute` ist die Länge, sobald der heutige Tag zählt. Nach einem Ruhetag
- * steht `laenge` bis dahin auf 0, die Reihe ist aber nicht verloren.
+ * steht `laenge` bis dahin auf 0, die Reihe ist aber nicht verloren. Die
+ * Ruhetage gehören zu dieser Länge: Wer gestern aussetzte, hat einen weniger.
  */
 export function straehne(reviews, { pensum = TAGESPENSUM, mindest = MINDESTTAG, jetzt = Date.now() } = {}) {
   const { tage, heute, heuteZahl } = lerntage(reviews, { pensum, mindest, jetzt });
   const reihe = reiheBis(tage, tage.has(heute) ? heute : heute - 1);
+  const mitHeute = tage.has(heute) ? reihe : reiheBis(new Map(tage).set(heute, mindest), heute);
   let gehalten = 0;
   for (const [tag, zahl] of tage)
     if (reihe.laenge && tag >= reihe.anfang && tag <= heute && !istLerntag(zahl, pensum)) gehalten += 1;
 
   return {
     laenge: reihe.laenge,
-    mitHeute: tage.has(heute) ? reihe.laenge : reiheBis(new Map(tage).set(heute, mindest), heute).laenge,
+    mitHeute: mitHeute.laenge,
     heuteGeschafft: istLerntag(heuteZahl, pensum),
     heuteGehalten: tagesArt(heuteZahl, pensum, mindest) === "gehalten",
     heuteAbrufe: heuteZahl,
     gehalten,
     fehlendGehalten: Math.max(0, Math.min(mindest, pensum) - heuteZahl),
     fehlendHeute: Math.max(0, pensum - heuteZahl),
-    verbrauchteRuhetage: reihe.verbrauchteRuhetage,
+    verbrauchteRuhetage: mitHeute.verbrauchteRuhetage,
     ruhetageUebrig: Math.max(0,
-      RUHETAGE_JE_MONAT - (reihe.ruhetageJeMonat.get(monatVon(heute)) || 0)),
+      RUHETAGE_JE_MONAT - (mitHeute.ruhetageJeMonat.get(monatVon(heute)) || 0)),
   };
 }
 

@@ -47,6 +47,19 @@ test("Nach einem Ruhetag sagt mitHeute, wie lang die Reihe weitergeht", () => {
   assert.equal(straehne(amStueck(3), { jetzt }).mitHeute, 3);
 });
 
+test("Ruhetage übrig: Nach einem verpassten Tag zählen die mit, an denen die Reihe jetzt hängt", () => {
+  /* Heute ist der 20.: gestern, vor 6 und vor 11 Tagen nichts. */
+  const s = straehne(tage(2, 3, 4, 5, 7, 8, 9, 10, 12, 13, 14, 15, 16), { jetzt });
+  assert.deepEqual([s.laenge, s.mitHeute, s.ruhetageUebrig], [0, 9, 0], "beide sind verbraucht, noch ein Tag Pause und die Reihe ist weg");
+  assert.equal(straehne(tage(2, 3, 4, 5), { jetzt }).ruhetageUebrig, 1);
+  assert.equal(straehne(tage(2, 3, 4, 5, 7, 8), { jetzt }).ruhetageUebrig, 0);
+  const verloren = straehne(tage(4, 5, 7, 8), { jetzt });
+  assert.deepEqual([verloren.mitHeute, verloren.ruhetageUebrig], [1, 2], "eine neue Reihe beginnt mit beiden");
+  /* Lernt er dann, steht dort dieselbe Zahl. */
+  const r = tage(2, 3, 4, 5, 7, 8);
+  assert.equal(straehne([...r, ...tag(0)], { jetzt }).ruhetageUebrig, straehne(r, { jetzt }).ruhetageUebrig);
+});
+
 test("Ein Rekord ist nur der Tag, an dem die alte Reihe überholt wird, und erst ab drei Tagen", () => {
   const heuteNeu = (r) => rekordHeute(r, { jetzt });
   assert.deepEqual([1, 2, 3, 4, 5].map((n) => heuteNeu(amStueck(n))), [false, false, true, false, false], "am Anfang der dritte Tag");
