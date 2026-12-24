@@ -3,6 +3,7 @@ import { finger } from "../hilfen.mjs";
 import * as model from "../../src/core/model.js";
 import { rundeSchnappschuss, rundenOrt } from "../../src/core/runde.js";
 import { lerntagBeginn } from "../../src/core/util.js";
+import { tonSchluessel } from "../../src/core/ton.js";
 import { probebestand } from "../../werkzeug/probe/bestand.js";
 
 const LANG = "Napoleon ordnete das Reich neu, viele kleine Gebiete gingen in größeren auf. ".repeat(9).trim();
@@ -11,6 +12,7 @@ export const KARTEN = {
   lang: ["Was änderte Napoleon im Reich?", LANG],
   fehler: ["Was zeichnet ein Sonett aus?", "Drei Merkmale hat es:\n• Vierzehn Verse\n• Zwei Quartette\n• Zwei Terzette"],
   kurz: ["Wie heißt der Rhein auf Latein?", "Rhenus"],
+  bild: ["Wie sieht ein Kreis aus?", "Rund", { defImage: "kreis" }],
   weg: ["Löse 2x + 4 = 10", "", { art: "mehrschritt", schritte: [{ frage: "Bring die 4 auf die andere Seite.", antwort: "2x = 6" }, { frage: "Teile.", antwort: "x = 3" }] }],
 };
 
@@ -20,6 +22,8 @@ export function mitEigenen() {
   const fach = b.subjects[0], set = { ...model.neuerStapel("Groß und klein"), id: "gk", subjectId: fach.id };
   b.sets.push(set);
   Object.entries(KARTEN).forEach(([id, [term, definition, mehr]], i) => b.cards.push({ ...model.neueKarte(set.id, term, definition, i), id: "gk_" + id, ...mehr }));
+  const jetzt = Date.now(), zeichnung = '<svg xmlns="http://www.w3.org/2000/svg" width="300" height="120"><circle cx="150" cy="60" r="50" fill="#7fb39d"/></svg>';
+  b.media = [...(b.media || []), { id: "kreis", svg: zeichnung, updatedAt: jetzt }, { id: tonSchluessel("gk_bild", "d"), svg: zeichnung, ton: true, cardId: "gk_bild", seite: "d", sekunden: 3, updatedAt: jetzt }];
   b.reviews.push({ ...model.neuesReview({ cardId: "gk_fehler", richtung: "td", setId: set.id, subjectId: fach.id, bewertung: 1, antwortzeit: 6000, konfidenz: 1,
     zeit: lerntagBeginn() - 60000, erinnerungszeit: 5000 }), id: "gkgestern" });
   return b;
@@ -145,6 +149,22 @@ export async function pruefen(w) {
     await seite.locator(GROSS + " .weg-text input").waitFor();
     soll((await seite.locator(GROSS + " .weg-text input").inputValue()) === "Vorzeichen vergessen", "groß: " + await seite.locator(GROSS + " .weg-text input").inputValue());
     soll(!(await seite.getByText("Letztes Mal notiert").count()), "die eigene Notiz gilt als die vom letzten Mal");
+    await schliessen();
+  });
+
+  await schritt("Bild und Ton in der Antwort haben ihren eigenen Tipp", async () => {
+    await rundeStellen(w, "bild", "kurz");
+    await aufdecken(KLEIN);
+    await seite.locator(KLEIN + " .ton button").first().click();
+    await warte(300);
+    soll((await w.weg()) === "/start", "der Ton öffnete die Runde");
+    await seite.locator(KLEIN + " .bild-tippbar").click();
+    await seite.locator(".bild-gross").waitFor();
+    await seite.locator(".bild-gross").click();
+    await warte(400);
+    soll(!(await seite.locator(".bild-gross").count()) && (await w.weg()) === "/start", "das Bild öffnete die Runde");
+    await seite.getByText("Rund", { exact: true }).click();
+    await seite.locator(GROSS + " .bild-tippbar").waitFor({ timeout: 2000 });
     await schliessen();
   });
 
