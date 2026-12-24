@@ -27,4 +27,47 @@ export async function pruefen({ seite, schritt, soll, warte, gehe }) {
   }
   await schritt(SEITEN.length + " Seiten gehen auf", () => soll(!kaputt.length, "abgestürzt oder leer: " + kaputt.join(", ")));
   await schritt("keine ragt bei 360 Punkten über den Rand", () => soll(!breit.length, "zu breit: " + breit.join("; ")));
+  /* Unter Uhr und Kerbe liegt ein ruhiger Rand, was auch gerade dahinter rollt. */
+  await gehe("/start", 900);
+  await seite.evaluate(() => window.scrollTo(0, 500)); await warte(400);
+  const oben = await seite.evaluate(() => {
+    const probe = document.body.appendChild(Object.assign(document.createElement("i"), { style: "position:fixed;top:0;height:var(--oben)" }));
+    const rand = probe.offsetHeight;
+    probe.remove();
+    const frei = [2, rand / 2, rand - 2].flatMap((y) => [30, 180, 330].map((x) => document.elementFromPoint(x, y)))
+      .filter((e) => !e?.closest(".kopf")).map((e) => (e?.className || e?.tagName) + "");
+    return { rand, frei, gerollt: window.scrollY };
+  });
+  await schritt("Startseite: beim Rollen läuft nichts unter die Uhr", () => {
+    soll(oben.rand > 0 && oben.gerollt > 300, "nicht prüfbar: " + JSON.stringify(oben));
+    soll(!oben.frei.length, "unter der Uhr steht: " + oben.frei.join(", "));
+  });
+
+  /* Markierbar ist nur, was man abschreiben oder weitergeben will. */
+  const markierbar = async (weg, wahl) => {
+    await gehe(weg, 900);
+    return seite.locator(wahl).first().evaluate((e) => getComputedStyle(e).userSelect !== "none").catch(() => "fehlt");
+  };
+  const falsch = [];
+  for (const [soll_, weg, wahl] of [
+    [false, "/stapel/s0_0/lernen", "h1"], [false, "/mehr", "h1.seite-titel"], [false, "/mehr", ".zeile-name, .listenzeile"], [false, "/mehr", ".hauptleiste"],
+    [false, "/fehler", ".kopf-titel"], [false, "/einstellungen/lernen", ".beschriftung, h2, .listenzeile"], [false, "/abrufen/alle", ".abruf-frage .frage"], [false, "/start", ".tagesfrage .frage"],
+    [true, "/suche/tangente", "input"], [true, "/hilfe/tasten", ".hilfe-antwort p"]]) {
+    const ist = await markierbar(weg, wahl);
+    if (ist !== soll_) falsch.push(weg + " " + wahl + (ist === "fehlt" ? " fehlt" : soll_ ? " lässt sich nicht markieren" : " lässt sich markieren"));
+  }
+  await gehe("/stapel/s0_0/schreiben", 900);
+  await seite.getByRole("button", { name: /Karten schreiben$/ }).click(); await warte(900);
+  if (!await seite.locator(".frage").first().evaluate((e) => getComputedStyle(e).userSelect === "text").catch(() => false)) falsch.push("Kartentext beim Üben lässt sich nicht markieren");
+  /* Lange eigene Texte und Rückmeldungen. Ihre Seiten brauchen einen weiten Vorlauf, geprüft wird die Stilregel. */
+  falsch.push(...await seite.evaluate(() => [[".eigener-text", "p"], [".gespraech", "p"], [".kriterium", "p"], [".punkte-gruppe", "p"], [".aufgabe-text", "span"], [".luecken", "li"]]
+    .filter(([huelle, innen]) => {
+      const h = document.body.appendChild(document.createElement("div"));
+      h.className = huelle.slice(1);
+      const k = h.appendChild(document.createElement(innen));
+      const zu = getComputedStyle(k).userSelect === "none";
+      h.remove();
+      return zu;
+    }).map(([huelle]) => huelle + " lässt sich nicht markieren")));
+  await schritt("Titel, Knöpfe und Leisten sind nicht markierbar, Eingaben, Hilfe und Kartentext schon", () => soll(!falsch.length, falsch.join(" · ")));
 }

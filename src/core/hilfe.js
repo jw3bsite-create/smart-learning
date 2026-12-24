@@ -178,6 +178,7 @@ export const FRAGEN = [
       "Auf jeder Seite, in die du hineingegangen bist, steht oben links ein Pfeil. Er bleibt beim Scrollen stehen und führt dorthin, wo du herkamst, auch an dieselbe Stelle der Liste.",
       "Am Handy ziehst du ein Fach, einen Stapel oder ein Blatt auch einfach nach unten zu, wenn du ganz oben stehst.",
       "Eine Runde verlässt du mit dem Kreuz. Sie bleibt offen, und sobald du eine Karte beantwortet hast, steht unten „Fortsetzen“.",
+      "Sind mehrere Runden offen, steht darüber, wie viele. Beendest du die vordere mit dem Kreuz, rückt die nächste nach. Auf der Seite, von der eine Runde stammt, heißt der Knopf stattdessen „Runde fortsetzen“. Am Handy wird „Fortsetzen“ beim Runterrollen zu einem runden Knopf rechts über der Leiste; rollst du hoch, ist es wieder ganz.",
       "Am iPhone geht auch die Wischgeste vom Rand, am PC die Seitentaste der Maus.",
     ],
   },

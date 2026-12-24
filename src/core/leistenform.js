@@ -100,3 +100,21 @@ export function gleitetNur(von, nach, m, anker = 2) {
   const am = platzVon(anker, m);
   return (von - am) * (nach - am) > 0 && [von, nach].every((x) => { const f = leistenForm(x, m, { anker }); return f.mint === 0 && f.ruhe === 0; });
 }
+
+/* ------------------------- „Fortsetzen“ schrumpfen ----------------------- */
+
+/** So weit muss man in eine Richtung rollen, bis „Fortsetzen“ die Größe wechselt. */
+const WENDE = 32;
+
+/**
+ * Nach unten wird „Fortsetzen“ zum kleinen Knopf, nach oben wieder ganz.
+ * `alt` ist `{ klein, wende }`, `y` die Scrollstelle, `hoechstens` die unterste.
+ * Das Nachfedern darüber hinaus zählt nicht, kleines Zittern auch nicht.
+ */
+export function schrumpfStand(alt, y, hoechstens) {
+  const hier = klemme(y, 0, Math.max(0, hoechstens));
+  if (hier < 8) return { klein: false, wende: hier };
+  const { klein, wende } = alt;
+  if (!klein) return hier - wende > WENDE ? { klein: true, wende: hier } : { klein, wende: Math.min(wende, hier) };
+  return wende - hier > WENDE ? { klein: false, wende: hier } : { klein, wende: Math.max(wende, hier) };
+}

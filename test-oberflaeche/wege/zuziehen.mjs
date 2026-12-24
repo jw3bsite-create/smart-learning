@@ -153,6 +153,9 @@ export async function pruefen({ seite, kontext, schritt, soll, warte, gehe, weg,
     soll(!await glas(), "schon von Haus aus");
     await schalter.click(); await warte(300);
     soll(await glas(), "nicht aus Glas");
+    /* Während eine Unterseite hereinkommt, liegt die Unschärfe auf dem Bild der Leiste: auch dort rund. */
+    const rund = await seite.evaluate(() => getComputedStyle(document.documentElement, "::view-transition-group(leiste)").clipPath);
+    soll(/round/.test(rund), "im Übergang eckig: clip-path " + rund);
     await schalter.click(); await warte(300);
     soll(!await glas(), "bleibt aus Glas");
   });

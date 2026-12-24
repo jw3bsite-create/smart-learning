@@ -7,6 +7,36 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, weg, knopf, t
   const imBlatt = (n) => seite.locator(".dialog, .menue").last().getByRole("button", { name: n }).first();
   const menue = async (punkt) => { await knopf("Mehr zum Stapel").click(); await warte(300); await imBlatt(punkt).click(); await warte(400); };
 
+  await schritt("Weitermachen: ohne Stelle steht da, was heute wartet, und der Tipp ruft es ab", async () => {
+    const vektoren = (await ausDb("sets")).find((x) => x.title === "Vektoren");
+    await gehe("/stapel/" + vektoren.id, 900);
+    await gehe("/start", 900);
+    const feld = seite.locator(".weiter-karte", { hasText: "Vektoren" }).first();
+    const zeile = await feld.locator(".weiter-stelle").innerText();
+    soll(!/Karte 1 von/.test(zeile), "behauptet eine Stelle: " + zeile);
+    soll(await feld.locator(".weiter-frage-text").count() === 0, "zeigt eine Frage, die so nicht kommen muss");
+    await gehe("/", 900);
+    const dort = await seite.locator(".heute-karte", { hasText: "Vektoren" }).locator(".heute-text span").innerText();
+    soll(zeile.endsWith(dort), "Start sagt „" + zeile + "“, die Seite Stapel „" + dort + "“");
+    await gehe("/start", 900);
+    await feld.click(); await warte(1200);
+    soll((await weg()).startsWith("/abrufen/") && (await weg()).includes(vektoren.id), "öffnet " + await weg());
+    /* Jetzt liegt die Runde offen: Was die Karte zeigt, wird auch gefragt. */
+    const gefragt = (await seite.locator(".abruf-frage .frage").first().innerText()).trim();
+    await knopf("Runde verlassen").click(); await warte(700);
+    await gehe("/start", 900);
+    const gezeigt = (await feld.locator(".weiter-frage-text").innerText()).trim();
+    soll(gezeigt === gefragt, "Start zeigt „" + gezeigt + "“, gefragt wird „" + gefragt + "“");
+    /* Nur geöffnet ist keine unterbrochene Runde (Regel 252). */
+    const nurGeoeffnet = async (ort, wahl) => {
+      await gehe(ort, 900);
+      soll((await text(wahl)) !== "Runde fortsetzen", ort + " bietet eine Runde an, in der nichts beantwortet ist");
+    };
+    await nurGeoeffnet("/stapel/" + vektoren.id, ".stapel-knoepfe .knopf.voll");
+    await gehe("/abrufen/" + vektoren.subjectId, 1700);
+    await knopf("Runde verlassen").click(); await warte(700);
+    await nurGeoeffnet("/fach/" + vektoren.subjectId, ".fach-inhalt .knopf.voll");
+  });
   await schritt("Übersicht: heute dran, nach Fach gegliedert", async () => {
     await gehe("/", 900);
     soll(await seite.locator(".heute-karte").count() > 1, "keine Karten unter „Heute dran“");
@@ -77,6 +107,12 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, weg, knopf, t
     soll(await weg() === "/abrufen/f0/stapel/s0_0", "Weg: " + await weg());
     const runde = await seite.evaluate(() => JSON.parse(localStorage.getItem("kk:abrufRunden"))[0].aufgaben.length);
     soll(runde === zahl, "versprochen " + zahl + ", gekommen " + runde);
+    await seite.goBack(); await warte(700);
+    /* Nur geöffnet ist keine unterbrochene Runde (Regel 252), erst eine Antwort macht sie dazu. */
+    soll((await text(".stapel-knoepfe .knopf.voll")) !== "Runde fortsetzen", "angeboten, obwohl nichts beantwortet ist");
+    await seite.locator(".stapel-knoepfe .knopf.voll").click(); await warte(1700);
+    await seite.getByRole("button", { name: /^Unsicher/ }).click(); await warte(900);
+    await seite.getByRole("button", { name: /^Gut/ }).first().click(); await warte(700);
     await seite.goBack(); await warte(700);
     soll((await text(".stapel-knoepfe .knopf.voll")) === "Runde fortsetzen", "die offene Runde wird nicht angeboten");
     await seite.evaluate(() => localStorage.removeItem("kk:abrufRunden"));

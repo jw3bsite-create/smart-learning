@@ -13,7 +13,7 @@ const klein = (t) => String(t || "").toLowerCase();
 
 function Antwort({ frage }) {
   return (
-    <Seite titel="Fragen zur App" gross={false} zurueck={() => zurueck("/hilfe")}>
+    <Seite titel="Fragen zur App" gross={false} className="hilfe-frage" zurueck={() => zurueck("/hilfe")}>
       <h2 className="unten-16">{frage.frage}</h2>
       <div className="hilfe-antwort unten-32">{frage.antwort.map((a, i) => <p key={i}>{a}</p>)}</div>
       <Zeile name="Alle Fragen" onClick={() => gehe("/hilfe")} />

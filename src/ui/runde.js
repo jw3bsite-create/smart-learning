@@ -10,10 +10,10 @@
  * vorn); der alte Einzelplatz `kk:abrufRunde` wird beim Lesen übernommen.
  */
 
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { gleicheStelle } from "../core/stellen.js";
 import { stelleMerken, STELLEN_EREIGNIS } from "./stellen.js";
-import { rundenEinfuegen, rundenOhne, rundeAusListe, rundeBegonnen } from "../core/runde.js";
+import { rundenEinfuegen, rundenOhne, rundeAusListe, rundenBegonnen } from "../core/runde.js";
 
 const SCHLUESSEL = "kk:abrufRunden";
 const ALT = "kk:abrufRunde";
@@ -70,13 +70,13 @@ export function rundeLoeschen(id = null) {
   stelleMerken("runde:" + ziel, null);
 }
 
-/* Gleicher Text im Speicher, dieselbe Runde: Sonst zeichnete die Leiste mit jedem Blick neu. */
+/* Gleicher Text im Speicher, dieselbe Liste: Sonst zeichnete die Leiste mit jedem Blick neu. */
 let gelesen = { roh: undefined, liste: [] };
-function juengste() {
+function begonnene() {
   let roh = null;
   try { roh = localStorage.getItem(SCHLUESSEL) ?? localStorage.getItem(ALT); } catch (e) { /* gesperrt */ }
-  if (gelesen.roh !== roh) gelesen = { roh, liste: rundenLaden() };
-  return rundeAusListe(gelesen.liste.filter(rundeBegonnen));
+  if (gelesen.roh !== roh) gelesen = { roh, liste: rundenBegonnen(rundenLaden()) };
+  return gelesen.liste;
 }
 const hoeren = (fn) => {
   window.addEventListener(EREIGNIS, fn);
@@ -84,5 +84,24 @@ const hoeren = (fn) => {
   return () => { window.removeEventListener(EREIGNIS, fn); window.removeEventListener(STELLEN_EREIGNIS, fn); };
 };
 
-/** Die jüngste unterbrochene Runde (mindestens eine Karte beantwortet), stets aktuell, auch auf einer Seite, die verborgen im Speicher lag. */
-export const useRunde = () => useSyncExternalStore(hoeren, juengste);
+/** Die unterbrochenen Runden, die jüngste vorn, stets aktuell, auch auf einer Seite, die verborgen im Speicher lag. */
+export const useRunden = () => useSyncExternalStore(hoeren, begonnene);
+
+/*
+ * Welche Runden die sichtbare Seite selbst schon mit „Runde fortsetzen“
+ * anbietet. Verborgene Seiten melden sich ab, weil ihre Effekte ruhen (245).
+ */
+let dort = [];
+const dortHoerer = new Set();
+const dortSetzen = (neu) => { dort = neu; dortHoerer.forEach((fn) => fn()); };
+const dortHoeren = (fn) => { dortHoerer.add(fn); return () => dortHoerer.delete(fn); };
+
+/** Die Seite meldet, dass sie die Runde `basis` anbietet (null: keine). */
+export function useRundeHier(basis) {
+  useEffect(() => {
+    if (!basis) return undefined;
+    dortSetzen([...dort, basis]);
+    return () => { const i = dort.indexOf(basis); dortSetzen(dort.filter((_, j) => j !== i)); };
+  }, [basis]);
+}
+export const useRundenDort = () => useSyncExternalStore(dortHoeren, () => dort);

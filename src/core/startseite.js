@@ -154,12 +154,13 @@ export function weitermachenKarten({ zuletzt, feldVon, ordner = [], fachVon = ()
     if (!feld) continue;
     if (o) schon.add(o.id);
     const fach = fachVon(s.subjectId) || null;
-    const stelle = "Karte " + (feld.stelle + 1) + " von " + feld.gesamt;
+    /* Name und Zahl getrennt: Gekürzt werden darf nur der Name. */
+    const stelle = feld.offen ?? "Karte " + (feld.stelle + 1) + " von " + feld.gesamt, stelleName = o ? s.title || "Ohne Titel" : null;
     liste.push({
       art: o ? "ordner" : "stapel", id: (o || s).id, stapel: s, fach, zeit, feld, weg: feld.weg,
       kopf: o ? "Ordner" + (fach ? " in " + fach.name : "") : "Stapel",
       titel: (o ? o.name : s.title) || "Ohne Titel",
-      stelle: o ? (s.title || "Ohne Titel") + ", " + stelle : stelle,
+      stelle: stelleName ? stelleName + ", " + stelle : stelle, stelleName, stelleZahl: stelle,
     });
   }
   const platz = hoechstens - (klausur ? 1 : 0);

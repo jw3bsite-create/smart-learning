@@ -32,6 +32,8 @@ export function mitEigenen() {
 /** Eine offene Runde über alles mit genau diesen Karten; danach steht sie auf der Startseite. */
 export async function rundeStellen(w, ...karten) {
   const s = rundeSchnappschuss({ id: "rtest", ...rundenOrt({}), titel: "Abrufen", phase: "tippen", sitzung: { aufgaben: karten.map((k) => ({ schluessel: "gk_" + k + ":td" })) } });
+  /* Jünger als jede Runde eines früheren Schritts, auch wenn der die Uhr der Seite vorgestellt hat; sonst gewinnt deren Stand aus der Datenbank. */
+  s.zeit += 120000;
   await w.gehe("/mehr");
   await w.seite.evaluate((r) => localStorage.setItem("kk:abrufRunden", JSON.stringify([r])), s);
   await w.neuLaden();

@@ -6,6 +6,7 @@
  * Gerechnet wird in core/startseite.js; die Teile stehen in ui/start/.
  */
 
+import { Rand } from "./Seite.jsx";
 import React, { Suspense, useEffect, useMemo, useState } from "react";
 import { spaeter } from "./spaeter.js";
 import { useDaten } from "../core/store.jsx";
@@ -106,6 +107,7 @@ export default function Startseite() {
 
   return (
     <div className="mitte startseite">
+      <Rand />
       <Ziele />
       <Tagesfrage offen={lage === "frage"} schon={schon} zuletztIds={zuletztIds} fehler={fehler} ab={fehlerAb} setAb={setFehlerAb} geschafft={
         <section className={"start-genug" + (lage === "nichts" ? " nichts" : "")}>
