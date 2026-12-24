@@ -4,6 +4,7 @@
  */
 
 import React, { useEffect, useMemo, useState } from "react";
+import { sucheOeffnen } from "./Suche.jsx";
 import { useDaten } from "../../core/store.jsx";
 import { filterFuer, stapelGruppen, unterordner, NACH_FACH } from "../../core/stapelliste.js";
 import { loteVon } from "../../core/lote.js";
@@ -78,7 +79,7 @@ export default function Uebersicht({ mitFilter = null }) {
 
   return (
     <Seite titel="Stapel" className="stapel-uebersicht" rechts={<>
-      <SymbolKnopf symbol="lupe" titel="Suchen" groesse={26} onClick={() => gehe("/suche")} />
+      <SymbolKnopf symbol="lupe" titel="Suchen" groesse={26} onClick={sucheOeffnen} />
       <SymbolKnopf symbol="plus" titel="Erstellen" groesse={26} onClick={erstellenOeffnen} />
     </>}>
       {!stapel.some((s) => !s.deleted) ? <Leer /> : (

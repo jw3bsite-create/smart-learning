@@ -1,7 +1,7 @@
 /* Stapelliste, Suche und Stapelseite (core/stapelliste.js, core/stapelseite.js). */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { heuteDran, stapelAngaben, filterFuer, stapelGruppen, stapelZusatz, unterordner, stapelImOrdner, ordnerPfad, suche } from "../src/core/stapelliste.js";
+import { heuteDran, stapelAngaben, filterFuer, stapelGruppen, stapelZusatz, unterordner, stapelImOrdner, ordnerPfad, suche, trefferText } from "../src/core/stapelliste.js";
 import { kartenFolge, anfangDavon, abrufKnopf, gesunken, karteBei, kartenTage } from "../src/core/stapelseite.js";
 
 const TAG = 86400000;
@@ -87,6 +87,34 @@ test("Suche: alle Wörter, egal wo sie stehen, auch in Formeln", () => {
   assert.deepEqual(s("steigung berechnen").karten.map((k) => k.id), ["w"], "auch die Schritte eines Rechenwegs");
   assert.deepEqual(s("mathe").faecher.map((f) => f.id), ["m"]);
   assert.deepEqual(s("analysis").ordner.map((o) => o.id), ["fo"]);
+});
+
+test("Suche verzeiht einen Tippfehler je Wort, Umlaute und Betonungszeichen", () => {
+  const mehr = [karte("e", "a", { term: "Echokammer im Netz", definition: "Straße, Café" }),
+    karte("g", "a", { term: "Änderungsrate", definition: "Steigung" }),
+    karte("j", "a", { term: "Sturm auf die Bastille", definition: "1789" }),
+    karte("i", "a", { term: "IT und pH", definition: "kurz" }),
+    karte("x", "a", { term: "Echokamer", definition: "falsch geschrieben" })];
+  const s = (b) => suche(b, { stapel, karten: mehr, faecher, ordner }).karten.map((k) => k.id);
+  assert.deepEqual(s("echokamer"), ["x", "e"], "genaue Treffer zuerst");
+  assert.deepEqual(s("echokammer"), ["e", "x"]);
+  for (const wort of ["ekhokammer", "echokammmer", "echkammer", "ehcokammer"]) assert.ok(s(wort).includes("e"), wort);
+  assert.deepEqual(s("ekhokamer"), ["x"], "zwei Fehler sind zu viel");
+  assert.deepEqual(s("Aenderungsrate"), ["g"]);
+  assert.deepEqual(s("anderungsrate"), ["g"]);
+  assert.deepEqual(s("strasse cafe"), ["e"]);
+  assert.deepEqual(s("echokamer steigung"), [], "jedes Wort muss treffen");
+  assert.deepEqual(s("1789"), ["j"]);
+  assert.deepEqual(s("1798"), [], "Zahlen vertragen keinen Tippfehler");
+  assert.deepEqual(s("pk"), [], "kurze Wörter auch nicht");
+  assert.deepEqual(suche("lyrick", { stapel, karten: mehr, faecher, ordner }).stapel.map((x) => x.id), ["l"]);
+});
+
+test("Gezählt wird in ganzen Wörtern, Nullen fehlen", () => {
+  const t = (f, o, s, k) => trefferText({ faecher: Array(f), ordner: Array(o), stapel: Array(s), karten: Array(k) });
+  assert.equal(t(0, 0, 0, 1), "1 Karte");
+  assert.equal(t(1, 0, 2, 3), "3 Karten, 2 Stapel, 1 Fach");
+  assert.equal(t(2, 1, 0, 0), "2 Fächer, 1 Ordner");
 });
 
 /* ------------------------------ Stapelseite ---------------------------- */

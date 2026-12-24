@@ -53,6 +53,15 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, weg, knopf, t
     await seite.goBack(); await warte(500);
     soll(await seite.locator(".such-feld").inputValue() === "tangente steigung", "der Begriff ist weg");
   });
+  await schritt("Suche öffnen: der Cursor steht im Feld, ein Tippfehler findet trotzdem", async () => {
+    await gehe("/mehr", 700);
+    await knopf("Suchen").click();
+    await warte(700);
+    soll(await seite.evaluate(() => document.activeElement?.classList.contains("such-feld")), "der Cursor steht nicht im Feld");
+    await seite.keyboard.type("tangentte steigung");
+    await warte(600);
+    soll(await seite.locator(".such-karte").count() > 0, "mit Tippfehler nichts gefunden");
+  });
   await schritt("Stapelseite: Linien wählen mit Finger und Tasten", async () => {
     await gehe("/stapel/s0_0", 900);
     const b = await seite.locator(".linienfeld").boundingBox();
