@@ -9,6 +9,7 @@
  * in ui/abrufen/Tauchgang.jsx.
  */
 
+import { aussehenAus, farbenFuer } from "./aussehen.js";
 import { FEDER, federlauf, gummi } from "./feder.js";
 import { LANG_AB_TAGEN, tageKurz } from "./rundenende.js";
 import { gross, zahlwort } from "./startseite.js";
@@ -34,10 +35,15 @@ export const WASSER = {
   tag: ["#11505d", "#0a2e39"], nacht: ["#0b3140", "#061e28"], grund: "#020d12", tiefe: 700,
   linie: "#6ff5c5", anker: "#f7fbfa", schrift: "#b9d6d0", tiere: "#17505b",
 };
-export const WASSER_ROLLEN = {
+const WASSER_ROLLEN = {
   "--grund": WASSER.grund, "--flaeche": "#0f2c36", "--leiste": "#17404a", "--gewaehlt": "#2b5a65", "--linie": "#1e4149",
-  "--text": "#f7fbfa", "--neben": "#a9c9c3", "--akzent": "#6ff5c5", "--auf-akzent": "#08222a", "--akzent-text": "#6ff5c5",
+  "--text": "#f7fbfa", "--neben": "#a9c9c3",
 };
+/** Der Akzent bleibt der gewählte, in seinem Ton für dunklen Grund: „Fertig“ sieht aus wie jeder andere Knopf. */
+export function wasserRollen(einstellungen) {
+  const f = farbenFuer(aussehenAus(einstellungen), false);
+  return { ...WASSER_ROLLEN, "--akzent": f.akzent, "--auf-akzent": f.aufAkzent, "--akzent-text": f.akzentText };
+}
 
 const klammer = (x, von, bis) => Math.min(bis, Math.max(von, x));
 const glatt = (x) => Math.round(x * 100) / 100;
@@ -173,9 +179,10 @@ export function tauchbild(alle, { breite = BREITE, halt = HALT, schrift = 1, obe
 /**
  * Schwarm, Qualle und Kalmar mit ihrem Platz und wie weit sie treiben. Sie
  * bleiben neben den Linien: Reicht eine bis zu ihnen hinab, rücken sie
- * darunter. Am PC schwimmen sie im freien Wasser neben dem Feld.
+ * darunter. Am PC schwimmen sie im freien Wasser neben dem Feld. Am Ziel soll
+ * die Qualle nicht hinter „···“ stehen (`oben` wie im tauchbild).
  */
-export function tiere({ linien }, { breite = BREITE, luft = 0 } = {}) {
+export function tiere({ linien, ziel = 0 }, { breite = BREITE, luft = 0, oben = 0 } = {}) {
   const viele = linien.length > ENG, hinaus = Math.min(130, luft * 0.5), rechts = breite - BREITE + hinaus;
   const frei = (x, b, y) => Math.max(y, ...linien.filter((l) => l.x > x && l.x < x + b).map((l) => glatt(l.y + (viele ? 22 : 36))));
   const alle = [
@@ -184,6 +191,8 @@ export function tiere({ linien }, { breite = BREITE, luft = 0 } = {}) {
     { art: "kalmar", x: (viele ? 5 : 14) - hinaus, y: 575, breite: viele ? 70 : 100, dx: viele ? -10 : -16, dy: 7, dauer: 13 },
   ].map((t) => ({ ...t, y: frei(t.x + Math.min(0, t.dx), t.breite + Math.abs(t.dx), t.y) }));
   alle[2].y = Math.max(alle[2].y, alle[0].y + 70);
+  const q = alle[1], amZiel = q.y - ziel * HINTEN;
+  if (amZiel + q.dy < oben && amZiel + q.breite * 1.5 > oben - 40) q.y += oben - amZiel - q.dy + 8;
   return alle;
 }
 

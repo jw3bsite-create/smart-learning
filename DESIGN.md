@@ -75,9 +75,9 @@ Wechsel dorthin lief mit 11 Bildern in der Sekunde.
 
 Am Ende einer Runde fährt die Ansicht an den Linien hinab bis zur festesten, dort hängt der
 Anker, darunter schwimmt der Fisch (`core/tauchgang.js`, `ui/abrufen/Tauchgang.jsx`). **Das Wasser
-hat eigene Farben** (`WASSER`, `WASSER_ROLLEN`): Es gehört zur Zeichnung und bleibt auch bei heller
+hat eigene Farben** (`WASSER`): Es gehört zur Zeichnung und bleibt auch bei heller
 Farbwahl dunkel. Schrift und Knöpfe darauf nehmen die gewohnten Rollen, die der Tauchgang für alles
-in ihm neu setzt. Was außerhalb davon hängt (Blätter), folgt weiter der Farbwahl.
+in ihm neu setzt (`wasserRollen`); der Akzent bleibt der gewählte, im Ton für dunklen Grund. Was außerhalb davon hängt (Blätter), folgt weiter der Farbwahl.
 
 Die Lerntage stehen als sieben Striche da oder, wer will, als Strichliste (`ui/Lerntage.jsx`),
 gezeichnet wie mit dem Stift oder hängend: gerade Striche an einer Leine, am heutigen der Anker.

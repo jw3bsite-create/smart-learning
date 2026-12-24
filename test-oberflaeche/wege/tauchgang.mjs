@@ -111,6 +111,8 @@ export async function pruefen(w) {
     soll(!(await frei()), "am Anker: " + await frei());
     await seite.keyboard.press("Home"); await warte(1500);
     soll((await lauf()).tiefe === 0 && !(await frei()), "oben: " + await frei());
+    const enden = await seite.evaluate(() => [document.querySelector(".tauch-oben .symbolknopf").getBoundingClientRect().bottom, Math.min(...[...document.querySelectorAll(".tauch-welt circle")].map((c) => c.getBoundingClientRect().top))]);
+    soll(enden[1] >= enden[0], "ein Ende beginnt neben „···“: " + enden.join());
     await knopf("Fertig").click(); await seite.setViewportSize(vorher); await warte(300);
   });
 

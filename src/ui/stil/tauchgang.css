@@ -35,9 +35,12 @@
 /* Handy quer: links das Bild, rechts Text und Knöpfe. */
 @media (max-height: 520px) and (min-width: 560px) {
   .tauch-fuss { left: 52%; top: 0; padding-top: 0; display: flex; flex-direction: column; justify-content: center; }
+  /* Über den Lerntagen ist kein Platz, unter dem Fisch schon. */
+  .tauch .fall-meldung { position: absolute; top: auto; bottom: 12px; right: 100%; width: 108%; }
 }
 
 @media (min-width: 861px) and (min-height: 521px) {
   .tauch-oben { top: 22px; right: 28px; }
   .ende-lerntage { margin-inline: auto; }
+  .tauch .abruf-ende-text p { text-wrap: balance; }
 }

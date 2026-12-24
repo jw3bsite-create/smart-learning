@@ -1,6 +1,7 @@
+import { AKZENTE } from "../src/core/aussehen.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ACHT, BREITE, HALT, WASSER, WASSER_ROLLEN, amEnde, aufwachen, auslauf, fahrtDauer, feinheit, feld, istNacht, passen, tauchText, tauchbild, tiefe, tiere, wachAb } from "../src/core/tauchgang.js";
+import { ACHT, BREITE, HALT, WASSER, wasserRollen, HINTEN, amEnde, aufwachen, auslauf, fahrtDauer, feinheit, feld, istNacht, passen, tauchText, tauchbild, tiefe, tiere, wachAb } from "../src/core/tauchgang.js";
 import { kontrast } from "../src/core/farben.js";
 import { tageKurz } from "../src/core/rundenende.js";
 
@@ -145,9 +146,12 @@ test("Losgelassen gleitet es aus, steht genau und nie jenseits der Enden", () =>
 });
 
 test("Schrift und Knopf bleiben auf dem Wasser lesbar, bei Tag und Nacht", () => {
-  const w = WASSER_ROLLEN;
-  for (const grund of [...WASSER.tag, ...WASSER.nacht, WASSER.grund, w["--flaeche"]]) for (const farbe of [w["--text"], w["--neben"], w["--akzent-text"], WASSER.schrift]) assert.ok(kontrast(farbe, grund) >= 4.5, farbe + " auf " + grund);
-  assert.ok(kontrast(w["--auf-akzent"], w["--akzent"]) >= 4.5);
+  for (const akzentfarbe of Object.keys(AKZENTE)) for (const akzentRegler of [-10, 0, 10]) {
+    const w = wasserRollen({ akzentfarbe, akzentRegler, helligkeit: "hell" });
+    for (const grund of [WASSER.grund, w["--flaeche"]]) assert.ok(kontrast(w["--akzent-text"], grund) >= 4.5, akzentfarbe + " auf " + grund);
+    for (const grund of [...WASSER.tag, ...WASSER.nacht, WASSER.grund, w["--flaeche"]]) for (const farbe of [w["--text"], w["--neben"], WASSER.schrift]) assert.ok(kontrast(farbe, grund) >= 4.5, farbe + " auf " + grund);
+    assert.ok(kontrast(w["--auf-akzent"], w["--akzent"]) >= 4.5, akzentfarbe);
+  }
 });
 
 test("Der Satz fasst zusammen und sagt danach kurz, was noch wartet", () => {
@@ -178,4 +182,18 @@ test("Was oben liegt, verdeckt keinen Punkt", () => {
   assert.equal(eng.linien[0].y, 93);
   assert.ok(Math.abs(eng.beste.y - frei.beste.y - 23) < 0.02);
   assert.equal(tauchbild([karte(0, 0)], { oben: 40 }).linien[0].y, 70);
+});
+
+test("Knöpfe im Wasser tragen den gewählten Akzent, auch bei heller Farbwahl den für dunklen Grund", () => {
+  assert.equal(wasserRollen({})["--akzent"], "#a8f0d8");
+  assert.equal(wasserRollen({ helligkeit: "hell" })["--akzent"], "#a8f0d8");
+  const andere = Object.keys(AKZENTE).find((k) => k !== "mint");
+  assert.equal(wasserRollen({ akzentfarbe: andere })["--akzent"], AKZENTE[andere].werte[0]);
+});
+
+test("Am Anker steht keine Qualle hinter „···“", () => {
+  for (const tage of [1, 5, 14, 19, 24, 40, 90, 300]) for (const oben of [60, 81, 100]) {
+    const bild = tauchbild([karte(0, tage), karte(1, 0)], { halt: 96, oben }), q = tiere(bild, { oben })[1], y = q.y - bild.ziel * HINTEN;
+    assert.ok(y + q.dy >= oben || y + q.breite * 1.5 <= oben - 40, tage + " Tage, " + oben + ": " + y);
+  }
 });

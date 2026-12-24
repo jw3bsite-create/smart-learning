@@ -12,9 +12,10 @@
  */
 
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { ANKER, BREITE, FISCH_BREITE, FISCH_UNTER_ANKER, WASSER, WASSER_ROLLEN, aufwachen, feld, istNacht, tauchbild, tiere } from "../../core/tauchgang.js";
+import { ANKER, BREITE, FISCH_BREITE, FISCH_UNTER_ANKER, WASSER, aufwachen, feld, istNacht, tauchbild, tiere, wasserRollen } from "../../core/tauchgang.js";
 import { ansatzWeg } from "../../core/ankerbild.js";
 import { KALMAR, KALMAR_FELD, QUALLE, QUALLE_FELD, SCHWARM, SCHWARM_FELD } from "../../core/fischbild.js";
+import { useDaten } from "../../core/store.jsx";
 import { Fisch } from "../Fisch.jsx";
 import { AnkerForm } from "../Lote.jsx";
 import { bewegt } from "../uebergang.js";
@@ -111,15 +112,16 @@ export default function Tauchgang({ linien, licht = 0.9, miene = "froh", nacht: 
   const mass = useMass(refs);
   const flaeche = useMemo(() => mass && feld(mass), [mass]);
   const bild = useMemo(() => flaeche && tauchbild(linien, { ...flaeche, schrift: mass.schrift, oben: mass.oben / flaeche.f }), [linien, flaeche]);
-  const schwaerme = useMemo(() => bild && tiere(bild, flaeche), [bild, flaeche]);
+  const schwaerme = useMemo(() => bild && tiere(bild, { ...flaeche, oben: mass.oben / flaeche.f }), [bild, flaeche]);
   const f = flaeche?.f ?? 1;
   const seit = useTauchfahrt(refs, bild && { f, ziel: bild.ziel * f, dauer: bild.dauer }, { nacht, aufAnkunft });
   const fisch = aufwachen(seit, { licht: useWeich(licht), miene });
   useImTakt(zug, [fisch.licht, fisch.miene, fisch.lid, f]);
 
+  const { einstellungen } = useDaten(), rollen = useMemo(() => wasserRollen(einstellungen), [einstellungen]);
   const [hell, mitte] = nacht ? WASSER.nacht : WASSER.tag, grund = WASSER.grund;
   return (
-    <div ref={wurzel} className={"tauch " + className} style={{ ...WASSER_ROLLEN, backgroundColor: grund }}>
+    <div ref={wurzel} className={"tauch " + className} style={{ ...rollen, backgroundColor: grund }}>
       <div aria-hidden="true">
         <div ref={hinten} className="tauch-hinten">
           <div className="tauch-wasser" style={{ top: -DARUEBER * f, height: (DARUEBER + WASSER.tiefe) * f,
