@@ -197,3 +197,9 @@ test("Am Anker steht keine Qualle hinter „···“", () => {
     assert.ok(y + q.dy >= oben || y + q.breite * 1.5 <= oben - 40, tage + " Tage, " + oben + ": " + y);
   }
 });
+
+test("Der Probelauf aus dem Papierkorb hat seinen eigenen Satz und lobt nicht", () => {
+  const soll = { titel: "Probe zu Ende.", satz: "Gespeichert wurde nichts. Deine Termine bleiben, wie sie sind." };
+  assert.deepEqual(tauchText([karte("a", 30), karte("b", 2)], { probe: true, offen: 9, morgen: 3 }), soll);
+  assert.deepEqual(tauchText([], { probe: true, uebung: true }), soll);
+});

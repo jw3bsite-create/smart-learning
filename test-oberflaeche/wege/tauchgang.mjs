@@ -80,6 +80,7 @@ export async function pruefen(w) {
     const blatt = seite.getByRole("dialog", { name: "Logbuch" });
     await blatt.waitFor({ timeout: 1500 });
     soll(!(await seite.locator(".tauch .blatt, .tauch [role=dialog]").count()), "das Logbuch hängt im Tauchgang und wäre dunkel");
+    soll(!(await blatt.getByText("Fortschritt ansehen").count()), "das Logbuch führt aus der Runde heraus");
     await fertig();
     await seite.keyboard.press("Escape"); await warte(500);
     soll(!(await blatt.count()) && await seite.locator(".tauch").count() === 1, "Escape schloss mehr als das Logbuch");
@@ -155,6 +156,26 @@ export async function pruefen(w) {
     soll((await lauf()).tiefe < l.tiefe, "Ziehen bewegt nichts");
     await knopf("Fertig").click();
     await seite.emulateMedia({ reducedMotion: null });
+  });
+
+  await schritt("Weniger Bewegung, erst während der Fahrt gewählt: gleich am Ziel, und der Fisch steht", async () => {
+    await spielen(["punkte", "kurz"]);
+    const vor = await lauf();
+    await seite.emulateMedia({ reducedMotion: "reduce" }); await warte(120);
+    const l = await lauf(), laeuft = await seite.evaluate(() => document.querySelector(".tauch").getAnimations({ subtree: true }).filter((a) => a.playState === "running").length);
+    soll(!vor.da && l.da && !laeuft, JSON.stringify([vor, l]) + ", " + laeuft + " Bewegungen laufen");
+    await seite.emulateMedia({ reducedMotion: null }); await warte(200);
+    await knopf("Fertig").click();
+  });
+
+  await schritt("Probelauf aus dem Papierkorb: kein Lob, und da steht, dass nichts gespeichert wurde", async () => {
+    const vorher = (await ausDb("reviews")).length;
+    await w.gehe("/papierkorb/stapel/weg1/abrufen", 900);
+    await w.rundeSpielen(0);
+    await fertig();
+    soll(await text(".abruf-ende-text h1") === "Probe zu Ende." && /Gespeichert wurde nichts/.test(await text(".abruf-ende-text p")), await text(".abruf-ende-text"));
+    soll((await ausDb("reviews")).length === vorher, "die Probe hat etwas gespeichert");
+    await knopf("Fertig").click(); await warte(400);
   });
 
   await schritt("Nachts schläft er und wacht unterwegs auf", async () => {

@@ -251,9 +251,11 @@ export function auslauf(ort, tempo, ende) {
 /**
  * Was unter dem Bild steht: `{ titel, satz }`. Ein Satz zur Runde, danach kurz,
  * was noch wartet; bis zwölf Karten in Worten, darüber in Ziffern. Gelobt wird
- * nur, was zählt: War alles zu schnell, steht das da.
+ * nur, was zählt: War alles zu schnell, steht das da. `probe`: Lauf aus
+ * dem Papierkorb.
  */
-export function tauchText(alle, { offen = 0, morgen = 0, uebung = false } = {}) {
+export function tauchText(alle, { offen = 0, morgen = 0, uebung = false, probe = false } = {}) {
+  if (probe) return { titel: "Probe zu Ende.", satz: "Gespeichert wurde nichts. Deine Termine bleiben, wie sie sind." };
   const linien = uebung ? alle : alle.filter((l) => l.gezaehlt !== false), n = linien.length;
   const zahl = (k) => (Math.max(alle.length, k) > 12 ? String(k) : zahlwort(k));
   const karten = (k) => gross(zahl(k)) + (k === 1 ? " Karte" : " Karten");

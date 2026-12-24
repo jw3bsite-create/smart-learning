@@ -60,7 +60,7 @@ export default function Ende({ r, aufSchliessen }) {
   });
 
   const uebung = r.uebungsRunde || lauf.ergebnisse.every((e) => e.flag !== "normal");
-  const { titel, satz } = tauchText(linien, { offen: ausblick.offen, morgen: ausblick.morgen, uebung });
+  const { titel, satz } = tauchText(linien, { offen: ausblick.offen, morgen: ausblick.morgen, uebung, probe: Boolean(r.probe) });
   return (
     <>
       <Tauchgang className={"abruf-ende" + (angekommen ? " gesunken" : "")} linien={linien} {...fisch} aufAnkunft={() => setAngekommen(true)}
@@ -85,7 +85,7 @@ export default function Ende({ r, aufSchliessen }) {
           )}
         </footer>
       </Tauchgang>
-      {logbuch && <Logbuch aufSchliessen={() => setLogbuch(false)} />}
+      {logbuch && <Logbuch ohneWeg aufSchliessen={() => setLogbuch(false)} />}
       {fenster && <DieseRunde r={r} aufSchliessen={() => setFenster(false)} bearbeiten={(k) => { setFenster(false); setBearbeitet(k); }} />}
       {bearbeitet && <KarteBearbeiten karte={bearbeitet} aufSchliessen={() => setBearbeitet(null)} aufGespeichert={r.karteErneuert} />}
     </>
