@@ -237,6 +237,7 @@ export const FRAGEN = [
     frage: "Was zählt als Lernzeit?",
     antwort: [
       "Gezählt wird nur, solange du beim Abrufen, Üben oder Schreiben von Karten wirklich etwas tust und die App vorn ist. Nach eineinhalb Minuten ohne Tippen steht die Uhr, das nächste Tippen setzt sie fort.",
+      "Auf der Startseite zählt nur, was du an der Frage tust: tippen, einschätzen, bewerten. Steht irgendwo „nicht gemessen“, hast du geantwortet, ohne dass die Uhr lief. Bis Weihnachten 2026 war das auf der Startseite so.",
       "Abrufe sind nur, was du im Abrufen bewertet hast. Übungen zählen zur Zeit, aber nicht zu den Abrufen.",
       "Unter „Zeit je Fach“ zählt die Zeit jeder Karte zu ihrem Fach, auch in einer Runde über alle Fächer. „Gemischt“ heißt, was sich keinem Fach sicher zuordnen lässt, etwa eine Runde ohne Antwort. Balken und Reihenfolge zeigen, wie lange du gelernt hast. Was du an Karten geschrieben hast, steht klein darunter.",
       "Eine Linie steht für einen Tag, eine Woche oder einen Monat. Zieh mit dem Finger darüber, dann steht oben, was in der Zeit war.",

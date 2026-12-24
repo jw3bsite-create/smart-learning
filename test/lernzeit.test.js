@@ -6,7 +6,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  Stoppuhr, taetigkeitFuer, LEERLAUF, MINDEST, summe, verlauf,
+  Stoppuhr, taetigkeitFuer, anDerFrage, STARTRUNDE, LEERLAUF, MINDEST, summe, verlauf,
   dauerText, zeitLang, wochenBeginn, kalenderwoche,
 } from "../src/core/lernzeit.js";
 import { GELOESCHT, GEMISCHT, jeFach } from "../src/core/fachzeit.js";
@@ -44,6 +44,20 @@ test("Übersichten zählen nicht", () => {
   for (const weg of [[], ["start"], ["faecher"], ["fach", "f1"], ["stapel", "s1"], ["ordner", "o1"],
     ["statistik"], ["punkte"], ["einstellungen"], ["papierkorb"], ["suche", "x"], ["kalibrierung"]])
     assert.equal(taetigkeitFuer(weg), null, "/" + weg.join("/"));
+});
+
+test("Auf der Startseite zählt nur, was an der Frage selbst geschieht", () => {
+  const ja = (h) => anDerFrage({ frage: true, ...h });
+  for (const art of ["pointerdown", "touchstart", "input", "keydown"]) assert.ok(ja({ art, antwort: true }), art);
+  for (const art of ["pointerdown", "touchstart", "scroll", "wheel", "keydown"]) assert.ok(!ja({ art }), art + " neben der Frage");
+  assert.ok(!ja({ art: "scroll", antwort: true }), "Schauen ist kein Antworten");
+  for (const taste of ["1", "2", "3", "4", "Enter", "w", "Ä"]) assert.ok(ja({ art: "keydown", taste }), "am PC antworten: " + taste);
+  for (const taste of ["5", "Tab", "Escape", "ArrowDown", " ", "Shift", undefined]) assert.ok(!ja({ art: "keydown", taste }), String(taste));
+  assert.ok(!anDerFrage({ art: "keydown", taste: "2", frage: false }), "ohne Frage kein Kürzel");
+  const weg = taetigkeitFuer(["abrufen", "alle"]), uhr = neueUhr();
+  assert.deepEqual(STARTRUNDE, weg, "groß geöffnet läuft derselbe Block weiter");
+  uhr.regung(0, STARTRUNDE); uhr.regung(40 * SEK, STARTRUNDE); uhr.regung(60 * SEK, weg);
+  assert.equal(uhr.anhalten()[0].sekunden, 60);
 });
 
 /* ============================== Die Stoppuhr ============================ */
@@ -214,7 +228,7 @@ test("je Fach, das meiste zuerst, ohne Fach für sich", () => {
 test("Dauern lesen sich natürlich", () => {
   assert.equal(dauerText(0), "0 Min.");
   assert.equal(dauerText(0.3), "unter 1 Min.", "auch ein Bruchteil ist nicht nichts");
-  assert.deepEqual([dauerText(0, true), dauerText(0, false), dauerText(300, true)], ["unter 1 Min.", "0 Min.", "5 Min."]);
+  assert.deepEqual([dauerText(0, 1), dauerText(0, 9), dauerText(300, 9)], ["unter 1 Min.", "nicht gemessen", "5 Min."]);
   assert.equal(dauerText(40), "unter 1 Min.");
   assert.equal(dauerText(90), "2 Min.");
   assert.equal(dauerText(3600), "1 Std.");

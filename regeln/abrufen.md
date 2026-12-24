@@ -182,7 +182,12 @@ begänne ihr Stichtag vor dem Bau.
 ## Lernzeit
 
 - **(25)** Sie zählt Handlungen, nicht offene Fenster: nur auf Lern- und
-  Bearbeitungsseiten, sichtbar und mit Fokus, Pausen über `LEERLAUF` fallen heraus. Die
+  Bearbeitungsseiten, sichtbar und mit Fokus, Pausen über `LEERLAUF` fallen heraus. Übersichten
+  zählen nicht. Die Startseite ist eine, trägt aber die Runde des Tages: Dort zählt allein die
+  Arbeit an der Frage (tippen, einschätzen, bewerten, `anDerFrage`), kein Scrollen und kein
+  Tipp daneben. Der Zeitmesser erkennt sie am Platz `.tagesfrage .abruf-unten`; wer ihn
+  umbenennt, misst dort nichts mehr. Ältere Tage werden nicht nachgerechnet, sie heißen bei
+  mehr als einzelnen Antworten „nicht gemessen“ statt „unter 1 Min.“. Die
   Blöcke liegen nicht im React-Zustand und werden nur geschrieben, wenn sich ihr Ende
   geändert hat, sonst schöbe ein offenes Fenster den Abgleich endlos hinaus. Im
   Prüfbrowser ist `document.hasFocus()` falsch, dort wird nichts gemessen.

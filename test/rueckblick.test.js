@@ -31,13 +31,19 @@ test("Rückblick: vierzehn Lerntage, Abrufe nur aus dem Abrufweg", () => {
 });
 
 test("Nach einem einzigen Abruf steht „unter 1 Min.“, ohne jede Antwort „0 Min.“", () => {
-  /* Unter fünf Sekunden legt die Stoppuhr keinen Block an, auf der Startseite misst sie gar nicht. */
+  /* Unter fünf Sekunden legt die Stoppuhr keinen Block an. */
   const r = rueckblick([], [{ zeit: heute + 60e3, flag: "normal" }, { zeit: heute - 3600e3, flag: "practice" }, { zeit: heute - TAG - 1000, flag: "implausible" }], "tag", jetzt);
   assert.deepEqual(r.slice(-3).map((x) => [raumZeit(x), raumText(x)]), [["0 Min.", "Nichts gelernt"], ["unter 1 Min.", "Nur geübt"], ["unter 1 Min.", "1 Abruf"]]);
   assert.equal(raumZeit(rueckblick([{ beginn: heute + 60e3, sekunden: 600, art: "lernen" }], [], "tag", jetzt)[13]), "10 Min.");
   assert.equal(raumZeit(rueckblick([{ beginn: heute + 60e3, sekunden: 600, art: "erstellen" }], [], "tag", jetzt)[13]), "0 Min.", "Karten schreiben ist kein Lernen");
   assert.equal(jahrText([{ beginn: heute, sekunden: 600, art: "erstellen" }], jetzt), "Dieses Jahr 10 Min. an Karten geschrieben.");
   assert.equal(jahrText([{ beginn: heute, sekunden: 600, art: "lernen" }], jetzt), "Dieses Jahr 10 Min. gelernt.");
+});
+
+test("Vierzig Abrufe ohne Messung sind nicht „unter 1 Min.“", () => {
+  /* Bis zum 24.12.2026 lief die Stoppuhr auf der Startseite nicht; nachgerechnet wird das nicht. */
+  const heutige = (n) => raumZeit(rueckblick([], Array.from({ length: n }, (_, i) => ({ zeit: heute + i * 30e3, flag: "normal" })), "tag", jetzt)[13]);
+  assert.deepEqual([0, 1, 3, 4, 40].map(heutige), ["0 Min.", "unter 1 Min.", "unter 1 Min.", "nicht gemessen", "nicht gemessen"]);
 });
 
 test("Tageszeile: beginnt am ersten Lerntag, zeigt aber mindestens vier Wochen", () => {

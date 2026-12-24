@@ -8,7 +8,7 @@ import { useDaten, useWolkeStand } from "../core/store.jsx";
 import { gehe } from "./wege.js";
 import { fehlerListe, gesternZumUeben, nurVorhandene } from "../core/fehler.js";
 import { einschaetzung } from "../core/rueckblick.js";
-import { verlauf, wochenBeginn, summe, dauerText } from "../core/lernzeit.js";
+import { verlauf, wochenBeginn, summe, dauerText, UNGEMESSEN } from "../core/lernzeit.js";
 import { zaehltFuerTag } from "../core/straehne.js";
 import { ABI_MAX, abiStand } from "../core/noten.js";
 import { mitteilungenBilden, verworfenAufraeumen, RUHE } from "../core/mitteilungen.js";
@@ -75,7 +75,8 @@ export default function Mehr() {
   const woche = useMemo(() => {
     const tage = verlauf(bloecke || [], "tag", 7).map((s) => s.lernen);
     const ab = wochenBeginn(Date.now()), s = summe(bloecke || [], ab);
-    return { tage, hoechst: Math.max(...tage, 1), text: dauerText(s.lernen, reviews.some((r) => !r.deleted && r.zeit >= ab && zaehltFuerTag(r))) };
+    const text = dauerText(s.lernen, reviews.filter((r) => !r.deleted && r.zeit >= ab && zaehltFuerTag(r)).length);
+    return { tage, hoechst: Math.max(...tage, 1), text: text === UNGEMESSEN ? "Diese Woche " + text : text + " diese Woche" };
   }, [bloecke, reviews]);
   const abi = useMemo(() => abiStand(notenfaecher, einstellungen.ziele?.abi ?? null), [notenfaecher, einstellungen.ziele]);
   const sicher = stufen[1];
@@ -107,7 +108,7 @@ export default function Mehr() {
           <span className="stand-lote" aria-hidden="true">
             {woche.tage.map((t, i) => <i key={i} style={{ height: Math.round(6 + 64 * (t / woche.hoechst)) + "px" }} />)}
           </span>
-          <span className="neben">{bloecke ? woche.text + " diese Woche" : " "}</span>
+          <span className="neben">{bloecke ? woche.text : " "}</span>
         </button>
       </div>
       <Zeile name="Punkte" onClick={() => gehe("/punkte")}

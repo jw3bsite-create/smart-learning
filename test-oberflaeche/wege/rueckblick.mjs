@@ -1,6 +1,6 @@
 /* Fortschritt, Einschätzung und Auswertung. */
 import { einspielen } from "../hilfen.mjs";
-export async function pruefen({ seite, schritt, soll, warte, gehe, knopf }) {
+export async function pruefen({ seite, schritt, soll, warte, gehe, knopf, ausDb, schutzVorbei }) {
   const zahl = () => seite.locator(".rueck-zahl").first().innerText();
   await schritt("Fortschritt: mit den Pfeiltasten durch die Tage, in Wochen und als Tabelle", async () => {
     await gehe("/statistik", 900);
@@ -93,5 +93,26 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, knopf }) {
     await seite.keyboard.press("Escape");
     await knopf("Planer anpassen").click();
     await knopf("Noch einmal rechnen").waitFor({ timeout: 45000 });
+  });
+  await schritt("Die Runde auf der Startseite zählt zur Lernzeit, eine offen gelassene Startseite nicht", async () => {
+    /* Im Prüfbrowser fehlt der Fokus; die Uhr springt vor, damit niemand zwei Minuten wartet. */
+    await seite.evaluate(() => { const echt = Date.now; window.__vor = 0; Date.now = () => echt() + window.__vor; document.hasFocus = () => true; });
+    const vor = (sek) => seite.evaluate((s) => { window.__vor += s * 1000; }, sek);
+    const bekannt = new Set((await ausDb("lernzeit")).map((z) => z.id)), neue = async () => (await ausDb("lernzeit")).filter((z) => !bekannt.has(z.id));
+    const abrufe = async () => (await ausDb("reviews")).filter((r) => r.flag === "normal").length;
+    await gehe("/start", 900);
+    for (let i = 0; i < 4; i += 1) { await seite.mouse.click(10, 60); await seite.evaluate(() => window.scrollBy(0, 40)); await vor(40); await warte(80); }
+    await gehe("/mehr", 700);
+    soll((await neue()).length === 0, "nur angesehen und doch gezählt: " + JSON.stringify(await neue()));
+    await gehe("/start", 900);
+    const vorher = await abrufe(), karte = async (denken, lesen) => {
+      const e = seite.locator(".tagesfrage .einschaetzung button").nth(1), b = seite.locator(".tagesfrage .bewertung button").nth(2);
+      await e.waitFor(); await vor(denken); await schutzVorbei(); await e.click(); await b.waitFor(); await vor(lesen); await schutzVorbei(); await b.click(); await warte(500);
+    };
+    await karte(20, 20); await karte(20, 20); await karte(20, 20);
+    await karte(600, 20);                                             // zehn Minuten weg: Die Pause zählt nicht
+    await gehe("/statistik", 1200);
+    const da = await neue(), sekunden = da.map((z) => z.sekunden).sort((a, b) => b - a), n = (await abrufe()) - vorher;
+    soll(n === 4 && da.length === 2 && da.every((z) => z.art === "lernen" && z.bereich === "abrufen") && sekunden[0] > 95 && sekunden[0] < 125 && sekunden[1] >= 20 && sekunden[1] < 35, n + " Abrufe, gezählt: " + JSON.stringify(da));
   });
 }

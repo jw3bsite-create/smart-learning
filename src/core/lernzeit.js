@@ -51,7 +51,8 @@ const LERNMODI = new Set(["karten", "lernen", "schreiben", "buchstabieren",
  * Was auf einem Weg der App getan wird — oder `null`, wenn dort nichts zählt.
  *
  * Nicht gezählt werden Übersichten (Start, Fächer, Stapelliste, Fortschritt,
- * Punkte, Einstellungen): Dort wird geschaut, nicht gelernt.
+ * Punkte, Einstellungen): Dort wird geschaut, nicht gelernt. Die Runde auf der
+ * Startseite misst der Zeitmesser eigens (`anDerFrage`).
  *
  * `teile`       der Weg, zerlegt ("/stapel/s1/lernen" → ["stapel","s1","lernen"])
  * `fachVonStapel` setId → subjectId
@@ -83,6 +84,23 @@ export function taetigkeitFuer(teile, fachVonStapel = () => null, fachZu = () =>
    („/abrufen/alle“). Bis 23.12.2026 landeten sie als Fach in den Blöcken. */
 const KEIN_FACH = new Set(["alle", "fehler", "nachpruefung", "haerte"]);
 export const fachOderKeins = (id) => (id && !KEIN_FACH.has(id) ? id : null);
+
+/** Die Runde auf der Startseite ist die über alle Fächer. Groß geöffnet läuft derselbe Block weiter. */
+export const STARTRUNDE = Object.freeze(taetigkeitFuer(["abrufen"]));
+
+/* Am PC: die Ziffern der Antworten, Enter und ein Buchstabe, der das Feld öffnet. */
+const ANTWORTTASTE = /^([1-4]|Enter|\p{L})$/u;
+
+/**
+ * Ist diese Handlung auf der Startseite Arbeit an der Frage? Nur Tippen,
+ * Einschätzen und Bewerten. Scrollen oder ein Tipp daneben zählen nicht, sie
+ * halten die Uhr aber auch nicht an: Das tut erst die Pause über `LEERLAUF`.
+ *   antwort   geschah es im Antwortfeld oder auf den Antworten?
+ *   taste     sonst die gedrückte Taste, wenn sie der Frage galt
+ *   frage     steht überhaupt eine Frage da?
+ */
+export const anDerFrage = ({ art, antwort = false, taste = "", frage = false }) =>
+  (antwort ? ["pointerdown", "touchstart", "input", "keydown"].includes(art) : art === "keydown" && frage && ANTWORTTASTE.test(taste));
 
 const gleich = (x, y) => x && y && x.art === y.art && x.bereich === y.bereich
   && x.setId === y.setId && x.subjectId === y.subjectId;
@@ -248,13 +266,17 @@ export function verlauf(bloecke, einheit = "tag", anzahl = 14, jetzt = Date.now(
   return saeulen;
 }
 
+const EINZELNE = 3;
+export const UNGEMESSEN = "nicht gemessen";
+
 /**
  * "unter 1 Min.", "25 Min.", "1 Std. 5 Min.", "12 Std."; "0 Min." nur, wenn gar
- * nichts war. `dochEtwas`: Es wurde geantwortet, auch wenn nichts gemessen ist.
- * Unter fünf Sekunden legt die Stoppuhr keinen Block an.
+ * nichts war. `antworten`: so oft wurde in dieser Zeit geantwortet. Einzelne
+ * dauern keine fünf Sekunden, dafür legt die Stoppuhr keinen Block an. Bei
+ * mehr lief sie nicht mit, etwa bis Ende 2026 auf der Startseite.
  */
-export function dauerText(sekunden, dochEtwas = false) {
-  if (!(sekunden > 0)) return dochEtwas ? "unter 1 Min." : "0 Min.";
+export function dauerText(sekunden, antworten = 0) {
+  if (!(sekunden > 0)) return !antworten ? "0 Min." : antworten <= EINZELNE ? "unter 1 Min." : UNGEMESSEN;
   const s = Math.round(sekunden);
   if (s < 60) return "unter 1 Min.";
   const minuten = Math.round(s / 60);

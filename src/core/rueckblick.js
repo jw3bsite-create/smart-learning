@@ -19,18 +19,18 @@ const laengenVon = (werte, mindest = 1) => {
 
 /**
  * Lernzeit und Abrufe je Zeitraum, das Jüngste zuletzt. Abrufe sind nur, was
- * im Abrufen bewertet wurde, wie überall, wo „Abrufe“ steht; `geantwortet`
- * gilt auch nach einer Übung.
+ * im Abrufen bewertet wurde, wie überall, wo „Abrufe“ steht; `antworten`
+ * zählt auch die aus Übungen.
  */
 export function rueckblick(bloecke, reviews, einheit = "tag", jetzt = Date.now()) {
   const { zahl } = EINHEITEN.find((e) => e.wert === einheit) || EINHEITEN[0];
-  const raeume = verlauf(bloecke || [], einheit, zahl, jetzt).map((r) => ({ ...r, id: String(r.beginn), abrufe: 0, geantwortet: false }));
+  const raeume = verlauf(bloecke || [], einheit, zahl, jetzt).map((r) => ({ ...r, id: String(r.beginn), abrufe: 0, antworten: 0 }));
   const erste = raeume[0].beginn;
   for (const r of reviews || []) {
     if (!r || r.deleted || !zaehltFuerTag(r) || !(r.zeit >= erste)) continue;
     const raum = raeume.find((x) => r.zeit >= x.beginn && r.zeit < x.ende);
     if (!raum) continue;
-    raum.geantwortet = true;
+    raum.antworten += 1;
     if (r.flag === "normal") raum.abrufe += 1;
   }
   const laengen = laengenVon(raeume.map((r) => r.lernen));
@@ -38,14 +38,14 @@ export function rueckblick(bloecke, reviews, einheit = "tag", jetzt = Date.now()
 }
 
 /** Wie lange gelernt wurde: nach einem einzigen Abruf „unter 1 Min.“ und nicht „0 Min.“. */
-export const raumZeit = (r) => dauerText(r.lernen, r.geantwortet);
+export const raumZeit = (r) => dauerText(r.lernen, r.antworten);
 
 /**
  * Was in der Zeit war, in zwei Zeilen: „24 Abrufe“ und „10 Min. an Karten
  * geschrieben“. Die zweite kann leer sein, ihren Platz behält sie (Regel 257).
  */
 export const raumZeilen = (r) => [
-  r.abrufe ? anzahl(r.abrufe, "Abruf", "Abrufe") : r.lernen || r.geantwortet ? "Nur geübt" : "Nichts gelernt",
+  r.abrufe ? anzahl(r.abrufe, "Abruf", "Abrufe") : r.lernen || r.antworten ? "Nur geübt" : "Nichts gelernt",
   r.erstellen ? dauerText(r.erstellen) + " an Karten geschrieben" : "",
 ];
 export const raumText = (r) => raumZeilen(r).filter(Boolean).join(", ");
