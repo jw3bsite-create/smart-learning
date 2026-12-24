@@ -6,7 +6,7 @@
 
 import { dranText, heuteAnstehend } from "./warteschlange.js";
 import { klausurJeStapel, stapelSortieren, SORTIERUNGEN, FLACH, tageBis, tageText, KLAUSUR_VORLAUF_TAGE } from "./klausuren.js";
-import { allgemeineOrdner } from "./fachordner.js";
+import { allgemeineOrdner, stapelImZweig } from "./fachordner.js";
 import { ordnerZweig, ruht, schritteVon } from "./model.js";
 import { alsKlartext } from "./formel.js";
 import { datumKurz } from "./util.js";
@@ -99,10 +99,7 @@ export function unterordner({ ordner, stapel, faecher, ordnerId = null }) {
   return (ordnerId ? ordner : allgemeineOrdner(ordner, faecher))
     .filter((o) => !o.deleted && (o.parentId || null) === ordnerId)
     .sort((a, b) => a.name.localeCompare(b.name, "de"))
-    .map((o) => {
-      const zweig = ordnerZweig(ordner, o.id);
-      return { ordner: o, stapel: stapel.filter((s) => !s.deleted && zweig.has(s.folderId)).length };
-    });
+    .map((o) => ({ ordner: o, stapel: stapelImZweig(stapel, ordner, o.id) }));
 }
 
 /** Die Stapel eines Ordners. „Fällig“ und „Klausur“ nehmen auch die aus Unterordnern. */

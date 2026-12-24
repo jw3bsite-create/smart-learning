@@ -8,7 +8,7 @@ import React, { Suspense, useMemo } from "react";
 import { spaeter } from "../spaeter.js";
 import { useDaten } from "../../core/store.jsx";
 import { abrufKnopf, knopfSatz } from "../../core/stapelseite.js";
-import { ordnerImFach, stapelImFach, fachordnerZweig } from "../../core/fachordner.js";
+import { fachordnerListe, stapelImFach } from "../../core/fachordner.js";
 import { rundenOrt } from "../../core/runde.js";
 import { chemieFach } from "../../core/ordnen.js";
 import { rundeLaden } from "../runde.js";
@@ -49,15 +49,11 @@ export function Material({ fach, ordnerId = null }) {
   const { stapel, ordner, kartenVon, zustaende } = useDaten();
   const amPC = useZweiSpalten();
   const [aufHalten, blatt] = useStapelAktionen();
-  const ordnerHier = useMemo(() => ordnerImFach(ordner, fach.id, ordnerId), [ordner, fach.id, ordnerId]);
+  const ordnerHier = useMemo(() => fachordnerListe(stapel, ordner, fach.id, ordnerId), [stapel, ordner, fach.id, ordnerId]);
   const drin = useMemo(() => stapelImFach(stapel, ordner, fach.id, ordnerId).sort(nachTitel), [stapel, ordner, fach.id, ordnerId]);
-  const zahl = (o) => {
-    const zweig = fachordnerZweig(ordner, o.id);
-    return stapel.filter((s) => !s.deleted && s.subjectId === fach.id && zweig.has(s.folderId)).length;
-  };
   return (
     <>
-      {ordnerHier.map((o) => <OrdnerZeile key={o.id} ordner={o} zahl={zahl(o)} aufTipp={() => gehe("/fach/" + fach.id + "/ordner/" + o.id)} />)}
+      {ordnerHier.map((a) => <OrdnerZeile key={a.ordner.id} ordner={a.ordner} zahl={a.stapel} aufTipp={() => gehe("/fach/" + fach.id + "/ordner/" + a.ordner.id)} />)}
       {drin.map((s) => <StapelZeile key={s.id} stapel={s} karten={kartenVon(s.id)} zustaende={zustaende} fach={fach} aufHalten={aufHalten} amPC={amPC} />)}
       {blatt}
     </>
