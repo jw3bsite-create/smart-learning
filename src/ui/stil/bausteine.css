@@ -360,6 +360,13 @@ main[data-hinten] { position: fixed; inset: 0; z-index: 0; overflow: hidden; }
 @keyframes strich-zieht { from { transform: scaleY(0); } 80% { transform: scaleY(1.06); } }
 @keyframes strich-quer { from { transform: scale(0); } 80% { transform: scale(1.04); } }
 
+/* Der Fisch (Fisch.jsx): Sein Anker schwingt um die Oberkante des Rings, genau dort endet die Angel. */
+.fisch { display: block; overflow: visible; }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-ruhig="ja"]) .fisch .koeder { transform-origin: 36px 36px; animation: baumeln 3.6s ease-in-out infinite; }
+}
+@keyframes baumeln { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+
 /* ------------------------------ Leerer Ort ----------------------------- */
 .leerer-zustand { padding: 32px 0; }
 .leerer-zustand > svg { display: none; }

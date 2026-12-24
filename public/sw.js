@@ -52,7 +52,7 @@ self.addEventListener("push", (e) => {
     body: d.text || "Karten warten auf dich.",
     tag: "karteikasten-tag",
     icon: "./symbol-192.png",
-    badge: "./symbol-192.png",
+    badge: "./marke-96.png",
   }));
 });
 

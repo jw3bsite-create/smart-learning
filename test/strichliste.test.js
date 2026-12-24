@@ -58,3 +58,13 @@ test("die Wahl „hängend“ kommt durch Sicherung und Abgleich, Fremdes fällt
   assert.equal(aussehenAus({ lerntage: "wellen" }).lerntage, "striche");
   assert.equal(aussehenAus({}).lerntage, "striche");
 });
+
+test("Hängend: Die Linie läuft senkrecht in den Ring und ragt nicht in sein Loch, auch am queren Strich", () => {
+  for (const [tage, heute] of [[1, true], [3, true], [4, false], [5, true], [12, true]]) {
+    const { d, y, x } = haengend(tage, heute).letzter;
+    const [, vor, ende] = /(?:M|L) ([\d.]+) [\d.]+ V ([\d.]+)$/.exec(d).map(Number);
+    assert.equal(vor, x, d);
+    const kappe = ende + 1.2, ring = 0.94;                       // halbe Linie (2,4 Punkte, rund), halber Ringstrich
+    assert.ok(kappe <= y + ring && ende >= y - ring, d + " Ring " + y);
+  }
+});

@@ -46,7 +46,7 @@ function Zeichen({ i, blitz }) {
     <span className="reiter-zeichen"><span className={blitz ? undefined : "anker-schwung"}><span className="anker-senken">
       <svg {...s} {...strich} strokeWidth="1.8">
         {blitz ? <path d="M13 2L4 14h7l-1 8 9-12h-7z" /> : <>
-          <path d="M12 -20V1.7" strokeWidth="1.3" opacity=".75" /><AnkerForm /></>}
+          <path d="M12 -20V1.7" strokeWidth="1.3" strokeLinecap="butt" /><g transform="translate(12 1.7)"><AnkerForm faden={1.3} /></g></>}
       </svg>
     </span></span></span>);
   if (i === 3) return <svg {...s} {...strich}><rect x="4" y="9" width="16" height="11" rx="2.5" /><path d="M6.5 5.8h11M8.5 3h7" /></svg>;

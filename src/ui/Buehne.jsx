@@ -48,7 +48,7 @@ function Steht({ melden, ort, weg, stand, fehler = false }) {
   return null;
 }
 
-export const Startbild = () => <div className="startbild" role="status" aria-label="Anchor wird geöffnet"><img src="./logo-96.png" alt="" /></div>;
+export const Startbild = () => <div className="startbild" role="status" aria-label="Anchor wird geöffnet"><img src="./symbol-192.png" alt="" /></div>;
 
 const Platz = React.memo(function Platz({ ort, weg, sichtbar, bild, zwei, melden, abgleichen }) {
   return (

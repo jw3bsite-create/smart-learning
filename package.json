@@ -11,7 +11,7 @@
     "test": "node --test \"test/**/*.test.js\"",
     "test:cloud": "node test-cloud/lauf.mjs",
     "test:oberflaeche": "vite build && node test-oberflaeche/lauf.mjs",
-    "symbole": "python werkzeug/symbole.py"
+    "symbole": "node werkzeug/symbole.mjs"
   },
   "dependencies": {
     "@fontsource-variable/hanken-grotesk": "^5.3.1",

@@ -120,8 +120,8 @@ export default function Linienfeld({ name = "Karten durchgehen", lote, stelle, e
         <span ref={flaeche} className="linien-flaeche"><Linienbild linien={linien} einzeln /></span>
         <i ref={marke} style={{ "--sinkt": je + "ms" }}>
           <b />
-          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-            <AnkerForm /></svg>
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <g transform="translate(12 1.7)"><AnkerForm w={2.4} /></g></svg>
         </i>
       </span>
     </div>
