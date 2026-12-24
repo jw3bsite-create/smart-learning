@@ -135,14 +135,6 @@ export function useTauchfahrt(refs, bild, { nacht, aufAnkunft }) {
   }, [f]);
   useLayoutEffect(() => { if (z.kreis) { if (wach) z.kreis.play(); else z.kreis.pause(); } }, [wach, f]);
 
-  /* Beim Aufwachen wird er Bild für Bild neu gezeichnet. Anker und Flosse
-     schwingen dabei weiter, statt jedes Mal von vorn zu beginnen. */
-  useLayoutEffect(() => {
-    if (!f) return;
-    z.takt ??= document.timeline.currentTime;
-    for (const a of refs.zug.current.getAnimations({ subtree: true })) if (a !== z.kreis) a.startTime = z.takt;
-  }, [seit, f]);
-
   /* Nicht zu sehen: Alles steht still, auch die Uhr der Fahrt. */
   useEffect(() => {
     if (!f) return undefined;
@@ -230,4 +222,16 @@ export function useTauchfahrt(refs, bild, { nacht, aufAnkunft }) {
   });
 
   return seit;
+}
+
+/**
+ * Wacht er auf oder wird er heller, wird er Bild für Bild neu gezeichnet. Anker
+ * und Flosse schwingen dabei weiter, statt jedes Mal von vorn zu beginnen.
+ */
+export function useImTakt(zug, bild) {
+  const takt = useRef(null);
+  useLayoutEffect(() => {
+    takt.current ??= document.timeline.currentTime;
+    for (const a of zug.current.getAnimations({ subtree: true })) if (a.effect.target !== zug.current && a.playState === "running") a.startTime = takt.current;
+  }, bild);
 }

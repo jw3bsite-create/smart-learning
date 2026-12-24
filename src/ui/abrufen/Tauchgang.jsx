@@ -11,13 +11,14 @@
  *   aufAnkunft  einmal, wenn die Fahrt vorbei ist oder übersprungen wurde
  */
 
-import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ANKER, BREITE, FISCH_BREITE, FISCH_UNTER_ANKER, WASSER, WASSER_ROLLEN, aufwachen, feld, istNacht, tauchbild, tiere } from "../../core/tauchgang.js";
 import { ansatzWeg } from "../../core/ankerbild.js";
 import { KALMAR, KALMAR_FELD, QUALLE, QUALLE_FELD, SCHWARM, SCHWARM_FELD } from "../../core/fischbild.js";
 import { Fisch } from "../Fisch.jsx";
 import { AnkerForm } from "../Lote.jsx";
-import { useTauchfahrt } from "./tauchfahrt.js";
+import { bewegt } from "../uebergang.js";
+import { useImTakt, useTauchfahrt } from "./tauchfahrt.js";
 
 /* So weit reichen Linien und Wasser über den oberen Rand, wenn er nachgibt. */
 const DARUEBER = 140;
@@ -55,7 +56,7 @@ const Linien = React.memo(function Linien({ bild }) {
 });
 
 /** Wie viel Platz da ist. Der Text darunter bestimmt mit, wo die Fahrt hält. */
-function useMass(wurzel, fuss) {
+function useMass({ wurzel, fuss, oben }) {
   const [mass, setMass] = useState(null);
   useLayoutEffect(() => {
     const messen = () => {
@@ -64,6 +65,7 @@ function useMass(wurzel, fuss) {
       u.classList.toggle("rollt", u.scrollHeight > u.clientHeight + 1);
       const daneben = u.offsetLeft > 0;                // Handy quer
       const neu = { breite: daneben ? u.offsetLeft : w.clientWidth, hoehe: w.clientHeight,
+        oben: oben.current && !daneben ? oben.current.offsetTop + oben.current.offsetHeight : 0,
         textOben: daneben ? w.clientHeight : u.offsetTop + parseFloat(stil.paddingTop), schrift: parseFloat(stil.getPropertyValue("--gr")) || 1 };
       setMass((alt) => {
         neu.textZuerst = alt && Math.abs(alt.breite - neu.breite) < 1 && Math.abs(alt.hoehe - neu.hoehe) < 1 ? alt.textZuerst : neu.textOben;
@@ -79,21 +81,45 @@ function useMass(wurzel, fuss) {
   return mass;
 }
 
-export default function Tauchgang({ linien, licht = 0.9, miene = "froh", nacht: nachts = null, oben = null, aufAnkunft, children }) {
-  const wurzel = useRef(null), welt = useRef(null), hinten = useRef(null), gast = useRef(null), zug = useRef(null), fuss = useRef(null);
-  const refs = useMemo(() => ({ wurzel, welt, hinten, gast, zug, fuss }), []);
+const WEICH_MS = 700;
+/** Ändert sich das Licht, weil ältere Antworten erst jetzt da sind, wird es langsam heller statt zu springen. */
+function useWeich(ziel) {
+  const [wert, setWert] = useState(ziel);
+  const jetzt = useRef(ziel);
+  useEffect(() => {
+    const von = jetzt.current;
+    if (von === ziel) return undefined;
+    const stellen = (w) => { jetzt.current = w; setWert(w); };
+    if (!bewegt()) { stellen(ziel); return undefined; }
+    let lauf = 0, beginn = null;
+    const schritt = (t) => {
+      beginn ??= t;
+      const p = Math.min(1, (t - beginn) / WEICH_MS);
+      stellen(p < 1 ? von + (ziel - von) * p * p * (3 - 2 * p) : ziel);
+      if (p < 1) lauf = requestAnimationFrame(schritt);
+    };
+    lauf = requestAnimationFrame(schritt);
+    return () => cancelAnimationFrame(lauf);
+  }, [ziel]);
+  return wert;
+}
+
+export default function Tauchgang({ linien, licht = 0.9, miene = "froh", nacht: nachts = null, oben = null, aufAnkunft, className = "", children }) {
+  const wurzel = useRef(null), welt = useRef(null), hinten = useRef(null), gast = useRef(null), zug = useRef(null), fuss = useRef(null), drueber = useRef(null);
+  const refs = useMemo(() => ({ wurzel, welt, hinten, gast, zug, fuss, oben: drueber }), []);
   const [nacht] = useState(() => nachts ?? istNacht());
-  const mass = useMass(wurzel, fuss);
+  const mass = useMass(refs);
   const flaeche = useMemo(() => mass && feld(mass), [mass]);
-  const bild = useMemo(() => flaeche && tauchbild(linien, { ...flaeche, schrift: mass.schrift }), [linien, flaeche]);
+  const bild = useMemo(() => flaeche && tauchbild(linien, { ...flaeche, schrift: mass.schrift, oben: mass.oben / flaeche.f }), [linien, flaeche]);
   const schwaerme = useMemo(() => bild && tiere(bild, flaeche), [bild, flaeche]);
   const f = flaeche?.f ?? 1;
   const seit = useTauchfahrt(refs, bild && { f, ziel: bild.ziel * f, dauer: bild.dauer }, { nacht, aufAnkunft });
-  const fisch = aufwachen(seit, { licht, miene });
+  const fisch = aufwachen(seit, { licht: useWeich(licht), miene });
+  useImTakt(zug, [fisch.licht, fisch.miene, fisch.lid, f]);
 
   const [hell, mitte] = nacht ? WASSER.nacht : WASSER.tag, grund = WASSER.grund;
   return (
-    <div ref={wurzel} className="tauch" style={{ ...WASSER_ROLLEN, backgroundColor: grund }}>
+    <div ref={wurzel} className={"tauch " + className} style={{ ...WASSER_ROLLEN, backgroundColor: grund }}>
       <div aria-hidden="true">
         <div ref={hinten} className="tauch-hinten">
           <div className="tauch-wasser" style={{ top: -DARUEBER * f, height: (DARUEBER + WASSER.tiefe) * f,
@@ -110,7 +136,7 @@ export default function Tauchgang({ linien, licht = 0.9, miene = "froh", nacht: 
           </div>
         </div>
       </div>
-      {oben}
+      {oben && <div ref={drueber} className="tauch-oben">{oben}</div>}
       <div ref={fuss} className="tauch-fuss" style={{ background: mass && mass.textOben < mass.hoehe ? `linear-gradient(${grund}00, ${grund} 66px)` : undefined }}>{children}</div>
     </div>
   );
