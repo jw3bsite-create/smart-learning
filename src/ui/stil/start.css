@@ -71,9 +71,9 @@
 .start-leer { padding-top: 22vh; }
 
 .start-h2 { margin: 40px 0 16px; }
-.weiter-reihe { display: flex; gap: 12px; padding: 0 var(--seite); overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; }
+.weiter-reihe { display: flex; gap: 12px; padding: 0 var(--seite); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
 .weiter-reihe::-webkit-scrollbar { display: none; }
-.weiter-karte { flex: none; position: relative; width: 306px; height: 432px; border-radius: 30px; overflow: hidden; scroll-snap-align: center;
+.weiter-karte { flex: none; position: relative; width: 306px; height: 432px; border-radius: 30px; overflow: hidden; scroll-snap-align: center; scroll-snap-stop: always;
   background: var(--f, var(--flaeche)); color: var(--f-text, var(--text)); box-shadow: var(--f-ring, none); text-align: left; }
 .weiter-lote { position: absolute; left: 0; right: 0; top: 0; height: 172px; }
 .weiter-lote .lote { color: var(--f-ton, var(--neben)); opacity: 0.85; }
