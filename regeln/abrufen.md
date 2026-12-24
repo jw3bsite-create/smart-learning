@@ -137,7 +137,10 @@ und `ui/abrufen/*` zeichnen. Prüfungen: `abruflauf`, `ablauf`, `runde`,
   verbucht und der Abstand wüchse doppelt. Kennt der Stand von dort alle Antworten von hier, gilt er,
   sonst bleibt die Runde von hier. Eigene Antworten erkennt man an ihrer Zeit, darum bleiben die
   eigenen Wiedervorlagen. Die offene Karte weicht nur, wenn sie selbst dort beantwortet ist, und dann
-  steht da, warum.
+  steht da, warum. Jede Karte merkt sich im Schnappschuss, welche letzte Antwort die Runde kennt (`l`):
+  An der Zeit des Schnappschusses sah man es nicht, denn wer erst nach dem anderen Gerät aufdeckt,
+  speichert einen jüngeren, und nach dem Neuladen stand die Karte wieder da. Das Nachziehen selbst
+  speichert nichts, sonst schöben sich die Geräte ihren Stand im Kreis zu.
 - **(252)** Fortsetzen lässt sich nur eine Runde, in der etwas beantwortet ist (`rundeBegonnen`).
   „noch 9 von 9“ war keine Runde, sondern ein geöffnetes Fenster (Regel 9). Die Leiste
   zählt „1 geschafft, noch 40“ (geschafft: was einmal saß, auch wenn es wiederkommt), nennt das

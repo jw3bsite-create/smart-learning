@@ -11,7 +11,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useDaten, useMaskenVerzeichnis } from "../../core/store.jsx";
 import * as ablauf from "../../core/abruflauf.js";
 import { rundeBauen, rundeBeginnen, rundeNachziehen, mitAugenblick, endspurtStapel } from "../../core/rundenbau.js";
-import { rundeSchnappschuss, rundenOrt } from "../../core/runde.js";
+import { rundeSchnappschuss, rundenOrt, anderswoBeantwortet } from "../../core/runde.js";
 import { erinnerungVorbei, hinweisFrei, HINWEIS_NACH_MS } from "../../core/ablauf.js";
 import { aufgabeTeile, frageText } from "../../core/aufgabenteile.js";
 import { baueWeitere, weitereZaehlung, heuteAnstehend, tageBisPruefung, CRAM_AB_TAGEN,
@@ -111,7 +111,7 @@ export function useAbruflauf(orte) {
   const rundeSeit = useRef(Date.now());
 
   const aufgabe = lauf.fertig ? null : ablauf.aktuelle(lauf);
-  const zuBeginn = useRef(zustaende), anderswo = ablauf.anderswoBeantwortet(lauf, zustaende, zuBeginn.current);
+  const anderswo = anderswoBeantwortet(lauf, zustaende);
   const teile = useMemo(() => (aufgabe ? aufgabeTeile(aufgabe.karte, aufgabe.richtung) : null), [aufgabe?.schluessel, aufgabe?.karte]);
   const rechenweg = teile?.art === "mehrschritt";
   /* Eindeutig je Erscheinen, auch wenn dieselbe Karte wiederkommt. */
@@ -388,10 +388,10 @@ export function useAbruflauf(orte) {
   const nachziehen = useRef(null);
   nachziehen.current = () => {
     const s = rundeLaden(ort.basis);
-    const x = probe ? null : rundeNachziehen(plan({ bruecke: brueckeSchluessel }), { mit: stand(), gespeichert: s?.zeit > gesichert.current ? s : null,
-      davor: zuBeginn.current, danach });
+    const x = probe ? null : rundeNachziehen(plan({ bruecke: brueckeSchluessel }), { mit: stand(), gespeichert: s?.zeit > gesichert.current ? s : null, danach });
     if (!x) return;
-    /* Hier ist nichts geschehen: Ein eigener Schnappschuss gälte als jünger als der von dort. */
+    /* Nicht speichern: Hier ist nichts geschehen, und die Geräte schöben sich ihren Stand hin und her. Was gespeichert
+       ist, löst `rundeWiederherstellen` genauso auf. */
     if (!x.lauf.fertig) gemerkt.current = x.lauf;
     if (x.vonDort) gesichert.current = s.zeit;
     rundenId.current = x.id;
@@ -443,7 +443,6 @@ export function useAbruflauf(orte) {
   const beginnen = (sitzung, mehr = {}) => {
     if (!sitzung?.aufgaben.length) return;
     rundenId.current = null;
-    zuBeginn.current = zustaende;
     sitzungsId.current = null;
     rundeSeit.current = Date.now();
     bewertet.current = null;

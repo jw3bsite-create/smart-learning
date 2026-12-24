@@ -185,7 +185,7 @@ test("Größer wird die Runde nur aus dem Plan, und neue Karten nur bis zum Tage
 
 test("Heute geht es genau dort weiter, morgen mit der offenen Karte", () => {
   const ort = rundenOrt({});
-  let l = bewerten({ ...neuerLauf({ aufgaben: ids.map((id) => aufgabe(id)) }, { danach: true, groesse: "gross" }), phase: "aufgedeckt" }, NOTEN.GUT);
+  let l = bewerten({ ...neuerLauf({ aufgaben: ids.map((id) => aufgabe(id, { zustand: zustaende[id + ":td"] })) }, { danach: true, groesse: "gross" }), phase: "aufgedeckt" }, NOTEN.GUT);
   l = { ...l, eingabe: "angefangen" };
   const s = JSON.parse(JSON.stringify(rundeSchnappschuss({ id: "r1", ...ort, titel: "Abrufen", sitzung: l, ...l, zeit: JETZT })));
   const heute = rundeBeginnen(plan, { gespeichert: s, danach: true, zeit: JETZT + 60000 });
@@ -198,7 +198,7 @@ test("Heute geht es genau dort weiter, morgen mit der offenen Karte", () => {
 });
 
 test("Was inzwischen anderswo abgerufen wurde, fragt die alte Runde nicht noch einmal", () => {
-  const l = neuerLauf({ aufgaben: ids.map((id) => aufgabe(id)) }, { danach: true });
+  const l = neuerLauf({ aufgaben: ids.map((id) => aufgabe(id, { zustand: zustaende[id + ":td"] })) }, { danach: true });
   const s = rundeSchnappschuss({ id: "r1", ...rundenOrt({}), titel: "Abrufen", sitzung: l, ...l, zeit: JETZT });
   const inzwischen = { ...zustaende, "a:td": { ...zustaende["a:td"], last_review: JETZT + 1000 }, "c:td": { ...zustaende["c:td"], last_review: JETZT + 2000 } };
   const r = rundeBeginnen({ ...plan, zustaende: inzwischen }, { gespeichert: s, danach: true, zeit: JETZT + 5000 });
@@ -250,7 +250,7 @@ test("Startseite und groß: Aus dem Augenblick gilt nur, was zur selben offenen 
 
 test("Offene Runde, am anderen Gerät ging es weiter: Dort Beantwortetes fällt weg, Eigenes und die offene Karte bleiben", () => {
   const spaeter = JETZT + 60000, stand = (id, wann) => ({ ...faellig(id), last_review: wann });
-  const ziehen = (mit, zustaende, gespeichert = null, zeit = spaeter) => rundeNachziehen({ karten, zustaende, stapelVon, faecher: [], groesse: "klein" }, { mit, gespeichert, davor: {}, danach: true, zeit });
+  const ziehen = (mit, zustaende, gespeichert = null, zeit = spaeter) => rundeNachziehen({ karten, zustaende, stapelVon, faecher: [], groesse: "klein" }, { mit, gespeichert, danach: true, zeit });
   const schnapp = (l, zeit) => rundeSchnappschuss({ id: "r1", ...rundenOrt({}), sitzung: l, ...l, zeit });
   const offene = (x) => x.lauf.aufgaben.slice(x.lauf.stelle).map((a) => a.karte.id).join("");
   /* a ging hier daneben und kommt noch einmal; b liegt aufgedeckt da. */
