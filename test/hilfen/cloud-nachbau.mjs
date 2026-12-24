@@ -95,6 +95,7 @@ export function starteCloud({ hoechstens = 1000 } = {}) {
       /* Konto und Einladungen, für die Klicktests: Dieses Konto verwaltet. */
       if (weg === "/auth/v1/health") return json({ name: "GoTrue" });
       if (weg === "/auth/v1/logout") return json({});
+      if (weg === "/rest/v1/anchor_lage") return json([]);           // für die Erinnerungen; schickt die App erst nach einer Weile
       if (weg === "/rest/v1/rpc/anchor_bin_verwalter") return json(true);
       if (weg === "/rest/v1/rpc/anchor_einladungen") return json([...einladungen.values()]);
       if (weg === "/rest/v1/rpc/anchor_einladen") { const { adresse: email } = JSON.parse(rumpf); einladungen.set(email, { email, eingeloest: false }); return json(null); }

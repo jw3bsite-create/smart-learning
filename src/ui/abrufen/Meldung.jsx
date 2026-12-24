@@ -22,7 +22,8 @@ export default function Meldung({ r, umbauen }) {
         <div className={"abruf-meldung" + (da ? "" : " weg")} inert={!da} role="status">
           <span>{meldung.zuSchnell ? "Zu schnell, zählt nicht" : meldung.umbau ? "Diese Karte fällt immer wieder durch." : meldung.text || NOTEN_NAMEN[meldung.note]}</span>
           {meldung.umbau && <button type="button" className="textknopf" onClick={() => { setUmbau(meldung.umbau); r.meldungWeg(); }}>Umbauen</button>}
-          {meldung.zuSchnell ? (
+          {/* Was am anderen Gerät geschah, nimmt man dort zurück. */}
+          {!meldung.davor ? null : meldung.zuSchnell ? (
             <>
               <button type="button" className="textknopf" onClick={() => r.dochZaehlen(meldung.zeit)}>Doch zählen</button>
               <SymbolKnopf symbol="zurueckSetzen" titel="Rückgängig" onClick={zurueck} />

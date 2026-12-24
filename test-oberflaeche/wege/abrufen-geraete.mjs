@@ -156,4 +156,62 @@ export async function pruefen(w) {
     soll((await frage()) !== KARTEN.fehler[0], "der beantwortete Fehler steht wieder da");
   });
   await o.schliessen();
+
+  /* Beide lassen die Runde offen stehen: Nichts wird geschlossen, nichts neu geladen. */
+  const eins = await oeffnen({ adresse, vorher, bestand: mitEigenen() }), a = eins.seite, cloud2 = await cloudAnschliessen(a);
+  await rundeStellen(griffe(a), "kurz", "lang", "punkte", "bild", "fehler");
+  await anmelden(griffe(a));
+  const andres = await oeffnen({ adresse, vorher }), b = andres.seite;
+  await cloudAnschliessen(b, cloud2);
+  await anmelden(griffe(b));
+  for (const s of [a, b]) await griffe(s).gehe("/start");
+  const antwortenZu = (id) => a.evaluate((k) => new Promise((f) => { const q = indexedDB.open("karteikasten"); q.onsuccess = () => {
+    const r = q.result.transaction("reviews").objectStore("reviews").getAll(); r.onsuccess = () => { q.result.close(); f(r.result.filter((x) => x.cardId === k && x.modus === "abrufen" && x.zeit > Date.now() - 600000).map((x) => x.flag).join()); }; }; }), id);
+  const grosse = (s) => s.locator(GROSS + " .abruf-frage .frage").innerText();
+  const schonGesagt = (s, wo) => s.locator(wo + " .abruf-meldung, " + wo + "-meldung .abruf-meldung").getByText("Am anderen Gerät schon beantwortet").isVisible();
+
+  await schritt("Offen auf der Startseite: Was am anderen Gerät beantwortet ist, macht Platz für die nächste Karte, und was dort wiederkommt, kommt auch hier", async () => {
+    soll((await frage(a)) === KARTEN.kurz[0] && (await frage(b)) === KARTEN.kurz[0], "zu Beginn: " + await frage(a) + " / " + await frage(b));
+    await aufdecken(a, KLEIN);
+    await aufdecken(b, KLEIN);
+    await b.locator(KLEIN + " .bewertung button").nth(0).click(); await warte(500);
+    await abgleichen(b, a);
+    soll((await frage(a)) === KARTEN.lang[0] && !(await a.locator(KLEIN + " .bewertung").count()), "nach dem Abgleich: " + await frage(a));
+    soll(await schonGesagt(a, KLEIN), "es wird nicht gesagt");
+    soll(!(await a.getByRole("button", { name: "Rückgängig" }).count()), "„Rückgängig“ für eine fremde Antwort");
+    await antworten(a, KLEIN);
+    soll((await antwortenZu("gk_kurz")) === "normal", "Antworten auf die erste Karte: " + await antwortenZu("gk_kurz"));
+    const r = await a.evaluate(() => { const x = JSON.parse(localStorage.getItem("kk:abrufRunden")).find((y) => y.id === "rtest"); return { stelle: x.stelle, offen: x.aufgaben.slice(x.stelle).map((y) => y.s).join() }; });
+    soll(r.stelle === 2 && r.offen.includes("gk_kurz:td"), "die Runde sprang zurück oder verlor die Wiedervorlage: " + JSON.stringify(r));
+  });
+
+  await schritt("Anderswo ging es mit einer anderen Karte weiter: Die aufgedeckte bleibt liegen, samt Häkchen", async () => {
+    await abgleichen(a, b);
+    soll((await frage(a)) === KARTEN.punkte[0] && (await frage(b)) === KARTEN.punkte[0], "beide: " + await frage(a) + " / " + await frage(b));
+    await aufdecken(a, KLEIN);
+    await a.locator(KLEIN + " .kernpunkte button").first().click();
+    await warte(4000);         // solange die Meldung dasteht, ist ihr Platz der Weg zu den Fehlern
+    await b.locator(".tagesfrage-fehler").click(); await b.locator(".tagesfrage-stelle").waitFor(); await warte(500);
+    soll((await frage(b)) === KARTEN.fehler[0], "erster Fehler: " + await frage(b));
+    await antworten(b, KLEIN);
+    await abgleichen(b, a);
+    soll((await antwortenZu("gk_fehler")) === "normal", "die Antwort kam nicht an");
+    soll((await frage(a)) === KARTEN.punkte[0] && (await a.locator(KLEIN + ' .kernpunkte button[aria-pressed="true"]').count()) === 1, "die offene Karte ging verloren: " + await frage(a));
+  });
+
+  await schritt("Offen im großen Abrufen: dasselbe, und die anderswo beantwortete Karte wird nicht noch einmal verbucht", async () => {
+    await a.locator(".tagesfrage-frage").click(); await a.locator(GROSS + " .bewertung").waitFor(); await warte(500);
+    await griffe(b).knopf("Zurück zur Tagesfrage").click(); await warte(500);
+    soll((await frage(b)) === KARTEN.punkte[0], "am anderen Gerät: " + await frage(b));
+    await antworten(b, KLEIN);
+    await abgleichen(b, a);
+    const jetzt = await grosse(a);
+    soll(jetzt !== KARTEN.punkte[0] && jetzt !== KARTEN.fehler[0], "nach dem Abgleich: " + jetzt);
+    soll(await schonGesagt(a, GROSS), "es wird nicht gesagt");
+    await antworten(a, GROSS);
+    soll((await antwortenZu("gk_punkte")) === "normal", "Antworten: " + await antwortenZu("gk_punkte"));
+    soll((await grosse(a)) !== KARTEN.fehler[0], "der anderswo beantwortete Fehler kommt noch einmal");
+  });
+  await andres.schliessen();
+  await eins.schliessen();
 }

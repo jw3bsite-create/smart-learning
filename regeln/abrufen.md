@@ -115,6 +115,12 @@ und `ui/abrufen/*` zeichnen. Prüfungen: `abruflauf`, `ablauf`, `runde`,
   den ganzen Platz, auch auf die Antwort; Häkchen, Ton, Bild und Felder darin behalten ihren
   eigenen Tipp. Knopf für Tastatur und Vorleser ist allein die Frage (47). Nach „groß“ steht auch
   die Runde durch die Fehler von gestern wieder da, nach jedem anderen Weg die Tagesrunde.
+- **(268)** Bleibt eine Runde offen, während ein anderes Gerät weiterlernt, zieht sie nach dem Abgleich
+  nach (`rundeNachziehen`): Was dort beantwortet ist, kommt hier nicht mehr, sonst würde es zweimal
+  verbucht und der Abstand wüchse doppelt. Kennt der Stand von dort alle Antworten von hier, gilt er,
+  sonst bleibt die Runde von hier. Eigene Antworten erkennt man an ihrer Zeit, darum bleiben die
+  eigenen Wiedervorlagen. Die offene Karte weicht nur, wenn sie selbst dort beantwortet ist, und dann
+  steht da, warum.
 - **(252)** Fortsetzen lässt sich nur eine Runde, in der etwas beantwortet ist (`rundeBegonnen`).
   „noch 9 von 9“ war keine Runde, sondern ein geöffnetes Fenster (Regel 9).
 - **(253)** Die Größe lässt sich mitten in der Runde ändern (`umfangSetzen`, Tipp auf „noch 39“).

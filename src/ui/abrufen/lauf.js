@@ -10,7 +10,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useDaten, useMaskenVerzeichnis } from "../../core/store.jsx";
 import * as ablauf from "../../core/abruflauf.js";
-import { rundeBauen, rundeBeginnen, mitAugenblick, endspurtStapel } from "../../core/rundenbau.js";
+import { rundeBauen, rundeBeginnen, rundeNachziehen, mitAugenblick, endspurtStapel } from "../../core/rundenbau.js";
 import { rundeSchnappschuss, rundenOrt } from "../../core/runde.js";
 import { erinnerungVorbei, hinweisFrei, HINWEIS_NACH_MS } from "../../core/ablauf.js";
 import { aufgabeTeile, frageText } from "../../core/aufgabenteile.js";
@@ -30,6 +30,7 @@ import { aktiv } from "../../core/massnahmen.js";
 import { VORGABE_MENGE, umfangVon } from "../../core/rundenwahl.js";
 import { gewuenschteGroesse, groesseVergessen } from "../rundenwahl.js";
 import { rundeLaden, rundeSpeichern, rundeLoeschen } from "../runde.js";
+import { STELLEN_EREIGNIS } from "../stellen.js";
 import { bereitlegen, bereitNehmen, zurueckgeben } from "./bereit.js";
 import { stapelGeoeffnet, stapelStelle } from "../zuletzt.js";
 import { erstesMal } from "../bedienung.js";
@@ -43,6 +44,8 @@ import { gehe, ersetze } from "../wege.js";
 const MELDUNG_MS = 5000;
 const MELDUNG_LANG_MS = 14000;
 const GRUND_MS = 2600;
+/** Nach einem Abgleich kommen erst die Lernstände, gleich darauf die Runde: So lange wartet das Nachziehen auf sie. */
+const NACHZIEHEN_MS = 300;
 
 /* Was noch gespeichert wird, je Antwort (`zeit`), und was sich daraus am Ergebnis ändert. Schließt das große
    Abrufen vorher, trägt es die Startseite nach. */
@@ -93,7 +96,7 @@ export function useAbruflauf(orte) {
     const beginn = rundeBeginnen(plan({ groesse: gewuenscht || vorgabe, bruecke: brueckeSchluessel, ...(gewuenscht ? { portion: null } : {}),
       ganzerStapel: ganzerStapel && stapelAuswahl?.length === 1 ? alleStapelVon(stapelAuswahl[0]) : null }), {
       gespeichert, start: startSchluessel, danach });
-    return { titel: gespeichert?.titel || orte.titel, ...mitAugenblick(beginn, mit, { gespeichert }) };
+    return { titel: gespeichert?.titel || orte.titel, gesichert: gespeichert?.zeit || 0, ...mitAugenblick(beginn, mit, { gespeichert }) };
   });
   useEffect(() => {
     if (aufStart) return;
@@ -108,6 +111,7 @@ export function useAbruflauf(orte) {
   const rundeSeit = useRef(Date.now());
 
   const aufgabe = lauf.fertig ? null : ablauf.aktuelle(lauf);
+  const zuBeginn = useRef(zustaende), anderswo = ablauf.anderswoBeantwortet(lauf, zustaende, zuBeginn.current);
   const teile = useMemo(() => (aufgabe ? aufgabeTeile(aufgabe.karte, aufgabe.richtung) : null), [aufgabe?.schluessel, aufgabe?.karte]);
   const rechenweg = teile?.art === "mehrschritt";
   /* Eindeutig je Erscheinen, auch wenn dieselbe Karte wiederkommt. */
@@ -203,7 +207,7 @@ export function useAbruflauf(orte) {
   const [meldung, setMeldung] = useState(orte.meldung || null);
   useEffect(() => {
     if (!meldung) return undefined;
-    const t = setTimeout(() => setMeldung(null), meldung.text || meldung.umbau || meldung.zuSchnell ? MELDUNG_LANG_MS : MELDUNG_MS);
+    const t = setTimeout(() => setMeldung(null), meldung.davor && (meldung.text || meldung.umbau || meldung.zuSchnell) ? MELDUNG_LANG_MS : MELDUNG_MS);
     return () => clearTimeout(t);
   }, [meldung]);
 
@@ -216,6 +220,7 @@ export function useAbruflauf(orte) {
   const bewertet = useRef(null);
   const verbuchen = (note) => {
     if (lauf.phase !== "aufgedeckt" || !aufgabe || bewertet.current === wo) return;
+    if (anderswo.has(aufgabe.schluessel)) { nachziehen.current(); return; }
     bewertet.current = wo;
     const zeit = Date.now();
     const umbau = note === NOTEN.NOCHMAL && aktiv(einstellungen, "m5b") && istProblemkarte(reviews, aufgabe.schluessel);
@@ -266,7 +271,7 @@ export function useAbruflauf(orte) {
   const nachInnehalten = () => { if (lauf.innehalten && Date.now() >= lauf.innehalten.ab) verbuchen(lauf.innehalten.note); };
 
   const rueckgaengig = async () => {
-    if (!meldung) return;
+    if (!meldung?.davor) return;
     const { speichern, davor, sitzung } = meldung;
     setMeldung(null);
     await abrufZuruecknehmen(await speichern);
@@ -357,14 +362,16 @@ export function useAbruflauf(orte) {
   /* Unverändert heißt: nichts zu schreiben. Die Startseite liegt verborgen
      weiter im Speicher und überschriebe beim Wiederkommen sonst den neueren
      Stand des großen Abrufens. Und bloßes Ansehen ist noch keine Runde. */
-  const gemerkt = useRef(aufStart ? anfang.lauf : null);
+  const gemerkt = useRef(aufStart ? anfang.lauf : null), gesichert = useRef(anfang.gesichert);
   const merken = useRef(() => {});
   merken.current = () => {
     if (probe || !lauf.aufgaben.length || gemerkt.current === lauf) return;
     gemerkt.current = lauf;
     if (lauf.fertig) { if (rundenId.current) rundeLoeschen(rundenId.current); return; }
     rundenId.current ??= neueKennung();
-    rundeSpeichern(rundeSchnappschuss({ id: rundenId.current, ...ort, titel: name, sitzung: lauf, ...lauf, erinnert: uhr.current.erinnert, beginn: uhr.current.beginn }));
+    const s = rundeSchnappschuss({ id: rundenId.current, ...ort, titel: name, sitzung: lauf, ...lauf, erinnert: uhr.current.erinnert, beginn: uhr.current.beginn });
+    gesichert.current = s.zeit;
+    rundeSpeichern(s);
   };
   const { eingabe, ...uebriges } = lauf;
   useEffect(() => { merken.current(); }, Object.values(uebriges));
@@ -376,6 +383,33 @@ export function useAbruflauf(orte) {
   }, [eingabe]);
   /** Alles, womit dieselbe Runde anderswo weitergeht (bereit.js). */
   const stand = () => ({ titel: name, lauf, id: rundenId.current, uhren: { ...uhr.current, gelaufen: stoppuhr.gelaufen() } });
+
+  /* Am anderen Gerät ging es weiter, während die Runde hier offen steht. */
+  const nachziehen = useRef(null);
+  nachziehen.current = () => {
+    const s = rundeLaden(ort.basis);
+    const x = probe ? null : rundeNachziehen(plan({ bruecke: brueckeSchluessel }), { mit: stand(), gespeichert: s?.zeit > gesichert.current ? s : null,
+      davor: zuBeginn.current, danach });
+    if (!x) return;
+    /* Hier ist nichts geschehen: Ein eigener Schnappschuss gälte als jünger als der von dort. */
+    if (!x.lauf.fertig) gemerkt.current = x.lauf;
+    if (x.vonDort) gesichert.current = s.zeit;
+    rundenId.current = x.id;
+    uhrVorgabe.current = x.weiter ? x.uhren : null;
+    setLauf(x.lauf);
+    if (x.weiter) setMeldung({ zeit: Date.now(), text: "Am anderen Gerät schon beantwortet" });
+  };
+  useEffect(() => {
+    if (!anderswo.size) return undefined;
+    const t = setTimeout(() => nachziehen.current(), NACHZIEHEN_MS);
+    return () => clearTimeout(t);
+  }, [anderswo.size]);
+  useEffect(() => {
+    const hoeren = (e) => { if (e.detail?.includes("runde:" + rundenId.current)) nachziehen.current(); };
+    window.addEventListener(STELLEN_EREIGNIS, hoeren);
+    return () => window.removeEventListener(STELLEN_EREIGNIS, hoeren);
+  }, []);
+
   const abgeben = useRef(null);
   abgeben.current = () => { if (!probe && !aufStart) zurueckgeben(lauf.fertig ? null : { basis: ort.basis, bruecke: brueckeSchluessel, stand: stand() }); };
   /* Beim Verlassen ist beides da, bevor die Startseite danach sieht: darum im Layout. */
@@ -409,6 +443,7 @@ export function useAbruflauf(orte) {
   const beginnen = (sitzung, mehr = {}) => {
     if (!sitzung?.aufgaben.length) return;
     rundenId.current = null;
+    zuBeginn.current = zustaende;
     sitzungsId.current = null;
     rundeSeit.current = Date.now();
     bewertet.current = null;

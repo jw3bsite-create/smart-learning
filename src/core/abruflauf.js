@@ -146,9 +146,25 @@ export const spaeterErneut = (lauf, i) =>
   lauf.ergebnisse.slice(i + 1).some((x) => x.schluessel === lauf.ergebnisse[i].schluessel);
 
 /** Eine Karte samt Wiedervorlagen herausnehmen; schon Beantwortetes bleibt. */
-export function karteHeraus(lauf, kartenId, { danach }) {
-  const behalten = lauf.aufgaben.map((a, i) => i < lauf.stelle || a.karte.id !== kartenId);
-  const war = aktuelle(lauf)?.karte.id === kartenId;
+export const karteHeraus = (lauf, kartenId, opt) => heraus(lauf, (a) => a.karte.id === kartenId, opt);
+
+/** Dasselbe für mehrere Schlüssel. */
+export const schluesselHeraus = (lauf, schluessel, opt) => heraus(lauf, (a) => schluessel.has(a.schluessel), opt);
+
+/**
+ * Welche noch offenen Karten seit Beginn der Runde anderswo beantwortet
+ * wurden. `davor` sind die Lernstände zu Beginn. Eigene Antworten erkennt man
+ * an ihrer Zeit: Ihre Wiedervorlagen bleiben.
+ */
+export function anderswoBeantwortet(lauf, zustaende, davor) {
+  const eigene = new Set(lauf.ergebnisse.map((e) => e.zeit)), zuletzt = (x, s) => x[s]?.last_review || 0;
+  return new Set((lauf.fertig ? [] : lauf.aufgaben.slice(lauf.stelle)).map((a) => a.schluessel)
+    .filter((s) => zuletzt(zustaende, s) > zuletzt(davor, s) && !eigene.has(zuletzt(zustaende, s))));
+}
+
+function heraus(lauf, trifft, { danach }) {
+  const behalten = lauf.aufgaben.map((a, i) => i < lauf.stelle || !trifft(a));
+  const war = Boolean(aktuelle(lauf)) && trifft(aktuelle(lauf));
   const neu = { ...lauf, aufgaben: lauf.aufgaben.filter((_, i) => behalten[i]),
     wv: lauf.wv ? { ...lauf.wv, folge: lauf.wv.folge.filter((_, i) => behalten[i]) } : null };
   return war ? zurStelle(neu, lauf.stelle, { danach }) : neu;

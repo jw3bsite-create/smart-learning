@@ -8,7 +8,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { neuerLauf, aktuelle, einschaetzen, antwortFertig, weiterschreiben, schrittPruefen, hakenUm, stimmtGenau, haeltInne,
   flagFuer, nachBewertung, ergebnisNachtragen, spaeterErneut, karteHeraus, karteErneuern, balkenStuecke, beantwortet, umfangSetzen, nochDazu, wiederInRunde } from "../src/core/abruflauf.js";
-import { rundeBauen, rundeBeginnen, mitErster, mitAugenblick } from "../src/core/rundenbau.js";
+import { rundeBauen, rundeBeginnen, rundeNachziehen, mitErster, mitAugenblick } from "../src/core/rundenbau.js";
 import { rundenLinien, rundenSatz, tageKurz, terminKurz, wannUnterNote } from "../src/core/rundenende.js";
 import { rundeSchnappschuss, rundenOrt, ankerWeg, rundeBegonnen } from "../src/core/runde.js";
 import { NOTEN, KONFIDENZ, neuerZustand } from "../src/core/fsrs.js";
@@ -246,6 +246,40 @@ test("Startseite und groß: Aus dem Augenblick gilt nur, was zur selben offenen 
   assert.deepEqual([aktuelle(morgen.lauf).schluessel, morgen.lauf.phase, morgen.lauf.ergebnisse.length, morgen.uhren.erinnert], ["b:td", "tippen", 0, null]);
   assert.equal(nehmen(s, { ...mit, id: "r2" }).uhren.erinnert, null, "eine andere Runde");
   assert.equal(nehmen(s, null).lauf.stelle, 1);
+});
+
+test("Offene Runde, am anderen Gerät ging es weiter: Dort Beantwortetes fällt weg, Eigenes und die offene Karte bleiben", () => {
+  const spaeter = JETZT + 60000, stand = (id, wann) => ({ ...faellig(id), last_review: wann });
+  const ziehen = (mit, zustaende, gespeichert = null, zeit = spaeter) => rundeNachziehen({ karten, zustaende, stapelVon, faecher: [], groesse: "klein" }, { mit, gespeichert, davor: {}, danach: true, zeit });
+  const schnapp = (l, zeit) => rundeSchnappschuss({ id: "r1", ...rundenOrt({}), sitzung: l, ...l, zeit });
+  const offene = (x) => x.lauf.aufgaben.slice(x.lauf.stelle).map((a) => a.karte.id).join("");
+  /* a ging hier daneben und kommt noch einmal; b liegt aufgedeckt da. */
+  const nachA = bewerten({ ...lauf(["a", "b", "c", "d"]), phase: "aufgedeckt" }, NOTEN.NOCHMAL);
+  const hier = { id: "r1", uhren: { beginn: JETZT }, lauf: { ...einschaetzen(nachA, 1, { danach: true, einTipp: true }), haken: [1] } };
+  const eigen = { "a:td": stand("a", JETZT) };
+  assert.equal(ziehen(hier, eigen), null, "die eigene Antwort ist keine fremde");
+
+  const nurD = ziehen(hier, { ...eigen, "d:td": stand("d", JETZT + 9000) });
+  assert.deepEqual([aktuelle(nurD.lauf).schluessel, nurD.lauf.phase, nurD.lauf.haken, nurD.weiter], ["b:td", "aufgedeckt", [1], false]);
+  assert.ok(!offene(nurD).includes("d") && offene(nurD).includes("a"), offene(nurD));
+
+  const nurB = ziehen(hier, { ...eigen, "b:td": stand("b", JETZT + 9000) });
+  assert.deepEqual([nurB.lauf.phase, nurB.weiter, nurB.lauf.ergebnisse.length], ["tippen", true, 1]);
+  assert.ok(!offene(nurB).includes("b") && offene(nurB).includes("a"), offene(nurB));
+
+  /* Mit dem Schnappschuss von dort: Auch was dort daneben ging, kommt hier wieder. */
+  const dort = bewerten({ ...nachA, phase: "aufgedeckt" }, NOTEN.NOCHMAL, { jetzt: JETZT + 9000 });
+  const mitB = ziehen(hier, { ...eigen, "b:td": stand("b", JETZT + 9000) }, schnapp(dort, JETZT + 9001));
+  assert.deepEqual([mitB.vonDort, mitB.weiter, mitB.lauf.stelle, mitB.lauf.ergebnisse.length, mitB.id], [true, true, 2, 2, "r1"]);
+  assert.ok(offene(mitB).includes("b") && offene(mitB).includes("a"), offene(mitB));
+
+  /* Beide machten weiter: Der Schnappschuss kennt a nicht, also gilt die Runde von hier. */
+  const ohneA = schnapp({ ...lauf(["a", "b", "c", "d"]) }, JETZT + 9001);
+  assert.equal(ziehen(hier, eigen, ohneA), null);
+  assert.equal(ziehen(hier, { ...eigen, "b:td": stand("b", JETZT + 9000) }, ohneA).vonDort, false);
+  /* Nur angesehen, dort schon begonnen: Es geht die Runde von dort weiter. */
+  const neu = ziehen({ id: null, uhren: {}, lauf: lauf(["a", "b", "c", "d"]) }, eigen, schnapp(nachA, JETZT + 1));
+  assert.deepEqual([neu.id, neu.weiter, aktuelle(neu.lauf).schluessel], ["r1", true, "b:td"]);
 });
 
 test("Orte: Die Basis behält die Form gespeicherter Runden", () => {
