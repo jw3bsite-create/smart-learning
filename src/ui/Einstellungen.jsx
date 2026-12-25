@@ -82,7 +82,7 @@ function AlsApp() {
   return <Zeile name={lage === "apple" ? "Auf den Home-Bildschirm" : "Als App installieren"} onClick={los} />;
 }
 
-export default function Einstellungen({ aufAbgleich, teil = null }) {
+export default function Einstellungen({ aufAbgleich, teil = null, stelle = null }) {
   const stand = useStand(), amPC = useZweiSpalten();
   /* Am PC steht rechts neben der Liste immer eine Seite offen. */
   const hier = SEITEN[teil] ? teil : amPC ? "aussehen" : null;
@@ -91,7 +91,7 @@ export default function Einstellungen({ aufAbgleich, teil = null }) {
     <>
       {Object.entries(SEITEN).filter(([k]) => k !== "regeln").map(([k, [titel]]) => (
         <Zeile key={k} name={titel} wert={stand[k]} className={amPC && (k === hier || (hier === "regeln" && k === "lernen")) ? "hier" : ""} onClick={() => gehe("/einstellungen/" + k)} />))}
-      <Zeile name="Fragen zur App" onClick={() => gehe("/hilfe")} />
+      <Zeile name="Hilfe" onClick={() => gehe("/hilfe")} />
       <AlsApp />
     </>);
   if (amPC) {
@@ -103,14 +103,14 @@ export default function Einstellungen({ aufAbgleich, teil = null }) {
         </aside>
         <div className="zwei-rechts einst-rechts" key={hier}>
           <div className="einst-kopf">{hier === "regeln" && <ZurueckKnopf onClick={() => zurueck(davor)} />}<h2>{name}</h2></div>
-          <Inhalt aufAbgleich={aufAbgleich} />
+          <Inhalt aufAbgleich={aufAbgleich} stelle={stelle} />
         </div>
       </div>);
   }
   if (Inhalt) {
     return (
       <Seite key={teil} titel={name} gross={false} zurueck={() => zurueck(davor)}>
-        <Inhalt aufAbgleich={aufAbgleich} />
+        <Inhalt aufAbgleich={aufAbgleich} stelle={stelle} />
       </Seite>
     );
   }

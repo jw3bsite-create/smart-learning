@@ -137,6 +137,10 @@ export function kalibrierungInWorten(k) {
  *
  * Sie ist eine Rückschau, keine Vorhersage. Wer heute anfängt, sieht hier
  * lange nichts; nach ein paar Wochen wird sie aussagekräftig.
+ *
+ * `sass` zählt je Abstand, bei wie vielen die Karte schon beim Mal davor saß:
+ * An jenem Tag war gleich die erste Antwort richtig. Lange Pausen bekommt nur,
+ * was sitzt. Darum kann die Quote mit dem Abstand steigen, ohne dass Warten hülfe.
  */
 export function behaltenskurve(reviews, { eimer = [1, 3, 7, 14, 30, 90, 365] } = {}) {
   const nachKarte = new Map();
@@ -147,10 +151,11 @@ export function behaltenskurve(reviews, { eimer = [1, 3, 7, 14, 30, 90, 365] } =
     nachKarte.get(schluessel).push(r);
   }
 
-  const treffer = eimer.map((tage) => ({ tage, gesamt: 0, gewusst: 0 }));
+  const treffer = eimer.map((tage) => ({ tage, gesamt: 0, gewusst: 0, sass: 0 }));
 
   for (const liste of nachKarte.values()) {
     liste.sort((a, b) => a.zeit - b.zeit);
+    let zuerst = liste[0];                      // die erste Antwort des letzten Lerntags
     for (let i = 1; i < liste.length; i++) {
       const abstandTage = (liste[i].zeit - liste[i - 1].zeit) / 86400000;
       if (abstandTage < 0.5) continue;          // Lernschritte am selben Tag zählen nicht
@@ -158,6 +163,8 @@ export function behaltenskurve(reviews, { eimer = [1, 3, 7, 14, 30, 90, 365] } =
       const ziel = treffer[eimerIndex >= 0 ? eimerIndex : treffer.length - 1];
       ziel.gesamt += 1;
       if (gewusst(liste[i].bewertung)) ziel.gewusst += 1;
+      if (gewusst(zuerst.bewertung)) ziel.sass += 1;
+      zuerst = liste[i];
     }
   }
 

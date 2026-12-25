@@ -1,5 +1,5 @@
 /*
- * Fragen: eine Handvoll, quer durch, gewichtet.
+ * Schnellrunde: eine Handvoll Fragen, quer durch, gewichtet.
  *
  * Der Unterschied zum Abrufen steht in core/mischen.js; kurz: Dort
  * entscheidet der Plan, was drankommt, und dort entstehen Termine. Hier sagt
@@ -56,7 +56,7 @@ export default function Fragen({ bereichArt = "alles", bereichId = null, zeitrau
   const [gewichten, setGewichten] = useState(true);
   const alleHaerten = bereichArt === "haerte";
   const [haerte, setHaerte] = useState({ zeit: alleHaerten, schwach: alleHaerten, klausur: alleHaerten });
-  const name = haerte.zeit || haerte.schwach || haerte.klausur ? "Härtetest" : "Fragen";
+  const name = haerte.zeit || haerte.schwach || haerte.klausur ? "Härtetest" : "Schnellrunde";
   const [bereich, setBereich] = useState(satz ? { art: "fehler", id: null, schluessel: new Set(satz) }
     : { art: alleHaerten ? "alles" : bereichArt, id: bereichId });
 

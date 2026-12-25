@@ -99,7 +99,7 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, knopf, ausDb,
     await seite.reload(); await warte(900);
     await gehe("/statistik", 900);
     const texte = (await abschnitt("Zuletzt geübt").locator(".listenzeile").allTextContents()).join(" | ");
-    soll(texte === "Alle FächerFragen, 4 von 5 richtig, 34 Sek.gestern | Alle FächerAbrufen, 4 Runden, 18 von 21 richtiggestern", "es steht: " + texte);
+    soll(texte === "Alle FächerSchnellrunde, 4 von 5 richtig, 34 Sek.gestern | Alle FächerAbrufen, 4 Runden, 18 von 21 richtiggestern", "es steht: " + texte);
   });
   await schritt("Einschätzung: dieselbe Zahl wie unter Mehr", async () => {
     await gehe("/mehr");

@@ -1,13 +1,14 @@
 /*
  * Wo man gerade steht — auf jedem Gerät (22.12.2026, Wunsch des Nutzers).
  *
- * Fünf Dinge merkt sich die App im Gerät (localStorage), weil das sofort und
+ * Einiges merkt sich die App im Gerät (localStorage), weil das sofort und
  * auch beim abrupten Schließen am iPhone gelingt:
  *
  *   karteikarten:<stapel>  Reihenfolge, Stelle und Urteile in den Karteikarten
  *   runde:<kennung>        eine offene Runde im Abrufen
  *   zuletzt:<stapel>       wann und womit ein Stapel zuletzt offen war
  *   abitur                 wann das Abitur beginnt (core/abitur.js)
+ *   vorschlag:<name>       welcher Vorschlag der Startseite weggetippt ist
  *   halbjahr:<…>           Antworten zu fehlenden Fächern (core/halbjahrwechsel.js)
  *
  * Dieselben Angaben liegen als Einträge in der Ablage `stellen` und gehen mit
@@ -20,6 +21,7 @@ export const KARTEIKARTEN = "kk:karteikarten:";
 export const RUNDEN = "kk:abrufRunden";
 export const ZULETZT = "kk:zuletztStapel";
 export const ABITUR = "kk:abitur";
+export const VORSCHLAG = "kk:vorschlagWeg:";
 /** Kennung → { zeit }, für jede Antwort ein eigener Eintrag im Bestand. */
 export const HALBJAHRE = "kk:halbjahre";
 
@@ -36,6 +38,9 @@ export function stellenImGeraet(schluessel, lies) {
     if (s.startsWith(KARTEIKARTEN)) {
       const inhalt = lies(s);
       if (inhalt) da.set("karteikarten:" + s.slice(KARTEIKARTEN.length), { inhalt, zeit: standZeit(inhalt) });
+    } else if (s.startsWith(VORSCHLAG)) {
+      const inhalt = lies(s);
+      if (inhalt) da.set("vorschlag:" + s.slice(VORSCHLAG.length), { inhalt, zeit: inhalt.zeit || 0 });
     } else if (s === RUNDEN) {
       for (const r of alsListe(lies(s))) if (r.id) da.set("runde:" + r.id, { inhalt: r, zeit: r.zeit || 0 });
     } else if (s === ZULETZT) {

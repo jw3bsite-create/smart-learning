@@ -1,5 +1,5 @@
 /*
- * Der Fragemodus: eine Handvoll Fragen, quer durch, gewichtet.
+ * Der Fragemodus, in der App „Schnellrunde“: eine Handvoll Fragen, quer durch, gewichtet.
  *
  * Der Unterschied zum Abrufen ist wichtig genug, ihn hier hinzuschreiben.
  *

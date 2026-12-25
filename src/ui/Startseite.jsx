@@ -1,7 +1,7 @@
 /*
  * Start: die Zielbalken, die Runde des Tages, Fehler von gestern, Weitermachen,
- * zuletzt gelernte Fächer, die Gleichung des Tages, Vorschläge und die
- * Lernwoche. Ist die Runde geschafft, steht dort „Genug für heute.“
+ * die Lerntage, Vorschläge und die Gleichung des Tages. Ist die Runde
+ * geschafft, steht dort „Genug für heute.“
  *
  * Gerechnet wird in core/startseite.js; die Teile stehen in ui/start/.
  */
@@ -11,7 +11,6 @@ import React, { Suspense, useEffect, useMemo, useState } from "react";
 import { spaeter } from "./spaeter.js";
 import { useDaten } from "../core/store.jsx";
 import { chemieFach } from "../core/ordnen.js";
-import { zuletztGelernteFaecher } from "../core/vorschlaege.js";
 import { heuteGelernt, tagesLageStart, genugSatz, morgenDran, lernwoche } from "../core/startseite.js";
 import { zustaendeImPlan } from "../core/warteschlange.js";
 import { MINDESTTAG } from "../core/straehne.js";
@@ -20,13 +19,13 @@ import { lotLaenge, tageBisTermin } from "../core/lote.js";
 import { fachStil } from "../core/aussehen.js";
 import { gehe, jetzigerWeg } from "./wege.js";
 import { bereitWeg } from "./abrufen/bereit.js";
-import { Knopf, FachPunkt, useMerker } from "./basis.jsx";
+import { Knopf, SymbolKnopf, useMerker } from "./basis.jsx";
 import Lerntage from "./Lerntage.jsx";
 import Logbuch from "./Logbuch.jsx";
 import { UmzugHinweis } from "./einstellungen/Umzug.jsx";
 import { zuletztLesen, NICHT_GEOEFFNET } from "./zuletzt.js";
 import { useStellenStand } from "./stellen.js";
-import { useLernvorschlaege } from "./vorschlaege.js";
+import { useLernvorschlaege, vorschlagWegtippen } from "./vorschlaege.js";
 import Ziele from "./start/Ziele.jsx";
 import { useBreit } from "./bedienung.js";
 import Tagesfrage, { FehlerKarten, useFehlerVonGestern } from "./start/Tagesfrage.jsx";
@@ -81,7 +80,6 @@ export default function Startseite() {
       .sort((a, b) => b.zeit - a.zeit).slice(0, 12);
   }, [reviews, stapelVon, stellen]);
   const zuletztIds = useMemo(() => zuletzt.slice(0, 4).map((x) => x.s.id), [zuletzt]);
-  const lernfaecher = useMemo(() => zuletztGelernteFaecher(reviews, faecher), [reviews, faecher]);
   const vorschlaege = useLernvorschlaege();
   const heute = woche[3].zahl;
   const breit = useBreit();
@@ -120,40 +118,35 @@ export default function Startseite() {
           <div className="start-genug-zeile">
             <button type="button" className="start-lerntage" aria-haspopup="dialog" onClick={() => setLogbuch(true)}><Lerntage woche={woche} /></button>
             {offen.gesamt > 0 ? <Knopf onClick={() => setMehr(true)}>Noch eine</Knopf>
-              : <Knopf onClick={() => gehe("/fragen")}>Fragen üben</Knopf>}
+              : <Knopf onClick={() => gehe("/fragen")}>Schnellrunde</Knopf>}
           </div>
         </section>} />
       {mehr && <RundenBlatt aufSchliessen={() => setMehr(false)} />}
 
       {breit && <FehlerKarten fehler={fehler} ab={fehlerAb} setAb={setFehlerAb} />}
       <Weitermachen zuletzt={zuletzt} />
-      {lernfaecher.length > 0 && (
-        <div className="start-faecher">
-          {lernfaecher.map(({ fach }) => (
-            <button key={fach.id} type="button" onClick={() => gehe("/fach/" + fach.id)}><FachPunkt farbe={fach.farbe} />{fach.name}</button>
-          ))}
-        </div>
-      )}
-
-      {chemieFach(faecher) && einstellungen.reaktionAufStart !== false && (
-        <section className="start-abschnitt"><Suspense fallback={null}><Reaktion /></Suspense></section>
-      )}
+      <button type="button" className="start-woche" aria-haspopup="dialog" onClick={() => setLogbuch(true)}>
+        <Lerntage woche={woche} />
+        <span className="neben">Heute<br />{heute === 1 ? "1 Abruf" : heute + " Abrufe"}</span>
+      </button>
 
       {vorschlaege.length > 0 && (
         <section className="start-abschnitt vorschlaege">
           <h2>Vorschläge</h2>
           {vorschlaege.map((v) => (
-            <button key={v.id} type="button" className="vorschlag-zeile" onClick={() => gehe(v.weg)}>
-              <strong>{v.titel}</strong><span className="neben">{v.text}</span>
-            </button>
+            <div key={v.id} className="vorschlag">
+              <button type="button" className="vorschlag-zeile" onClick={() => gehe(v.weg)}>
+                <strong>{v.titel}</strong><span className="neben">{v.text}</span>
+              </button>
+              {v.wegtippen && <SymbolKnopf symbol="kreuz" groesse={20} titel={"„" + v.titel + "“ nicht mehr vorschlagen"} onClick={() => vorschlagWegtippen(v.id, v.merken)} />}
+            </div>
           ))}
         </section>
       )}
 
-      <button type="button" className="start-woche" aria-haspopup="dialog" onClick={() => setLogbuch(true)}>
-        <Lerntage woche={woche} />
-        <span className="neben">Heute<br />{heute === 1 ? "1 Abruf" : heute + " Abrufe"}</span>
-      </button>
+      {chemieFach(faecher) && einstellungen.reaktionAufStart !== false && (
+        <section className="start-abschnitt"><Suspense fallback={null}><Reaktion /></Suspense></section>
+      )}
       {logbuch && <Logbuch aufSchliessen={() => setLogbuch(false)} />}
     </div>
   );

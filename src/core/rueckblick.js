@@ -154,8 +154,50 @@ export function einschaetzung(alle, { wahl = null, jetzt = Date.now() } = {}) {
   };
 }
 
+/** Auf so vielen Abfragen beruht ein Abstand mindestens, sonst wäre er Zufall. */
+export const BEHALTEN_AB = 20;
+/* Ab so vielen Prozentpunkten ist es mehr oder weniger und nicht dasselbe. */
+const MERKLICH = 5;
+const punkteVon = (anteil) => Math.round(anteil * 100);
+
 /** Die Behaltenskurve für die Anzeige, ohne Abstände, zu denen es kaum Antworten gibt. */
-export const behalten = (reviews) => behaltenskurve(reviews).filter((k) => k.gesamt > 2);
+export const behalten = (reviews) => behaltenskurve(reviews.filter((r) => !r.deleted)).filter((k) => k.gesamt >= BEHALTEN_AB);
+
+/**
+ * Was an der Kurve zu sehen ist, vom kürzesten zum längsten Abstand: `keine`,
+ * `eine`, `faellt`, `steigt`, `gleich` oder `schwankt` (dazwischen geht es
+ * deutlich gegen die Richtung, die die Enden zeigen). `ausgelesen` heißt: Es steigt, und unter den lange nicht
+ * gefragten Karten saßen die meisten schon davor, deutlich mehr als unter den bald
+ * wieder gefragten.
+ */
+export function behaltenVerlauf(kurve) {
+  if (kurve.length < 2) return { art: kurve.length ? "eine" : "keine", ausgelesen: false };
+  const erste = kurve[0], letzte = kurve[kurve.length - 1], werte = kurve.map((k) => punkteVon(k.quote));
+  const mehr = werte[werte.length - 1] - werte[0];
+  /* Der größte Sprung nach oben und nach unten, von einer Linie zu irgendeiner späteren. */
+  const hinauf = Math.max(...werte.map((w, i) => Math.max(...werte.slice(i)) - w));
+  const hinab = Math.max(...werte.map((w, i) => w - Math.min(...werte.slice(i))));
+  const dagegen = mehr <= -MERKLICH ? hinauf : mehr >= MERKLICH ? hinab : Math.max(hinauf, hinab);
+  const art = dagegen >= 2 * MERKLICH ? "schwankt" : mehr <= -MERKLICH ? "faellt" : mehr >= MERKLICH ? "steigt" : "gleich";
+  const sass = [erste, letzte].map((k) => punkteVon(k.sass / k.gesamt));
+  return { art, ausgelesen: art === "steigt" && sass[1] > 50 && sass[1] - sass[0] >= MERKLICH };
+}
+
+/** Der Satz über der Kurve. Er sagt nur, was die Linien zeigen. */
+export function behaltenText(kurve) {
+  const { art, ausgelesen } = behaltenVerlauf(kurve);
+  if (art === "keine") return "Wie viel du nach Tagen, Wochen und Monaten noch weißt, steht hier, sobald es zu einem Abstand " + BEHALTEN_AB + " Abfragen gibt.";
+  const erste = kurve[0], letzte = kurve[kurve.length - 1];
+  const satz = "So oft wusstest du eine Karte " + abstandName(letzte.tage).lang + " noch: " + punkteVon(letzte.quote) + " %. ";
+  if (art === "eine") return satz + "Für andere Abstände gibt es noch zu wenige Abfragen.";
+  return satz + "N" + abstandName(erste.tage).lang.slice(1) + " waren es " + punkteVon(erste.quote) + " %. " + {
+    faellt: "Dass es weniger wird, ist eingeplant.",
+    gleich: "Es bleibt also etwa gleich.",
+    schwankt: "Dazwischen schwankt es.",
+    steigt: ausgelesen ? "Besser wird es durch das Warten nicht: Nach langer Pause kommen vor allem Karten dran, die schon gut saßen."
+      : "Woran das liegt, zeigen deine Abfragen nicht.",
+  }[art];
+}
 
 /** Was die eigene Einschätzung taugt: Anteil der „Sicher“, die stimmten. */
 export function gefuehlText(treffer) {

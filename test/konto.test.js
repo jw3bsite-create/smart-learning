@@ -24,6 +24,8 @@ test("persönliche Merker im Gerät, Gerätevorlieben nicht", () => {
   assert.ok(istPersoenlicherMerker("kk:abrufRunde"));
   assert.ok(istPersoenlicherMerker("kk:karteikarten:s123"));
   assert.ok(istPersoenlicherMerker("kk:lernen:s123"));
+  assert.ok(istPersoenlicherMerker("kk:vorschlagWeg:doppelt"), "ein anderes Konto hat andere Stapel");
+  assert.ok(istPersoenlicherMerker("kk:doppelte"));
   assert.ok(!istPersoenlicherMerker("kk:abrufGroesse"));
   assert.ok(!istPersoenlicherMerker("anchor:stimmen"));
 });

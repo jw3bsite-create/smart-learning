@@ -1,11 +1,11 @@
 /* Fortschritt und Einschätzung (core/rueckblick.js). */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { abstandName, behalten, einschaetzung, gefuehlText, jahrText, raumText, raumZeit, reiheText, rueckblick, standText, stapelStaende, tageszeile, uebungText, wasSitzt, zuletztGeuebt } from "../src/core/rueckblick.js";
+import { abstandName, behalten, behaltenText, behaltenVerlauf, einschaetzung, gefuehlText, jahrText, raumText, raumZeit, reiheText, rueckblick, standText, stapelStaende, tageszeile, uebungText, wasSitzt, zuletztGeuebt } from "../src/core/rueckblick.js";
 import { aufteilen, lerntagBeginn, tagesSchluessel } from "../src/core/util.js";
 
 const TAG = 86400000;
-const NAMEN = { karten: "Karteikarten", abrufen: "Abrufen", fragen: "Fragen", meteor: "Meteor" };
+const NAMEN = { karten: "Karteikarten", abrufen: "Abrufen", fragen: "Schnellrunde", meteor: "Meteor" };
 const jetzt = new Date(2026, 11, 1, 15, 0).getTime();   // Dienstag, 1. Dezember, 15 Uhr
 const heute = lerntagBeginn(jetzt);
 
@@ -82,11 +82,55 @@ test("Einschätzung: vor und nach dem Antworten werden nie gemischt", () => {
   assert.match(gefuehlText(0.5), /sicherer, als du bist/);
 });
 
-test("Behalten zeigt nur Abstände mit genug Antworten", () => {
-  const karte = (id, tage) => [{ cardId: id, zeit: jetzt - 100 * TAG, flag: "normal", bewertung: 3 }, { cardId: id, zeit: jetzt - (100 - tage) * TAG, flag: "normal", bewertung: id === "a" ? 1 : 3 }];
-  const k = behalten([...karte("a", 6), ...karte("b", 6), ...karte("c", 6), ...karte("d", 25)]);
-  assert.deepEqual(k.map((x) => [x.tage, Math.round(x.quote * 100)]), [[7, 67]]);
+/* `zahl` Abfragen im Abstand von `tage`: `gewusst` davon richtig, bei `sass` saß die Karte schon davor. */
+const paare = (tage, zahl, gewusst, sass = zahl) => Array.from({ length: zahl }, (_, i) => [
+  { cardId: tage + "-" + i, zeit: jetzt - 100 * TAG, flag: "normal", bewertung: i < sass ? 3 : 1 },
+  { cardId: tage + "-" + i, zeit: jetzt - (100 - tage) * TAG, flag: "normal", bewertung: i < gewusst ? 3 : 1 }]).flat();
+
+test("Behalten zeigt nur Abstände mit mindestens zwanzig Abfragen", () => {
+  const k = behalten([...paare(1, 19, 19), ...paare(6, 20, 15), ...paare(25, 30, 12)]);
+  assert.deepEqual(k.map((x) => [x.tage, x.gesamt, Math.round(x.quote * 100)]), [[7, 20, 75], [30, 30, 40]]);
+  const zurueck = paare(6, 20, 20);
+  zurueck[1].deleted = true;
+  assert.deepEqual(behalten(zurueck), [], "eine zurückgenommene Antwort zählt nicht");
   assert.deepEqual([1, 7, 30, 90, 365].map((t) => abstandName(t).kurz), ["1 Tag", "7 Tage", "1 Monat", "3 Monate", "1 Jahr"]);
+});
+
+test("Was du behältst: Der Satz sagt, was die Linien zeigen", () => {
+  const lage = (...teile) => { const k = behalten(teile.flatMap((t) => paare(...t))); return [behaltenVerlauf(k), behaltenText(k)]; };
+  const [faellt, satzFaellt] = lage([1, 100, 90], [25, 50, 30]);
+  assert.deepEqual(faellt, { art: "faellt", ausgelesen: false });
+  assert.equal(satzFaellt, "So oft wusstest du eine Karte nach einem Monat noch: 60 %. Nach einem Tag waren es 90 %. Dass es weniger wird, ist eingeplant.");
+
+  const [gleich, satzGleich] = lage([1, 100, 84], [6, 50, 41], [25, 50, 43]);
+  assert.deepEqual(gleich, { art: "gleich", ausgelesen: false });
+  assert.match(satzGleich, /noch: 86 %\. Nach einem Tag waren es 84 %\. Es bleibt also etwa gleich\.$/);
+
+  assert.match(lage([1, 100, 84], [6, 50, 25], [25, 50, 43])[1], /Dazwischen schwankt es\.$/, "gleiche Enden, aber nicht gleich");
+  for (const [a, b, c] of [[70, 98, 64], [90, 30, 70], [60, 98, 66]])
+    assert.match(lage([1, 100, a], [6, 100, b], [25, 100, c])[1], /Dazwischen schwankt es\.$/, [a, b, c] + ": die Enden allein täuschen");
+  assert.equal(lage([1, 100, 90], [6, 100, 70], [14, 100, 76], [25, 100, 60])[0].art, "faellt", "ein kleiner Ausreißer ändert die Richtung nicht");
+
+  /* Es steigt, weil nach einem Tag vor allem kommt, was davor danebenging. */
+  const [steigt, satzSteigt] = lage([1, 100, 61, 30], [25, 50, 43, 48]);
+  assert.deepEqual(steigt, { art: "steigt", ausgelesen: true });
+  assert.match(satzSteigt, /noch: 86 %\. Nach einem Tag waren es 61 %\. .*vor allem Karten dran, die schon gut saßen\.$/);
+  assert.doesNotMatch(satzSteigt, /eingeplant/);
+
+  /* Saßen davor gleich viele, oder auch danach nur wenige, gibt die Rechnung den Grund nicht her. */
+  for (const sass of [[80, 40], [10, 20]]) {
+    const [ohne, satz] = lage([1, 100, 61, sass[0]], [25, 50, 43, sass[1]]);
+    assert.deepEqual(ohne, { art: "steigt", ausgelesen: false });
+    assert.doesNotMatch(satz, /saßen/);
+  }
+  assert.match(lage([1, 25, 20], [25, 19, 19])[1], /^So oft wusstest du eine Karte nach einem Tag noch: 80 %\. Für andere/);
+  assert.deepEqual(lage([1, 19, 19]), [{ art: "keine", ausgelesen: false }, "Wie viel du nach Tagen, Wochen und Monaten noch weißt, steht hier, sobald es zu einem Abstand 20 Abfragen gibt."]);
+});
+
+test("Behalten: Ob eine Karte saß, sagt die erste Antwort des Lerntags davor, nicht die Wiederholung danach", () => {
+  const folge = (id) => [[0, 1], [0.01, 3], [1, 3], [8, 3]].map(([tag, bewertung]) => ({ cardId: id, zeit: jetzt - (50 - tag) * TAG, flag: "normal", bewertung }));
+  const k = behalten(Array.from({ length: 20 }, (_, i) => folge("k" + i)).flat());
+  assert.deepEqual(k.map((x) => [x.tage, x.sass]), [[1, 0], [7, 20]]);
 });
 
 test("Was sitzt: Die vier Stufen ergeben zusammen jede Abfrage im Plan", () => {
@@ -143,7 +187,7 @@ test("Zuletzt geübt: gleiche Runden eines Tages stehen in einer Zeile", () => {
     abruf("davor", mittag - TAG, 1, 2, 400), abruf("t1", mittag - 2 * TAG, 3, 4, 0, { setId: "a", modus: "meteor", punkte: 36 })], wo);
   assert.deepEqual(zeilen.map((z) => [z.id, z.name, z.zeit, uebungText(z, NAMEN)]), [
     ["4", "Alle Fächer", mittag + 180e3, "Abrufen, 4 Runden, 18 von 21 richtig"],
-    ["f", "Alle Fächer", mittag + 100e3, "Fragen, 2 von 3 richtig, 2 Min."],
+    ["f", "Alle Fächer", mittag + 100e3, "Schnellrunde, 2 von 3 richtig, 2 Min."],
     ["m", "Mathe", mittag + 90e3, "Abrufen, 3 von 4 richtig, 34 Sek."],
     ["davor", "Alle Fächer", mittag - TAG, "Abrufen, 1 von 2 richtig"],
     ["t1", "A", mittag - 2 * TAG, "Meteor, 3 von 4 richtig, 36 Punkte"]]);
