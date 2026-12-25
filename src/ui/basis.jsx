@@ -343,11 +343,11 @@ export function Dialog({ titel, rechts = null, kinder, children, fuss, aufSchlie
 }
 
 /*
- * Ein kleines „?“, das zur passenden Frage unter „Fragen zur App“ springt
+ * Ein kleines „?“, das zur passenden Frage in der Hilfe springt
  * (core/hilfe.js, seit dem 25. November 2026). Steht dort, wo früher ein
  * Erklärtext stand.
  */
-export function HilfeLink({ frage, titel = "Fragen zur App", className = "" }) {
+export function HilfeLink({ frage, titel = "Hilfe", className = "" }) {
   return (
     <button type="button" className={"hilfe-link" + (className ? " " + className : "")}
       title={titel} aria-label={titel}

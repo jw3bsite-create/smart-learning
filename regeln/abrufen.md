@@ -200,6 +200,12 @@ und `ui/abrufen/*` zeichnen. Prüfungen: `abruflauf`, `ablauf`, `runde`,
 - **(118)** M3: `wirksameRetention` hebt vor Prüfungen nicht mehr an und klemmt auf 0,70
   bis 0,99. Gemeinsames Tageslimit neuer Karten: `neuGesamtProTag` über
   `planVorgabenSetzen` im Datenspeicher, damit alle Aufrufer gleich rechnen.
+- **273** Was ein Limit bedeutet, rechnet `core/neuedosis.js` Tag für Tag, mit dem gemeinsamen
+  Limit und dem jedes Fachs: Ungesehen geteilt durch das Limit verspräche zu viel, sobald ein
+  Fach bremst. Den Vorschlag gibt es einmal; er ändert nichts, das tut nur „Übernehmen“ in den
+  Einstellungen. Das Limit gilt je Gerät, darum fragt nach dem Übernehmen das andere noch;
+  weggetippt ist der Vorschlag auf allen (`stellen`, 217). Pausiert Neues wegen Rückstau (190 f7),
+  steht es dabei; ins Datum gerechnet wird die Pause nicht.
 - **(190 f5)** `sanfterRahmen`: die leichteste Karte zuletzt, die zweitleichteste zuerst.
   Nur Reihenfolge, nur in gewöhnlichen Runden.
 - **(190 f7)** Ab 20 überfälligen Abfragen (`RUECKSTAU_AB`) bekommt ein Fach keine neuen

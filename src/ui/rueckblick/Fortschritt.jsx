@@ -1,7 +1,7 @@
 /*
- * Fortschritt: wie lange und wie oft du lernst, was davon sitzt, und was sich
- * gerade lohnt. Gezählt wird aus den Antworten selbst, nicht aus Sitzungen:
- * Eine abgebrochene Runde taucht dort nie auf.
+ * Fortschritt: wie lange und wie oft du lernst und was davon sitzt. Gezählt
+ * wird aus den Antworten selbst, nicht aus Sitzungen: Eine abgebrochene Runde
+ * taucht dort nie auf. Was sich gerade lohnt, steht nur auf der Startseite.
  */
 
 import React, { useMemo, useState } from "react";
@@ -23,13 +23,12 @@ import Tiefen from "./Tiefen.jsx";
 import StapelZeile from "../stapel/StapelZeile.jsx";
 import BeispielRest from "../BeispielRest.jsx";
 import { useLernzeiten } from "../lernzeiten.js";
-import { useLernvorschlaege } from "../vorschlaege.js";
 import { Lernzeit, ZeitJeFach } from "./Lernzeit.jsx";
 
 /** So viele Stapel und Übungen stehen auf der Seite, der Rest im Blatt. */
 const VORN = 5;
 const RUNDEN = 12;
-const MODUS_NAME = { ...Object.fromEntries(MODI.map((m) => [m.id, m.name])), aufgabe: "Aufgabe", abrufen: "Abrufen", fragen: "Fragen" };
+const MODUS_NAME = { ...Object.fromEntries(MODI.map((m) => [m.id, m.name])), aufgabe: "Aufgabe", abrufen: "Abrufen", fragen: "Schnellrunde" };
 
 function Reihe() {
   const { reviews, einstellungen } = useDaten();
@@ -115,12 +114,6 @@ function Herkunft() {
   );
 }
 
-export function Vorschlaege({ titel = "Was sich lohnt" }) {
-  const liste = useLernvorschlaege();
-  if (!liste.length) return null;
-  return <section><h2>{titel}</h2>{liste.map((v) => <Zeile key={v.id} name={v.titel} unter={v.text} onClick={() => gehe(v.weg)} />)}</section>;
-}
-
 export default function Fortschritt() {
   const { karten, notenfaecher } = useDaten();
   const bloecke = useLernzeiten();
@@ -137,7 +130,7 @@ export default function Fortschritt() {
         {karten.length > 0 && <Reihe />}
       </div>
       <div className="spalte-rechts">
-        {karten.length > 0 && <><WasSitzt /><Vorschlaege /></>}
+        {karten.length > 0 && <WasSitzt />}
         <section>
           <h2 className="nur-vorlesen">Weiter</h2>
           <div className="oben-32">

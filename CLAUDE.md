@@ -23,12 +23,12 @@ heißt es „Cloud“.
 
 Diese Datei trägt nur, was immer gilt. **Lies vor einer Änderung die Datei ihres
 Bereichs.** Jede Regel hat eine feste Nummer, der Code nennt sie (`Regel 7`,
-`Fallstrick 8`; Fallstricke 1 bis 9 stehen als F1 bis F9). Neue Regeln ab 273.
+`Fallstrick 8`; Fallstricke 1 bis 9 stehen als F1 bis F9). Neue Regeln ab 274.
 
 | Datei | Wann |
 |---|---|
 | [regeln/abrufen.md](regeln/abrufen.md) | Runde, Bewertung, Wiedervorlage, Planer, Zählungen, Strähne, Lernzeit |
-| [regeln/uebungen.md](regeln/uebungen.md) | Karteikarten, Lernen, Test …, Fragen, Fehlerheft, Erklären, Prüfungen |
+| [regeln/uebungen.md](regeln/uebungen.md) | Karteikarten, Lernen, Test …, Schnellrunde, Fehlerheft, Erklären, Prüfungen |
 | [regeln/karten.md](regeln/karten.md) | Kartenarten, Editor, Bilder, Ton, Einlesen, Papierkorb |
 | [regeln/daten.md](regeln/daten.md) | Speichern, Sicherung, Abgleich, Cloud, Konto, Sicherheit |
 | [regeln/punkte.md](regeln/punkte.md) | Fächer, Klausuren, Punkte, Gleichungen |
@@ -46,7 +46,7 @@ es so ist. Was der Code selbst sagt, gehört nicht hinein.
 npm install
 npm run dev      # http://localhost:5180
 npm run lint     # maßgeblich; ohne `--ext .js,.jsx` bliebe die Oberfläche ungeprüft
-npm test         # 1148 Prüfungen, ohne Browser
+npm test         # 1163 Prüfungen, ohne Browser
 npm run test:cloud                     # wolke.sql an einem echten Postgres
 npm run test:oberflaeche               # baut und klickt alle Wege durch
 node test-oberflaeche/lauf.mjs stapel punkte    # nur einzelne Bereiche, am fertigen Bau
@@ -68,7 +68,7 @@ node werkzeug/auswertung.mjs <sicherung.json> [--planer]
 
 | | Übungen | Abrufen (der Lernweg) |
 |---|---|---|
-| Modi | Karteikarten, Lernen, Schreiben, Buchstabieren, Test, Zuordnen, Meteor, Fragen, Fehlerheft | Abrufen, Startseite |
+| Modi | Karteikarten, Lernen, Schreiben, Buchstabieren, Test, Zuordnen, Meteor, Schnellrunde, Fehlerheft | Abrufen, Startseite |
 | Ablauf | je Modus | Frage → antworten → einschätzen (deckt auf) → bewerten |
 | Reviews | `flag: "practice"` | `flag: "normal"` |
 | Wirkung auf Termine | **keine** | FSRS rechnet neu |
@@ -131,7 +131,8 @@ src/core/
   sicherung.js, tagessicherung.js, notsicherung.js, unterlegen.js   Kopien und Überschriebenes
   faecherzusammen.js, fachverweis.js, fachnamen.js   zwei Fächer zusammenlegen; altes Fach → heutiges; ähnliche Namen
   aussehen.js, farben.js, schriften.js, lote.js, strichliste.js   Farben und Kontrast; Linien und Lerntage
-  abitur.js, aehnlich.js, halbjahrwechsel.js     Tage bis zum Abitur; ähnliche Stapel; Fächer ins nächste Halbjahr
+  abitur.js, aehnlich.js, halbjahrwechsel.js     Tage bis zum Abitur; ähnliche und doppelte Stapel; Fächer ins nächste Halbjahr
+  vorschlaege.js, neuedosis.js                   Vorschläge der Startseite; was ein Limit für neue Karten heißt
   ki.js, drift.js, generator.js                  der einzige Weg zu einem Sprachmodell
   scheduler.js                                   alter Fächerplan, nur noch für die Übungen
 prompts/             die Anweisungen ans Sprachmodell, versioniert

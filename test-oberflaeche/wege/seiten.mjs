@@ -43,6 +43,24 @@ export async function pruefen({ seite, schritt, soll, warte, gehe }) {
     soll(!oben.frei.length, "unter der Uhr steht: " + oben.frei.join(", "));
   });
 
+  await schritt("Startseite: Weitermachen, Lerntage, Vorschläge, dann die Gleichung", async () => {
+    const lage = await seite.evaluate(() => [".weiter-reihe", ".start-woche", ".vorschlaege", ".gleichung"].map((w) => document.querySelector(w)?.getBoundingClientRect().top));
+    soll(lage.every((y, i) => y !== undefined && (!i || y > lage[i - 1])), "in dieser Folge: " + lage);
+    soll(!await seite.locator(".start-faecher").count(), "die Fächer stehen noch da");
+  });
+  await schritt("Gleichung: 1 bis 12 in zwei Reihen, der Rest unter „mehr“, nichts angeschnitten", async () => {
+    const zahlen = () => seite.locator(".gleichung-zahlen button").evaluateAll((alle) => alle.map((b) => { const r = b.getBoundingClientRect(); return { text: b.textContent, y: Math.round(r.top), hoch: r.height, breit: r.width, drin: r.left >= 0 && r.right <= innerWidth }; }));
+    const zu = await zahlen();
+    soll(zu.map((z) => z.text).join() === "1,2,3,4,5,6,7,8,9,10,11,12,mehr", zu.map((z) => z.text).join());
+    soll(new Set(zu.slice(0, 12).map((z) => z.y)).size === 2, "keine zwei Reihen");
+    soll(zu.every((z) => z.drin && z.hoch >= 44 && z.breit >= 44), JSON.stringify(zu));
+    await seite.getByRole("button", { name: "Mehr Zahlen" }).click();
+    const auf = await zahlen();
+    soll(auf.length === 26 && auf[24].text === "25" && auf.every((z) => z.drin), auf.map((z) => z.text).join());
+    await seite.getByRole("button", { name: "17", exact: true }).click();
+    soll((await seite.locator(".gleichung-zahl").first().innerText()) === "17", "17 steht nicht im Feld");
+  });
+
   /* Markierbar ist nur, was man abschreiben oder weitergeben will. */
   const markierbar = async (weg, wahl) => {
     await gehe(weg, 900);

@@ -37,7 +37,7 @@ export function useCloud(aufAbgleich) {
   useEffect(() => {
     zugangLesen(); sitzLesen();
     wolke.letzterAbgleich().then(setZuletzt);
-  }, [wolkeStand.zeit]);
+  }, [wolkeStand.zeit, wolkeStand.zustand]);
 
   /* Von einem anderen Gerät eingerichtet (zugangAlsLink). Will ein Link eine
      schon eingetragene Adresse ersetzen, wird erst gefragt. */

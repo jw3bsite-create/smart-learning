@@ -1,4 +1,4 @@
-# Übungen, Fragen, Fehlerheft, Erklären, Prüfungen
+# Übungen, Schnellrunde, Fehlerheft, Erklären, Prüfungen
 
 Alles hier trägt `flag: "practice"` und rührt keine Termine an (Ausnahme: das Fehlerheft
 liest nur). Gemeinsames liegt in `modes/gemeinsam.js` und `ui/ueben/*`, die Reihe selbst
@@ -65,17 +65,17 @@ ohne Oberfläche in `core/uebungsreihe.js`.
   Element statt im Zustand.
 - „War doch richtig“ nimmt die falsche Antwort ganz zurück, auch aus dem Fehlerheft.
 
-## Fragen und Härtetest
+## Schnellrunde und Härtetest
 
-- **(7)** Der Fragemodus (`core/mischen.js`, `modes/Fragen.jsx`) stellt auf Zuruf eine Runde
-  zusammen und verschiebt keine Termine. Ohne diese Trennung wäre er die Hintertür, durch
-  die man sich seine Wiederholungen selbst zusammenstellt.
+- **(7)** Die Schnellrunde (`core/mischen.js`, `modes/Fragen.jsx`, Kennung `fragen`) stellt auf
+  Zuruf eine Runde zusammen und verschiebt keine Termine. Ohne diese Trennung wäre sie die
+  Hintertür, durch die man sich seine Wiederholungen selbst zusammenstellt.
 - **(196)** Härtetest (`core/haerte.js`, `/fragen/haerte`): Zeitdruck, nur Schwaches
   (`istSchwach`, nie Ungesehenes), nur die nächste Klausur. Drei Schalter auf derselben Seite (214).
 
 ## Fehlerheft
 
-- **(32)** Es reicht dem Fragemodus Schlüssel herein (`bereich.schluessel`,
+- **(32)** Es reicht der Schnellrunde Schlüssel herein (`bereich.schluessel`,
   `<karte>:<richtung>`). Geübt wird daraus als Übung, die Termine bleiben beim Plan.
 - **(94)** „Fehler von gestern“ (`fehlerVonGestern`) ist alles Falsche vom vorigen Lerntag;
   was heute schon geübt wurde, fällt heraus. Die Nachprüfung „vor einer Woche sicher“

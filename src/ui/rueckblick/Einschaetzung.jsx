@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import { useDaten } from "../../core/store.jsx";
-import { abstandName, behalten, einschaetzung, gefuehlText } from "../../core/rueckblick.js";
+import { BEHALTEN_AB, abstandName, behalten, behaltenText, einschaetzung, gefuehlText } from "../../core/rueckblick.js";
 import { gehe } from "../wege.js";
 import { FachPunkt, HilfeLink, Knopf, Leer, Pillen, Zeile } from "../basis.jsx";
 import Seite from "../Seite.jsx";
@@ -14,13 +14,16 @@ const prozent = (x) => Math.round(x * 100) + " %";
 function Behalten() {
   const { reviews } = useDaten();
   const kurve = useMemo(() => behalten(reviews), [reviews]);
-  if (!kurve.length) return null;
-  const letzte = kurve[kurve.length - 1];
   return (
     <section>
       <h2>Was du behältst</h2>
-      <p className="neben">So oft wusstest du eine Karte {abstandName(letzte.tage).lang} noch: {prozent(letzte.quote)}. Dass es weniger wird, ist eingeplant. <HilfeLink frage="behalten" titel="Was du behältst" /></p>
-      <Faeden label="Gewusst nach" klasse={kurve.length > 4 ? "viele" : ""} werte={kurve.map((k) => ({ name: abstandName(k.tage).kurz.replace(" ", "\n"), anteil: k.quote }))} />
+      <p className="neben">{behaltenText(kurve)} <HilfeLink frage="behalten" titel="Was du behältst" /></p>
+      {kurve.length > 0 && (
+        <>
+          <Faeden label="Gewusst nach" klasse={kurve.length > 4 ? "viele" : ""}
+            werte={kurve.map((k) => ({ name: abstandName(k.tage).kurz.replace(" ", "\n"), anteil: k.quote, unter: "aus " + k.gesamt.toLocaleString("de-DE") }))} />
+          <p className="neben klein oben-16">Darunter steht, aus wie vielen Abfragen der Wert kommt. Abstände mit weniger als {BEHALTEN_AB} fehlen.</p>
+        </>)}
     </section>
   );
 }
@@ -49,7 +52,7 @@ export default function Einschaetzung() {
           <p className="rueck-zahl">{e.treffer === null ? "–" : prozent(e.treffer)}</p>
           <p>{e.treffer === null ? "" : "So oft stimmt es, wenn du „sicher“ sagst. "}{gefuehlText(e.treffer)}</p>
           <Faeden label="Gewusst je Einschätzung" werte={STUFEN.map((name, i) => ({ name, anteil: e.stufen[i + 1].quote, stark: i === 0 }))} />
-          <p className="neben oben-16">Gut ist eine Treppe nach rechts. <HilfeLink frage="einschaetzung" titel="Was die Einschätzung misst" /></p>
+          <p className="neben oben-16">Gut ist, wenn Sicher tief hängt und Keine Ahnung kaum. <HilfeLink frage="einschaetzung" titel="Was die Einschätzung misst" /></p>
         </section>
         {e.entwicklung && (
           <section>

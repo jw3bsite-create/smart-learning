@@ -127,6 +127,8 @@ Regeln, die man dem Aussehen nicht ansieht.
   geblättert wurde; sonst steht da, was heute wartet („12 fällig, 7 neu“, `heuteDran` und `dranText`, 91), und der Tipp ruft den
   Stapel ab (`weitermachenStelle`). Nie wieder „Karte 1 von 29“ aus einer fehlenden Stelle.
 - **(192)** Vorschläge (`core/vorschlaege.js`) nennen nur Wege, nie einzelne Karten (Regel 7).
+  Zwei fragen nach einer Entscheidung und lassen sich darum für immer wegtippen: „Neue Karten
+  verteilen“ und die doppelten Stapel (`wegtippen`, `ui/vorschlaege.js`).
 
 ## PC
 

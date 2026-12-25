@@ -51,8 +51,8 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, knopf, text, 
     await seite.keyboard.press("Escape");
   });
 
-  await schritt("Fragen zur App: suchen, lesen, zurück", async () => {
-    await gehe("/hilfe"); await seite.getByLabel("In den Fragen suchen").fill("daten sehen"); await warte(200);
+  await schritt("Hilfe: suchen, lesen, zurück", async () => {
+    await gehe("/hilfe"); await seite.getByLabel("In der Hilfe suchen").fill("daten sehen"); await warte(200);
     await seite.locator(".teil .listenzeile").first().click(); await warte(400);
     soll((await text(".hilfe-antwort")).length > 40, "keine Antwort");
   });
@@ -65,8 +65,10 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, knopf, text, 
     await seite.getByLabel("Adresse (Project URL)").fill(CLOUD_ADRESSE); await knopf("Merken").click();
     await seite.getByText("Dein Projekt antwortet.").waitFor();
     await seite.getByLabel("E-Mail").fill("a@example.org"); await seite.getByLabel("Passwort", { exact: true }).fill("nur-zur-probe");
+    /* Die Uhr steht: Endet der Lauf in der Millisekunde seiner letzten Meldung, stand sonst weiter „Noch nicht abgeglichen“ da. */
+    await seite.evaluate(() => { const t = Date.now(); window.uhrLaeuft = Date.now; Date.now = () => t; });
     await seite.getByRole("button", { name: "Anmelden", exact: true }).click();
-    await seite.getByText("Zuletzt abgeglichen heute").waitFor({ timeout: 15000 });
+    await seite.getByText("Zuletzt abgeglichen heute").waitFor({ timeout: 15000 }).finally(() => seite.evaluate(() => { Date.now = window.uhrLaeuft; }));
     soll(cloud.zeilen.size > 100, "nur " + cloud.zeilen.size + " Zeilen angekommen");
     await gehe("/einstellungen"); await warte(300); soll((await wert("Cloud")) === "verbunden", await wert("Cloud"));
   });

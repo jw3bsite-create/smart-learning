@@ -7,7 +7,7 @@
  */
 
 import { createContext, useContext, useEffect, useState } from "react";
-import { ABITUR, HALBJAHRE, KARTEIKARTEN, RUNDEN, ZULETZT, stellenImGeraet, stellenVergleich } from "../core/stellen.js";
+import { ABITUR, HALBJAHRE, KARTEIKARTEN, RUNDEN, VORSCHLAG, ZULETZT, stellenImGeraet, stellenVergleich } from "../core/stellen.js";
 import { rundenEinfuegen } from "../core/runde.js";
 
 export const STELLEN_EREIGNIS = "anchor-stellen";
@@ -62,6 +62,7 @@ async function uebernehmen() {
     if (id.startsWith("karteikarten:")) setze(KARTEIKARTEN + id.slice(13), inhalt);
     else if (id.startsWith("runde:")) runden = rundenEinfuegen(runden || liste(RUNDEN), inhalt);
     else if (id === "abitur") setze(ABITUR, inhalt);
+    else if (id.startsWith("vorschlag:")) setze(VORSCHLAG + id.slice(10), inhalt);
     else if (id.startsWith("halbjahr:")) halbjahre = { ...(halbjahre || lies(HALBJAHRE)), [id]: inhalt };
     else if (id.startsWith("zuletzt:")) {
       zuletzt = [...(zuletzt || liste(ZULETZT)).filter((x) => x?.setId !== inhalt.setId), inhalt];

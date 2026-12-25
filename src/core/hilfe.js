@@ -1,5 +1,5 @@
 /*
- * Fragen zur App: alles, was sich erklären lässt, ohne auf der Seite zu
+ * Die Hilfe: alles, was sich erklären lässt, ohne auf der Seite zu
  * stehen. Dort führt höchstens ein kleines „?“ (`HilfeLink` in ui/basis.jsx)
  * zur passenden Frage. Rückfragen und Warnungen, die vor einem Fehler
  * schützen, bleiben an ihrer Stelle.
@@ -59,6 +59,7 @@ export const FRAGEN = [
     antwort: [
       "So groß, wie du es unter Einstellungen, Lernen bei „Karten je Runde“ festlegst. Für eine einzelne Runde hältst du den Anker unten gedrückt: Dort wählst du die Menge und bei Bedarf die Fächer.",
       "Dort steht auch, was heute dran ist, etwa „58 fällig, 74 neu“. Fällig sind Karten, die du schon kennst und jetzt wiederholen sollst. Neu sind Karten, die du noch nie hattest; davon kommen jeden Tag nur so viele, wie du je Fach festgelegt hast.",
+      "Unter Einstellungen, Lernen begrenzt „Neue Karten am Tag“ alle Fächer zusammen. Darunter steht, bis wann du damit alles einmal gesehen hast, wenn du jeden Tag lernst. Gilt dort „frei“ und warten mehr als hundert neue, schlägt die Startseite einmal eine Zahl vor. Sie gilt erst, wenn du sie bestätigst, und nur auf diesem Gerät.",
       "Mitten in der Runde tippst du oben auf „noch 5“ und machst sie größer oder kleiner. Was du schon beantwortet hast, zählt mit.",
       "Karten, die du falsch hattest, kommen obendrauf: Eine Runde mit fünf hat fünf verschiedene Karten und ihre Wiederholungen.",
       "Danach ist genug für heute. Ist noch mehr fällig, steht es dabei, und „Noch eine Runde“ macht weiter. Ist gar nichts mehr fällig, kannst du neue Karten nehmen oder vorziehen. Vorgezogene zählen als Übung und verschieben keinen Termin.",
@@ -170,6 +171,7 @@ export const FRAGEN = [
     frage: "Habe ich einen Stapel doppelt?",
     antwort: [
       "Ganz unten im Reiter „Stapel“ steht „Ähnliche Stapel“, am PC im Menü über der Liste. Anchor vergleicht dort die Wörter der Karten und zeigt Paare, die sich gleichen, auch wenn sie anders formuliert sind.",
+      "Steht fast jede Karte zweimal da, sagt es dir auch die Startseite unter „Vorschläge“. Mit dem Kreuz ist der Hinweis weg, auf allen Geräten.",
       "Ein Tipp auf ein Paar stellt beide nebeneinander: wann sie angelegt wurden, wie oft du sie abgerufen hast, welche Karten es nur in einem gibt.",
       "Gelöscht wird dort nichts. Bleiben sollte meist der Stapel mit den Abrufen, denn an ihm hängt dein Lernstand. „Andere Stapel hierher holen“ in seinem Menü holt die Karten des anderen dazu.",
     ],
@@ -281,7 +283,9 @@ export const FRAGEN = [
     frage: "Wie wird gemessen, was ich behalte?",
     antwort: [
       "Gemessen, nicht geschätzt: Wie oft wusstest du eine Karte noch, wenn sie nach einem Tag, einer Woche oder einem Monat wiederkam?",
-      "Dass es mit der Zeit weniger wird, ist eingeplant, deshalb kommen die Karten wieder. Fällt es unter zwei Drittel, stell im Fach unter den drei Punkten ein, dass du mehr behalten willst.",
+      "Unter jeder Linie steht, auf wie vielen Abfragen sie beruht. Einen Abstand mit weniger als 20 Abfragen zeigt Anchor nicht, da wäre der Wert Zufall.",
+      "Steigt der Wert mit dem Abstand, heißt das meist nicht, dass Warten hilft: Lange Pausen bekommen nur Karten, die schon gut sitzen, und die weißt du eher.",
+      "Wird es mit der Zeit weniger, ist das eingeplant, deshalb kommen die Karten wieder. Fällt es unter zwei Drittel, stell im Fach unter den drei Punkten ein, dass du mehr behalten willst.",
     ],
   },
   {

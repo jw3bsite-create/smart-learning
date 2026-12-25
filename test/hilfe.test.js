@@ -1,5 +1,5 @@
 /*
- * Fragen zur App (core/hilfe.js): Jedes „?“ in der Oberfläche muss auf eine
+ * Hilfe (core/hilfe.js): Jedes „?“ in der Oberfläche muss auf eine
  * Frage zeigen, die es gibt — sonst landet man auf einer Seite ohne Antwort.
  */
 

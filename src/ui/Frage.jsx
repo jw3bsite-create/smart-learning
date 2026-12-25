@@ -32,7 +32,12 @@ export function Passend({ gross = 40, klein = 22, className = "", children, ...r
       t.classList.add("misst");
       const passt = (g) => { t.style.setProperty("--g", g); return t.offsetHeight <= hoehe && t.scrollWidth <= t.clientWidth + 1; };
       if (!passt(oben)) {
-        while (oben - unten > 1) { const mitte = Math.floor((unten + oben) / 2); if (passt(mitte)) unten = mitte; else oben = mitte; }
+        while (oben - unten > 1) {
+          const mitte = Math.floor((unten + oben) / 2);
+          /* Die Größe nach dem Aufdecken ist selten ganz (abrufen/wandern.js): Zwischen 22 und 23,5 käme sonst ewig die 22. */
+          if (mitte <= unten) break;
+          if (passt(mitte)) unten = mitte; else oben = mitte;
+        }
         passt(unten);
       }
       t.classList.remove("misst");
