@@ -131,17 +131,20 @@ function reiheBis(tage, ende) {
  * `mitHeute` ist die Länge, sobald der heutige Tag zählt. Nach einem Ruhetag
  * steht `laenge` bis dahin auf 0, die Reihe ist aber nicht verloren. Die
  * Ruhetage gehören zu dieser Länge: Wer gestern aussetzte, hat einen weniger.
+ *
+ * `nummern` sind die Lerntage dieser Reihe, ältester zuerst, der letzte ist
+ * immer heute, auch wenn er noch nicht zählt. Ruhetage stehen nicht darin.
  */
 export function straehne(reviews, { pensum = TAGESPENSUM, mindest = MINDESTTAG, jetzt = Date.now() } = {}) {
   const { tage, heute, heuteZahl } = lerntage(reviews, { pensum, mindest, jetzt });
   const reihe = reiheBis(tage, tage.has(heute) ? heute : heute - 1);
   const mitHeute = tage.has(heute) ? reihe : reiheBis(new Map(tage).set(heute, mindest), heute);
-  let gehalten = 0;
-  for (const [tag, zahl] of tage)
-    if (reihe.laenge && tag >= reihe.anfang && tag <= heute && !istLerntag(zahl, pensum)) gehalten += 1;
+  const nummern = [...tage.keys()].filter((tag) => reihe.laenge && tag >= reihe.anfang && tag <= heute).sort((a, b) => a - b);
+  const gehalten = nummern.filter((tag) => !istLerntag(tage.get(tag), pensum)).length;
 
   return {
     laenge: reihe.laenge,
+    nummern: tage.has(heute) ? nummern : [...nummern, heute],
     mitHeute: mitHeute.laenge,
     heuteGeschafft: istLerntag(heuteZahl, pensum),
     heuteGehalten: tagesArt(heuteZahl, pensum, mindest) === "gehalten",

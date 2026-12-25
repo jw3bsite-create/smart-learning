@@ -61,7 +61,7 @@ export const STANDARD_AUSSEHEN = {
   fragenschrift: "newsreader",   // Schlüssel aus SCHRIFTEN
   fachflaechen: true,            // farbige Flächen; false: nur farbige Schrift
   abrufzeichen: "anker",         // anker | blitz
-  lerntage: "striche",           // striche (eine Woche) | strichliste (die ganze Reihe) | haengend (dieselbe, an einer Leine)
+  lerntage: "striche",           // striche (eine Woche) | strichliste (die ganze Reihe) | haengend („Mit Anker“; der Name bleibt, er steht in Sicherungen)
   ruhig: false,                  // keine Bewegung
   glasleiste: false,             // die Leiste am Handy aus Glas
   erklaerungen: false,           // Erklärtexte zeigen

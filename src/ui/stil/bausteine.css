@@ -350,16 +350,19 @@ main[data-hinten] { position: fixed; inset: 0; z-index: 0; overflow: hidden; }
 .strichliste { display: flex; flex-direction: column; align-items: flex-start; gap: 9px; min-height: 62px; font-size: var(--s17); font-weight: 500; line-height: 1.15; color: var(--text); }
 .strichliste svg { display: block; overflow: visible; }
 .strichliste .da { fill: var(--akzent-text); } .strichliste .letzter { fill: var(--text); } .strichliste .offen { fill: var(--gewaehlt); }
-/* Hängend: dieselben Farben, aber gezogene Linien statt gefüllter Formen. */
-.strichliste.haengend :is(.leine, .da, .letzter) { fill: none; stroke-width: 2.4px; stroke-linecap: round; stroke-linejoin: round; }
-.strichliste.haengend .leine { stroke: color-mix(in srgb, var(--neben) 45%, transparent); stroke-width: 1.5px; }
-.strichliste.haengend .da { stroke: var(--akzent-text); }
-.strichliste.haengend .letzter { stroke: var(--text); }
-.strichliste.haengend .letzter.offen { stroke: var(--gewaehlt); }
-.strichliste .neu { animation: strich-zieht calc(0.3s * var(--wechsel)) calc(0.16s * var(--wechsel)) cubic-bezier(0.3, 0, 0.1, 1) backwards; }
-.strichliste .neu.quer { animation-name: strich-quer; animation-duration: calc(0.38s * var(--wechsel)); }
+.strichliste .letzter.neu { animation: strich-zieht calc(0.3s * var(--wechsel)) calc(0.16s * var(--wechsel)) cubic-bezier(0.3, 0, 0.1, 1) backwards; }
+.strichliste .letzter.neu.quer { animation-name: strich-quer; animation-duration: calc(0.38s * var(--wechsel)); }
 @keyframes strich-zieht { from { transform: scaleY(0); } 80% { transform: scaleY(1.06); } }
 @keyframes strich-quer { from { transform: scale(0); } 80% { transform: scale(1.04); } }
+
+/* Mit Anker (Ankerliste.jsx): überall gleich breit, --sl für die ganze Zeichnung. Wie blass „noch offen“ ist, steht in core/strichliste.js. */
+.ankerliste { --sl: min(340px, 100vw - 56px); width: var(--sl); max-width: 100%; }
+.ankerliste svg { max-width: 100%; }
+.ankerliste .aus { color: var(--neben); } .ankerliste :is(.ein, .striche) { color: var(--akzent-text); }
+.ankerliste :is(.aus, .ein, .striche) { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
+.ankerliste radialGradient stop { stop-color: var(--akzent-text); }
+.ankerliste .satz { margin-left: calc(var(--sl) * 0.153); }
+.lerntage-laden { display: contents; visibility: hidden; }
 
 /* Der Fisch (Fisch.jsx): Sein Anker schwingt um die Oberkante des Rings, genau dort endet die Angel. */
 .fisch { display: block; overflow: visible; }

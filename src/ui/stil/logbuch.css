@@ -1,8 +1,9 @@
 /* Das Logbuch (ui/Logbuch.jsx). Die Farbe des Wassers folgt der Uhrzeit (wasserFarbe in core/laune.js). */
 .logbuch-wasser { display: grid; justify-items: center; margin: 4px calc(12px - var(--seite)) 0; padding: 34px 0 30px; border-radius: 28px; overflow: hidden; }
 .logbuch-wasser .fisch { width: min(64%, 260px); }
+.logbuch .ankerliste { min-height: 0; margin-bottom: 28px; }
 .logbuch-tage { margin: 22px 0 6px; font-family: var(--titelschrift); font-size: var(--s32); line-height: 1.15; }
-.logbuch :is(.fisch, .logbuch-tage, .logbuch-weiter, .zeile-wert) { transition: opacity var(--gleiten); }
-.logbuch[aria-busy="true"] :is(.fisch, .logbuch-tage, .logbuch-weiter, .zeile-wert) { visibility: hidden; opacity: 0; }
+.logbuch :is(.ankerliste, .fisch, .logbuch-tage, .logbuch-weiter, .zeile-wert) { transition: opacity var(--gleiten); }
+.logbuch[aria-busy="true"] :is(.ankerliste, .fisch, .logbuch-tage, .logbuch-weiter, .zeile-wert) { visibility: hidden; opacity: 0; }
 /* Die Lerntage unter „Genug für heute“; am PC stehen dort keine (start.css), also auch kein leerer Knopf. */
 @media (min-width: 861px) and (pointer: fine) { .start-lerntage { display: none; } }
