@@ -9,7 +9,9 @@ import { chemieFach } from "../../core/ordnen.js";
 import { STUFEN } from "../../core/reaktionen.js";
 import { reaktionenPrompt } from "../../core/reaktionenPrompt.js";
 import { Dialog, Knopf, Zeile, useMerker } from "../basis.jsx";
+import { dosisSatz, dosisVorschlag } from "../../core/neuedosis.js";
 import { gehe } from "../wege.js";
+import { useNeueDosis, vorschlagErledigt, vorschlagWegtippen } from "../vorschlaege.js";
 import { ReglerWahl, SchalterZeile, Teil, Wahl, ZahlZeile, kopieren } from "./teile.jsx";
 
 const ANTWORTEN = [
@@ -38,7 +40,32 @@ function MehrAufgaben({ stufe, aufSchliessen }) {
   );
 }
 
-export default function Lernen() {
+/* Neue Karten am Tag. Kommt man vom Vorschlag der Startseite, steht der Wert
+   zum Bestätigen da; ohne den Tipp auf den Knopf bleibt alles, wie es ist. */
+function NeueKarten({ vorschlagen, setzen }) {
+  const angaben = useNeueDosis();
+  const [gefragt, setGefragt] = useState(vorschlagen);
+  const vorschlag = gefragt ? dosisVorschlag(angaben) : null;
+  return (
+    <>
+      <ZahlZeile name="Neue Karten am Tag" unter="in allen Fächern zusammen" leer="frei" wert={angaben.limit} setzen={setzen}
+        folge={(limit) => dosisSatz({ ...angaben, limit })} />
+      {vorschlag && (
+        <div className="einst-vorschlag" role="group" aria-label="Vorschlag">
+          <p>{vorschlag.satz}</p>
+          {vorschlag.klausur && <p className="neben">{vorschlag.klausur.reicht
+            ? "Der Stoff für die nächste Klausur in " + vorschlag.klausur.fach.name + " ist dann vorher dran gewesen."
+            : "Vor der nächsten Klausur in " + vorschlag.klausur.fach.name + " schaffst du so nicht mehr alles Neue."}</p>}
+          <div>
+            <Knopf art="klein" onClick={() => { vorschlagErledigt("neuedosis"); setzen(vorschlag.wert); }}>Übernehmen</Knopf>
+            <Knopf art="klein leer" onClick={() => { vorschlagWegtippen("neuedosis"); setGefragt(false); }}>So lassen</Knopf>
+          </div>
+        </div>)}
+    </>
+  );
+}
+
+export default function Lernen({ stelle = null }) {
   const { einstellungen: e, setzeEinstellung, faecher } = useDaten();
   const [menge, setMenge] = useMerker("abrufGroesse", VORGABE_MENGE);
   const [mehr, setMehr] = useState(false);
@@ -49,7 +76,7 @@ export default function Lernen() {
     <>
       <Wahl titel="Karten je Runde" wert={menge} setzen={setMenge}
         wahl={MENGEN.map((m) => ({ wert: m.id, name: Number.isFinite(m.zahl) ? String(m.zahl) : "Alle von heute" }))} />
-      <ZahlZeile name="Neue Karten am Tag" unter="in allen Fächern zusammen" leer="frei" wert={e.neuGesamtProTag} setzen={setzen("neuGesamtProTag")} />
+      <NeueKarten vorschlagen={stelle === "neu"} setzen={setzen("neuGesamtProTag")} />
       {aktiv(e, "f7") && <ZahlZeile name="Karten bei Rückstau" unter="solange ein Fach weit zurückliegt" leer={TAGESPORTION}
         wert={e.tagesportion} setzen={setzen("tagesportion")} />}
       <ZahlZeile name="Ein Tag zählt ab" unter="so vielen abgerufenen Karten" von={1} bis={15} wert={e.mindesttagAbrufe ?? 5} setzen={setzen("mindesttagAbrufe")} />

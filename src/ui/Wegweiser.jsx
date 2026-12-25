@@ -170,7 +170,7 @@ function seite(teile, abgleichen, zwei, stapel) {
   else if (teile[0] === "stapel" && teile[2] === "bearbeiten") inhalt = <Bearbeiten setId={teile[1]} zielKarte={teile[3] || null} />;
   else if (teile[0] === "stapel" && teile[1]) inhalt = <Stapelseite key={teile[1]} setId={teile[1]} zielKarte={teile[2] === "karte" ? teile[3] : null} />;
   else if (teile[0] === "einstellungen")
-    inhalt = <Einstellungen teil={teile[1] || null} aufAbgleich={() => abgleichen(false)} />;
+    inhalt = <Einstellungen teil={teile[1] || null} stelle={teile[2] || null} aufAbgleich={() => abgleichen(false)} />;
   else if (teile[0] === "mehr") inhalt = <Mehr />;
   else if (teile[0] === "statistik") inhalt = <Fortschritt />;
   else if (teile[0] === "papierkorb") inhalt = <Papierkorb art={teile[1] || null} kennung={teile[2] || null} />;

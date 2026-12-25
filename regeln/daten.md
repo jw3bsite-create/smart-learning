@@ -60,7 +60,8 @@ vollständig; geprüft wird nur mit erfundenen Konten und Beispieldaten.
 - **(216)** Lernstände folgen aus den Antworten: abrufen.md.
 - **(217)** Stellen und Runden (`core/stellen.js`): zuerst sofort in `localStorage`, nach zwei
   Sekunden Ruhe in die Ablage `stellen`. Es gilt der jüngere Stand als Ganzes. Wer nur
-  öffnet, schreibt nichts (`gleicheStelle`).
+  öffnet, schreibt nichts (`gleicheStelle`). Hier liegt auch, welcher Vorschlag der Startseite
+  weggetippt ist (`vorschlag:<name>`): Einstellungen gehen nicht mit dem Abgleich.
 - **(246)** Der Stand des Abgleichs steht nicht im Bestand (`wolkeLesen`, `wolkeAbonnieren`): Jeder
   Schritt eines Laufs zeichnete sonst die ganze App neu, auch mitten in einer Berührung.
 - **(152)** Er läuft auch beim Zurückkehren (`ZURUECK_NACH`) und alle `TAKT` (`core/abgleichtakt.js`).

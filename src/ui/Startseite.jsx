@@ -19,13 +19,13 @@ import { lotLaenge, tageBisTermin } from "../core/lote.js";
 import { fachStil } from "../core/aussehen.js";
 import { gehe, jetzigerWeg } from "./wege.js";
 import { bereitWeg } from "./abrufen/bereit.js";
-import { Knopf, useMerker } from "./basis.jsx";
+import { Knopf, SymbolKnopf, useMerker } from "./basis.jsx";
 import Lerntage from "./Lerntage.jsx";
 import Logbuch from "./Logbuch.jsx";
 import { UmzugHinweis } from "./einstellungen/Umzug.jsx";
 import { zuletztLesen, NICHT_GEOEFFNET } from "./zuletzt.js";
 import { useStellenStand } from "./stellen.js";
-import { useLernvorschlaege } from "./vorschlaege.js";
+import { useLernvorschlaege, vorschlagWegtippen } from "./vorschlaege.js";
 import Ziele from "./start/Ziele.jsx";
 import { useBreit } from "./bedienung.js";
 import Tagesfrage, { FehlerKarten, useFehlerVonGestern } from "./start/Tagesfrage.jsx";
@@ -134,9 +134,12 @@ export default function Startseite() {
         <section className="start-abschnitt vorschlaege">
           <h2>Vorschläge</h2>
           {vorschlaege.map((v) => (
-            <button key={v.id} type="button" className="vorschlag-zeile" onClick={() => gehe(v.weg)}>
-              <strong>{v.titel}</strong><span className="neben">{v.text}</span>
-            </button>
+            <div key={v.id} className="vorschlag">
+              <button type="button" className="vorschlag-zeile" onClick={() => gehe(v.weg)}>
+                <strong>{v.titel}</strong><span className="neben">{v.text}</span>
+              </button>
+              {v.wegtippen && <SymbolKnopf symbol="kreuz" groesse={20} titel={"„" + v.titel + "“ nicht mehr vorschlagen"} onClick={() => vorschlagWegtippen(v.id, v.merken)} />}
+            </div>
           ))}
         </section>
       )}

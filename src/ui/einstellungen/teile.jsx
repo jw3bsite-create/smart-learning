@@ -40,16 +40,19 @@ export function SchalterZeile({ name, unter, an, setzen, disabled = false }) {
   );
 }
 
-/** Eine Zeile mit einer Zahl. Leer schreibt 0; `leer` steht dann im Feld. */
-export function ZahlZeile({ name, unter, wert, setzen, leer = "", von = 0, bis = 500 }) {
+/** Eine Zeile mit einer Zahl. Leer schreibt 0; `leer` steht dann im Feld.
+    `folge(zahl)` sagt darunter, was das heißt, schon beim Tippen. */
+export function ZahlZeile({ name, unter, folge = null, wert, setzen, leer = "", von = 0, bis = 500 }) {
   const [text, setText] = useState(null);
+  const zahl = text === null ? wert : text === "" ? von : Math.max(von, Math.min(bis, Number(text)));
   const fertig = () => {
-    if (text !== null) setzen(text === "" ? von : Math.max(von, Math.min(bis, Number(text))));
+    if (text !== null) setzen(zahl);
     setText(null);
   };
   return (
     <label className="listenzeile">
-      <span className="dehnen"><span className="zeile-name">{name}</span>{unter && <span className="zeile-unter">{unter}</span>}</span>
+      <span className="dehnen"><span className="zeile-name">{name}</span>{unter && <span className="zeile-unter">{unter}</span>}
+        {folge && <span className="zeile-unter">{folge(zahl || 0)}</span>}</span>
       <input className="feld klein zahl-kurz" inputMode="numeric" placeholder={String(leer)} value={text ?? (wert || "")}
         onFocus={(e) => e.target.select()} onChange={(e) => setText(e.target.value.replace(/\D/g, "").slice(0, 4))}
         onBlur={fertig} onKeyDown={(e) => { if (e.key === "Enter") e.target.blur(); }} />

@@ -59,6 +59,7 @@ export const FRAGEN = [
     antwort: [
       "So groß, wie du es unter Einstellungen, Lernen bei „Karten je Runde“ festlegst. Für eine einzelne Runde hältst du den Anker unten gedrückt: Dort wählst du die Menge und bei Bedarf die Fächer.",
       "Dort steht auch, was heute dran ist, etwa „58 fällig, 74 neu“. Fällig sind Karten, die du schon kennst und jetzt wiederholen sollst. Neu sind Karten, die du noch nie hattest; davon kommen jeden Tag nur so viele, wie du je Fach festgelegt hast.",
+      "Unter Einstellungen, Lernen begrenzt „Neue Karten am Tag“ alle Fächer zusammen. Darunter steht, bis wann du damit alles einmal gesehen hast, wenn du jeden Tag lernst. Gilt dort „frei“ und warten mehr als hundert neue, schlägt die Startseite einmal eine Zahl vor. Sie gilt erst, wenn du sie bestätigst, und nur auf diesem Gerät.",
       "Mitten in der Runde tippst du oben auf „noch 5“ und machst sie größer oder kleiner. Was du schon beantwortet hast, zählt mit.",
       "Karten, die du falsch hattest, kommen obendrauf: Eine Runde mit fünf hat fünf verschiedene Karten und ihre Wiederholungen.",
       "Danach ist genug für heute. Ist noch mehr fällig, steht es dabei, und „Noch eine Runde“ macht weiter. Ist gar nichts mehr fällig, kannst du neue Karten nehmen oder vorziehen. Vorgezogene zählen als Übung und verschieben keinen Termin.",

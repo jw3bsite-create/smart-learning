@@ -127,8 +127,9 @@ function ungeprueftes(fach, jetzt) {
   return { set, cards, drafts };
 }
 
-/** `heute`: so viele fällige Karten sind heute schon abgerufen (Ende der Tagesrunde). */
-export function probebestand({ jetzt = Math.floor(Date.now() / 300000) * 300000, vielfach = 1, heute = 0, schwierig = false, gross = false, neue = false, doppelt = false, einstellungen = {} } = {}) {
+/** `heute`: so viele fällige Karten sind heute schon abgerufen (Ende der Tagesrunde).
+    `ungesehen`: so viele Vokabeln warten zusätzlich, die noch nie dran waren. */
+export function probebestand({ jetzt = Math.floor(Date.now() / 300000) * 300000, vielfach = 1, heute = 0, schwierig = false, gross = false, neue = false, doppelt = false, ungesehen = 0, einstellungen = {} } = {}) {
   const w = zufall(7), vorabend = lerntagBeginn(jetzt) - 12 * 3600000;      // heute ist noch nichts gelernt
   const subjects = FAECHER.map(([n, f], i) => ({ ...model.neuesFach(n, f), id: "f" + i, reihenfolge: i, neuProTag: 4 }));
   const fachVon = (n) => subjects.find((f) => f.name === n);
@@ -245,6 +246,11 @@ export function probebestand({ jetzt = Math.floor(Date.now() / 300000) * 300000,
     [["Was versteht man unter einem Lobbyverband?", "Er vertritt gegenüber der Politik die Interessen seiner Mitglieder."], ["Welche Argumente sprechen für Lobbyarbeit?", "Politiker bekommen Fachwissen, Gruppen bekommen eine Stimme."],
       ["Was spricht dagegen?", "Wer Geld hat, wird eher gehört."], ["Was ist mit der Drehtür gemeint?", "Der schnelle Wechsel zwischen Amt und Wirtschaft."]]
       .forEach(([term, definition], i) => cards.push({ ...model.neueKarte(set.id, term, definition, i), id: "sdk" + i }));
+  }
+  if (ungesehen) {
+    const set = { ...model.neuerStapel("Wortschatz"), id: "su", subjectId: fachVon("Spanisch").id };
+    sets.push(set);
+    for (let i = 0; i < ungesehen; i += 1) cards.push({ ...model.neueKarte(set.id, "la palabra " + (i + 1), "das Wort " + (i + 1), i), id: "suk" + i });
   }
   let drafts = [];
   if (neue) {

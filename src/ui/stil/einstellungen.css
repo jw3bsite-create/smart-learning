@@ -14,6 +14,11 @@
 .feld.zahl-kurz { flex: none; width: 92px; text-align: center; }
 /* Eine Vorgabe gilt wie jede andere Zahl und steht darum genauso hell da; erst beim Tippen tritt sie zurück. */
 .feld.zahl-kurz:not(:focus)::placeholder { color: var(--text); }
+/* Ein Vorschlag, der erst mit dem Tipp auf den Knopf gilt. */
+.einst-vorschlag { margin: 8px 0 20px; padding: 20px; border-radius: 28px; background: var(--flaeche); line-height: 1.45; }
+.einst-vorschlag p { margin: 0; } .einst-vorschlag p + p { margin-top: 6px; }
+.einst-vorschlag > div { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 14px; }
+.einst-vorschlag .knopf:not(.leer) { background: var(--gewaehlt); }
 /* Der Code zum Scannen: dunkel auf Weiß, sonst liest ihn keine Kamera. */
 .qr { display: block; width: min(220px, 70%); aspect-ratio: 1; margin: 0 auto 20px; padding: 14px; border-radius: 20px; background: #fff; }
 .umbricht { overflow-wrap: anywhere; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: var(--s15); }

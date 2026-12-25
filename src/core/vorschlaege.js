@@ -2,6 +2,8 @@
  * Lernvorschläge: höchstens drei Hinweise auf der Startseite, welcher Weg
  * gerade lohnt.
  *
+ * Mit `wegtippen` lässt sich ein Eintrag für immer ablegen (ui/vorschlaege.js).
+ *
  * Die Vorschläge nennen nie einzelne Karten oder Themen: Was wiederholt wird,
  * entscheidet weiter der Plan (Regel 7). Sie zeigen nur auf Wege, die es
  * schon gibt — Endspurt, Fehlerheft, Erklären, Einschätzung, Fächer, Schnellrunde.
@@ -28,10 +30,11 @@ export const UEBERSCHAETZT_AB = 0.25;
 
 /**
  * Höchstens `hoechstens` Vorschläge, das Dringendste zuerst:
- * { id, titel, text, weg }.
+ * { id, titel, text, weg, wegtippen? }. `dosis`: ein Tageslimit, wenn keines
+ * gilt und viel Neues wartet (core/neuedosis.js).
  */
 export function lernvorschlaege({
-  reviews = [], karten = [], faecher = [], stapel = [], offen = 0, neu = 0, heftWeg = null, nachpruefung = true,
+  reviews = [], karten = [], faecher = [], stapel = [], offen = 0, neu = 0, dosis = null, heftWeg = null, nachpruefung = true,
   jetzt = Date.now(), hoechstens = 3,
 } = {}) {
   const liste = [];
@@ -64,7 +67,10 @@ export function lernvorschlaege({
     });
   }
 
-  // 4. Viele Fehler in dieser Woche: Fehlerheft.
+  // 4. Kein Limit für neue Karten, und viele warten: Es käme alles auf einmal.
+  if (dosis) liste.push({ id: "neuedosis", titel: "Neue Karten verteilen", text: dosis.satz, weg: "/einstellungen/lernen/neu", wegtippen: true });
+
+  // 5. Viele Fehler in dieser Woche: Fehlerheft.
   const woche = heftListe(reviews, { zeitraum: "woche", karten, weg: heftWeg, zeit: jetzt });
   if (woche.length >= FEHLER_AB) {
     liste.push({
@@ -74,7 +80,7 @@ export function lernvorschlaege({
     });
   }
 
-  // 5. Dieselben Abfragen fallen immer wieder durch: verstehen statt pauken.
+  // 6. Dieselben Abfragen fallen immer wieder durch: verstehen statt pauken.
   const dauer = nurVorhandene(fehlerListe(reviews, { seit: jetzt - 30 * TAG }), karten)
     .filter((e) => e.fehler >= DAUERFEHLER_AB);
   const karten30 = new Set(dauer.map((e) => e.cardId)).size;
@@ -86,7 +92,7 @@ export function lernvorschlaege({
     });
   }
 
-  // 6. „Sicher“ gesagt und doch oft falsch: Einschätzung ansehen.
+  // 7. „Sicher“ gesagt und doch oft falsch: Einschätzung ansehen.
   const k = kalibrierung((reviews || []).filter((r) => r && r.zeit >= jetzt - 30 * TAG));
   const sicher = k.stufen[1];
   if (sicher.anzahl >= KALIBRIERUNG_MINDEST && k.ueberschaetzung >= UEBERSCHAETZT_AB) {
@@ -97,7 +103,7 @@ export function lernvorschlaege({
     });
   }
 
-  // 7. Stapel ohne Fach kommen im Abrufen nie dran.
+  // 8. Stapel ohne Fach kommen im Abrufen nie dran.
   const ohne = stapel.filter((s) => s && !s.deleted && !s.subjectId).length;
   if (ohne) {
     liste.push({
@@ -107,7 +113,7 @@ export function lernvorschlaege({
     });
   }
 
-  // 8. Alles erledigt: weiterüben ohne Wirkung auf den Plan.
+  // 9. Alles erledigt: weiterüben ohne Wirkung auf den Plan.
   if (offen === 0) {
     liste.push({
       id: "fragen", titel: "Noch etwas üben",
