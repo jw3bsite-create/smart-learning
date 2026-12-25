@@ -310,3 +310,90 @@ for (const saat of (process.env.SAATEN || "1,2,3,4").split(",").map(Number))
         && d.cardstates.every((k) => s.zustaende[k.id]?.updatedAt === k.updatedAt);
     }));
   });
+
+/* ------------------------- Fächer zusammenlegen ------------------------- */
+
+const infUndIt = async ({ handy, pc }) => {
+  await handy(async () => {
+    for (const name of ["Inf", "IT"]) {
+      const f = await A.fachAnlegen(name), s = await A.stapelAnlegen("Stapel " + name);
+      await A.stapelAendern(s.id, { subjectId: f.id });
+      await A.karteAnlegen(s.id, name, "x");
+      const n = await A.notenfachAnlegen({ fach: name, halbjahr: "J1.1", subjectId: f.id });
+      await A.leistungAnlegen(n.id, { punkte: name === "IT" ? 11 : 7 });
+    }
+  });
+  await einig(handy, pc);
+};
+const legZusammen = async () => {
+  const id = (name) => "fach:" + b.lesen().faecher.find((f) => f.name === name).id;
+  const zurueck = await A.faecherZusammenlegen({ eins: id(wert[0]), zwei: id(wert[1]), name: "Informatik", kurz: "IT" });
+  globalThis.zurueck = zurueck;
+  return Boolean(zurueck);
+};
+/** Fächer, Stapel ohne lebendes Fach, Stapel je Fach, Punkte, Klausuren. */
+const stand = () => {
+  const z = b.lesen(), nach = new Map(z.faecher.map((f) => [f.id, f.name]));
+  return { faecher: z.faecher.map((f) => f.name).sort(), heimatlos: z.stapel.filter((s) => !nach.has(s.subjectId)).length,
+    stapel: z.stapel.map((s) => s.title + " in " + nach.get(s.subjectId)).sort(),
+    punkte: z.notenfaecher.map((n) => n.fach + ": " + n.leistungen.map((l) => l.punkte).sort((x, y) => x - y).join()).sort(),
+    klausuren: z.faecher.flatMap((f) => (f.klausuren || []).map((k) => k.name)).sort(),
+    staende: Object.values(z.zustaende).filter((s) => !nach.has(s.subjectId)).length };
+};
+const beideGleich = async (handy, pc) => {
+  await einig(handy, pc, handy);
+  const h = await handy(stand), p = await pc(stand);
+  assert.deepEqual(h, p, "beide Geräte sind sich einig");
+  const vorher = await handy(async () => (await db.ausgangLesen()).length);
+  assert.equal(vorher, 0, "nichts geht endlos hin und her");
+  return h;
+};
+
+fall("Zusammengelegt: Ein Stapel, eine Leistung und eine Klausur im alten Fach des anderen Geräts kommen mit", async ({ handy, pc }) => {
+  await infUndIt({ handy, pc });
+  await handy(legZusammen, ["Inf", "IT"]);
+  await handy.abgleich();
+  await warte(5);
+  await pc(async () => {
+    const z = b.lesen(), it = z.faecher.find((f) => f.name === "IT"), s = await A.stapelAnlegen("Nachzügler");
+    await A.stapelAendern(s.id, { subjectId: it.id });
+    const k = await A.karteAnlegen(s.id, "neu", "x");
+    await A.abrufVerbuchen({ karte: k, stapel: b.lesen().stapel.find((x) => x.id === s.id), richtung: "td", bewertung: 3, flag: "normal" });
+    await A.fachAendern(it.id, { klausuren: [{ id: "k9", name: "Projekt", datum: Date.now() + 9 * 86400000, ordnerIds: [], stapelIds: [] }] });
+    await A.leistungAnlegen(z.notenfaecher.find((n) => n.fach === "IT").id, { punkte: 14 });
+  });
+  const s = await beideGleich(handy, pc);
+  assert.deepEqual(s, { faecher: ["Informatik"], heimatlos: 0, staende: 0, klausuren: ["Projekt"], punkte: ["Informatik: 7,11,14"],
+    stapel: ["Nachzügler in Informatik", "Stapel IT in Informatik", "Stapel Inf in Informatik"] });
+});
+
+fall("Zusammengelegt: Das andere Gerät hat das alte Fach noch offen, wenn der Abgleich kommt", async ({ handy, pc }) => {
+  await infUndIt({ handy, pc });
+  const alt = await pc(() => b.lesen().faecher.find((f) => f.name === "IT").id);
+  await handy(legZusammen, ["Inf", "IT"]);
+  await einig(handy, pc);
+  await pc(async () => { const s = await A.stapelAnlegen("Danach"); await A.stapelAendern(s.id, { subjectId: wert }); await A.ordnerAnlegen("Ordner", null, wert); }, alt);
+  assert.equal((await pc(stand)).heimatlos, 0);
+  const s = await beideGleich(handy, pc);
+  assert.ok(s.stapel.includes("Danach in Informatik"));
+  assert.equal(await handy(() => b.lesen().ordner.filter((o) => o.subjectId === b.lesen().faecher[0].id).length), 1);
+});
+
+fall("Beide Geräte legen ohne Netz zusammen, in verschiedener Richtung", async ({ handy, pc }) => {
+  await infUndIt({ handy, pc });
+  await handy(legZusammen, ["Inf", "IT"]);
+  await warte(5);
+  await pc(legZusammen, ["IT", "Inf"]);
+  const s = await beideGleich(handy, pc);
+  assert.deepEqual([s.faecher, s.heimatlos, s.staende, s.punkte], [["Informatik"], 0, 0, ["Informatik: 7,11"]]);
+});
+
+fall("Zusammengelegt und nach dem Abgleich zurückgenommen: Auch das andere Gerät hat wieder zwei Fächer", async ({ handy, pc }) => {
+  await infUndIt({ handy, pc });
+  const vorher = await handy(stand);
+  await handy(legZusammen, ["Inf", "IT"]);
+  await einig(handy, pc);
+  assert.deepEqual((await pc(stand)).faecher, ["Informatik"]);
+  await handy(() => globalThis.zurueck());
+  assert.deepEqual(await beideGleich(handy, pc), vorher);
+});
