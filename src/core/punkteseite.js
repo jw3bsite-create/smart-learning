@@ -320,6 +320,14 @@ export function notenfaecherZu(notenfaecher, faecher, fachId) {
   return [...verknuepft, ...da.filter((n) => n.subjectId !== fachId && lernfachZu(n, faecher)?.id === fachId && !verknuepft.some((v) => v.halbjahr === n.halbjahr))];
 }
 
+/** Die Punkte je Lernfach (Mittel seiner Halbjahre), für die Gewichtung der Fragen. */
+export function punkteJeFach(notenfaecher, faecher) {
+  return Object.fromEntries(faecher.flatMap((f) => {
+    const w = notenfaecherZu(notenfaecher, faecher, f.id).map((n) => fachPunkte(n).punkte).filter((x) => x !== null);
+    return w.length ? [[f.id, w.reduce((a, b) => a + b, 0) / w.length]] : [];
+  }));
+}
+
 /**
  * Die Farbe jedes Notenfachs: die seines Lernfachs. Fächer ohne Karten nehmen
  * der Reihe nach, was von `vorrat` übrig ist, überall gleich.

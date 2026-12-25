@@ -18,7 +18,7 @@ import { haerteZeit, klausurStapel } from "../core/haerte.js";
 import { seitenFuer } from "../core/kartenseiten.js";
 import { baueFragen, fachGewicht, UMFAENGE } from "../core/mischen.js";
 import { ordnerZweig } from "../core/model.js";
-import { punkteJeFach } from "../core/noten.js";
+import { punkteJeFach } from "../core/punkteseite.js";
 import { useDaten } from "../core/store.jsx";
 import { Dialog, MenuePunkt, Pillen } from "../ui/basis.jsx";
 import { SchalterZeile, ZahlZeile } from "../ui/einstellungen/teile.jsx";
@@ -60,7 +60,7 @@ export default function Fragen({ bereichArt = "alles", bereichId = null, zeitrau
   const [bereich, setBereich] = useState(satz ? { art: "fehler", id: null, schluessel: new Set(satz) }
     : { art: alleHaerten ? "alles" : bereichArt, id: bereichId });
 
-  const punkte = useMemo(() => punkteJeFach(notenfaecher), [notenfaecher]);
+  const punkte = useMemo(() => punkteJeFach(notenfaecher, faecher), [notenfaecher, faecher]);
   const punkteVon = useCallback((id) => punkte[id] ?? null, [punkte]);
   const zweig = useMemo(() => (bereich.art === "ordner" && bereich.id ? ordnerZweig(ordner, bereich.id) : null), [ordner, bereich]);
   const nurStapel = useMemo(() => (haerte.klausur ? klausurStapel(faecher, stapel, ordner) : null), [haerte.klausur, faecher, stapel, ordner]);

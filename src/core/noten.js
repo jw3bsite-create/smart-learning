@@ -730,14 +730,3 @@ export function laufendesHalbjahr(alle, gewaehlt = null) {
     || [...HALBJAHRE].reverse().find((x) => halbjahrSchnitt(faecherIm(alle, x.id)) !== null)
     || HALBJAHRE.find((x) => faecherIm(alle, x.id).length) || HALBJAHRE[0];
 }
-
-/** Die Punkte je Lernfach (Mittel seiner Halbjahre), für die Gewichtung der Fragen. */
-export function punkteJeFach(notenfaecher) {
-  const nach = {};
-  for (const n of notenfaecher || []) {
-    if (!n || n.deleted || !n.subjectId) continue;
-    const { punkte } = fachPunkte(n);
-    if (punkte !== null) (nach[n.subjectId] ||= []).push(punkte);
-  }
-  return Object.fromEntries(Object.entries(nach).map(([id, w]) => [id, w.reduce((a, b) => a + b, 0) / w.length]));
-}
