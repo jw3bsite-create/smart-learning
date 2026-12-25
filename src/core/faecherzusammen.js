@@ -11,7 +11,7 @@
  */
 
 import { gleicheSorte, leistungenVereinen } from "./abgleich.js";
-import { aehnlichHeissen } from "./fachnamen.js";
+import { aehnlichHeissen, ausgeschrieben } from "./fachnamen.js";
 import { geaenderteFelder, gleich } from "./feldzeit.js";
 import { klausurenVereinen } from "./fachverweis.js";
 import { klausurenVon } from "./klausuren.js";
@@ -73,7 +73,13 @@ const FRAGEN = [
       sorten: ziel.sorten.map((s) => ({ ...s, gewicht: gleicheSorte(sortenVon(n), s)?.gewicht ?? s.gewicht })) }) },
   { id: "zeugnis", frage: "Was steht auf dem Zeugnis?", da: (n) => (n.endpunkte ?? null) !== null, text: (n) => punkteText(n.endpunkte) + " Punkte", nimm: (_, n) => ({ endpunkte: n.endpunkte }) },
   { id: "klammer", frage: "Zählt das Fach mit?", da: () => true, text: (n) => (n.eingeklammert ? "Eingeklammert, zählt nicht" : "Zählt mit"), nimm: (_, n) => ({ eingeklammert: Boolean(n.eingeklammert) }) },
-  { id: "ausstehend", frage: "Was steht noch aus?", da: (n) => ausstehendVon(n).anzahl > 0, text: (n) => ausstehendVon(n).anzahl + " × " + genannteSorte(n),
+  /* Steht in beiden dieselbe Art aus, kommt beides noch: `alleZusammen`. */
+  { id: "ausstehend", frage: "Was steht noch aus?", da: (n) => ausstehendVon(n).anzahl > 0,
+    alleZusammen: (ziel, sagen) => {
+      const a = sagen.map(ausstehendVon), sorte = a[0].sorte;
+      return a.every((x) => (sorte ? x.sorte && gleicheSorte([sorte], x.sorte) : !x.sorte))
+        ? { ausstehend: { anzahl: Math.min(20, a.reduce((n, x) => n + x.anzahl, 0)), sorte: sorte && gleicheSorte(ziel.sorten, sorte)?.id || null } } : null;
+    }, text: (n) => ausstehendVon(n).anzahl + " × " + genannteSorte(n),
     nimm: (ziel, n) => { const a = ausstehendVon(n); return { ausstehend: { anzahl: a.anzahl, sorte: a.sorte && gleicheSorte(ziel.sorten, a.sorte)?.id || null } }; } },
 ];
 
@@ -87,7 +93,8 @@ function halbjahrZusammen(gruppe, wahl, prozent, jetzt) {
   const alle = [erstes, ...rest], streit = ziel.sorten.filter((s) => new Set(alle.map((n) => gleicheSorte(sortenVon(n), s)?.gewicht).filter((g) => g !== undefined)).size > 1);
   const fragen = [];
   for (const f of FRAGEN) {
-    const sagen = alle.filter((n) => f.da(n, streit)), antworten = new Map();
+    const sagen = alle.filter((n) => f.da(n, streit)), antworten = new Map(), summe = sagen.length > 1 && f.alleZusammen?.(ziel, sagen);
+    if (summe) { ziel = { ...ziel, ...summe }; continue; }
     for (const n of sagen) { const t = f.text(n, streit); antworten.set(t, [...(antworten.get(t) || []), n]); }
     const id = ziel.halbjahr + ":" + f.id, gewaehlt = sagen.find((n) => n.id === wahl[id]);
     if (antworten.size > 1) fragen.push({ id, halbjahr: ziel.halbjahr, frage: f.frage, gewaehlt: gewaehlt?.id || null,
@@ -124,7 +131,8 @@ export function vorschau(z, { eins, zwei, name = "", wahl = {} }) {
       teile: g.map((x) => ({ id: x.id, name: x.fach, leistungen: x.leistungen?.length || 0, punkte: fachPunkte(mitVerhaeltnis(x, z.einstellungen?.notenVerhaeltnis)).punkte })).sort(nachName("name")) };
   });
   const klausuren = lernfaecher.reduce((n, f) => n + f.klausuren, 0);
-  return { name: namen.sort((x, y) => y.length - x.length)[0], kurz, lernfaecher, halbjahre,
+  const ganzer = ausgeschrieben(namen);
+  return { name: ganzer && !besetzt(z, paar, ganzer) ? ganzer : namen.sort((x, y) => y.length - x.length)[0], kurz, lernfaecher, halbjahre,
     amSelbenTag: Boolean(quelle) && klausurenVereinen(ziel, quelle).klausuren.length < klausuren,
     ganzesFach: Boolean(quelle) && [ziel, quelle].some((f) => klausurenVon(f).some((k) => !k.ordnerIds?.length && !k.stapelIds?.length)),
     besetzt: Boolean(name.trim()) && besetzt(z, paar, name), offen: halbjahre.some((h) => h.fragen.some((f) => !f.gewaehlt)) };
@@ -154,7 +162,8 @@ export function zusammenlegen(z, { eins, zwei, name, kurz = "", wahl = {} }, jet
     raus.subjects.push({ ...quelle, deleted: true, vereintMit: ziel.id, ...um });
     raus.sets = umzug(z.stapel); raus.folders = umzug(z.ordner); raus.explanations = umzug(z.erklaerungen); raus.exams = umzug(z.pruefungen);
     raus.cardstates = umzug(Object.values(z.zustaende));
-    raus.cards = z.karten.filter((k) => ersetzt.has(k.zweckKlausur)).map((k) => ({ ...k, zweckKlausur: ersetzt.get(k.zweckKlausur), ...um }));
+    const stapel = new Set(raus.sets.map((s) => s.id));
+    raus.cards = z.karten.filter((k) => stapel.has(k.setId) && ersetzt.has(k.zweckKlausur)).map((k) => ({ ...k, zweckKlausur: ersetzt.get(k.zweckKlausur), ...um }));
     raus.noten.push(...umzug(z.notenfaecher.filter((n) => !noten.some((x) => x.id === n.id))));
   }
   return raus;

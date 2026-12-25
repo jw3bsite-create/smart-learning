@@ -6,12 +6,12 @@
 
 const kern = (name) => String(name || "").toLocaleLowerCase("de").replace(/[^\p{L}\p{N}]/gu, "");
 
-/* Was an der Schule nebeneinander üblich ist und sich nicht am Anfang erkennen lässt. */
+/* Was an der Schule nebeneinander üblich ist und sich nicht am Anfang erkennen lässt, vorn ausgeschrieben. */
 const UEBLICH = [
-  ["it", "inf", "informatik", "informationstechnik"], ["ma", "mathe", "mathematik"], ["de", "deutsch"], ["en", "englisch"], ["fr", "franz", "französisch"],
-  ["ggk", "gk", "gemeinschaftskunde", "geschichtemitgemeinschaftskunde"], ["ge", "geschichte"], ["geo", "geographie", "geografie", "erdkunde"], ["bio", "biologie"], ["ch", "chemie"], ["ph", "physik"],
-  ["reli", "rel", "religion", "religionslehre", "evangelischereligion", "katholischereligion"], ["wi", "wirtschaft", "wirtschaftslehre"], ["gmt", "gestaltungsundmedientechnik"], ["sem", "seminarkurs"],
-];
+  ["Informatik", "it", "inf", "informationstechnik"], ["Mathematik", "ma", "mathe"], ["Deutsch", "de"], ["Englisch", "en"], ["Französisch", "fr", "franz"],
+  ["Gemeinschaftskunde", "ggk", "gk", "geschichtemitgemeinschaftskunde"], ["Geschichte", "ge"], ["Geographie", "geo", "geografie", "erdkunde"], ["Biologie", "bio"], ["Chemie", "ch"], ["Physik", "ph"],
+  ["Religion", "reli", "rel", "religionslehre", "evangelischereligion", "katholischereligion"], ["Wirtschaft", "wi", "wirtschaftslehre"], ["Gestaltungs- und Medientechnik", "gmt"], ["Seminarkurs", "sem"],
+].map(([name, ...rest]) => ({ name, alle: [kern(name), ...rest] }));
 
 /** Gleich ohne Satzzeichen, das eine der Anfang des anderen ab drei Buchstaben, oder ein übliches Paar. */
 export function aehnlichHeissen(a, b) {
@@ -19,8 +19,12 @@ export function aehnlichHeissen(a, b) {
   if (!x || !y) return false;
   if (x === y) return true;
   if (Math.min(x.length, y.length) >= 3 && (x.startsWith(y) || y.startsWith(x))) return true;
-  return UEBLICH.some((p) => p.includes(x) && p.includes(y));
+  return UEBLICH.some((p) => p.alle.includes(x) && p.alle.includes(y));
 }
+
+/** Sind es lauter Kürzel für dasselbe Fach: sein ganzer Name, sonst null. */
+export const ausgeschrieben = (namen) => (namen.every((n) => kern(n).length <= 5)
+  && UEBLICH.find((p) => namen.every((n) => p.alle.includes(kern(n))))?.name) || null;
 
 /**
  * Das Fach aus `vorhandene` ([{ name, kurz? }]), das vielleicht schon dasselbe

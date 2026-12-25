@@ -83,7 +83,7 @@ export default function Zusammenlegen({ fachId = null, notenfachId = null, aufSc
               {f.wahl.map((w) => <HakenZeile key={w.wert} name={w.name} unter={"steht bei " + w.von} an={f.gewaehlt === w.wert} tun={() => setPlan({ ...plan, wahl: { ...plan.wahl, [f.id]: w.wert } })} />)}
             </div>))}
         </div>))}
-      <p className="neben oben-24">Kein Stapel und keine Leistung geht dabei verloren. Vorher legt Anchor eine Kopie ab.</p>
+      <p className="neben oben-24">Kein Stapel und keine Leistung geht dabei verloren. Gleiche vorher alle Geräte ab. Anchor legt zuerst eine Kopie an.</p>
     </Dialog>
   );
 }

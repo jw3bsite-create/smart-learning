@@ -80,7 +80,7 @@ test("Zwei Lernfächer mit Punkten werden eines, in Summe bleibt alles gleich", 
   const b = await oeffnen(), f = await zweiFaecher(b);
   const vorher = zaehlung(b), reviews = b.lesen().reviews;
   const v = vorschau(b.lesen(), plan(f));
-  assert.deepEqual([v.name, v.kurz, v.offen, v.besetzt], ["Inf", "IT", false, false]);
+  assert.deepEqual([v.name, v.kurz, v.offen, v.besetzt], ["Informatik", "IT", false, false]);
   assert.deepEqual(v.lernfaecher.map((l) => [l.name, l.stapel, l.karten, l.klausuren]), [["Inf", 1, 3, 1], ["IT", 1, 4, 2]]);
   assert.deepEqual([v.amSelbenTag, v.ganzesFach], [true, true]);
   assert.deepEqual(v.halbjahre.map((h) => [h.id, h.teile.map((t) => t.punkte)]), [["12.1", [9, 12]], ["12.2", [8]]], "der Seminarkurs steht nicht darin");
@@ -243,4 +243,35 @@ test("Aus dem Papierkorb kommt ein Stapel ins neue Fach", async () => {
   await b.aktionen.faecherZusammenlegen(plan(f));
   await b.aktionen.wiederherstellen("stapel", f.y.s.id);
   assert.equal(b.lesen().stapel.find((s) => s.id === f.y.s.id).subjectId, f.inf.id);
+});
+
+test("Ausstehendes derselben Art zählt zusammen, bei verschiedener wird gefragt", async () => {
+  const b = await oeffnen(), A = b.aktionen, n = {};
+  for (const [name, anzahl] of [["Inf", 2], ["IT", 1]]) {
+    n[name] = await A.notenfachAnlegen({ fach: name, halbjahr: "12.1" });
+    await A.notenfachAendern(n[name].id, { ausstehend: { anzahl, sorte: "klassenarbeit" } });
+  }
+  const p = { eins: "name:inf", zwei: "name:it", name: "Informatik" };
+  assert.deepEqual(vorschau(b.lesen(), p).halbjahre[0].fragen, []);
+  assert.deepEqual(zusammenlegen(b.lesen(), p).noten.find((x) => !x.deleted).ausstehend, { anzahl: 3, sorte: "klassenarbeit" });
+  await A.notenfachAendern(n.IT.id, { ausstehend: { anzahl: 1, sorte: "test" } });
+  assert.deepEqual(vorschau(b.lesen(), p).halbjahre[0].fragen.map((f) => f.id), ["12.1:ausstehend"]);
+});
+
+test("Wird eine Klausur eine andere, folgen nur die Karten des Fachs, das aufgeht", async () => {
+  const b = await oeffnen(), f = await zweiFaecher(b);
+  const dritte = await stapelIn(b.aktionen, await b.aktionen.fachAnlegen("Sport"), "Regeln", 1);
+  await b.aktionen.karteAendern(dritte.k[0].id, { zweck: "klausur", zweckKlausur: "k2" });
+  await b.aktionen.faecherZusammenlegen(plan(f));
+  const nach = (k) => b.lesen().karten.find((x) => x.id === k.id).zweckKlausur;
+  assert.deepEqual([nach(f.y.k[0]), nach(dritte.k[0])], ["k1", "k2"]);
+});
+
+test("Als Name schlägt die Vorschau den ausgeschriebenen vor, solange kein drittes Fach so heißt", async () => {
+  const b = await oeffnen(), A = b.aktionen;
+  const name = (x, y) => vorschau(b.lesen(), { eins: "name:" + x, zwei: "name:" + y }).name;
+  for (const fach of ["Inf", "IT", "Ma", "Mathe"]) await A.notenfachAnlegen({ fach, halbjahr: "12.1" });
+  assert.deepEqual([name("inf", "it"), name("ma", "mathe"), name("inf", "ma")], ["Informatik", "Mathematik", "Inf"]);
+  await A.notenfachAnlegen({ fach: "Informatik", halbjahr: "12.2" });
+  assert.equal(name("inf", "it"), "Inf");
 });
