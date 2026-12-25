@@ -32,12 +32,12 @@ export async function pruefen(w) {
   });
   await schritt("Escape schließt nur das Menü, Enter gehört dem Knopf, der den Fokus hat", async () => {
     await gehe("/abrufen/alle"); await seite.locator(".abruf-frage, .passend").first().waitFor();
-    const vorher = await weg(), menue = seite.locator(".menue > button, .menue-huelle > button, [aria-haspopup=menu]").first();
-    await menue.focus(); await seite.keyboard.press("Enter"); await warte(250);
-    soll(await seite.locator("[role=menu], .menue-liste").first().isVisible(), "Enter öffnet das Menü nicht");
+    const vorher = await weg(), menue = seite.getByRole("button", { name: /^Mehr/ }).first();
+    await seite.keyboard.press("Tab"); await menue.focus(); await seite.keyboard.press("Enter");
+    await seite.locator(".menue").waitFor();
     await seite.keyboard.press("Escape"); await warte(300);
     soll(await weg() === vorher, "Escape verließ die Runde: " + await weg());
-    soll(!(await seite.locator("[role=menu], .menue-liste").count()), "das Menü steht noch offen");
+    soll(!(await seite.locator(".menue").count()), "das Menü steht noch offen");
     soll(await menue.evaluate((el) => el === document.activeElement), "der Fokus ist weg");
     await gehe("/"); await seite.locator(".zwei-liste .stapel-zeile", { hasText: "Vektoren" }).click(); await warte(300);
   });

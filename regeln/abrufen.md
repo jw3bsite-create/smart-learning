@@ -125,6 +125,16 @@ und `ui/abrufen/*` zeichnen. Prüfungen: `abruflauf`, `ablauf`, `runde`,
   Erinnerungszeit mitgeht. Jede neue Sitzung bekommt eine neue Kennung.
 - **(77)** Unter den Fälligen wird nach Klausurnähe gewichtet gezogen
   (`gewichtNachKlausur`), höchstens mal zwei (118). Fällig bleibt fällig.
+- **(277)** In den letzten zwei Wochen vor einer Klausur kommt ihr Stoff **vor** allem anderen
+  des Fachs (`gewicht.zuerst`), nicht nur öfter: Sonst waren am Klausurtag noch neue Karten des
+  Stoffs ungesehen, während fremde drankamen. Das Tageslimit bleibt. „Reicht die Zeit?“
+  (`pensumPruefen`) zählt nur den Klausurstoff und rechnet mit dem Limit.
+- **(278)** Der Endspurt (letzte sieben Tage, Weg `/abrufen/<fach>/endspurt`) ändert keine
+  Festigkeit, sortierte aber danach: Es kamen immer dieselben vierzig. Darum steht hinten, was
+  im Endspurt schon dran war (`cramZahl`).
+- **(279)** „Morgen warten …“ heißt fällig **und** neu (`morgenAnstehend`), so wie es der Anker
+  am nächsten Tag zeigt (Regel 91). „Abrufe“ heißt nur, was im Abrufen bewertet wurde; wo
+  Übungen mitzählen, steht „Antworten“.
 - **(83)** Eine mitgegebene Startkarte wird aus ihrem Schlüssel gebaut
   (`aufgabeAusSchluessel`), nicht in der Sitzung gesucht: Neue Karten zieht `baueSitzung`
   zufällig, die gesuchte fehlte oft. `test/startkarte.test.js`.

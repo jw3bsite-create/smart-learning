@@ -34,6 +34,9 @@
 
 ## Bau und Dienst-Arbeiter
 
+- **(280)** Fehlt beim Einrichten eine Seite, ein Skript oder der Stil, scheitert die neue
+  Fassung, und die alte samt Vorrat gilt weiter. Vorher wurde der Fehler verschluckt: Bei
+  schwachem Netz stand die App danach offline weiß da. Schriften und Bilder dürfen fehlen.
 - **(18)** Keine Pfade ab der Wurzel: `base: "./"`, alles relativ.
 - **(19)** Der Dienst-Arbeiter lagert beim Einrichten ein, nicht nebenbei. Die Liste setzt
   `dienstArbeiter` in `vite.config.js`.
