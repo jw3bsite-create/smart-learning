@@ -10,13 +10,13 @@ export const lage = { roh: mitEigenen };
 const KLEIN = ".tagesfrage", GROSS = ".abrufen";
 
 /** Weg gewesen und wieder da; danach gleicht die App ab. */
-const wiederDa = async (seite) => { await seite.evaluate(() => { document.dispatchEvent(new Event("visibilitychange")); }); await warte(2500); };
+export const wiederDa = async (seite, ms = 2500) => { await seite.evaluate(() => { document.dispatchEvent(new Event("visibilitychange")); }); await warte(ms); };
 /** Dieselben Griffe wie in `w`, für ein zweites Fenster. */
-const griffe = (seite) => ({
+export const griffe = (seite) => ({
   seite, knopf: (n) => seite.getByRole("button", { name: n }).first(), neuLaden: async () => { await seite.reload(); await warte(1300); },
   gehe: async (weg) => { await seite.evaluate((x) => { window.location.hash = x; }, weg); await warte(500); },
 });
-const anmelden = async ({ seite, gehe, knopf }) => {
+export const anmelden = async ({ seite, gehe, knopf }) => {
   await gehe("/einstellungen/cloud"); await knopf("Projekt eintragen").click();
   await seite.getByLabel("Adresse (Project URL)").fill(CLOUD_ADRESSE); await seite.getByLabel("Öffentlicher Schlüssel").fill(CLOUD_SCHLUESSEL);
   await knopf("Merken").click(); await seite.getByText("Dein Projekt antwortet.").waitFor();

@@ -7,14 +7,15 @@ Reihenfolge: A, B, E, C, D (nur vorbereiten), dann der Suchtrupp mit `AUFGABEN.m
 
 | Block | Stand |
 |---|---|
-| A Wünsche (A1 bis A3) | zusammengeführt, alle Prüfungen bestanden; die Nachbesserung zu A1 kommt mit `bau/abruf` |
-| B Fehler (B1 bis B19) | zusammengeführt bis auf B1, B2, B12, B18: die werden auf `bau/abruf` nachgebessert |
-| E Anker und Anglerfisch | Anker, Angel und alle Symbole neu (Wunsch vom 24.12. abends), überall eine Zeichnung. Der Fisch selbst (`ui/Fisch.jsx`, pendelnd) ist fertig, aber noch auf keiner Seite: „Genug für heute“, Licht und Laune, Fortschritt und Widgetbilder folgen |
-| C Klarer machen (C1 bis C25) | offen |
+| A Wünsche (A1 bis A3) | fertig, zusammengeführt |
+| B Fehler (B1 bis B19) | fertig, unabhängig durchgesehen, zusammengeführt. 1109 Prüfungen, 109 an der nachgebauten Cloud, alle Klicktests bestanden |
+| E Anker und Anglerfisch | Symbole, Licht, Laune, Logbuch, „Was sitzt“ und Widgetbilder zusammengeführt. „Genug für heute“ ist gebaut (`bau/tauchgang`) und wird nachgebessert |
+| C Klarer machen (C1 bis C25) | Punkteseite in Arbeit (`bau/punkte`), dann Karten, Startseite, zuletzt Fächer zusammenlegen (C5) |
+| Strichliste „Anker leuchtet auf“ | wartet auf die Vorlage |
 | D Adresse | verschoben: wird ein eigener Auftrag (Wunsch vom 24.12.), siehe „Später“ |
 | Teil 2, Suchtrupp | Funde vom ersten Durchgang liegen in `funde/`, sie werden am neuen Stand nachgeprüft |
 
-**Als Nächstes:** `bau/abruf` durchsehen und zusammenführen, dann den Fisch auf seine Seiten bringen (E2 bis E6).
+**Als Nächstes:** „Genug für heute“ zusammenführen, dann Block C.
 
 Bilder: [Handy](stand/a-handy.webp), [PC](stand/a-pc.webp) für Block A, [Anker vorher und nachher](stand/e-anker.webp).
 
@@ -36,6 +37,19 @@ Bilder: [Handy](stand/a-handy.webp), [PC](stand/a-pc.webp) für Block A, [Anker 
 - **Tippfehler in der Suche (B13)** gelten ab fünf Buchstaben und nie in Zahlen.
 - **„Ein Wisch ist eine Karte“ (A2)** gilt für den Schwung. Wer mit dem Finger selbst über mehrere
   Karten zieht, kommt so weit, wie er zieht.
+
+- **Neue Abstände (B1)** streuen fest je Karte: Was auf dem Knopf steht, wird gespeichert. Das gilt für
+  neue Antworten, alte Termine bleiben, wie sie sind.
+- **„Leicht“ (B18)** steht immer an seinem Platz, blass, solange es nicht geht, auch in „Diese Runde“.
+- **„Doch zählen“ (B12)** gibt es an der Meldung und danach in „Diese Runde“.
+- **Fortsetzen (C13)** schrumpft zu einem runden Knopf rechts über der Leiste: Daneben ist kein Platz.
+- **Seiten am PC (B16)** beginnen links an derselben Kante, auch die Startseite.
+- **Offene Runde auf zwei Geräten.** Was am anderen Gerät beantwortet ist, fällt nach dem Abgleich aus
+  der Runde. Beantworten beide dieselbe Karte vor dem Abgleich, zählen beide Antworten.
+- **Licht (E3)** wird auch an einem Ruhetag kleiner, die Reihe reißt dabei nicht. **Rekord** ist nur der
+  Tag, an dem die alte längste Reihe überholt wird, sonst strahlte er wochenlang.
+- **Kürzung vom 24.12.** Block C kommt ganz, C5 in einer schlanken Fassung (Zurücknehmen gleich danach
+  und über die Sicherung). Teil 2 prüft vor allem die vorhandenen Funde nach, die Sicherheit bleibt gründlich.
 
 ## Am iPhone zu prüfen
 

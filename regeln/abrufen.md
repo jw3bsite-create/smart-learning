@@ -137,7 +137,10 @@ und `ui/abrufen/*` zeichnen. Prüfungen: `abruflauf`, `ablauf`, `runde`,
   verbucht und der Abstand wüchse doppelt. Kennt der Stand von dort alle Antworten von hier, gilt er,
   sonst bleibt die Runde von hier. Eigene Antworten erkennt man an ihrer Zeit, darum bleiben die
   eigenen Wiedervorlagen. Die offene Karte weicht nur, wenn sie selbst dort beantwortet ist, und dann
-  steht da, warum.
+  steht da, warum. Jede Karte merkt sich im Schnappschuss, welche letzte Antwort die Runde kennt (`l`):
+  An der Zeit des Schnappschusses sah man es nicht, denn wer erst nach dem anderen Gerät aufdeckt,
+  speichert einen jüngeren, und nach dem Neuladen stand die Karte wieder da. Das Nachziehen selbst
+  speichert nichts, sonst schöben sich die Geräte ihren Stand im Kreis zu.
 - **(252)** Fortsetzen lässt sich nur eine Runde, in der etwas beantwortet ist (`rundeBegonnen`).
   „noch 9 von 9“ war keine Runde, sondern ein geöffnetes Fenster (Regel 9). Die Leiste
   zählt „1 geschafft, noch 40“ (geschafft: was einmal saß, auch wenn es wiederkommt), nennt das
@@ -178,7 +181,7 @@ und `ui/abrufen/*` zeichnen. Prüfungen: `abruflauf`, `ablauf`, `runde`,
   nach kurzer Sperre und nie aus `e.repeat`, denn wer gerade noch getippt hat, trifft sonst mit.
 - **(190)** Die Runde beginnt sofort in der gemerkten Größe. „Genug für heute“ heißt es
   nach einer Runde dieser Größe; ist mehr fällig, steht es dabei.
-- **(neu)** Am Rundenende taucht die Ansicht an den Linien hinab bis zur festesten Karte, dort hängt
+- **270** Am Rundenende taucht die Ansicht an den Linien hinab bis zur festesten Karte, dort hängt
   der Anker (`core/tauchgang.js`). Gelobt wird nur, was zählt (`tauchText`): War alles zu schnell,
   steht das als Überschrift da. „Fester“ sitzt erst, was frühestens morgen wiederkommt; eine neue
   Karte, die in zehn Minuten wieder dran ist, galt vorher als fester. „Fester“ und „länger als zwei

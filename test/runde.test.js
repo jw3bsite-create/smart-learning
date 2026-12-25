@@ -64,6 +64,24 @@ test("fehlt eine Karte, läuft die Runde ohne sie weiter, an derselben Stelle", 
   assert.equal(rundeWiederherstellen(s, { karten: [], zustaende: {}, stapelVon }), null);
 });
 
+test("Erst nach der Antwort vom anderen Gerät aufgedeckt: Der jüngere Schnappschuss kennt sie nicht, die Karte fällt trotzdem weg", () => {
+  const mit = (id, last_review, mehr) => aufgabe(id, { zustand: { last_review }, ...mehr });
+  const vorhin = JETZT - 86400000, dort = JETZT - 5000, hier = JETZT - 9000;
+  /* a ging hier daneben und kommt wieder, b liegt aufgedeckt da, c war vor der Runde schon dran. */
+  const s = JSON.parse(JSON.stringify(schnapp({ stelle: 1, phase: "aufgedeckt", ergebnisse: [{ schluessel: "a:td", note: 1, zeit: hier }],
+    sitzung: { ...sitzung, wv: null, aufgaben: [mit("a", vorhin), mit("b", vorhin), mit("c", JETZT - 60000), mit("a", vorhin, { wiederholung: 1 })] } })));
+  const zustaende = { "a:td": { last_review: hier }, "b:td": { last_review: dort }, "c:td": { last_review: JETZT - 60000 } };
+  const neu = rundeWiederherstellen(s, { karten, zustaende, stapelVon });
+  assert.deepEqual([neu.aufgaben.slice(neu.stelle).map((a) => a.schluessel), neu.aktuelleFehlt], [["c:td", "a:td"], true]);
+  assert.equal(offeneKarte(s, zustaende), null);
+  /* Wieder gespeichert, ohne dass etwas geschah: dieselben Angaben, also kein neuer Stand für das andere Gerät. */
+  const nochmal = rundeSchnappschuss({ ...s, sitzung: neu });
+  assert.deepEqual(nochmal.aufgaben, [s.aufgaben[0], s.aufgaben[2], s.aufgaben[3]]);
+  /* Ein Schnappschuss von einer älteren Fassung kennt das nicht und gilt wie bisher. */
+  const alt = { ...s, aufgaben: s.aufgaben.map(({ l, ...t }) => t) };
+  assert.equal(rundeWiederherstellen(alt, { karten, zustaende, stapelVon }).aufgaben.length, 4);
+});
+
 test("am nächsten Tag: offen, aber neuer Plan; zuerst die offene Karte", () => {
   const s = schnapp(), morgen = JETZT + 14 * 3600000;
   assert.equal(rundeGilt(s, { zeit: morgen }), false);

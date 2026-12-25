@@ -55,7 +55,8 @@ export async function pruefen(w) {
     await schnell(KLEIN); await warte(400);
     await gelassen(KLEIN); await warte(400);
     const fachId = (await ausDb("sets")).find((s) => s.id === "gk").subjectId, ort = rundenOrt({ fachId });
-    const andere = rundeSchnappschuss({ id: "rfach", ...ort, titel: "Fach", phase: "tippen", sitzung: { aufgaben: ["kurz", "bild", "lang"].map((k) => ({ schluessel: "gk_" + k + ":td" })) } });
+    const staende = await ausDb("cardstates"), zustand = (k) => staende.find((z) => z.id === "gk_" + k + ":td");
+    const andere = rundeSchnappschuss({ id: "rfach", ...ort, titel: "Fach", phase: "tippen", sitzung: { aufgaben: ["kurz", "bild", "lang"].map((k) => ({ schluessel: "gk_" + k + ":td", zustand: zustand(k) })) } });
     await seite.evaluate((r) => localStorage.setItem("kk:abrufRunden", JSON.stringify([r, ...JSON.parse(localStorage.getItem("kk:abrufRunden"))])), andere);
     await w.gehe(ort.weg);
     for (const id of ["kurz", "bild"]) {

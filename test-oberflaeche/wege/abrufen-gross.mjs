@@ -31,7 +31,10 @@ export function mitEigenen() {
 
 /** Eine offene Runde über alles mit genau diesen Karten; danach steht sie auf der Startseite. */
 export async function rundeStellen(w, ...karten) {
-  const s = rundeSchnappschuss({ id: "rtest", ...rundenOrt({}), titel: "Abrufen", phase: "tippen", sitzung: { aufgaben: karten.map((k) => ({ schluessel: "gk_" + k + ":td" })) } });
+  /* Mit den Lernständen von jetzt: Sonst gälte, was ein früherer Schritt beantwortet hat, als anderswo beantwortet. */
+  const staende = await w.seite.evaluate(() => new Promise((f) => { const q = indexedDB.open("karteikasten"); q.onsuccess = () => {
+    const a = q.result.transaction("cardstates").objectStore("cardstates").getAll(); a.onsuccess = () => { q.result.close(); f(Object.fromEntries(a.result.map((z) => [z.id, z]))); }; }; }));
+  const s = rundeSchnappschuss({ id: "rtest", ...rundenOrt({}), titel: "Abrufen", phase: "tippen", sitzung: { aufgaben: karten.map((k) => ({ schluessel: "gk_" + k + ":td", zustand: staende["gk_" + k + ":td"] })) } });
   /* Nach der Uhr der Seite: Hat ein früherer Schritt sie vorgestellt, gewänne sonst dessen Runde aus der Datenbank. */
   s.zeit = await w.seite.evaluate(() => Date.now());
   await w.gehe("/mehr");
