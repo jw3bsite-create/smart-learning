@@ -5,7 +5,7 @@ import { cloudAnschliessen, oeffnen, CLOUD_ADRESSE, CLOUD_SCHLUESSEL } from "../
 
 export const lage = { leer: true };
 
-const ICH = { id: "ich", email: "ich@example.org" };
+const ICH = { id: "ich", email: "ich@example.org" }, ANDERE = { id: "andere", email: "andere@example.org" };
 const KARTEN = { sets: [{ id: "s1", title: "Romantik", updatedAt: 1, createdAt: 1, richtungen: ["td"] }],
   cards: [{ id: "k1", setId: "s1", term: "Novalis", definition: "Blaue Blume", order: 0, updatedAt: 1 }] };
 const EINRICHTEN = "?zugang=" + encodeURIComponent(Buffer.from(JSON.stringify({ url: CLOUD_ADRESSE, key: CLOUD_SCHLUESSEL })).toString("base64"));
@@ -93,5 +93,54 @@ export async function pruefen({ adresse, schritt, soll, warte }) {
       await g.oeffne(ausMail(cloud, "magiclink"), 3000);
       soll((await g.fragen()).length === vorher, "das verbundene Gerät fragt noch einmal");
     });
+  }));
+
+  await schritt("Kontowechsel: der andere findet nichts vor, der erste bekommt alles zurück", () => mitCloud(async (cloud) => {
+    const zweite = await starteCloud({ konto: ANDERE });
+    try {
+      await geraet(cloud, KARTEN, async (g) => {
+        const abmelden = async () => { await g.zeile("Hier abmelden").click(); await g.klick("Abmelden"); await g.seite.getByLabel("E-Mail").waitFor(); };
+        /* „Zuletzt abgeglichen“ steht noch vom Vorgänger da: auf das neue Konto und dessen ersten Abgleich warten. */
+        const gehoert = async (id) => {
+          for (let i = 0; i < 60; i++) {
+            const e = Object.fromEntries((await g.ausDb("settings")).map((x) => [x.key, x.value]));
+            if (e.wolkeKonto?.id === id && e.wolkeZuletzt > 0) return;
+            await warte(250);
+          }
+          throw new Error("das Gerät gehört noch nicht zu " + id);
+        };
+        const hier = async () => (await g.ausDb("cards")).map((k) => k.term).sort().join(", ");
+        await g.eintragen(); await g.anmelden(ICH.email); await g.fertig();
+        await g.seite.evaluate(() => {
+          localStorage.setItem("kk:thema:s1", '"angefangener Text"');
+          return new Promise((f) => { const q = indexedDB.open("karteikasten"); q.onsuccess = () => {
+            const t = q.result.transaction(["settings", "kilog", "cards"], "readwrite");
+            t.objectStore("settings").put({ key: "ki", value: { anbieter: "openai", modell: "probe", schluessel: "kurz" } });
+            t.objectStore("kilog").put({ id: "p1", zeit: 1, zweck: "x" });
+            t.objectStore("cards").put({ id: "k2", setId: "s1", term: "nie in der Cloud", definition: "x", order: 1, updatedAt: 2 });
+            t.oncomplete = () => { q.result.close(); f(); };
+          }; });
+        });
+        await cloudAnschliessen(g.seite, zweite); await abmelden();
+        /* Beim Abmelden gleicht Anchor noch ab; hier hat es die zweite Cloud nicht angenommen. */
+        await g.anmelden(ANDERE.email);
+        const laden = g.seite.waitForEvent("download");
+        await g.seite.locator(".dialog").getByRole("button", { name: /neu beginnen/ }).click(); await laden; await gehoert(ANDERE.id);
+        soll((await hier()) === "", "noch da: " + await hier());
+        soll(!zweite.zeilen.size || !titel(zweite), "im anderen Konto gelandet: " + titel(zweite));
+        soll(!(await g.ausDb("kilog")).length && !(await g.ausDb("settings")).find((s) => s.key === "ki").value, "Sprachmodell noch eingerichtet");
+        soll(!(await g.seite.evaluate(() => localStorage.getItem("kk:thema:s1"))), "der angefangene Text ist noch da");
+        await g.oeffne("#/einstellungen/daten");
+        soll(/keine/.test(await g.zeile("Kopien auf diesem Gerät").innerText()), "fremde Kopien: " + await g.zeile("Kopien auf diesem Gerät").innerText());
+        await g.oeffne("#/einstellungen/cloud"); await abmelden();
+        await cloudAnschliessen(g.seite, cloud); await g.anmelden(ICH.email);
+        await g.seite.locator(".dialog").getByRole("button", { name: /neu beginnen/ }).click(); await gehoert(ICH.id);
+        soll((await hier()) === "Novalis, nie in der Cloud", "zurück kam: " + await hier());
+        soll(titel(cloud) === "Novalis, Romantik, nie in der Cloud", "in der Cloud: " + titel(cloud));
+        soll((await g.seite.evaluate(() => localStorage.getItem("kk:thema:s1"))) === '"angefangener Text"', "der angefangene Text fehlt");
+        await g.oeffne("#/einstellungen/daten");
+        soll(/1/.test(await g.zeile("Kopien auf diesem Gerät").innerText()), "die eigene Kopie fehlt");
+      });
+    } finally { zweite.zu(); }
   }));
 }

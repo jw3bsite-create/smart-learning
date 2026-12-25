@@ -86,6 +86,14 @@ vollständig; geprüft wird nur mit erfundenen Konten und Beispieldaten.
 - **(134)** Daten gehören einem Konto (`core/konto.js`): Das Gerät trägt `wolkeKonto`.
   Abgeglichen wird nur beim passenden Konto; sonst fragt die App (`kontoKlaeren`), wem sie
   gehören. Vorher gingen nach einem Kontowechsel fremde Daten ins neue Konto.
+- **(282)** Beginnt ein anderes Konto auf dem Gerät neu, bleibt nichts, was zur Person gehört
+  (`datenFuerKontowechselLeeren`): Karten, Punkte, Sprachmodell, Protokoll, angefangene Texte.
+  Ein neuer Merker `kk:…` gilt von selbst als persönlich, Vorlieben der Anzeige stehen in
+  `ANZEIGE_MERKER` (`core/konto.js`). Kopien im Gerät gehören einem Konto und zeigen sich nur
+  ihm (`kopieSichtbar`); beim Wechsel wird keine gelöscht, und keine verdrängt die eines anderen.
+  Kehrt das frühere Konto zurück, kommt sein Stand aus dieser Kopie wieder.
+- **(283)** Schlüssel (Cloud, Sprachmodell, Kurzbefehl) stehen in keiner Kopie. Wer eine
+  zurückholt, behält die heutigen.
 - **(22)** Verweise aus Supabase-Mails landen hinter dem `#`, wo auch die Seitenwege liegen.
   `main.jsx` erkennt eine Rückkehr vor dem ersten Zeichnen (`rueckkehrVerarbeiten`).
   Seitenwege beginnen immer mit `/`, eine Rückkehr nie.

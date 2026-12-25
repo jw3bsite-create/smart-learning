@@ -9,6 +9,7 @@ import { pruefeUndRechne } from "../lernstand.js";
 import { parameterSetzen } from "../fsrs.js";
 import { FASSUNG, planDazulegen, planErsetzen, bilderZusammen, istEintrag } from "../sicherung.js";
 import { inForm, einstellungenInForm } from "../form.js";
+import { KONTO_SCHLUESSEL, PERSOENLICHE_EINSTELLUNGEN, PERSOENLICHE_EINTRAEGE, gleichesKonto } from "../konto.js";
 import { STANDARD_EINSTELLUNGEN } from "./vorgaben.js";
 
 export function kopie(kern) {
@@ -17,17 +18,46 @@ export function kopie(kern) {
   /* --------------------------- Kontowechsel --------------------------- */
 
   /*
-   * Für ein anderes Konto neu beginnen (core/konto.js, 2.12.2026): erst eine
-   * Kopie in die Sicherungsdatenbank, dann alle Daten des Geräts leeren, die
-   * zur Person gehören (auch Bilder, Aufnahmen, Sitzungen). Die Einstellungen
-   * des Geräts bleiben. Die Datei zum Herunterladen erstellt die Oberfläche
-   * vorher über `alsSicherung`.
+   * Für ein anderes Konto neu beginnen (core/konto.js): erst eine Kopie, die
+   * dem bisherigen Konto gehört, dann in einem Zug alles leeren, was zur
+   * Person gehört, und das Gerät an das neue binden. War das neue schon einmal
+   * hier, liegt sein Stand von damals in dessen Kopie und kommt zurück, auch
+   * was es nie in die Cloud schaffte; der Abgleich mischt danach. Vorlieben
+   * der Anzeige bleiben. `merker`: die persönlichen Merker aus dem
+   * Gerätespeicher → die des neuen Kontos von damals. Die Datei zum
+   * Herunterladen erstellt die Oberfläche vorher über `alsSicherung`.
    */
-  async function datenFuerKontowechselLeeren() {
+  async function datenFuerKontowechselLeeren({ neu, merker = {} }) {
     if (kern.verlauf()) await kern.verlauf();
-    await db.sicherungAnlegen("kontowechsel");
-    await db.ersetzeUndSchreibe({ leeren: [...db.SYNCED, "media", "sessions", "ausgang", "ueberholt"] });
-    setze(await einlesen());
+    const bisher = await db.getSetting(KONTO_SCHLUESSEL, null);
+    await db.sicherungAnlegen("kontowechsel", { merker });
+    await db.kopienZuordnen(bisher, neu);
+    const frueher = await db.wechselkopie(neu);
+
+    const wert = (key) => frueher?.wert(key) ?? null;
+    const erinnerung = wert("erinnerung");
+    const eigene = { ...STANDARD_EINSTELLUNGEN, ...wert("einstellungen") };
+    const einstellungen = { ...lesen().einstellungen, ...Object.fromEntries(PERSOENLICHE_EINSTELLUNGEN.map((k) => [k, eigene[k]])) };
+    const eintraege = {
+      ...Object.fromEntries(PERSOENLICHE_EINTRAEGE.map((k) => [k, wert(k)])),
+      erinnerung: erinnerung && { ...erinnerung, push: false },   // das Gerät ist beim Push-Dienst abgemeldet
+      einstellungen, [KONTO_SCHLUESSEL]: { id: neu.id, email: neu.email || null },
+      wolkeMarkeServer: 0, wolkeGesendet: 0, wolkeInventur: 0, wolkeZuletzt: 0, wolkeNachlese: false,
+      browserSicherungTag: "", wolkeSicherungTag: "",
+    };
+    const ablagen = [...dbStandard.SYNCED, "sessions", "kilog", "ueberholt"];
+    await db.ersetzeUndSchreibe({
+      /* Bilder und Aufnahmen stehen in keiner Kopie; demselben Menschen nimmt sie niemand weg. */
+      leeren: [...ablagen, "ausgang", ...(gleichesKonto(bisher, neu) ? [] : ["media"])],
+      schreiben: {
+        ...(frueher?.passt ? Object.fromEntries(ablagen.map((a) => [a, frueher.daten[a] || []])) : {}),
+        settings: Object.entries(eintraege).map(([key, value]) => ({ key, value })),
+      },
+      ohneAusgang: true,
+    });
+    parameterSetzen(einstellungen.planerParameter?.w || null);
+    setze({ ...(await einlesen()), einstellungen });
+    return frueher?.merker || {};
   }
 
   /* ------------------------- Sicherung als Datei ---------------------- */
