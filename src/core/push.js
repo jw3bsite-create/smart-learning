@@ -9,6 +9,8 @@
  */
 
 import { verbinde } from "./cloud.js";
+import { getSetting } from "./db.js";
+import { KONTO_SCHLUESSEL } from "./konto.js";
 import { geheimnisZusammensetzen, fruehesteStunde, zeitplanOrdnen } from "./pushplan.js";
 import { laeuftLokal } from "./umzug.js";
 
@@ -248,7 +250,8 @@ export async function lageSchreiben(plan) {
   if (!k) return;
   const { data } = await k.auth.getSession();
   const uid = data?.session?.user?.id;
-  if (!uid) return;
+  /* Erst wenn feststeht, dass dieses Gerät zu diesem Konto gehört (Regel 134). */
+  if (!uid || (await getSetting(KONTO_SCHLUESSEL, null))?.id !== uid) return;
   const { error } = await k.from("anchor_lage")
     .upsert({ user_id: uid, plan, geaendert: new Date().toISOString() });
   if (error) {

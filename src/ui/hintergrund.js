@@ -47,7 +47,12 @@ export function useHintergrund() {
     kontoFrage.current = true;
     try {
       if (k.lage === "unklar") {
-        const meins = await bestaetigen({
+        const meins = await bestaetigen(k.ausLink ? {
+          titel: "Ist das dein Konto?",
+          text: "Ein Link hat dich angemeldet, als " + kontoName(k.aktuell) + ". Ist das dein Konto, kommt alles von "
+            + "diesem Gerät dorthin. Kennst du es nicht, melde dich ab, dann bleibt alles nur hier.",
+          ja: "Ja, mein Konto", nein: "Nein, abmelden",
+        } : {
           titel: "Wem gehören die Karten auf diesem Gerät?",
           text: "Bisher war nicht vermerkt, zu welchem Konto die Karten hier gehören. Angemeldet bist du als "
             + kontoName(k.aktuell) + ". Gehören sie zu diesem Konto, gleicht Anchor wie gewohnt ab. Gehören sie "
@@ -58,6 +63,11 @@ export function useHintergrund() {
           await wolke.kontoBinden(k.aktuell);
           kontoFrage.current = false;
           nochmalAbgleichen.current?.();
+          return;
+        }
+        if (k.ausLink) {
+          await wolke.abmelden().catch(() => {});
+          setWolkeStand({ zustand: "aus", zeit: Date.now(), text: "Abgemeldet." });
           return;
         }
       }

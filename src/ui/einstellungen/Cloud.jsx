@@ -57,7 +57,7 @@ function Geraeteblatt({ zugang, aufSchliessen }) {
   return (
     <Dialog titel="Weiteres Gerät" aufSchliessen={aufSchliessen}
       fuss={<Knopf art="voll" onClick={async () => setKopiert(Boolean(await kopieren(link)))}>{kopiert ? "Kopiert" : "Link kopieren"}</Knopf>}>
-      <p className="neben unten-16">Schick dir diesen Link und öffne ihn auf dem anderen Gerät. Danach musst du dich dort nur noch anmelden. Dein Passwort steht nicht darin.</p>
+      <p className="neben unten-16">Schick dir diesen Link und öffne ihn auf dem anderen Gerät. Dort fragt Anchor einmal, ob die Cloud {wolke.adressName(zugang.url)} gemeint ist, danach meldest du dich an. Dein Passwort steht nicht darin.</p>
       <input className="feld code" readOnly value={link} aria-label="Link" onFocus={(e) => e.target.select()} />
     </Dialog>
   );

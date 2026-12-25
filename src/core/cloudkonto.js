@@ -3,7 +3,7 @@
  * Faktor. Zugang und Anmeldung stehen in core/cloud.js.
  */
 
-import { verbinde, uebersetze, eigeneAdresse, EIMER } from "./cloud.js";
+import { verbinde, uebersetze, eigeneAdresse, eingabeMerken, EIMER } from "./cloud.js";
 
 const NEUE_FASSUNG = "Dafür braucht dein Supabase-Projekt die neue Fassung von wolke.sql. Öffne dort "
   + "den SQL Editor, füge den Inhalt der Datei ein und drücke Run. Deine Daten bleiben erhalten.";
@@ -105,6 +105,7 @@ export async function passwortVergessen(kennung) {
   const k = await verbunden();
   const email = String(kennung || "").trim();
   if (!email) throw new Error("Trag oben deine E-Mail ein, dorthin geht der Link.");
+  await eingabeMerken(email);
   oderFehler(await k.auth.resetPasswordForEmail(email, { redirectTo: eigeneAdresse() }));
 }
 

@@ -96,8 +96,12 @@ vollständig; geprüft wird nur mit erfundenen Konten und Beispieldaten.
   jede `rpc("…")` der App in `wolke.sql` steht.
 - **(156)** Konto löschen: erst die Vorprüfung, dann die Dateien über die
   Speicher-Schnittstelle, dann Konto und Zeilen per `on delete cascade`.
-- **(157)** Kein stilles Umstellen der Cloud per Link (`zugangUebernehmen`): Die Einstellungen
-  fragen mit beiden Adressen nach.
+- **(157)** Ein Zugang aus einem Link wird immer bestätigt, mit der Adresse im Klartext
+  (`zugangFrage`), auch wenn noch keiner eingetragen ist. Kam die Anmeldung aus einem Link und
+  gehört das Gerät noch zu keinem Konto, fragt der erste Abgleich, ob es das eigene ist. Nicht
+  gefragt wird, wer die Adresse am Gerät selbst eingegeben hat (`eingabeMerken`: anmelden, Konto
+  anlegen, Passwort vergessen). Vor dieser Klärung geht nichts hinaus.
+  `test/zugang.test.js`, `test-oberflaeche/wege/konto.mjs`.
 - **(240)** Der zweite Faktor (`core/cloudkonto.js`) wird in der Datenbank geprüft: Ab Fassung 8
   gibt `wolke.sql` ohne Code nichts heraus (`anchor_faktor_ok`). Darum bietet die App ihn erst an,
   wenn `anchor_fassung` 8 meldet, und fragt vor jedem Abgleich danach: Die Datenbank meldet sonst

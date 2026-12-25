@@ -13,7 +13,8 @@
  *   passt   dasselbe Konto                       → abgleichen
  *   binden  noch nie abgeglichen, keine Bindung  → binden, abgleichen
  *   unklar  schon abgeglichen, aber ohne Bindung (Geräte von vor dieser
- *           Fassung)                             → einmal fragen, wem sie gehören
+ *           Fassung), oder ein Link hat angemeldet und nicht jemand am
+ *           Gerät                                → einmal fragen
  *   fremd   anderes Konto                        → nicht abgleichen, fragen
  *
  * Gelöst wird „fremd“ durch „Für dieses Konto neu beginnen“: sichern, die
@@ -22,10 +23,10 @@
 
 export const KONTO_SCHLUESSEL = "wolkeKonto";
 
-export function kontoLage({ gebunden = null, aktuell = null, schonAbgeglichen = false } = {}) {
+export function kontoLage({ gebunden = null, aktuell = null, schonAbgeglichen = false, ausLink = false } = {}) {
   if (!aktuell?.id) return "passt";
   if (gebunden?.id === aktuell.id) return "passt";
-  if (!gebunden?.id) return schonAbgeglichen ? "unklar" : "binden";
+  if (!gebunden?.id) return schonAbgeglichen || ausLink ? "unklar" : "binden";
   return "fremd";
 }
 
