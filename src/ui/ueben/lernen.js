@@ -50,7 +50,7 @@ export function useLernen(setId) {
     const [fremd] = fremdeKarten(brauchbare, aufgabe.karte, aufgabe.richtung, 1);
     const stimmt = Math.random() < 0.5 || !fremd;
     const s = stimmt ? seiten : seitenFuer(fremd, aufgabe.richtung);
-    return { behauptung: { text: s.antwort, bild: s.antwortBild },
+    return { behauptung: { art: s.art, text: s.antwort, bild: s.antwortBild },
       wahl: [{ id: "ja", text: "Stimmt", richtig: stimmt }, { id: "nein", text: "Stimmt nicht", richtig: !stimmt }] };
   }, [aufgabe?.schluessel]);
 

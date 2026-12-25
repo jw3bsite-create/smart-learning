@@ -102,7 +102,7 @@
 .kz-auf { display: none; }
 .kz-auf.offen { display: block; animation: einblenden calc(0.25s * var(--wechsel)); }
 .kz-auf > div { min-width: 0; margin-right: -12px; padding: 0 12px 0 36px; }
-.kz-antwort .frage { font-size: calc(21px * var(--fr)); line-height: 1.32; color: var(--f-seite); overflow-wrap: anywhere; }
+.kz-antwort :is(.frage, .punkte-liste) { font-size: calc(21px * var(--fr)); line-height: 1.32; color: var(--f-seite); overflow-wrap: anywhere; }
 .kz-antwort img { max-width: 100%; max-height: 260px; margin: 2px 0 10px; border-radius: 16px; }
 .kz-antwort ol { margin: 0 0 8px; padding-left: 1.3em; color: var(--neben); }
 .kz-antwort li > span { display: block; }

@@ -18,7 +18,7 @@ import { useBreit } from "../ui/bedienung.js";
 import { Bild, Dialog, HakenZeile, MenuePunkt, Stern, SymbolKnopf, WahlBlatt, useTastatur } from "../ui/basis.jsx";
 import Antworten from "../ui/Antworten.jsx";
 import Formel from "../ui/Formel.jsx";
-import { AntwortText, FrageInhalt, Passend } from "../ui/Frage.jsx";
+import { AntwortText, FrageInhalt, LANGE_ANTWORT, langeFrage, Passend } from "../ui/Frage.jsx";
 import KarteBearbeiten from "../ui/KarteBearbeiten.jsx";
 import { STELLEN_EREIGNIS } from "../ui/stellen.js";
 import Tonaufnahme from "../ui/Tonaufnahme.jsx";
@@ -137,13 +137,13 @@ function Karte({ d, aufSchliessen }) {
           <div key={karte.id + ":" + stelle} className={"karteikarte" + (gedreht ? " gedreht" : "")} onClick={d.umdrehen}>
             <section className="karteikarte-seite" aria-hidden={gedreht} inert={gedreht}>
               {kopf(namen[0], d.eintrag?.grund === "falsch" ? "Noch einmal" : d.eintrag?.grund === "erst" ? null : "Zum Festigen noch einmal")}
-              <Passend gross={breit ? 46 : 38} klein={19}><FrageInhalt teile={seiten} bild={{ vergroessern: true }} /></Passend>
+              <Passend gross={breit ? 46 : 38} klein={19} lang={langeFrage(breit)}><FrageInhalt ganz teile={seiten} bild={{ vergroessern: true }} /></Passend>
               <div className="karteikarte-fuss"><Hinweis text={karte.hint} wo={stelle} /></div>
             </section>
             <section className="karteikarte-seite rueck" aria-hidden={!gedreht} inert={!gedreht}>
               {kopf(namen[1])}
-              <Passend gross={breit ? 40 : 34} klein={19}>
-                <AntwortText text={seiten.antwort} />
+              <Passend gross={breit ? 40 : 34} klein={19} lang={LANGE_ANTWORT}>
+                <AntwortText text={seiten.antwort} art={seiten.art} />
                 {/* Trägt das Fragebild Masken, zeigt die Rückseite es offen. */}
                 <Bild kennung={loesungsBild(seiten, masken)} aufgedeckt vergroessern />
               </Passend>

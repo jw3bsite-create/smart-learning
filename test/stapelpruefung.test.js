@@ -84,7 +84,7 @@ test("Aufgabe ohne Kernpunkte, ohne Punkte, ohne Operator; Rechenweg mit einem S
     { vorderseite: "  nenne a. ", rueckseite: "x" },
   ]));
   const w = r.warnungen.join("\n");
-  assert.match(w, /Karte 1: Erwartungshorizont ohne Zeilen/);
+  assert.match(w, /Karte 1: Erwartungshorizont ohne Liste/);
   assert.match(w, /Karte 1: Aufgabe ohne Operator/);
   assert.match(w, /Karte 2: Erwartungshorizont ohne Punkte/);
   assert.match(w, /Karte 3: Rechenweg mit nur einem Schritt/);

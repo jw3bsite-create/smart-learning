@@ -15,6 +15,7 @@ import { useGleiten } from "./gleiten.js";
 import { useKurzmeldung } from "./Kurzmeldung.jsx";
 import { Bild, Knopf, Leer, Pillen, SymbolKnopf, WahlBlatt, useMerker } from "./basis.jsx";
 import Formel, { Vorderseite } from "./Formel.jsx";
+import { AntwortText } from "./Frage.jsx";
 import Seite from "./Seite.jsx";
 
 const ERST = 40;                     // so viele Zeilen je Teil, der Rest auf Tipp
@@ -36,7 +37,7 @@ const Zeile = React.memo(function Zeile({ e, karte, stapel, farbe, offen, geht, 
             <>
               <div className="kz-antwort">
                 {s.frageBild && <Bild kennung={s.frageBild} aufgedeckt />}
-                {s.antwort && <div className="frage"><Formel text={s.antwort} /></div>}
+                <AntwortText text={s.antwort} art={s.art} />
                 {s.antwortBild && <Bild kennung={s.antwortBild} />}
                 <p className="neben">{haengt ? anzahl(e.rueckfaelle, "Rückfall", "Rückfälle")
                   : e.fehler === 1 ? "Einmal falsch" + (e.ueberschaetzt ? ", obwohl du sicher warst" : "") + ", " + datumKurz(e.zuletzt)

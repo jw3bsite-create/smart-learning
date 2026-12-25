@@ -155,7 +155,7 @@ export function useAbruflauf(orte) {
   /* ----------------------------- Was gewusst war -------------------------- */
   const masken = useMaskenVerzeichnis();
   const getippt = lauf.eingabe.trim() || maskenAntwort(teile?.frageBild ? masken.get(teile.frageBild) ?? [] : [], lauf.masken);
-  const punkte = useMemo(() => (teile && !rechenweg && aktiv(einstellungen, "m1") ? kernpunkte(teile.loesung) : []), [teile, einstellungen]);
+  const punkte = useMemo(() => (teile && !rechenweg && aktiv(einstellungen, "m1") ? kernpunkte(teile.loesung, teile.art) : []), [teile, einstellungen]);
   const genau = lauf.phase === "aufgedeckt" && ablauf.stimmtGenau(lauf, teile);
   const keinLeicht = ohneLeicht(punkte.length, lauf.haken.length, lauf.mitHinweis);
   /* Wer trotzdem darauf tippt, liest kurz den Grund. */

@@ -52,7 +52,9 @@ sie wachsen mit „Klein, Normal, Groß“ (`--gr`), die Frage eigens (`--fr`).
 | `--s17`, `--s16` | Lesetext, nie kleiner |
 | `--s13`, `--s15` | nur Leiste und Beschriftung an Linien |
 
-Lange Fragen schrumpfen bis zu einer Grenze (`ui/Frage.jsx`), danach scrollt die Seite.
+Lange Fragen schrumpfen bis zu einer Grenze (`ui/Frage.jsx`), danach scrollt die Seite. Lösungen ab
+vier gezeichneten Zeilen stehen links bündig und etwas kleiner, der Block bleibt in der Mitte. Fragen
+nur, wenn sie in der Größe einer Lösung so lang wären; sonst stünde fast jede links.
 Abgeschnitten wird nichts. `tabular-nums` nur in Spalten.
 
 ## Maße

@@ -1,7 +1,7 @@
 /*
  * Thema abrufen (M6): ein Thema zusammenhängend aus dem Gedächtnis entfalten,
  * wie es Erörterung und mündliche Prüfung verlangen. Erst schreiben oder
- * sprechen, danach die Kernpunkte aller Karten abhaken (Zeilen mit „•“).
+ * sprechen, danach die Kernpunkte aller Karten abhaken (core/kernpunkte.js).
  *
  * Das Ergebnis steht mit Datum in `sessions` (modus "thema") und hat keine
  * Wirkung auf den Plan.
@@ -9,7 +9,7 @@
 
 import React, { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { kernpunkte } from "../core/kernpunkte.js";
-import { istRelevant } from "../core/model.js";
+import { istRelevant, kartenArt } from "../core/model.js";
 import Abhaken from "../ui/abrufen/Abhaken.jsx";
 import { useBreit } from "../ui/bedienung.js";
 import { Knopf, titelKlasse, useMerker } from "../ui/basis.jsx";
@@ -71,7 +71,7 @@ export default function Thema({ setId, aufSchliessen }) {
 
   /* Alle Kernpunkte, je Karte eine Gruppe unter ihrer Vorderseite. */
   const gruppen = useMemo(() => karten.filter((k) => k.art !== "mehrschritt" && istRelevant(k))
-    .map((karte) => ({ karte, punkte: kernpunkte(karte.definition).map((t, i) => ({ id: karte.id + ":" + i, text: t })) }))
+    .map((karte) => ({ karte, punkte: kernpunkte(karte.definition, kartenArt(karte)).map((t, i) => ({ id: karte.id + ":" + i, text: t })) }))
     .filter((g) => g.punkte.length), [karten]);
   const alle = gruppen.flatMap((g) => g.punkte);
   const frueher = useMemo(() => (sitzungen || [])

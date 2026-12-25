@@ -6,7 +6,7 @@
 .heft-zeile .kz-frage { min-height: 68px; padding: 18px 0 18px 18px; font-size: var(--s19); line-height: 1.38; }
 .heft-zeile .kz-frage > i { position: absolute; left: 0; top: 20px; bottom: 20px; width: 4px; border-radius: 2px; background: var(--f-seite); }
 .heft-zeile .kz-auf > div { padding-left: 18px; }
-.heft-zeile .kz-antwort .frage { font-size: calc(22px * var(--fr)); }
+.heft-zeile .kz-antwort :is(.frage, .punkte-liste) { font-size: calc(22px * var(--fr)); }
 .heft-zeile .kz-antwort > .neben { font-size: var(--s16); line-height: 1.4; }
 .heft-zeile .kz-tun { gap: clamp(12px, 4.4vw, 24px); }
 .heft-zeile .kz-tun > button { min-height: 48px; font-size: var(--s17); font-weight: 500; }

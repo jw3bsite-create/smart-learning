@@ -25,7 +25,7 @@ import Meldung from "../ui/abrufen/Meldung.jsx";
 import Ende from "../ui/abrufen/Ende.jsx";
 import NichtsFaellig from "../ui/abrufen/NichtsFaellig.jsx";
 import KarteBearbeiten from "../ui/KarteBearbeiten.jsx";
-import { Passend, FrageInhalt } from "../ui/Frage.jsx";
+import { Passend, FrageInhalt, langeFrage } from "../ui/Frage.jsx";
 import Formel from "../ui/Formel.jsx";
 import { useBreit } from "../ui/bedienung.js";
 import { useWandern, KLEINSTE } from "../ui/abrufen/wandern.js";
@@ -122,9 +122,9 @@ function Karte({ r, aufSchliessen }) {
       <main ref={mitte} className={"abruf-mitte" + (vonStart ? " von-start" : "")} key={wo}>
         <Passend className={"abruf-frage" + (teile.frageBild ? " bild" : "")}
           style={kleiner ? stil : undefined}
-          gross={breit ? 46 : kleiner ? klein : 40} klein={kleiner ? KLEINSTE : 22}>
+          gross={breit ? 46 : kleiner ? klein : 40} klein={kleiner ? KLEINSTE : 22} lang={langeFrage(breit, kleiner)}>
           {r.anlass && !auf && <span className="neben abruf-lage">{r.anlass}</span>}
-          <FrageInhalt teile={teile} aufgedeckt={auf} eingabe={lauf.eingabe} bild={{
+          <FrageInhalt ganz teile={teile} aufgedeckt={auf} eingabe={lauf.eingabe} bild={{
             vergroessern: auf, eingaben: lauf.masken,
             aufEingabe: tippPhase && !rechenweg && !aufgabe.karte.diagramm ? r.maskeSchreiben : undefined }} />
         </Passend>

@@ -70,8 +70,12 @@ und `ui/abrufen/*` zeichnen. Prüfungen: `abruflauf`, `ablauf`, `runde`,
   je Erscheinen neu; genutzt heißt `reviews.mitHinweis`, und „Leicht“ bleibt blass, auch wenn
   alle Punkte sitzen („Nicht mit Hinweis“). In den Karteikarten kommt der Hinweis sofort
   (so gewünscht).
-- **(120)** Kernpunkte: Zeilen mit `•` auf der Rückseite werden nach dem Aufdecken
-  abgehakt. Was daraus folgte (alle: Gut, ab der Hälfte: Schwer, sonst Nochmal), steht nur in
+- **(120)** Kernpunkte: Die Listenzeilen der Rückseite werden nach dem Aufdecken
+  abgehakt. Was eine Liste ist, sagt allein `gliederung` (`core/kernpunkte.js`), für Anzeige,
+  Abhaken, „Thema abrufen“ und Erwartungshorizont: Zeilen mit `•`, `- `, `– `, `* ` und drei oder
+  mehr kurze Zeilen untereinander. Im Zweifel ist es keine: Ein falsch zerlegter Satz sperrt
+  „Leicht“. Gedichte, Rechnungen, Code und Nummeriertes sind keine, Rechenwege und Lückentexte
+  kennen nur `•`. Was daraus folgte (alle: Gut, ab der Hälfte: Schwer, sonst Nochmal), steht nur in
   `reviews.kernpunkte.vorbelegt`, damit sich später vergleichen lässt. Hervorgehoben wird es
   nicht mehr (256). „Leicht“ geht erst, wenn alle abgehakt sind, ob getippt oder im Kopf
   geantwortet. Es fehlt aber nie: Vier Noten stehen immer am selben Platz, sonst tippt der Daumen

@@ -141,8 +141,8 @@ export function stapelPruefen(inhalt, { dateiname = "", katex = null } = {}) {
     if (k.art === "aufgabe") {
       const horizont = erwartungshorizont(k.definition);
       if (!horizont.length)
-        warnungen.push(wo + ": Erwartungshorizont ohne Zeilen mit „•“ — dann gibt es nichts abzuhaken.");
-      else if (!kernpunkte(k.definition).some((z) => /^\(\s*\d/.test(z)))
+        warnungen.push(wo + ": Erwartungshorizont ohne Liste — dann gibt es nichts abzuhaken.");
+      else if (!kernpunkte(k.definition, "aufgabe").some((z) => /^\(\s*\d/.test(z)))
         warnungen.push(wo + ": Erwartungshorizont ohne Punkte. Schreibweise: „• (3) …“.");
       if (!k.operator) warnungen.push(wo + ": Aufgabe ohne Operator (nenne, erläutere, berechne …).");
     }

@@ -5,14 +5,44 @@
  * der kleinsten Größe lässt sich der Platz scrollen. Abgeschnitten wird nie.
  * Gemessen wird vor dem Zeichnen, damit nichts springt, und noch einmal,
  * wenn Bilder oder Formeln nachkommen.
+ *
+ * Mittig liest sich nur Kurzes gut. Mit `lang` steht ein Text ab vier
+ * gezeichneten Zeilen linksbündig und etwas kleiner, als Block weiter in der
+ * Mitte. Gezählt wird am jeweiligen Gerät, ebenfalls vor dem Zeichnen.
  */
 
 import React, { useLayoutEffect, useRef } from "react";
-import { kernpunkte, ohneKernpunkte } from "../core/kernpunkte.js";
+import { gliederung } from "../core/kernpunkte.js";
 import { Bild } from "./basis.jsx";
 import Formel from "./Formel.jsx";
 
-export function Passend({ gross = 40, klein = 22, className = "", children, ...rest }) {
+const AB_ZEILEN = 4;
+/** Für Lösungen: gezählt in der Größe, in der der Text dastünde. */
+export const LANGE_ANTWORT = { faktor: 0.8 };
+/**
+ * Für Fragen: gezählt in der Größe einer Lösung, denn groß gesetzt hat fast jede Frage vier Zeilen. So steht sie
+ * auch klein über der Lösung noch genauso da, `auf` ist sie dort schon klein genug.
+ */
+export const langeFrage = (breit, auf = false) => ({ bei: breit ? 46 : 30, faktor: auf && !breit ? 1 : 0.8 });
+
+/** Wie viele Zeilen Kartentext gezeichnet sind. Gesetzte Formeln zählen nicht, ein hoher Bruch ist eine Zeile. */
+function zeilenZahl(wurzel) {
+  const lagen = [];
+  for (const el of wurzel.querySelectorAll(".frage, .punkte-liste")) {
+    const gang = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), bereich = document.createRange();
+    while (gang.nextNode()) {
+      const n = gang.currentNode;
+      if (!n.data.trim() || n.parentElement.closest(".formel, .nur-vorlesen")) continue;
+      bereich.selectNodeContents(n);
+      for (const r of bereich.getClientRects()) if (r.width) lagen.push([r.top, r.bottom]);
+    }
+  }
+  let zahl = 0, unten = -Infinity;
+  for (const [o, u] of lagen.sort((a, b) => a[0] - b[0])) if ((o + u) / 2 > unten) { zahl += 1; unten = u; }
+  return zahl;
+}
+
+export function Passend({ gross = 40, klein = 22, lang = null, className = "", children, ...rest }) {
   const platz = useRef(null);
   const text = useRef(null);
   const zuletzt = useRef("");       // bleibt: Beim Wiederkommen muss nichts neu gemessen werden
@@ -31,9 +61,25 @@ export function Passend({ gross = 40, klein = 22, className = "", children, ...r
          wird getrennt. */
       t.classList.add("misst");
       const passt = (g) => { t.style.setProperty("--g", g); return t.offsetHeight <= hoehe && t.scrollWidth <= t.clientWidth + 1; };
-      if (!passt(oben)) {
+      const groesste = () => {
+        if (passt(oben)) return oben;
         while (oben - unten > 1) { const mitte = Math.floor((unten + oben) / 2); if (passt(mitte)) unten = mitte; else oben = mitte; }
         passt(unten);
+        return unten;
+      };
+      t.classList.remove("lang");
+      const g = groesste();
+      if (lang) {
+        /* In voller Breite: Beim Aufdecken schrumpft sie mit der Schrift. */
+        if (lang.bei) { t.style.width = "100%"; t.style.setProperty("--g", lang.bei); }
+        const istLang = zeilenZahl(t) >= AB_ZEILEN;
+        t.style.width = "";
+        t.style.setProperty("--g", g);
+        if (istLang) {
+          t.classList.add("lang");
+          unten = Math.min(klein, g); oben = Math.max(unten, Math.min(g, Math.round(gross * lang.faktor)));
+          groesste();
+        }
       }
       t.classList.remove("misst");
     };
@@ -72,27 +118,27 @@ function Luecken({ stuecke, luecke, aufgedeckt, eingabe }) {
   });
 }
 
-/** Die Frageseite einer Aufgabe (core/aufgabenteile.js): Bild, Text oder Lückentext. */
-export function FrageInhalt({ teile, aufgedeckt = false, eingabe = "", bild = {} }) {
+/** Kartentext, wie ihn core/kernpunkte.js gliedert: Absätze und Listen in ihrer Reihenfolge. `liste` zeichnet sie anders. */
+export function AntwortText({ text, art, liste = null }) {
+  let vorher = 0;
+  return gliederung(text, art).map((t, i) => {
+    if (!t.liste) return <div key={i} className="frage"><Formel text={t.absatz} /></div>;
+    const ab = vorher;
+    vorher += t.liste.length;
+    return liste ? <React.Fragment key={i}>{liste(t.liste, ab)}</React.Fragment>
+      : <ul key={i} className="punkte-liste">{t.liste.map((x, j) => <li key={j}><Formel text={x} /></li>)}</ul>;
+  });
+}
+
+/** Die Frageseite einer Aufgabe (core/aufgabenteile.js): Bild, Text oder Lückentext. `ganz`: Sie steht für sich, eine Liste darin als Liste. */
+export function FrageInhalt({ teile, aufgedeckt = false, eingabe = "", bild = {}, ganz = false }) {
   return (
     <>
       {teile.frageBild && <Bild kennung={teile.frageBild} aufgedeckt={aufgedeckt} {...bild} />}
       {teile.stuecke
         ? <div className="frage"><Luecken stuecke={teile.stuecke} luecke={teile.luecke} aufgedeckt={aufgedeckt} eingabe={eingabe} /></div>
-        : teile.frage ? <div className="frage"><Formel text={teile.frage} /></div> : null}
-    </>
-  );
-}
-
-/** Eine Rückseite zum Lesen; Zeilen mit „•“ werden eine Liste. */
-export function AntwortText({ text }) {
-  const punkte = kernpunkte(text);
-  if (!punkte.length) return text ? <div className="frage"><Formel text={text} /></div> : null;
-  const rest = ohneKernpunkte(text);
-  return (
-    <>
-      {rest && <div className="frage"><Formel text={rest} /></div>}
-      <ul className="punkte-liste">{punkte.map((t, i) => <li key={i}><Formel text={t} /></li>)}</ul>
+        : ganz ? <AntwortText text={teile.frage} art={teile.art} />
+          : teile.frage ? <div className="frage"><Formel text={teile.frage} /></div> : null}
     </>
   );
 }

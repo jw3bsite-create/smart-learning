@@ -32,9 +32,9 @@ export function seitenFuer(karte, richtung) {
       .map((s) => s.text).join(" · ");
     const rueckseite = [loesungen, karte.definition].filter(Boolean).join("\n");
     return richtung === "dt"
-      ? { frage: rueckseite, frageBild: karte.defImage,
+      ? { art, frage: rueckseite, frageBild: karte.defImage,
         antwort: mitLuecken, antwortBild: karte.termImage }
-      : { frage: mitLuecken, frageBild: karte.termImage,
+      : { art, frage: mitLuecken, frageBild: karte.termImage,
         antwort: rueckseite, antwortBild: karte.defImage };
   }
 
@@ -42,14 +42,14 @@ export function seitenFuer(karte, richtung) {
     const weg = schritteVon(karte)
       .map((s, i) => (i + 1) + ". " + (s.frage ? s.frage + ": " : "") + s.antwort)
       .join("\n");
-    return { frage: karte.term, frageBild: karte.termImage,
+    return { art, frage: karte.term, frageBild: karte.termImage,
       antwort: weg || karte.definition, antwortBild: karte.defImage };
   }
 
   if (richtung === "dt")
-    return { frage: karte.definition, frageBild: karte.defImage,
+    return { art, frage: karte.definition, frageBild: karte.defImage,
       antwort: karte.term, antwortBild: karte.termImage };
-  return { frage: karte.term, frageBild: karte.termImage,
+  return { art, frage: karte.term, frageBild: karte.termImage,
     antwort: karte.definition, antwortBild: karte.defImage };
 }
 

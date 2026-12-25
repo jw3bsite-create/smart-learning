@@ -26,7 +26,7 @@ import { useBreit, useTippSchutz } from "../bedienung.js";
 import { KLICKBAR, Knopf, useMerker, useTastatur } from "../basis.jsx";
 import { bewegt } from "../uebergang.js";
 import { GLEITEN } from "../gleiten.js";
-import { Passend, FrageInhalt, textStelle } from "../Frage.jsx";
+import { Passend, FrageInhalt, langeFrage, textStelle } from "../Frage.jsx";
 import KarteBearbeiten from "../KarteBearbeiten.jsx";
 import { useAbruflauf } from "../abrufen/lauf.js";
 import { bereitlegen, zurueckNehmen } from "../abrufen/bereit.js";
@@ -257,10 +257,10 @@ function Platz({ r, oben = null, geschafft, fehler, setAb, zurueck = null }) {
     <section className={"tagesfrage" + (feldOffen ? " tippt" : "") + (auf ? " auf" : "")} aria-label={zurueck ? "Fehler von gestern" : "Deine Frage"}>
       {/* Für Tastatur und Vorleser ist allein die Frage der Knopf: In der Antwort stehen eigene. */}
       <div ref={mitte} className="tagesfrage-platz" key={wo} onPointerDown={(e) => { druck.current = { markiert: markiert(), eigen: Boolean(e.target.closest(EIGENER_TIPP)) }; }} onClick={antippen}>
-        <Passend className="tagesfrage-frage" gross={auf ? klein : breit ? 50 : 40} klein={auf ? KLEINSTE : 22} style={auf ? stil : undefined}
+        <Passend className="tagesfrage-frage" gross={auf ? klein : breit ? 50 : 40} klein={auf ? KLEINSTE : 22} lang={langeFrage(breit, auf)} style={auf ? stil : undefined}
           title="Groß öffnen" {...KLICKBAR}>
           {lage && !auf && <span className="neben tagesfrage-stelle">{lage}</span>}
-          <FrageInhalt teile={teile} aufgedeckt={auf} eingabe={lauf.eingabe} />
+          <FrageInhalt ganz teile={teile} aufgedeckt={auf} eingabe={lauf.eingabe} />
         </Passend>
         {auf && <Loesung r={r} breit={breit} gross={breit ? 30 : 26} />}
       </div>

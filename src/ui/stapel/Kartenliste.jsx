@@ -11,13 +11,14 @@ import React, { useMemo, useRef, useState } from "react";
 import { fachStil } from "../../core/aussehen.js";
 import { folgeVon, abschnittKennung } from "../../core/abschnitte.js";
 import { anfangDavon, ERST_ZEIGEN, AM_PC_ZEIGEN } from "../../core/stapelseite.js";
-import { schritteVon } from "../../core/model.js";
+import { kartenArt, schritteVon } from "../../core/model.js";
 import { klausurenVon } from "../../core/klausuren.js";
 import { tagUndMonat } from "../faecher/Klausuren.jsx";
 import { useZiehen } from "../ziehen.js";
 import { useGleiten } from "../gleiten.js";
 import { useDaten } from "../../core/store.jsx";
 import Formel, { Vorderseite } from "../Formel.jsx";
+import { AntwortText } from "../Frage.jsx";
 import { Bild, Menue, MenuePunkt, Symbol, SymbolKnopf } from "../basis.jsx";
 
 /** Was hinter der Frage steht: Antwort, Schritte, Bild, Hinweis. */
@@ -28,7 +29,7 @@ export function Antwort({ karte, ohneText = false }) {
       {karte.termImage && <Bild kennung={karte.termImage} aufgedeckt />}
       {schritte.length > 0 && <ol>{schritte.map((s, i) => (
         <li key={i}>{s.frage && <span className="neben"><Formel text={s.frage} /></span>}<span className="frage"><Formel text={s.antwort} /></span></li>))}</ol>}
-      {karte.definition && !ohneText && <div className="frage"><Formel text={karte.definition} /></div>}
+      {!ohneText && <AntwortText text={karte.definition} art={kartenArt(karte)} />}
       {karte.defImage && <Bild kennung={karte.defImage} aufgedeckt />}
       {karte.hint && <p className="neben">Hinweis: <Formel text={karte.hint} /></p>}
     </div>

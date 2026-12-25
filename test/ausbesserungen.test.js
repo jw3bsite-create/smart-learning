@@ -53,7 +53,7 @@ test("ein Rechenweg hat in den Übungsmodi eine Rückseite", () => {
 test("gewöhnliche Karten bleiben, wie sie waren", () => {
   const karte = { term: "to achieve", definition: "erreichen" };
   assert.deepEqual(seitenFuer(karte, "td"),
-    { frage: "to achieve", frageBild: undefined,
+    { art: "frei", frage: "to achieve", frageBild: undefined,
       antwort: "erreichen", antwortBild: undefined });
   assert.equal(seitenFuer(karte, "dt").frage, "erreichen");
 });

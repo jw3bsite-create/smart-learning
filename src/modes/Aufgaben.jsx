@@ -91,7 +91,7 @@ export default function Aufgaben({ setId, aufSchliessen }) {
   }
 
   const arbeit = phase === "bearbeiten";
-  const vorweg = ohneKernpunkte(karte.definition);
+  const vorweg = ohneKernpunkte(karte.definition, "aufgabe");
   return (
     <Uebung titel={NAME} aufSchliessen={aufSchliessen} art="blatt" rechts={arbeit && <Uhr beginn={beginn.current} minuten={minutenVon(karte)} />}>
       <main className="ueben-seite">

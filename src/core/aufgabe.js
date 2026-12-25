@@ -5,7 +5,7 @@
  * Übung wirkt stärker, wenn sie dem Prüfungsformat entspricht (g = 0,53
  * gegen 0,40). Vorn stehen Operator („Erörtern Sie …“) und Material, dazu
  * eine Zeitvorgabe; bearbeitet wird auf Papier. Die Rückseite ist der
- * Erwartungshorizont: Zeilen mit „•“ (core/kernpunkte.js), Punkte davor in
+ * Erwartungshorizont: eine Liste (core/kernpunkte.js), Punkte davor in
  * Klammern, etwa „• (3) nennt zwei Gegenargumente“. Ohne Klammer zählt ein
  * Punkt.
  *
@@ -21,8 +21,8 @@ export const istAufgabe = (karte) => karte?.art === "aufgabe";
 
 /** Die Punkte des Erwartungshorizonts: [{ text, punkte }]. */
 export function erwartungshorizont(text) {
-  return kernpunkte(text).map((z) => {
-    const m = z.match(/^\(\s*(\d+(?:[.,]\d+)?)\s*(?:P|Pkt|Punkte?)?\.?\s*\)\s*(.*)$/i);
+  return kernpunkte(text, "aufgabe").map((z) => {
+    const m = z.match(/^\(\s*(\d+(?:[.,]\d+)?)\s*(?:P|Pkt|Punkte?)?\.?\s*\)\s*(.*)$/is);
     return m ? { text: m[2].trim(), punkte: Number(m[1].replace(",", ".")) } : { text: z, punkte: 1 };
   });
 }

@@ -7,7 +7,7 @@ import { sprich } from "../../core/speech.js";
 import { ANTWORTFELD, useBreit } from "../bedienung.js";
 import { Bild, Knopf, MenuePunkt, SymbolKnopf, useMerker, useTastatur } from "../basis.jsx";
 import Formel from "../Formel.jsx";
-import { AntwortText, FrageInhalt, Passend } from "../Frage.jsx";
+import { AntwortText, FrageInhalt, LANGE_ANTWORT, langeFrage, Passend } from "../Frage.jsx";
 import Antworten from "../Antworten.jsx";
 import Zeichenleiste from "../Zeichenleiste.jsx";
 import { UrteilZeichen } from "./Rahmen.jsx";
@@ -16,9 +16,9 @@ import { UrteilZeichen } from "./Rahmen.jsx";
 export function Frage({ seiten, lage, auf = false, children }) {
   const breit = useBreit();
   return (
-    <Passend className={"abruf-frage" + (seiten.frageBild ? " bild" : "")} gross={breit ? 46 : auf ? 24 : 40} klein={auf ? 17 : 20}>
+    <Passend className={"abruf-frage" + (seiten.frageBild ? " bild" : "")} gross={breit ? 46 : auf ? 24 : 40} klein={auf ? 17 : 20} lang={langeFrage(breit, auf)}>
       {lage && !auf && <span className="neben abruf-lage">{lage}</span>}
-      <FrageInhalt teile={seiten} aufgedeckt={false} bild={{ vergroessern: true }} />
+      <FrageInhalt ganz teile={seiten} aufgedeckt={false} bild={{ vergroessern: true }} />
       {children}
     </Passend>
   );
@@ -29,13 +29,13 @@ export function Frage({ seiten, lage, auf = false, children }) {
  * `urteil`: { gut, text } oder null, wenn der Mensch noch entscheidet; ohne
  * `gut` steht nur der Text da, ohne Haken oder Kreuz.
  */
-export function Loesung({ urteil, eingabe, text, bild, pflicht, children }) {
+export function Loesung({ urteil, eingabe, text, art, bild, pflicht, children }) {
   const breit = useBreit();
   return (
-    <Passend className="abruf-loesung" gross={breit ? 32 : 30} klein={19}>
+    <Passend className="abruf-loesung" gross={breit ? 32 : 30} klein={19} lang={LANGE_ANTWORT}>
       {urteil && <p role="status" className={"ueben-urteil" + (urteil.gut === undefined ? " still" : urteil.gut ? "" : " falsch")}>{urteil.gut !== undefined && <UrteilZeichen gut={urteil.gut} />}{urteil.text}</p>}
       {eingabe && <p className="abruf-getippt neben">Deine Antwort: <Formel text={eingabe} /></p>}
-      <AntwortText text={text} />
+      <AntwortText text={text} art={art} />
       {bild && <Bild kennung={bild} aufgedeckt vergroessern />}
       <Pflicht pflicht={pflicht} />
       {children}
