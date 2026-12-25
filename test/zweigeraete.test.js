@@ -316,7 +316,7 @@ for (const saat of (process.env.SAATEN || "1,2,3,4").split(",").map(Number))
 const infUndIt = async ({ handy, pc }) => {
   await handy(async () => {
     for (const name of ["Inf", "IT"]) {
-      const n = await A.notenfachAnlegen({ fach: name, halbjahr: "J1.1" });
+      const f = await A.fachAnlegen(name), n = await A.notenfachAnlegen({ fach: name, halbjahr: "J1.1", subjectId: f.id });
       await A.leistungAnlegen(n.id, { punkte: name === "IT" ? 11 : 7 });
     }
   });
@@ -347,4 +347,41 @@ fall("Eine Kopie zurückgeholt: Es gilt genau ihr Stand, auch was seither einget
   await handy(kopieZurueck, "probe");
   await einig(handy, pc, handy);
   for (const g of [handy, pc]) assert.deepEqual(await g(fachUndPunkte), ["IT: 11,12", "Inf: 7"]);
+});
+
+const KLAUSURTAG = new Date(2028, 0, 20, 12).getTime();
+/** Eine Klausur anlegen oder ändern wie der Dialog: die übrigen bleiben. wert: [Fach, Kennung, Tage nach KLAUSURTAG oder null zum Löschen, KLAUSURTAG] */
+const klausur = async () => {
+  const [name, id, tage, basis] = wert, f = b.lesen().faecher.find((x) => x.name === name), da = f.klausuren || [];
+  const k = { ordnerIds: [], stapelIds: [], ...da.find((x) => x.id === id), id, name: id, datum: basis + tage * 86400000 };
+  await A.fachAendern(f.id, { klausuren: tage === null ? da.filter((x) => x.id !== id) : da.some((x) => x.id === id) ? da.map((x) => (x.id === id ? k : x)) : [...da, k] });
+};
+const klausuren = () => b.lesen().faecher.flatMap((f) => (f.klausuren || []).map((k) => f.name + " " + k.id + " " + new Date(k.datum).getDate())).sort();
+const mitKlausuren = async ({ handy, pc }, inf, it) => {
+  await infUndIt({ handy, pc });
+  await handy(klausur, ["Inf", "kInf", inf, KLAUSURTAG]);
+  await handy(klausur, ["IT", "kIT", it, KLAUSURTAG]);
+  await einig(handy, pc);
+};
+
+fall("Klausuren: auf zwei Geräten ohne Netz eingetragen, beide bleiben; gelöscht bleibt gelöscht", async ({ handy, pc }) => {
+  await mitKlausuren({ handy, pc }, 0, 5);
+  await handy(klausur, ["Inf", "kA", 1, KLAUSURTAG]);
+  await handy(klausur, ["Inf", "kInf", null]);
+  await warte(5);
+  await pc(klausur, ["Inf", "kB", 2, KLAUSURTAG]);
+  await einig(handy, pc, handy);
+  for (const g of [handy, pc]) assert.deepEqual(await g(klausuren), ["IT kIT 25", "Inf kA 21", "Inf kB 22"]);
+});
+
+fall("Klausuren und zurückgeholte Kopie: Es gilt der Stand der Kopie", async ({ handy, pc }) => {
+  await mitKlausuren({ handy, pc }, 0, 5);
+  await handy(() => db.sicherungAnlegen("probe"));
+  await pc(klausur, ["Inf", "kNeu", 8, KLAUSURTAG]);
+  await pc(klausur, ["Inf", "kInf", 3, KLAUSURTAG]);
+  await pc(klausur, ["IT", "kIT", null]);
+  await einig(pc, handy);
+  await handy(kopieZurueck, "probe");
+  await einig(handy, pc, handy);
+  for (const g of [handy, pc]) assert.deepEqual(await g(klausuren), ["IT kIT 25", "Inf kInf 20"]);
 });

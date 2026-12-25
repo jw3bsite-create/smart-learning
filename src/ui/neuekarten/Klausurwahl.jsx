@@ -20,17 +20,13 @@ export function useKlausurwahl() {
   const [frage, setFrage] = useState(null);        // { setId, weiter, neu }
 
   const nehmen = async (setId, klausur, weiter) => {
-    let k = klausur;
     /* Der alte einzelne Prüfungstermin ist noch keine echte Klausur: Jetzt
-       bekommt er eine Kennung, die an den Karten stehen bleiben kann. */
-    if (k.id === "termin") {
-      const fach = fachVon(stapelVon(setId).subjectId);
-      k = { ...neueKlausur(k), name: k.name };
-      await fachAendern(fach.id, { klausuren: klausurenVon(fach).map((x) => (x.id === "termin" ? k : x)) });
-    }
-    gemerkt.current.set(setId, k);
+       wird er eine, damit die Karten auf ihn zeigen können. */
+    const fach = fachVon(stapelVon(setId).subjectId);
+    if (klausur.id === "termin-" + fach?.id && !fach.klausuren) await fachAendern(fach.id, { klausuren: klausurenVon(fach) });
+    gemerkt.current.set(setId, klausur);
     setFrage(null);
-    weiter(k);
+    weiter(klausur);
   };
   const bisWann = (setId, weiter) => {
     const schon = gemerkt.current.get(setId);

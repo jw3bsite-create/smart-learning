@@ -18,6 +18,7 @@
  * normal im Plan, nur Sortierung und Marke vergessen sie.
  */
 
+import { gleich } from "./feldzeit.js";
 import { aktiv } from "./massnahmen.js";
 import { id, jetzt } from "./model.js";
 import { abrufStapel } from "./fachordner.js";
@@ -40,9 +41,45 @@ export function klausurenVon(fach) {
   if (!fach) return [];
   if (Array.isArray(fach.klausuren)) return fach.klausuren;
   if (fach.pruefungsdatum) {
-    return [{ id: "termin", name: "Prüfung", datum: Number(fach.pruefungsdatum), ordnerIds: [], stapelIds: [] }];
+    /* Die Kennung hängt am Fach: Machen zwei Geräte ohne Netz eine echte daraus, ist es danach dieselbe. */
+    return [{ id: "termin-" + fach.id, name: "Prüfung", datum: Number(fach.pruefungsdatum), ordnerIds: [], stapelIds: [] }];
   }
   return [];
+}
+
+/* ------------------------------- Abgleich ------------------------------- */
+
+/*
+ * Klausuren stehen als Liste am Fach. Gälte beim Abgleich die jüngere Liste
+ * als Ganzes, verlöre eine, die das andere Gerät ohne Netz eintrug. Darum wie
+ * bei den Leistungen: Jede geänderte trägt `geaendert`, gelöschte stehen mit
+ * ihrer Zeit in `klausurenWeg` am Fach.
+ */
+export const klausurStand = (k) => Number(k?.geaendert) || 0;
+const alsKlausur = (k) => { const rest = { ...k }; delete rest.geaendert; return rest; };
+
+/** Die neue Liste eines Fachs mit Zeiten und dem, was gegenüber `fach` fehlt. */
+export function klausurenGestempelt(fach, liste, zeit) {
+  const alte = new Map(klausurenVon(fach).map((k) => [k.id, k])), ids = new Set(liste.map((k) => k.id));
+  const klausuren = liste.map((k) => { const alt = alte.get(k.id); return alt && gleich(alsKlausur(alt), alsKlausur(k)) ? alt : { ...k, geaendert: Math.max(zeit, klausurStand(alt) + 1, (fach.klausurenWeg?.[k.id] || 0) + 1) }; });
+  const weg = [...alte.keys()].filter((id) => !ids.has(id));
+  return { klausuren, ...(weg.length ? { klausurenWeg: { ...fach.klausurenWeg, ...Object.fromEntries(weg.map((id) => [id, zeit])) } } : {}) };
+}
+
+/**
+ * Zwei Fassungen desselben Fachs. `sieger` ist die mit der jüngeren Liste. Was
+ * nur in der anderen steht und keine Zeit trägt, war dort nicht neu, sondern
+ * ist im Sieger gelöscht (Listen von vor dem 25.12.2026).
+ */
+export function klausurenMischen(sieger, andere) {
+  if (!sieger.klausuren && !andere.klausuren) return {};
+  const liste = sieger.klausuren || andere.klausuren, je = new Map(liste.map((k) => [k.id, k])), weg = { ...andere.klausurenWeg };
+  for (const [id, t] of Object.entries(sieger.klausurenWeg || {})) weg[id] = Math.max(weg[id] || 0, t);
+  for (const k of andere.klausuren || []) if (klausurStand(k) > klausurStand(je.get(k.id))) je.set(k.id, k);
+  const raus = [...je.values()].filter((k) => !(weg[k.id] >= klausurStand(k)));
+  return { klausuren: raus.length === liste.length && raus.every((k, i) => k === liste[i]) ? liste
+    : raus.sort((a, b) => (a.datum || 0) - (b.datum || 0) || (a.id < b.id ? -1 : 1)),
+  ...(Object.keys(weg).length ? { klausurenWeg: weg } : {}) };
 }
 
 /* Am Tag der Klausur zählt sie noch, ab dem Tag danach nicht mehr. */

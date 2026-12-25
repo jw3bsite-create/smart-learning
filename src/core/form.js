@@ -167,7 +167,8 @@ export const FORMEN = {
     pruefungsdatum: zeitOderNull, neuProTag: zahl(15, 0, 9999), richtungen, prioritaet: zahl(2, 1, 3),
     reihenfolge: ZAHL_OFFEN,
     klausuren: oderNull(liste(teil(mit(["id", "name", "ordnerIds", "stapelIds"], { id: text(), name: text("Klausur"),
-      datum: zeitOderNull, ordnerIds: liste(textTeil), stapelIds: liste(textTeil) })))),
+      datum: zeitOderNull, ordnerIds: liste(textTeil), stapelIds: liste(textTeil), geaendert: zeit })))),
+    klausurenWeg: oderNull(verzeichnisVon(zeit)),
   }),
   cardstates: mit(["due", "stability", "difficulty", "reps", "lapses", "state"], {
     ...verwaltung, cardId: kennung, richtung: text("td"), setId: kennung, subjectId: kennung,

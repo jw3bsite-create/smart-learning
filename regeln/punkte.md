@@ -16,6 +16,9 @@
   Stapeln; nichts zugeordnet heißt ganzes Fach). `pruefungsdatum` leitet der Datenspeicher aus
   der nächsten ab (`mitKlausurTermin`): Wer liest, bekommt es fertig, wer schreibt, schreibt
   `klausuren`. Endspurt nimmt nur die Stapel der nächsten Klausur.
+- **(281)** Klausuren mischen sich beim Abgleich einzeln, wie Leistungen: Jede trägt
+  `geaendert`, gelöschte stehen mit Zeit in `klausurenWeg` am Fach (`klausurenMischen`).
+  Vorher gewann die jüngere Liste als Ganzes, und eine ohne Netz eingetragene war weg.
 - **(31)** Kalenderdateien (.ics) müssen gefaltet und maskiert werden, sonst verwerfen Apple und
   Google sie still (`core/kalender.js`). Kennungen aus dem Fach, damit ein zweites Einlesen
   denselben Termin aktualisiert.
