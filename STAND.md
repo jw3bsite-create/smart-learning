@@ -9,15 +9,17 @@ Reihenfolge: A, B, E, C, D (nur vorbereiten), dann der Suchtrupp mit `AUFGABEN.m
 |---|---|
 | A Wünsche (A1 bis A3) | fertig, zusammengeführt |
 | B Fehler (B1 bis B19) | fertig, unabhängig durchgesehen, zusammengeführt. 1109 Prüfungen, 109 an der nachgebauten Cloud, alle Klicktests bestanden |
-| E Anker und Anglerfisch | Symbole, Licht, Laune, Logbuch, „Was sitzt“ und Widgetbilder zusammengeführt. „Genug für heute“ ist gebaut (`bau/tauchgang`) und wird nachgebessert |
-| C Klarer machen (C1 bis C25) | Punkteseite in Arbeit (`bau/punkte`), dann Karten, Startseite, zuletzt Fächer zusammenlegen (C5) |
+| E Anker und Anglerfisch | fertig, unabhängig durchgesehen, zusammengeführt. 1132 Prüfungen, alle 30 Klickbereiche bestanden |
+| C Klarer machen (C1 bis C25) | Punkteseite gebaut und durchgesehen, wird nachgebessert (`bau/punkte`). Karten (`bau/karten`) und Startseite (`bau/start`) in Arbeit, zuletzt Fächer zusammenlegen (C5) |
 | Strichliste „Anker leuchtet auf“ | wartet auf die Vorlage |
 | D Adresse | verschoben: wird ein eigener Auftrag (Wunsch vom 24.12.), siehe „Später“ |
 | Teil 2, Suchtrupp | Funde vom ersten Durchgang liegen in `funde/`, sie werden am neuen Stand nachgeprüft |
 
-**Als Nächstes:** „Genug für heute“ zusammenführen, dann Block C.
+**Als Nächstes:** Block C zusammenführen.
 
-Bilder: [Handy](stand/a-handy.webp), [PC](stand/a-pc.webp) für Block A, [Anker vorher und nachher](stand/e-anker.webp).
+**Veröffentlicht** ist seit dem 24.12.2026 der Stand f6bc71f (A, B und E ohne das Rundenende), mit Ja des Nutzers.
+
+Bilder: [Handy](stand/a-handy.webp), [PC](stand/a-pc.webp) für Block A, [Anker vorher und nachher](stand/e-anker.webp), [Logbuch](stand/e-logbuch.webp), [Rundenende](stand/e-rundenende.webp).
 
 ## Entscheidungen, wo der Auftrag offen war
 

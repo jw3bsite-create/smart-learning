@@ -7,8 +7,8 @@
 
 import {
   ABI_MAX, ART_IDS, ARTEN, HALBJAHR_IDS, JE_HALBJAHR, PRUEFUNGEN, PUNKTE_MAX, PUNKTE_MIN,
-  abiStand, alsNote, fachPunkte, faecherIm, gesamtSchnitt, gewichteAusVerhaeltnis, gewichtVon, halbjahrBedarf, halbjahrSchnitt, halbjahrZiel,
-  hatEigeneGewichte, hatPunkte, klammerWirkung, leistungsName, naechsteArbeit, noteKomma, punkteText, sortenVon, verhaeltnisAus, verhaeltnisText, zahlZeigen,
+  abiStand, alsNote, ausstehendVon, fachBestfall, fachPunkte, faecherIm, gesamtSchnitt, gewichteAusVerhaeltnis, gewichtVon, halbjahrBedarf, halbjahrSchnitt, halbjahrZiel,
+  hatEigeneGewichte, hatPunkte, klammerWirkung, leistungsName, naechsteArbeit, noteKomma, ohneNamen, punkteText, sortenVon, verhaeltnisAus, verhaeltnisText, zaehltMit, zahlZeigen,
 } from "./noten.js";
 
 /** Immer mit einer Stelle: „12,0“. So springt die große Zahl nicht. */
@@ -139,10 +139,13 @@ export function abiSatz(lage) {
 export function eintragsArten(notenfach) {
   const sorten = sortenVon(notenfach);
   return [
-    ...sorten.map((s) => ({ id: s.id, name: s.name || "Ohne Namen", art: s.art, sorte: s.id, gewicht: s.gewicht })),
+    ...sorten.map((s) => ({ id: s.id, name: ohneNamen(s) ? "Ohne Namen" : s.name, art: s.art, sorte: s.id, gewicht: s.gewicht, ...(ohneNamen(s) ? { ohneNamen: true } : {}) })),
     ...ART_IDS.filter((a) => !sorten.some((s) => s.art === a)).map((a) => ({ id: "art-" + a, name: ARTEN[a].name, art: a, sorte: null, gewicht: 1 })),
   ];
 }
+
+/** Vorgewählt wird nie eine Art ohne Namen, solange es andere gibt. */
+export const benannte = (arten) => { const mit = arten.filter((a) => !a.ohneNamen); return mit.length ? mit : arten; };
 
 /** Der Eintrag, zu dem eine vorhandene Leistung gehört, sonst ihre Art für sich. */
 export function artVonLeistung(notenfach, leistung) {
@@ -199,7 +202,7 @@ export function noetigFuerMehr(notenfach, eintrag) {
 
 /** Womit „Was brauche ich?“ beginnt: die erste Art, mit der es noch hinaufgeht. */
 export function planBeginn(notenfach) {
-  const arten = eintragsArten(notenfach);
+  const arten = benannte(eintragsArten(notenfach));
   const eintrag = arten.find((a) => noetigFuerMehr(notenfach, a) !== null) || arten[0];
   return { eintrag, punkte: planPunkte(notenfach, eintrag) };
 }
@@ -307,9 +310,35 @@ export const mitSortenPaar = (notenfach, verhaeltnis) => {
   return sortenVon(notenfach).map((s) => (paar && s.id === paar.zwei.id ? { ...s, gewicht: Math.round(paar.eins.gewicht * verhaeltnis * 100) / 100 } : { ...s }));
 };
 
+/**
+ * Der Satz zum Rot im Balken. Ohne Eintrag unter „Noch ausstehend“ gilt ein Fach als fertig, auch
+ * mitten im Halbjahr. Dass es selbst mit lauter 15 nicht mehr geht, stimmt darum erst, wenn das
+ * Halbjahr vorbei ist, das Zeugnis feststeht oder gesagt ist, was noch kommt.
+ */
+export function rotSatz(alle, laufend) {
+  if (Math.round(abiStand(alle).verschenkt) <= 0) return "";
+  const offen = alle.some((n) => !n.deleted && zaehltMit(n) && HALBJAHR_IDS.indexOf(n.halbjahr) >= HALBJAHR_IDS.indexOf(laufend)
+    && fachPunkte(n).vonHand === null && !ausstehendVon(n).anzahl && (fachBestfall(n) ?? PUNKTE_MAX) < PUNKTE_MAX);
+  return offen ? "Rot ist dir bisher entgangen." : "Rot holst du auch mit lauter 15 nicht mehr.";
+}
+
 /** Welches Lernfach zu einem Notenfach gehört: verknüpft, sonst gleicher Name. */
 export const lernfachZu = (notenfach, faecher) => faecher.find((f) => f.id === notenfach?.subjectId)
   || faecher.find((f) => f.name.trim().toLowerCase() === String(notenfach?.fach || "").trim().toLowerCase()) || null;
+
+/** Was zu einem Lernfach gehört. Der gleiche Name gilt nur in Halbjahren, in denen keines verknüpft ist. */
+export function notenfaecherZu(notenfaecher, faecher, fachId) {
+  const da = (notenfaecher || []).filter((n) => n && !n.deleted), verknuepft = da.filter((n) => n.subjectId === fachId);
+  return [...verknuepft, ...da.filter((n) => n.subjectId !== fachId && lernfachZu(n, faecher)?.id === fachId && !verknuepft.some((v) => v.halbjahr === n.halbjahr))];
+}
+
+/** Die Punkte je Lernfach (Mittel seiner Halbjahre), für die Gewichtung der Fragen. */
+export function punkteJeFach(notenfaecher, faecher) {
+  return Object.fromEntries(faecher.flatMap((f) => {
+    const w = notenfaecherZu(notenfaecher, faecher, f.id).map((n) => fachPunkte(n).punkte).filter((x) => x !== null);
+    return w.length ? [[f.id, w.reduce((a, b) => a + b, 0) / w.length]] : [];
+  }));
+}
 
 /**
  * Die Farbe jedes Notenfachs: die seines Lernfachs. Fächer ohne Karten nehmen

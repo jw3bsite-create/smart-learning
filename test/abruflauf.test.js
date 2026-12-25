@@ -4,12 +4,13 @@
  * Abrufen vor dem Umbau vom Dezember 2026 verhielt.
  */
 
+import { tauchText } from "../src/core/tauchgang.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { neuerLauf, aktuelle, einschaetzen, antwortFertig, weiterschreiben, schrittPruefen, hakenUm, stimmtGenau, haeltInne,
   flagFuer, nachBewertung, ergebnisNachtragen, spaeterErneut, karteHeraus, karteErneuern, balkenStuecke, beantwortet, umfangSetzen, nochDazu, wiederInRunde } from "../src/core/abruflauf.js";
 import { rundeBauen, rundeBeginnen, rundeNachziehen, mitErster, mitAugenblick } from "../src/core/rundenbau.js";
-import { rundenLinien, rundenSatz, tageKurz, terminKurz, wannUnterNote } from "../src/core/rundenende.js";
+import { rundenLinien, tageKurz, terminKurz, wannUnterNote } from "../src/core/rundenende.js";
 import { rundeSchnappschuss, rundenOrt, ankerWeg, rundeBegonnen } from "../src/core/runde.js";
 import { NOTEN, KONFIDENZ, neuerZustand } from "../src/core/fsrs.js";
 import { WERTE, werteFuer } from "../src/core/wiedervorlage.js";
@@ -222,9 +223,16 @@ test("Rundenende: Was zu schnell war, zählt nicht und steht auch so da", () => 
   const linien = rundenLinien([{ schluessel: "a:td", note: 3, zuSchnell: true }, { schluessel: "b:td", note: 3, ...vorher },
     { schluessel: "c:td", note: 1, zuSchnell: true }, { schluessel: "c:td", note: 3, ...vorher }], zustand, JETZT);
   assert.deepEqual(linien.map((l) => l.wann), ["nicht gezählt", "12 Tage", "12 Tage"], "kam sie danach richtig dran, gilt das");
-  assert.equal(rundenSatz(linien.map((l) => ({ ...l, tiefer: false }))), "Zwei Karten abgerufen, bald kommen sie wieder.");
-  assert.equal(rundenSatz(linien.slice(0, 1), { offen: 5 }), "Eine Karte ging zu schnell und zählt nicht. Fünf sind heute noch dran.");
-  assert.equal(rundenSatz([linien[0], linien[0]]), "Zwei Karten gingen zu schnell und zählen nicht.");
+});
+
+test("„Hält“ und „fester“ gelten nur für gewertete Antworten, die in der Runde nie falsch waren", () => {
+  const beginn = lerntagBeginn(JETZT), in30 = Object.fromEntries(ids.map((id) => [id + ":td", { ...faellig(id), due: beginn + 30 * TAG + 3600000 }]));
+  const e = (id, note, mehr) => ({ schluessel: id + ":td", note, flag: "normal", verbucht: { vorher: faellig(id), zustand: {} }, ...mehr });
+  const linien = rundenLinien([e("a", 1), e("a", 3), e("b", 3, { flag: "practice" }), e("c", 3), e("c", 3, { flag: "practice" }), e("d", 3), e("d", 1), e("e", 3, { zuSchnell: true })], in30, JETZT);
+  assert.deepEqual(linien.map((l) => [l.haelt, l.tiefer]), [[false, false], [false, false], [true, true], [false, false], [false, false]]);
+  assert.equal(tauchText(linien).satz, "Vier Karten, eine hält länger als zwei Wochen.");
+  assert.equal(tauchText(linien.slice(0, 1)).satz, "Eine Karte abgerufen, bald kommt sie wieder.");
+  assert.equal(tauchText(linien.slice(0, 2)).satz, "Zwei Karten abgerufen, bald kommen sie wieder.");
 });
 
 test("Startseite und groß: Aus dem Augenblick gilt nur, was zur selben offenen Karte gehört", () => {
@@ -318,13 +326,9 @@ test("Am Ende sinken genau die gekonnten Linien", () => {
     { schluessel: "c:td", note: 1, verbucht: { vorher: faellig("c"), zustand: {} } },
   ];
   const linien = rundenLinien(ergebnisse, { "a:td": stand(18), "b:td": stand(2), "c:td": faellig("c") }, JETZT);
-  assert.deepEqual(linien.map((l) => [l.alt, l.neu, l.tiefer]), [[0, 18, true], [0, 2, true], [0, 0, false]]);
-  assert.equal(rundenSatz(linien), "Eine Karte kommt erst in über zwei Wochen wieder.");
-  assert.equal(rundenSatz(linien, { offen: 34 }), "Eine Karte kommt erst in über zwei Wochen wieder. 34 sind heute noch dran.");
-  assert.equal(rundenSatz(linien.slice(1)), "Eine Karte sitzt jetzt fester.");
-  assert.equal(rundenSatz(linien, { uebung: true }), "Drei Karten geübt. Deine Termine bleiben, wie sie sind.");
-  const viele = Array.from({ length: 28 }, (_, i) => ({ schluessel: "k" + i, alt: 0, neu: i < 20 ? 5 : 0, tiefer: i < 20 }));
-  assert.equal(rundenSatz(viele), "28 Karten abgerufen. Die meisten sitzen jetzt fester.");
+  assert.deepEqual(linien.map((l) => [l.alt, l.neu, l.tiefer]), [[0, 18, true], [0, 2, false], [0, 0, false]], "b war in dieser Runde falsch");
+  const neu = rundenLinien([{ schluessel: "a:td", note: 3, verbucht: { vorher: null, zustand: {} } }], { "a:td": { ...faellig("a"), due: JETZT + 600000 } }, JETZT);
+  assert.deepEqual([neu[0].alt, neu[0].wann, neu[0].tiefer], [-1, "10 Min.", false], "in zehn Minuten wieder da heißt nicht fester");
   assert.deepEqual([0, 1, 18, 163, 400].map(tageKurz), ["heute noch", "1 Tag", "18 Tage", "5 Monate", "1,1 Jahre"]);
 });
 

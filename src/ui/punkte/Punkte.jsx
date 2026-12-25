@@ -13,6 +13,7 @@ import { faecherIm, laufendesHalbjahr } from "../../core/noten.js";
 import { notenFarben } from "../../core/punkteseite.js";
 import { FACHFARBEN } from "../Farbwahl.jsx";
 import { ersetze } from "../wege.js";
+import { useKurzmeldung } from "../Kurzmeldung.jsx";
 import Uebersicht from "./Uebersicht.jsx";
 import Fach from "./Fach.jsx";
 
@@ -24,6 +25,8 @@ export default function Punkte({ fachId = null }) {
   const laufend = laufendesHalbjahr(notenfaecher, einstellungen.aktuellesHalbjahr).id;
   const [gewaehlt, setGewaehlt] = useState(() => offen?.halbjahr || laufend);
   const farben = useMemo(() => notenFarben(notenfaecher, faecher, VORRAT), [notenfaecher, faecher]);
+  /* Hier und nicht in den beiden Ansichten: So übersteht „Zurücknehmen“ einen Blick ins Fach. */
+  const [melden, meldung] = useKurzmeldung();
   /* Ein Halbjahr mit Fächern gilt als das laufende, sobald man es wählt: für
      Ziele, Startseite und das nächste Öffnen. Ein leeres sieht man nur an. */
   const waehlen = (h, neu = false) => {
@@ -33,6 +36,11 @@ export default function Punkte({ fachId = null }) {
   /* Ein Fach, das es nicht mehr gibt (gelöscht, alter Verweis). */
   const fehlt = Boolean(fachId) && !offen;
   useEffect(() => { if (fehlt) ersetze("/punkte"); }, [fehlt]);
-  if (offen) return <Fach key={offen.id} notenfach={offen} farben={farben} />;
-  return <Uebersicht halbjahr={gewaehlt} waehlen={waehlen} laufend={laufend} farben={farben} />;
+  return (
+    <>
+      {offen ? <Fach key={offen.id} notenfach={offen} farben={farben} melden={melden} />
+        : <Uebersicht halbjahr={gewaehlt} waehlen={waehlen} laufend={laufend} farben={farben} melden={melden} />}
+      {meldung}
+    </>
+  );
 }

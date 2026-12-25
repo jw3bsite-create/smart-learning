@@ -59,7 +59,7 @@ vollständig; geprüft wird nur mit erfundenen Konten und Beispieldaten.
   `leistungAendern`, `leistungLoeschen` ändern, sonst fehlt der Stempel.
 - **(216)** Lernstände folgen aus den Antworten: abrufen.md.
 - **(217)** Stellen und Runden (`core/stellen.js`): zuerst sofort in `localStorage`, nach zwei
-  Sekunden Ruhe in die Ablage `stellen`. Es gilt der jüngere Stand als Ganzes. Wer nur
+  Sekunden Ruhe in die Ablage `stellen`. Je Eintrag gilt der jüngere Stand als Ganzes. Wer nur
   öffnet, schreibt nichts (`gleicheStelle`). Hier liegt auch, welcher Vorschlag der Startseite
   weggetippt ist (`vorschlag:<name>`): Einstellungen gehen nicht mit dem Abgleich.
 - **(246)** Der Stand des Abgleichs steht nicht im Bestand (`wolkeLesen`, `wolkeAbonnieren`): Jeder

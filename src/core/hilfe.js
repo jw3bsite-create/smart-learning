@@ -94,6 +94,15 @@ export const FRAGEN = [
     ],
   },
   {
+    id: "rundenende", gruppe: "lernen",
+    frage: "Was zeigen die Linien am Ende einer Runde?",
+    antwort: [
+      "Jede Linie ist eine Karte aus der Runde. Je tiefer sie hängt, desto später kommt die Karte wieder. An der tiefsten hängt der Anker.",
+      "Ein Tipp ins Wasser überspringt die Fahrt nach unten. Danach ziehst du mit dem Finger, dem Mausrad oder den Pfeiltasten wieder hinauf und siehst dir die anderen Linien an.",
+      "„Nicht gezählt“ heißt, dass du zu schnell bewertet hast. Hinter den drei Punkten oben rechts steht jede Karte der Runde. Dort zählst du sie doch oder änderst eine Bewertung.",
+    ],
+  },
+  {
     id: "ruhen", gruppe: "lernen",
     frage: "Was heißt „Stapel ruhen lassen“?",
     antwort: [
@@ -264,7 +273,7 @@ export const FRAGEN = [
     id: "logbuch", gruppe: "rueckblick",
     frage: "Was zählt als Tag am Stück, und was macht der Fisch?",
     antwort: [
-      "Ein Tag zählt ab fünf Karten, gelernt oder geübt. Die Zahl stellst du unter Einstellungen, Lernen ein. Zwei Ruhetage im Monat halten deine Reihe. Tippst du auf der Startseite auf die Lerntage, geht das Logbuch auf, mit deiner längsten Reihe und den Ruhetagen, die du noch hast.",
+      "Ein Tag zählt ab fünf Karten, gelernt oder geübt. Die Zahl stellst du unter Einstellungen, Lernen ein. Zwei Ruhetage im Monat halten deine Reihe. Tippst du auf der Startseite oder am Ende einer Runde auf die Lerntage, geht das Logbuch auf, mit deiner längsten Reihe und den Ruhetagen, die du noch hast.",
       "Das Licht am Anker wächst mit jedem Tag am Stück. Ein Tag ohne Lernen macht es um ein Drittel kleiner, auch ein Ruhetag. Ganz aus geht es nie.",
       "Morgens ist der Fisch neugierig, tagsüber froh, abends wird er müde, und nachts schläft er, auch wenn für heute nichts mehr wartet. Lernst du, weckt ihn jede Karte ein Stück, nach fünf ist er wach. Am 7. und am 30. Tag und wenn du deine längste Reihe überholst, strahlt er.",
     ],
@@ -336,7 +345,7 @@ export const FRAGEN = [
     frage: "Wie werden das Abi-Ziel und „was ich noch brauche“ gerechnet?",
     antwort: [
       "Das Abi hat höchstens 900 Punkte. Anchor rechnet grob: Jedes Halbjahr bringt seinen Schnitt × 10 ein (höchstens 150), die Prüfungen deinen Schnitt × 20 (höchstens 300). Einbringungspflichten und doppelt zählende Kurse kennt die Rechnung nicht.",
-      "Die Leiste: voll ist, was deine Halbjahre schon einbringen. Rot dahinter liegt, was mit den eingetragenen Punkten selbst im besten Fall nicht mehr zu holen ist. Blass ist die Hochrechnung, wenn es so weitergeht. Der Strich ist dein Ziel.",
+      "Die Leiste: voll ist, was deine Halbjahre schon einbringen. Rot dahinter liegt, was dir bisher entgangen ist; steht unter „Noch ausstehend“, was noch kommt, nur das, was auch mit lauter 15 nicht mehr zu holen ist. Blass ist die Hochrechnung, wenn es so weitergeht. Der Strich ist dein Ziel.",
       "Unter „Abi“ stehen die vier Halbjahre und die Prüfungen als Säulen, die offenen mit deinem jetzigen Schnitt. Der gestrichelte Strich zeigt, was du ab jetzt im Schnitt brauchst: im laufenden Halbjahr, in denen danach und in den Prüfungen.",
       "Die Ziele der Halbjahre folgen von selbst deinem Abi-Ziel. Ein eigenes setzt du mit einem Tipp auf „Ziel …“ neben dem Schnitt; „Automatisch“ holt die Rechnung zurück.",
       "Im Fach steht, welche Punktzahl die nächste Leistung braucht, damit das Fach selbst aufs Ziel kommt. Geht das auch mit 15 nicht mehr, steht es nur dort.",
@@ -358,7 +367,8 @@ export const FRAGEN = [
     id: "sorten", gruppe: "punkte",
     frage: "Wie lege ich Test, Klassenarbeit oder GFS an?",
     antwort: [
-      "Im Fach über die drei Punkte, „Sorten und genaue Gewichte“: Jede Sorte hat ein Gewicht, das für alle Leistungen dieser Sorte gilt. Eine weitere, etwa GFS, legst du bei ihrer Art an.",
+      "Im Fach über die drei Punkte, „Sorten und genaue Gewichte“: Jede Sorte hat ein Gewicht, das für alle Leistungen dieser Sorte gilt. Eine weitere, etwa GFS, legst du bei ihrer Art an. Einen Namen braucht jede.",
+      "Steht irgendwo noch „Ohne Namen“, tipp beim Eintragen darauf und gib ihr einen. Punkte und Gewicht bleiben.",
       "Beim Eintragen wählst du die Sorte mit einem Tipp. Zählt eine einzelne Leistung anders, tippst du sie später an: Unter „Name und Gewicht“ bekommt sie ihr eigenes.",
       "Bezeichnungen zählen sich selbst: Klassenarbeit 1, Test 2. Ein eigener Name geht trotzdem.",
       "„Für alle Fächer“ bei der Gewichtung setzt dieselben Sorten im ganzen Halbjahr.",
@@ -368,7 +378,9 @@ export const FRAGEN = [
     id: "faecher-uebernehmen", gruppe: "punkte",
     frage: "Wie übernehme ich meine Fächer ins nächste Halbjahr?",
     antwort: [
-      "Oben das leere Halbjahr antippen, dann „Fächer übernehmen“. Angeboten werden die Fächer der anderen Halbjahre und deine Lernfächer, zum Ankreuzen. Später geht es über die drei Punkte.",
+      "Oben das leere Halbjahr antippen. Beim ersten Mal fragt Anchor, ob die Fächer aus dem vorigen mitkommen, und du wählst ab, was nicht passt. Später geht es über „Fächer übernehmen“, auch hinter den drei Punkten. Dort stehen zusätzlich die Fächer der anderen Halbjahre und deine Lernfächer.",
+      "Fehlt ein Fach, das es im vorigen Halbjahr gab, steht das unter den Säulen: Übernimm es oder sag „Gehört nicht dazu“, dann fragt Anchor in diesem Halbjahr nicht mehr danach. Solange eines fehlt, steht neben der Hochrechnung, ohne welches Fach sie rechnet.",
+      "Von selbst wird nichts eingetragen, und gleich danach lässt sich beides zurücknehmen.",
       "Mit kommen Name, Sorten, Gewichte und die Verknüpfung zum Lernfach, keine Punkte.",
     ],
   },

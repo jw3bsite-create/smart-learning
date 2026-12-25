@@ -1,10 +1,13 @@
 /*
  * Das Logbuch: Tage am Stück, Rekord und Ruhetage, darüber der Anglerfisch mit
- * seinem Licht. Es öffnet sich mit einem Tipp auf die Lerntage der Startseite.
+ * seinem Licht. Es öffnet sich mit einem Tipp auf die Lerntage.
  * Gerechnet wird in core/straehne.js und core/laune.js. Hier steht nie ein
  * Vorwurf, auch nach langer Pause nicht. Solange ältere Antworten noch laden
  * (`verlaufDa`), bleiben Fisch und Zahlen leer, sonst feierte er einen Rekord,
  * der keiner ist. Ihr Platz bleibt.
+ *
+ * `ohneWeg`: Am Ende einer Runde führt es nirgendwohin. „Zurück“ von dort
+ * begänne sonst eine neue Runde.
  */
 
 import React, { useMemo, useState } from "react";
@@ -16,7 +19,7 @@ import { gehe } from "./wege.js";
 import { Dialog, Zeile } from "./basis.jsx";
 import { Fisch } from "./Fisch.jsx";
 
-export default function Logbuch({ aufSchliessen }) {
+export default function Logbuch({ aufSchliessen, ohneWeg = false }) {
   const { reviews, einstellungen, offen, verlaufDa } = useDaten();
   const mindest = Number(einstellungen.mindesttagAbrufe) || undefined;
   const [jetzt] = useState(Date.now);
@@ -34,7 +37,7 @@ export default function Logbuch({ aufSchliessen }) {
         <p className="neben unten-16">Je mehr Tage am Stück, desto weiter leuchtet der Anker, und ganz aus geht er nie.</p>
         <Zeile name="Längste Reihe" wert={anzahl(beste, "Tag", "Tage") + (rekord ? ", seit heute" : "")} />
         <Zeile name="Ruhetage übrig" unter="in diesem Monat" wert={s.ruhetageUebrig + " von " + RUHETAGE_JE_MONAT} />
-        <Zeile name="Fortschritt ansehen" pfeil onClick={() => { aufSchliessen(); gehe("/statistik"); }} />
+        {!ohneWeg && <Zeile name="Fortschritt ansehen" pfeil onClick={() => { aufSchliessen(); gehe("/statistik"); }} />}
       </div>
     </Dialog>
   );

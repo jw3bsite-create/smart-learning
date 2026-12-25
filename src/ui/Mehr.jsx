@@ -113,7 +113,7 @@ export default function Mehr() {
         </button>
       </div>
       <Zeile name="Punkte" onClick={() => gehe("/punkte")}
-        wert={abi.hochgerechnet === null ? "" : Math.round(abi.hochgerechnet) + " von " + (abi.ziel ?? ABI_MAX)} />
+        wert={abi.hochgerechnet === null ? "" : Math.round(abi.hochgerechnet) + (abi.ziel === null ? " von " + ABI_MAX : ", Ziel " + abi.ziel)} />
       </div>
       <div className="spalte-rechts">
       <h2 className="mehr-erste unten-12">Anders lernen</h2>
