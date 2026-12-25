@@ -26,6 +26,7 @@
 .faeden dt { font-size: var(--s16); line-height: 1.25; white-space: pre-line; -webkit-hyphens: auto; hyphens: auto; }
 .faeden .stark::before { background: linear-gradient(transparent, var(--text)); } .faeden .stark::after { background: var(--text); }
 .faeden .stark dt { color: var(--text); }
+.faeden small { display: block; margin-top: 8px; font-size: var(--s15); }
 .faeden .leer::after { background: var(--linie); } .faeden .leer dd { color: var(--neben); font-weight: 400; }
 .faeden.viele dd { font-size: var(--s16); }
 

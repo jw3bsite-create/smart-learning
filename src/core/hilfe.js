@@ -272,7 +272,9 @@ export const FRAGEN = [
     frage: "Wie wird gemessen, was ich behalte?",
     antwort: [
       "Gemessen, nicht geschätzt: Wie oft wusstest du eine Karte noch, wenn sie nach einem Tag, einer Woche oder einem Monat wiederkam?",
-      "Dass es mit der Zeit weniger wird, ist eingeplant, deshalb kommen die Karten wieder. Fällt es unter zwei Drittel, stell im Fach unter den drei Punkten ein, dass du mehr behalten willst.",
+      "Unter jeder Linie steht, auf wie vielen Abfragen sie beruht. Einen Abstand mit weniger als 20 Abfragen zeigt Anchor nicht, da wäre der Wert Zufall.",
+      "Steigt der Wert mit dem Abstand, heißt das meist nicht, dass Warten hilft: Lange Pausen bekommen nur Karten, die schon gut sitzen, und die weißt du eher.",
+      "Wird es mit der Zeit weniger, ist das eingeplant, deshalb kommen die Karten wieder. Fällt es unter zwei Drittel, stell im Fach unter den drei Punkten ein, dass du mehr behalten willst.",
     ],
   },
   {
