@@ -33,6 +33,9 @@
 - **(53)** Abschnitte sind keine Karten (`core/abschnitte.js`): Sie stehen am Stapel, die
   Karte trägt `abschnitt`. Nach jeder Änderung folgt `order` der Anzeige (`nachAnzeigeOrdnen`).
 - **(130)** Eine Überschrift wird allein gezogen; `kartenGliedern` ordnet `abschnitte` mit.
+- **275** Fehlt der Vorderseite die Frage (`core/ohnefrage.js`), steht blass „Was genau sollst du
+  dazu wissen?“ darunter, nie als Sperre. Im Zweifel nichts: Vokabeln, Formeln, Bilder, kurze
+  Antworten und beidseitige Stapel sind ausgenommen, ein falscher Hinweis würde überlesen.
 - **(106)** Bearbeiten springt zur Karte: `/stapel/<id>/bearbeiten/<karte>`.
 - **(214)** Verlässt man einen unbenannten, leeren Stapel, fragt die App, ob er weg soll
   (`istLeererStapel`).

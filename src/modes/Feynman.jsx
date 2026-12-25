@@ -16,7 +16,7 @@ import { useBreit } from "../ui/bedienung.js";
 import { Dialog, Knopf, MenuePunkt, titelKlasse, useMerker } from "../ui/basis.jsx";
 import { useKurzmeldung } from "../ui/Kurzmeldung.jsx";
 import { bestaetigen } from "../ui/Rueckfragen.jsx";
-import { useSprachmodell } from "../ui/sprachmodell.js";
+import { useModellDa } from "../ui/sprachmodell.js";
 import Uebung, { NichtsZuUeben } from "../ui/ueben/Rahmen.jsx";
 import WachsFeld from "../ui/WachsFeld.jsx";
 import { gehe } from "../ui/wege.js";
@@ -38,7 +38,8 @@ export default function Feynman({ erklaerungId, aufSchliessen }) {
 function Schreiben({ erklaerung, aufSchliessen }) {
   const { erklaerungFortschreiben, erklaerungLoeschen } = useDaten();
   const breit = useBreit();
-  const mitKi = useSprachmodell();
+  const modell = useModellDa();
+  const mitKi = modell.lage === null ? null : modell.lage === "da";
   const [melden, meldung] = useKurzmeldung();
   const letzte = erklaerung.fassungen[erklaerung.fassungen.length - 1]?.text || "";
   /* Was noch in keiner Fassung steht, bleibt im Gerät, auch wenn man geht. */
@@ -56,21 +57,24 @@ function Schreiben({ erklaerung, aufSchliessen }) {
   const luecken = erklaerung.offeneLuecken || [];
   const unveraendert = text === letzte;
 
-  const behalten = async (gefunden) => {
-    await erklaerungFortschreiben(erklaerung.id, text, gefunden);
-    /* Was während der Prüfung dazukam, steht noch in keiner Fassung. */
+  const behalten = async () => {
+    await erklaerungFortschreiben(erklaerung.id, text, null);
+    /* Was währenddessen dazukam, steht noch in keiner Fassung. */
     setEntwurf((alt) => (alt === text ? null : alt));
   };
-  const nurBehalten = async () => { await behalten(null); melden("Fassung behalten"); };
+  const nurBehalten = async () => { await behalten(); melden("Fassung behalten"); };
   const pruefen = async () => {
     setLaeuft(true); setFehler("");
+    /* Erst behalten, dann fragen: Das Ergebnis gehört zu genau dieser Fassung, auch wenn inzwischen weitergeschrieben wird. Und
+       scheitert es, liegt der Text nicht nur im Entwurf auf diesem Gerät, geprüft wird vielleicht am anderen. */
+    await behalten();
     try {
       const gefunden = await ki.frageJson({ prompt: "feynman", nutzerText: "Thema: " + erklaerung.thema + "\n\nMeine Erklärung:\n" + text,
         zweck: "Lücken in einer Erklärung", temperatur: 0.2, hoechstensZeichen: 1500 });
-      await behalten(Array.isArray(gefunden) ? gefunden.slice(0, 5) : []);
+      await erklaerungFortschreiben(erklaerung.id, text, Array.isArray(gefunden) ? gefunden.slice(0, 5) : []);
       if (da.current) window.scrollTo({ top: 0 });
     } catch (e) {
-      if (da.current) setFehler(String(e?.message || e));
+      if (da.current) { setFehler((e instanceof TypeError ? "Das Sprachmodell hat nicht geantwortet." : String(e?.message || e)) + " Deine Fassung ist behalten."); modell.nachsehen(); }
     }
     if (da.current) setLaeuft(false);
   };
@@ -89,7 +93,7 @@ function Schreiben({ erklaerung, aufSchliessen }) {
     <Uebung titel={NAME} aufSchliessen={aufSchliessen} art="blatt" rechts={<span className="ueben-stand">{n === 1 ? "1 Wort" : n + " Wörter"}</span>}
       menue={<>
         {erklaerung.fassungen.length > 0 && <MenuePunkt symbol="uhr" onClick={() => setFassungen(true)}>Frühere Fassungen</MenuePunkt>}
-        {mitKi === false && <MenuePunkt symbol="sprechblase" onClick={() => gehe("/einstellungen/erweitert")}>Sprachmodell einrichten</MenuePunkt>}
+        {["aus", "nie"].includes(modell.lage) && <MenuePunkt symbol="sprechblase" onClick={() => gehe("/einstellungen/erweitert")}>Sprachmodell einrichten</MenuePunkt>}
         <MenuePunkt symbol="muell" gefahr onClick={loeschen}>Löschen</MenuePunkt>
       </>}>
       <main className="ueben-seite">
@@ -114,10 +118,11 @@ function Schreiben({ erklaerung, aufSchliessen }) {
         {fehler && <p className="fehlt" role="alert">{fehler}</p>}
       </main>
       <footer className="ueben-unten">
+        {modell.satz && <p className="neben modell-weg" role="status">{modell.satz}</p>}
         {lage === "fertig" && unveraendert ? <Knopf art="voll breit" onClick={aufSchliessen}>Fertig</Knopf>
           : mitKi === false ? <Knopf art="voll breit" disabled={!n || unveraendert} onClick={nurBehalten}>Fassung behalten</Knopf>
-            : <Knopf art="voll breit" disabled={laeuft || zuKurz} onClick={pruefen}>{laeuft ? "Wird gelesen …" : zuKurz ? "Noch etwas kurz" : erklaerung.runden ? "Noch einmal prüfen" : "Lücken finden"}</Knopf>}
-        {mitKi && n > 0 && !unveraendert && !laeuft && <button type="button" className="abruf-leise" onClick={nurBehalten}>Ohne Prüfung behalten</button>}
+            : <Knopf art="voll breit" disabled={laeuft || zuKurz || mitKi === null} onClick={pruefen}>{laeuft ? "Wird gelesen …" : zuKurz ? "Noch etwas kurz" : erklaerung.runden ? "Noch einmal prüfen" : "Lücken finden"}</Knopf>}
+        {mitKi && n > 0 && !unveraendert && <button type="button" className="abruf-leise" onClick={nurBehalten}>Ohne Prüfung behalten</button>}
         {genugRunden(erklaerung) && unveraendert && <button type="button" className="abruf-leise" onClick={genug}>Für heute genug</button>}
       </footer>
       {meldung}

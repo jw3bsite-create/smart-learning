@@ -18,6 +18,7 @@ import { flushSync } from "react-dom";
 import { rundenOrt } from "../core/runde.js";
 import { useAbruflauf } from "../ui/abrufen/lauf.js";
 import Kopf from "../ui/abrufen/Kopf.jsx";
+import Hinweis from "../ui/abrufen/Hinweis.jsx";
 import Loesung from "../ui/abrufen/Loesung.jsx";
 import { WegBisher } from "../ui/abrufen/Rechenweg.jsx";
 import Unten from "../ui/abrufen/Unten.jsx";
@@ -25,8 +26,8 @@ import Meldung from "../ui/abrufen/Meldung.jsx";
 import Ende from "../ui/abrufen/Ende.jsx";
 import NichtsFaellig from "../ui/abrufen/NichtsFaellig.jsx";
 import KarteBearbeiten from "../ui/KarteBearbeiten.jsx";
-import { Passend, FrageInhalt } from "../ui/Frage.jsx";
-import Formel from "../ui/Formel.jsx";
+import { Passend, FrageInhalt, langeFrage } from "../ui/Frage.jsx";
+import Herkunft from "../ui/Herkunft.jsx";
 import { useBreit } from "../ui/bedienung.js";
 import { useWandern, KLEINSTE } from "../ui/abrufen/wandern.js";
 import { useTastatur } from "../ui/basis.jsx";
@@ -122,18 +123,17 @@ function Karte({ r, aufSchliessen }) {
       <main ref={mitte} className={"abruf-mitte" + (vonStart ? " von-start" : "")} key={wo}>
         <Passend className={"abruf-frage" + (teile.frageBild ? " bild" : "")}
           style={kleiner ? stil : undefined}
-          gross={breit ? 46 : kleiner ? klein : 40} klein={kleiner ? KLEINSTE : 22}>
+          gross={breit ? 46 : kleiner ? klein : 40} klein={kleiner ? KLEINSTE : 22} lang={langeFrage(breit, kleiner)}>
+          {r.herkunft && <Herkunft {...r.herkunft} />}
           {r.anlass && !auf && <span className="neben abruf-lage">{r.anlass}</span>}
-          <FrageInhalt teile={teile} aufgedeckt={auf} eingabe={lauf.eingabe} bild={{
+          <FrageInhalt ganz teile={teile} aufgedeckt={auf} eingabe={lauf.eingabe} bild={{
             vergroessern: auf, eingaben: lauf.masken,
             aufEingabe: tippPhase && !rechenweg && !aufgabe.karte.diagramm ? r.maskeSchreiben : undefined }} />
         </Passend>
         {rechenweg && !auf && <WegBisher r={r} />}
         {auf && <Loesung r={r} breit={breit} />}
         <div className="abruf-rand">
-          {r.hinweisDa && (lauf.mitHinweis
-            ? <p className="abruf-hinweis"><Formel text={r.hinweis} /></p>
-            : <button type="button" className="textknopf" onClick={r.hinweisZeigen}>Hinweis zeigen</button>)}
+          <Hinweis r={r} />
           <Meldung r={r} umbauen={setBearbeitet} />
         </div>
       </main>

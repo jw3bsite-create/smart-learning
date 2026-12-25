@@ -19,7 +19,7 @@ export const MASSNAHMEN = [
   { id: "m2", schalter: "einschaetzungDanach", titel: "Einschätzung nach dem Antworten",
     text: "Erst antworten, dann einschätzen, dann aufdecken. Urteile über eine schon gegebene Antwort sind genauer als Vorhersagen. Sicher, aber falsch Beantwortetes kommt nach einer Woche noch einmal zur Nachprüfung." },
   { id: "m1", schalter: "kernpunkte", titel: "Kernpunkte abhaken",
-    text: "Zeilen der Rückseite, die mit • beginnen, werden beim Aufdecken zur Abhakliste und belegen die Bewertung vor. Ohne getippte Stichworte gibt es bei solchen Karten kein Leicht." },
+    text: "Eine Liste auf der Rückseite hakst du nach dem Aufdecken ab: Zeilen mit Punkt oder Strich am Anfang oder mindestens drei kurze untereinander. „Leicht“ geht erst, wenn alle Punkte sitzen." },
   { id: "m4", schalter: "bruecke", titel: "Brücke aus den Übungsmodi",
     text: "Nach einer guten Runde Karteikarten, Lernen oder Test: die richtigen Karten, die bald fällig sind, gleich echt abrufen. Der Mindesttag für die Strähne gilt immer." },
   { id: "m5", schalter: "spaeteWiedervorlage", titel: "Spätere Wiedervorlage",

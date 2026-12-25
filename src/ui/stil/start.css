@@ -13,7 +13,15 @@
 .passend-text { margin: auto; width: 100%; text-align: center; font-size: calc(var(--g) * 1px * var(--fr)); }
 .passend-text .frage { font-size: 1em; line-height: 1.13; letter-spacing: -0.018em; text-wrap: balance; overflow-wrap: break-word; }
 .passend-text.misst .frage { overflow-wrap: normal; }
+/* Ab vier Zeilen (Frage.jsx) links bündig, der Block bleibt in der Mitte. */
+.passend-text.lang { width: fit-content; max-width: 100%; text-align: left; }
+.passend-text.lang .frage { line-height: 1.3; letter-spacing: -0.01em; text-wrap: pretty; }
+.passend-text.lang .ueben-urteil { justify-content: flex-start; }
 .passend-text .bild-huelle, .passend-text img { margin: 0 auto 14px; max-height: 200px; max-width: 100%; border-radius: 18px; }
+/* Woher die Karte kommt: eine Zeile, lange Namen enden mit Punkten. Mit Breite 0 dehnt ein langer Name den Textblock nicht. */
+.herkunft { display: flex; align-items: center; justify-content: center; gap: 8px; width: 0; min-width: 100%; margin-bottom: 14px; font: 400 var(--s15)/1.3 var(--schriftart); }
+.herkunft + :is(.abruf-lage, .tagesfrage-stelle) { margin-top: -10px; }
+.passend-text.lang .herkunft { justify-content: flex-start; }
 .luecke { display: inline-block; min-width: 2.2em; padding: 0 0.15em; border-bottom: 2px solid var(--akzent-text); line-height: 1.05; }
 .luecke.offen { color: var(--akzent-text); }
 
@@ -30,6 +38,8 @@
 .tagesfrage-stelle { display: block; margin-bottom: 14px; font-family: var(--schriftart); font-size: var(--s16); }
 .tagesfrage.auf .tagesfrage-frage { flex: 0 1 auto; min-height: 56px; max-height: 45%; padding: 22px 8px 6px; }
 .tagesfrage.auf .tagesfrage-frage .passend-text { width: var(--frage-breite, 100%); opacity: 0.8; }
+.tagesfrage-hinweis { flex: none; display: flex; justify-content: center; align-items: center; min-height: 48px; }
+.tagesfrage-hinweis .abruf-hinweis { max-height: 76px; }
 .tagesfrage-frage.wandert { overflow: visible; }
 .tagesfrage .abruf-loesung { padding: 8px 8px 24px; }
 .tagesfrage .abruf-unten { max-width: none; min-height: 126px; padding: 0; }
@@ -162,6 +172,7 @@
   .tagesfrage-frage { padding: 20px 8px; }
   .tagesfrage.tippt .tagesfrage-platz { height: 242px; }
   .tagesfrage-platz .passend-text .frage { line-height: 1.12; letter-spacing: -0.02em; }
+  .tagesfrage-platz .passend-text.lang .frage { line-height: 1.3; letter-spacing: -0.01em; }
   .tagesfrage-stelle { margin-bottom: 12px; font-size: var(--s17); }
   .tagesfrage .abruf-unten { max-width: 640px; min-height: 132px; }
   .tagesfrage .abruf-loesung .passend-text { margin-block: auto; }
@@ -228,7 +239,8 @@
   .gleichung-knoepfe .knopf { min-height: 56px; padding: 6px 0; font-size: var(--s17); }
   .gleichung-knoepfe .knopf.weiss { padding: 6px 32px; font-size: var(--s18); }
 }
-.punkte-liste { display: grid; gap: 0.4em; margin: 0; padding: 0; list-style: none; text-align: left; }
-.punkte-liste li { position: relative; padding-left: 1.1em; overflow-wrap: break-word; }
+.punkte-liste { display: grid; gap: 0.4em; margin: 0; padding: 0; list-style: none; text-align: left; font-family: var(--fragenschrift); font-weight: var(--fragen-gewicht); line-height: 1.24; }
+.passend-text .punkte-liste { width: fit-content; max-width: 100%; margin-inline: auto; } .passend-text.lang .punkte-liste { margin-inline: 0; }
+.punkte-liste li { text-wrap: pretty; position: relative; padding-left: 1.1em; overflow-wrap: break-word; }
 .punkte-liste li::before { content: ""; position: absolute; left: 0.2em; top: 0.58em; width: 0.3em; height: 0.3em; border-radius: 50%; background: currentColor; opacity: 0.7; }
-.frage + .punkte-liste { margin-top: 0.7em; }
+.frage + .punkte-liste, .frage + .kernpunkte { margin-top: 0.6em; } .punkte-liste + .frage, .kernpunkte + .frage { margin-top: 0.9em; }

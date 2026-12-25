@@ -126,13 +126,13 @@ function Aufgabe({ f, nummer, antwort, setzen, urteile, selbst }) {
       </div>
       {f.art === "zuordnen" ? <Paare f={f} antwort={antwort || {}} setzen={setzen} urteile={urteile} /> : (
         <>
-          <div className="test-frage"><FrageInhalt teile={f.seiten} bild={{ vergroessern: true }} /></div>
-          {f.behauptung && <div className="test-behauptung"><AntwortText text={f.behauptung.text} />{f.behauptung.bild && <Bild kennung={f.behauptung.bild} vergroessern />}</div>}
+          <div className="test-frage"><FrageInhalt ganz teile={f.seiten} bild={{ vergroessern: true }} /></div>
+          {f.behauptung && <div className="test-behauptung"><AntwortText text={f.behauptung.text} art={f.behauptung.art} frage={f.seiten.frage} />{f.behauptung.bild && <Bild kennung={f.behauptung.bild} vergroessern />}</div>}
           {f.wahl && <Auswahl wahl={f.wahl} gewaehlt={antwort} gezeigt={gezeigt} waehlen={(m) => setzen(m.id)} mitZiffern={false} />}
           {f.art === "schreiben" && (gezeigt ? (
             <div className="test-loesung">
               {antwort && <p className="neben">Deine Antwort: <Formel text={antwort} /></p>}
-              {gut !== true && <AntwortText text={f.seiten.antwort} />}
+              {gut !== true && <AntwortText text={f.seiten.antwort} art={f.seiten.art} frage={f.seiten.frage} />}
               {gut !== true && f.seiten.antwortBild && <Bild kennung={f.seiten.antwortBild} aufgedeckt vergroessern />}
               {gut === null && <SelbstUrteil mitEnter={false} aufGewusst={() => selbst(true)} aufNicht={() => selbst(false)} />}
             </div>

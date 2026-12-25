@@ -35,7 +35,7 @@ export function normalisiere(text, opt = {}) {
   // Eine Formel wird als Klartext verglichen: niemand tippt Formelbefehle.
   let s = alsKlartext(String(text || "")).toLowerCase().trim();
   if (ohneKlammern) s = s.replace(/[([{][^)\]}]*[)\]}]/g, " ");
-  if (satzzeichenEgal) s = s.replace(/[.,;:!?¡¿"'`´„“”«»…\-–—_*]/g, " ");
+  if (satzzeichenEgal) s = s.replace(/[.,;:!?¡¿"'`´„“”«»…\-–—_*•]/g, " ");
   s = umschrift(s);
   if (zeichenEgal) s = ohneZeichen(s);
   s = s.replace(/\s+/g, " ").trim();

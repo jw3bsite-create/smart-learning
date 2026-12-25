@@ -34,6 +34,8 @@ export const FRAGEN = [
       "Abrufen ist der Weg, der den Lernplan bewegt: Hier entscheidet sich, wann eine Karte wiederkommt.",
       "Frage lesen, Antwort im Kopf bilden oder tippen, dann sagen, wie sicher du bist. Damit deckst du auf. Danach bewertest du dich selbst. „Lieber tippen“ gilt für die eine Karte.",
       "Das geht gleich auf der Startseite, Frage für Frage an derselben Stelle. Ein Tipp auf die Frage, die Antwort oder den Anker zeigt dieselbe Runde groß. Schließt du sie, geht es auf der Startseite genau dort weiter.",
+      "Steht in der Lösung eine Liste, hakst du nach dem Aufdecken ab, was du hattest. Eine Liste sind Zeilen mit Punkt oder Strich am Anfang und mindestens drei kurze Zeilen untereinander, wenn die Frage nach mehreren Dingen fragt. Beginnt eine Zeile mit einer Zahl oder Formel, bleibt der Strich davor als Minus stehen.",
+      "Hat die Karte einen Hinweis, kannst du ihn dir nach zehn Sekunden zeigen lassen. Nach dem Aufdecken steht er nicht mehr da.",
       "Mit der Zeit zeigt deine Sicherheit, ob dein Gefühl stimmt: Wie oft war „sicher“ wirklich richtig? Das steht unter Mehr, Einschätzung.",
       "Die Bewertung gibst du immer selbst, auch wenn das Getippte Zeichen für Zeichen stimmt. Ehrlich bewerten ist Teil des Lernens.",
     ],
@@ -222,6 +224,7 @@ export const FRAGEN = [
     antwort: [
       "Alles Eingelesene wartet, bis du es gesehen hast: aus Dateien, Fotos, Quizlet und vom Sprachmodell. Nur was du selbst tippst, ist gleich dabei. So lernst du nur, was du wirklich brauchst.",
       "Je Karte eine Frage: Willst du das in einem Jahr noch wissen? „Ja“ nimmt sie fürs Abi auf. „Nur kurz“ lernt sie bis zur Klausur, danach kommt sie nicht mehr dran. „Nein“ legt sie weg, im Stapel bleibt sie gespeichert.",
+      "Steht vorn nur ein Begriff wie „Osmose“, fragt Anchor klein darunter, was genau du dazu wissen sollst. Mach dann eine Frage daraus, sonst passt beim Abrufen jede Antwort. Du kannst es auch lassen.",
       "Stimmt ein ganzer Stapel, geht im Stapel auch „Alle auf einmal“. Umentscheiden kannst du dich jederzeit über die drei Punkte an der Karte.",
     ],
   },

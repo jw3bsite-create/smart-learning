@@ -3,6 +3,9 @@
  * damit jeder Modus nachschlagen kann, ohne die ganze App einzubinden.
  */
 
+import { kernpunkte } from "../core/kernpunkte.js";
+import { kartenArt } from "../core/model.js";
+
 export const MODI = [
   { id: "karten", name: "Karteikarten", symbol: "stapel",
     text: "Durchblättern und umdrehen, mit Vorlesen und Selbsteinschätzung." },
@@ -31,7 +34,7 @@ export const MODI = [
 export function modiFuer(karten) {
   const lebende = (karten || []).filter((k) => k && !k.deleted);
   const mitAufgaben = lebende.some((k) => k.art === "aufgabe");
-  const mitKernpunkten = lebende.some((k) => k.art !== "aufgabe" && /^\s*•/m.test(k.definition || ""));
+  const mitKernpunkten = lebende.some((k) => !["aufgabe", "mehrschritt"].includes(k.art) && kernpunkte(k.definition, kartenArt(k), k.term).length > 0);
   return MODI.filter((m) => (!m.nurMitAufgaben || mitAufgaben) && (!m.nurMitKernpunkten || mitKernpunkten));
 }
 

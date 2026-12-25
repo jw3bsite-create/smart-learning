@@ -9,7 +9,7 @@
 .neue-mitte div.frage, .neue-mitte .punkte-liste, .neue-mitte ol.frage { font-family: var(--fragenschrift); font-weight: var(--fragen-gewicht); font-size: calc(24px * var(--fr)); line-height: 1.34; overflow-wrap: anywhere; }
 .neue-mitte ol.frage { display: grid; gap: 0.5em; margin: 0; padding-left: 1.3em; } .neue-mitte ol.frage .neben { display: block; font: 400 var(--s16)/1.4 var(--schriftart); }
 .neue-mitte .bild { max-height: 34dvh; margin-top: 20px; } .neue-mitte hr + .bild { margin-top: 0; }
-.neue-mitte > .neben { margin: 28px 0 0; line-height: 1.45; } .neue-mitte > .neben + .neben { margin-top: 10px; }
+.neue-mitte > .neben { margin: 28px 0 0; line-height: 1.45; } .neue-mitte > .neben + .neben { margin-top: 10px; } .neue-mitte > .frage-fehlt { margin-top: 12px; }
 .neue-antwort { width: 100%; padding: 0; border: 0; background: none; color: var(--text); resize: none; font-family: var(--fragenschrift); font-weight: var(--fragen-gewicht); font-size: calc(24px * var(--fr)); line-height: 1.34; }
 .neue-antwort::placeholder { color: var(--neben); opacity: 1; } .neue-antwort:focus { outline: none; }
 .neue-vorschlag { margin-top: 20px; padding: 16px 20px; border-radius: 22px; background: var(--flaeche); font-size: var(--s18); line-height: 1.4; }

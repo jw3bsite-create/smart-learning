@@ -35,7 +35,7 @@ export function testBauen(karten, { anzahl = 20, arten = {}, richtung = "td", zu
       const [fremd] = fremdeKarten(karten, karte, r, 1);
       const stimmt = zufall() < 0.5 || !fremd;
       const s = stimmt ? seiten : seitenFuer(fremd, r);
-      frage.behauptung = { text: s.antwort, bild: s.antwortBild };
+      frage.behauptung = { art: s.art, text: s.antwort, bild: s.antwortBild };
       frage.wahl = [{ id: "ja", text: "Stimmt", richtig: stimmt }, { id: "nein", text: "Stimmt nicht", richtig: !stimmt }];
     }
     return frage;

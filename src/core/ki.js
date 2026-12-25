@@ -73,13 +73,15 @@ export function eingerichtet(zugang) {
   return Boolean(zugang.adresse);
 }
 
-/** Läuft der Dienst gerade? Bei LM Studio heißt das: Ist der Server an? */
-export async function erreichbar(zugang) {
+/** Läuft der Dienst gerade? Bei LM Studio heißt das: Ist der Server an? Ein PC, der aus ist, antwortet sonst minutenlang nicht. */
+export async function erreichbar(zugang, hoechstensMs = 4000) {
   if (!eingerichtet(zugang)) return { gut: false, text: "Nicht eingerichtet." };
   if (zugang.anbieter === "anthropic")
     return { gut: true, text: "Wird beim ersten Aufruf geprüft." };
+  const abbruch = new AbortController(), uhr = setTimeout(() => abbruch.abort(), hoechstensMs);
   try {
     const antwort = await fetch(zugang.adresse.replace(/\/+$/, "") + "/models", {
+      signal: abbruch.signal,
       headers: zugang.schluessel ? { Authorization: "Bearer " + zugang.schluessel } : {},
     });
     if (!antwort.ok) return { gut: false, text: "Antwort " + antwort.status };
@@ -90,8 +92,8 @@ export async function erreichbar(zugang) {
   } catch (e) {
     return { gut: false, text: zugang.anbieter === "lmstudio"
       ? "LM Studio antwortet nicht — läuft der Server?"
-      : "Kein Anschluss: " + (e?.message || e) };
-  }
+      : "Kein Anschluss: " + (abbruch.signal.aborted ? "keine Antwort" : e?.message || e) };
+  } finally { clearTimeout(uhr); }
 }
 
 /* ------------------------------ Protokoll ------------------------------- */

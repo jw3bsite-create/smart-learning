@@ -28,7 +28,7 @@ const ENTER_PAUSE = 350;
  * `frist`: Zeit in ms, danach gilt, was dasteht. `mild`: Falsches steht ohne
  * Kreuz da (Vorab, dort zählt nichts).
  */
-export default function Schreibfrage({ rahmen, wo, karte, richtung, derStapel, lage, werten, weiter, dochRichtig, pruefen: eigene,
+export default function Schreibfrage({ rahmen, wo, karte, richtung, derStapel, lage, herkunft = null, werten, weiter, dochRichtig, pruefen: eigene,
   mitAnfang = false, frist = null, platzhalter, weissNicht = "Weiß ich nicht", mild = false }) {
   const { einstellungen } = useDaten();
   const feld = useRef(null);
@@ -79,9 +79,9 @@ export default function Schreibfrage({ rahmen, wo, karte, richtung, derStapel, l
       menue={<>{rahmen.menue}<KartenPunkte karte={karte} seiten={seiten} sprachen={sprachen} auf={Boolean(urteil)} /></>}>
       {frist && !urteil && <div className="ueben-uhr" aria-hidden="true"><i key={wo} style={{ animationDuration: frist + "ms" }} /></div>}
       <main key={wo} className="abruf-mitte">
-        <Frage seiten={seiten} lage={lage} auf={Boolean(urteil)} />
+        <Frage seiten={seiten} lage={lage} herkunft={herkunft} auf={Boolean(urteil)} />
         {urteil && (
-          <Loesung text={seiten.antwort} bild={seiten.antwortBild} pflicht={urteil.pflicht}
+          <Loesung text={seiten.antwort} art={seiten.art} frage={seiten.frage} bild={seiten.antwortBild} pflicht={urteil.pflicht}
             eingabe={getippt && urteil.status !== "richtig" ? eingabe : null}
             urteil={urteil.status === "selbst" ? null
               : urteil.status === "falsch" && (urteil.leer || mild) ? { text: "So heißt es" }

@@ -16,12 +16,14 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { heftLage, sicherVorEinerWoche, ZEITRAEUME } from "../core/fehler.js";
 import { haerteZeit, klausurStapel } from "../core/haerte.js";
 import { seitenFuer } from "../core/kartenseiten.js";
+import { ausMehreren } from "../core/ueberfrage.js";
 import { baueFragen, fachGewicht, UMFAENGE } from "../core/mischen.js";
 import { ordnerZweig } from "../core/model.js";
 import { punkteJeFach } from "../core/punkteseite.js";
 import { useDaten } from "../core/store.jsx";
 import { Dialog, MenuePunkt, Pillen } from "../ui/basis.jsx";
 import { SchalterZeile, ZahlZeile } from "../ui/einstellungen/teile.jsx";
+import Herkunft from "../ui/Herkunft.jsx";
 import { useKurzmeldung } from "../ui/Kurzmeldung.jsx";
 import { erstellenOeffnen, zurueckZu } from "../ui/wege.js";
 import UebenEnde, { aufAnhieb, dieFalschen } from "../ui/ueben/Ende.jsx";
@@ -113,7 +115,7 @@ export default function Fragen({ bereichArt = "alles", bereichId = null, zeitrau
     );
   }
 
-  const a = r.aufgabe;
+  const a = r.aufgabe, loesung = seitenFuer(a.karte, a.richtung).antwort;
   const ausnehmen = () => {
     const { karte } = a;
     r.ohneKarte(karte.id);
@@ -124,7 +126,7 @@ export default function Fragen({ bereichArt = "alles", bereichId = null, zeitrau
     <>
       <Schreibfrage wo={a.schluessel} karte={a.karte} richtung={a.richtung} derStapel={a.stapel}
         rahmen={{ ...rahmen, balken: b.balken, rechts: <Noch zahl={b.noch} />, menue: <MenuePunkt symbol="kreuz" onClick={ausnehmen}>Kommt nicht dran</MenuePunkt> }}
-        lage={[a.fach?.name, a.stapel.title].filter(Boolean).join(", ")} frist={haerte.zeit ? haerteZeit(seitenFuer(a.karte, a.richtung).antwort) : null}
+        herkunft={ausMehreren(r.aufgaben.map((x) => x.karte)) && <Herkunft fach={a.fach} stapel={a.stapel} loesung={loesung} />} frist={haerte.zeit ? haerteZeit(loesung) : null}
         werten={r.werten} weiter={r.weiter} />
       {meldung}
     </>
