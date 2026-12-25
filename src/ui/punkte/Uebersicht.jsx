@@ -11,7 +11,6 @@ import { fachStil } from "../../core/aussehen.js";
 import { gehe, zurueck } from "../wege.js";
 import { HilfeLink, Knopf, Leer, Menue, MenuePunkt, Pillen, SymbolKnopf, ZurueckKnopf, useMerker } from "../basis.jsx";
 import Balken from "../Balken.jsx";
-import { useKurzmeldung } from "../Kurzmeldung.jsx";
 import { stellenGelesen } from "../stellen.js";
 import { beantworten, useBeantwortet } from "./beantwortet.js";
 import Saeule from "./Saeule.jsx";
@@ -40,11 +39,10 @@ export function useStehtDa() {
   return da;
 }
 
-export default function Uebersicht({ halbjahr, waehlen, laufend, farben }) {
+export default function Uebersicht({ halbjahr, waehlen, laufend, farben, melden }) {
   const { notenfaecher: alle, faecher, einstellungen, setzeEinstellung, notenfaecherAnlegen, notenfaecherZuruecknehmen } = useDaten();
   const ziele = einstellungen.ziele || {}, anzeige = einstellungen.punkteAnzeige || "beide", abi = halbjahr === "abi";
   const [probe, setProbe] = useState({}), [zuletzt, setZuletzt] = useState(null), [blatt, setBlatt] = useState(null);
-  const [melden, meldung] = useKurzmeldung();
   const da = useStehtDa();
   const zu = () => setBlatt(null);
   const beantwortet = useBeantwortet();
@@ -147,7 +145,6 @@ export default function Uebersicht({ halbjahr, waehlen, laufend, farben }) {
       {blatt === "ziele" && <Ziele aufSchliessen={zu} />}
       {blatt === "gewichtung" && <GewichtungAlle aufSchliessen={zu} />}
       {blatt === "anzeige" && <Anzeige aufSchliessen={zu} />}
-      {meldung}
     </>
   );
 

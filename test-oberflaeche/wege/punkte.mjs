@@ -170,6 +170,11 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, weg, knopf, t
     await imBlatt("Chemie").click(); await imBlatt("8 Fächer übernehmen").click(); await warte(900);
     soll((await noten()).filter((n) => n.halbjahr === "12.2").length === 8, "übernommen: " + (await noten()).length);
     soll(await seite.locator(".punkte-fehlt").count() === 0, "Abgewähltes gilt als vergessen");
+    /* Ein Blick in ein Fach und zurück: Meldung und Rücknahme sind noch da. */
+    await saeule("Mathe").click(); await warte(600);
+    soll(/^\/punkte\/fach\//.test(await weg()) && await seite.locator(".meldung").count() === 1, "im Fach ist die Meldung weg");
+    await knopf("Zurück").click(); await warte(600);
+    soll(await weg() === "/punkte" && await seite.locator(".meldung").count() === 1, "nach dem Zurück ist die Meldung weg");
     await seite.locator(".meldung button").click(); await warte(700);
     soll(JSON.stringify(await noten()) === vorher && (await einstellung("aktuellesHalbjahr")) === lief, "Zurücknehmen stellt den Stand nicht wieder her");
     await knopf("Fächer übernehmen").click(); await warte(400);

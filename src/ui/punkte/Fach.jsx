@@ -12,7 +12,6 @@ import { gehe, zurueck } from "../wege.js";
 import { bestaetigen } from "../Rueckfragen.jsx";
 import { Dialog, Knopf, Menue, MenuePunkt, SymbolKnopf, WahlBlatt } from "../basis.jsx";
 import { Kopf, useVorbei } from "../Seite.jsx";
-import { useKurzmeldung } from "../Kurzmeldung.jsx";
 import Saeule from "./Saeule.jsx";
 import Eintragen, { Arten, Zahlen } from "./Eintragen.jsx";
 import Gewichtung, { Sorten } from "./Gewichtung.jsx";
@@ -47,11 +46,10 @@ function Zeugnis({ notenfach, gerechnet, aufSchliessen }) {
   );
 }
 
-export default function Fach({ notenfach, farben }) {
+export default function Fach({ notenfach, farben, melden }) {
   const { notenfaecher, faecher, einstellungen, notenfachAendern, notenfachLoeschen } = useDaten();
   const [werte, setWerte] = useState({}), [plan, setPlan] = useState(null), [gewichte, setGewichte] = useState(null);
   const [gewaehlt, setGewaehlt] = useState(null), [blatt, setBlatt] = useState(null);
-  const [melden, meldung] = useKurzmeldung();
   const [marke, vorbei] = useVorbei();
   const da = useStehtDa();
   const gezeigt = useMemo(() => (gewichte ? { ...notenfach, artGewicht: gewichte } : notenfach), [notenfach, gewichte]);
@@ -159,7 +157,6 @@ export default function Fach({ notenfach, farben }) {
       {blatt?.art === "zeugnis" && <Zeugnis notenfach={notenfach} gerechnet={lage.genau} aufSchliessen={zu} />}
       {blatt?.art === "lernfach" && <WahlBlatt titel="Welches Fach gehört dazu?" wert={notenfach.subjectId || null} aufSchliessen={zu}
         wahl={[...faecher.map((f) => ({ wert: f.id, name: f.name })), { wert: null, name: "Keins" }]} setzen={(subjectId) => notenfachAendern(notenfach.id, { subjectId })} />}
-      {meldung}
     </div>
   );
 }
