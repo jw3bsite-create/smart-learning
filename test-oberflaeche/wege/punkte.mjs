@@ -209,8 +209,24 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, weg, knopf, t
     await neuLaden(); await warte(900);
     soll(await seite.locator(".punkte-fehlt").count() === 0, "nach dem Neuladen fragt es wieder");
   });
+  await schritt("Zurücknehmen gilt acht Sekunden nach der Uhr, auch wenn Anchor im Hintergrund stand", async () => {
+    /* Im Hintergrund steht der Zeitgeber still, die Uhr nicht: Hier springt sie vor. */
+    const spaeter = (melden) => seite.evaluate((sagen) => { const uhr = Date.now; Date.now = () => uhr() + 9000; if (sagen) document.dispatchEvent(new Event("visibilitychange")); }, melden);
+    const antwort = async () => { await einspielen(seite, { stellen: [{ id: "halbjahr:12.2:sport", inhalt: null, zeit: Date.now() + 60000, updatedAt: Date.now() + 60000, deleted: true }] }); await neuLaden(); await warte(900); };
+    await antwort();
+    await knopf("Gehört nicht dazu").click(); await warte(300);
+    await spaeter(false); await seite.locator(".meldung button").click(); await warte(400);
+    soll(await seite.locator(".punkte-fehlt").count() === 0 && await seite.locator(".meldung").count() === 0, "nach neun Sekunden nahm der Tipp noch zurück");
+    await warte(2300);                                                // bis die eigene Antwort im Bestand steht
+    await antwort();
+    await knopf("Gehört nicht dazu").click(); await warte(300);
+    soll(await seite.locator(".meldung").count() === 1, "keine Meldung");
+    await spaeter(true); await warte(300);
+    soll(await seite.locator(".meldung").count() === 0, "beim Zurückkommen steht die Meldung noch da");
+    await warte(2300);
+  });
   await schritt("Antworten vom anderen Gerät gelten hier auch", async () => {
-    const zeit = Date.now() + 1000;
+    const zeit = Date.now() + 90000;
     await einspielen(seite, { stellen: [{ id: "halbjahr:13.2", inhalt: { zeit }, zeit, updatedAt: zeit, deleted: false },
       { id: "halbjahr:12.2:sport", inhalt: null, zeit, updatedAt: zeit, deleted: true }] });
     await neuLaden(); await warte(900);
