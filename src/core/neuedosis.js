@@ -13,7 +13,7 @@ import { istNeu } from "./fsrs.js";
 import { stapelDerKlausur } from "./klausuren.js";
 import { istRelevant, richtungenFuer, ruht } from "./model.js";
 import { lerntagBeginn } from "./util.js";
-import { heuteEingefuehrt } from "./warteschlange.js";
+import { PLAN_VORGABEN, baueSitzung, heuteEingefuehrt } from "./warteschlange.js";
 
 /** Unter so vielen ungesehenen Abfragen lohnt kein Vorschlag. */
 export const VORSCHLAG_AB = 100;
@@ -44,6 +44,19 @@ export function neueJeFach({ karten, zustaende, stapelVon, faecher, zeit = Date.
   const alle = Object.values(zustaende);
   for (const f of nach.values()) if (f.rest) f.schon = heuteEingefuehrt(alle, f.fach.id, zeit);
   return [...nach.values()].filter((f) => f.rest);
+}
+
+/**
+ * Die Angaben für `dosisSatz` und `dosisVorschlag`. `heuteNeu` gilt für „frei“,
+ * auch wenn gerade ein Limit gesetzt ist. `rueckstau`: Ein Fach, in dem noch
+ * Neues wartet, bekommt gerade keines, weil zu viel überfällig ist (f7).
+ */
+export function neueDosis({ karten, zustaende, stapelVon, faecher, stapel = [], ordner = [], limit = 0, zeit = Date.now(), rueckstauPause = PLAN_VORGABEN.rueckstauPause }) {
+  const jeFach = neueJeFach({ karten, zustaende, stapelVon, faecher, zeit });
+  const s = baueSitzung({ karten, zustaende, stapelVon, faecherVon: () => faecher, umfang: Infinity, zeit, neuGesamt: 0, rueckstauPause });
+  return { jeFach, limit, schon: heuteEingefuehrt(Object.values(zustaende), null, zeit), stapel, ordner, zeit,
+    heuteNeu: s.aufgaben.length - s.faellig,
+    rueckstau: rueckstauPause && jeFach.some((f) => f.limit > 0 && s.rueckstauFaecher.includes(f.fach.id)) };
 }
 
 /**
@@ -83,11 +96,14 @@ export function wannEtwa(tage, zeit = Date.now()) {
 
 const und = (liste) => (liste.length < 2 ? liste.join("") : liste.slice(0, -1).join(", ") + " und " + liste[liste.length - 1]);
 
-/**
- * Die Folge eines Limits in einem Satz. `heuteNeu` ist die Zahl, die überall
- * steht (`offen.neu`); gebraucht wird sie nur bei „frei“.
- */
-export function dosisSatz({ jeFach, limit = 0, schon = 0, heuteNeu = 0, zeit = Date.now() }) {
+export const PAUSE_SATZ = " Solange viel Überfälliges wartet, pausiert Neues.";
+
+/** Die Folge eines Limits in einem Satz; bei Rückstau in zweien, denn das Datum rechnet ihn nicht ein. */
+export function dosisSatz({ rueckstau = false, ...angaben }) {
+  return folge(angaben) + (rueckstau ? PAUSE_SATZ : "");
+}
+
+function folge({ jeFach, limit = 0, schon = 0, heuteNeu = 0, zeit = Date.now() }) {
   if (!jeFach.length) return "Gerade ist jede Karte schon einmal dran gewesen.";
   if (!(limit > 0)) {
     return heuteNeu === 1 ? "So kommt heute eine neue Karte dazu."
@@ -106,9 +122,9 @@ export function dosisSatz({ jeFach, limit = 0, schon = 0, heuteNeu = 0, zeit = D
  * Werte, zählt es nicht mit: Sonst hieße eine Klausur in drei Tagen immer 30.
  * Reicht keiner für zwölf Wochen, ist es der kleinste, der am frühesten fertig ist.
  * null, wenn das Limit schon gewählt ist oder wenig Neues wartet.
- * → { wert, satz, klausur: { fach, reicht } | null }
+ * → { wert, satz, rueckstau, klausur: { fach, reicht } | null }
  */
-export function dosisVorschlag({ jeFach, limit = 0, schon = 0, stapel = [], ordner = [], zeit = Date.now() }) {
+export function dosisVorschlag({ jeFach, limit = 0, schon = 0, stapel = [], ordner = [], rueckstau = false, zeit = Date.now() }) {
   if (limit > 0 || jeFach.reduce((n, f) => n + f.rest, 0) <= VORSCHLAG_AB) return null;
   const laeufe = VORSCHLAGSWERTE.map((wert) => ({ wert, ...durchlauf(jeFach, { gesamt: wert, schon }) }));
   if (laeufe[0].ende === null) return null;
@@ -123,5 +139,5 @@ export function dosisVorschlag({ jeFach, limit = 0, schon = 0, stapel = [], ordn
   const reicht = Boolean(klausur) && laeufe.some(vorher);
   const frueh = Math.max(HOECHSTENS_TAGE, Math.min(...laeufe.map((l) => l.ende)));
   const { wert } = laeufe.find((l) => l.ende <= frueh && (!reicht || vorher(l))) || laeufe[laeufe.length - 1];
-  return { wert, satz: dosisSatz({ jeFach, limit: wert, schon, zeit }), klausur: klausur && { fach: klausur, reicht } };
+  return { wert, satz: folge({ jeFach, limit: wert, schon, zeit }), rueckstau, klausur: klausur && { fach: klausur, reicht } };
 }

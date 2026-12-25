@@ -1,7 +1,7 @@
 /* Neue Karten am Tag: was ein Limit bedeutet und welches sich vorschlagen lässt (core/neuedosis.js). */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { dosisSatz, dosisVorschlag, durchlauf, neueJeFach, wannEtwa } from "../src/core/neuedosis.js";
+import { dosisSatz, dosisVorschlag, durchlauf, neueDosis, neueJeFach, wannEtwa } from "../src/core/neuedosis.js";
 import { baueSitzung, heuteAnstehend } from "../src/core/warteschlange.js";
 import { mitKlausurTermin } from "../src/core/klausuren.js";
 
@@ -89,4 +89,22 @@ test("Vorschlag: Der Stoff der nächsten Klausur soll vorher dran gewesen sein, 
   const eng = mit(3);
   assert.deepEqual([eng.wert, eng.klausur.reicht, eng.klausur.fach.id], [5, false, "d"], "nicht zu schaffen: dann zählen nur die zwölf Wochen");
   assert.equal(mit(14, { stapelIds: ["gibtsnicht"] }).klausur, null, "ohne ungesehenen Stoff zählt die Klausur nicht");
+});
+
+test("„frei“ nennt, was ohne Limit käme, auch wenn gerade eines gilt", () => {
+  const b = bestand(["m", 30, 4], ["d", 30, 5]);
+  const d = neueDosis({ ...b, limit: 5 });
+  assert.deepEqual([d.limit, d.heuteNeu, d.rueckstau], [5, 9, false]);
+  assert.equal(neueDosis(b).heuteNeu, heuteAnstehend({ ...b, neuGesamt: 0 }).neu, "bei „frei“ dieselbe Zahl wie überall");
+});
+
+test("Rückstau: Der Satz verspricht nichts, was die Pause für Neues verhindert", () => {
+  const b = bestand(["m", 320], ["d", 5]);
+  for (let i = 0; i < 20; i += 1) b.zustaende["m" + i + ":td"] = { reps: 3, state: 2, due: jetzt - 3 * TAG, last_review: jetzt - 9 * TAG, eingefuehrt: jetzt - 30 * TAG, subjectId: "m" };
+  const d = neueDosis({ ...b, rueckstauPause: true });
+  assert.equal(d.rueckstau, true);
+  for (const limit of [0, 5]) assert.match(dosisSatz({ ...d, limit }), /\. Solange viel Überfälliges wartet, pausiert Neues\.$/);
+  assert.equal(dosisVorschlag(d).rueckstau, true);
+  assert.equal(neueDosis({ ...b, rueckstauPause: false }).rueckstau, false, "die Lernregel ist aus");
+  assert.equal(neueDosis({ ...b, karten: b.karten.filter((k) => k.setId === "sd" || b.zustaende[k.id + ":td"]), rueckstauPause: true }).rueckstau, false, "im Fach mit Rückstau wartet nichts Neues");
 });

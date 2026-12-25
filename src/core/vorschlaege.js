@@ -11,6 +11,7 @@
 
 import { fehlerListe, heftListe, nurVorhandene, sicherVorEinerWoche } from "./fehler.js";
 import { kalibrierung } from "./kalibrierung.js";
+import { PAUSE_SATZ } from "./neuedosis.js";
 import { pruefenText } from "./neuekarten.js";
 import { tageBisPruefung } from "./warteschlange.js";
 import { anzahl } from "./util.js";
@@ -69,7 +70,7 @@ export function lernvorschlaege({
   }
 
   // 4. Kein Limit für neue Karten, und viele warten: Es käme alles auf einmal.
-  if (dosis) liste.push({ id: "neuedosis", titel: "Neue Karten verteilen", text: dosis.satz, weg: "/einstellungen/lernen/neu", wegtippen: true });
+  if (dosis) liste.push({ id: "neuedosis", titel: "Neue Karten verteilen", text: dosis.satz + (dosis.rueckstau ? PAUSE_SATZ : ""), weg: "/einstellungen/lernen/neu", wegtippen: true });
 
   // 5. Dasselbe Blatt zweimal eingelesen: Es käme alles doppelt.
   if (doppelt) liste.push({ id: "doppelt", titel: doppelt.titel, text: doppelt.text, weg: doppelt.weg, wegtippen: true, merken: doppelt.merken });

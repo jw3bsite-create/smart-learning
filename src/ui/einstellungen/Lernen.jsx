@@ -41,14 +41,15 @@ function MehrAufgaben({ stufe, aufSchliessen }) {
 }
 
 /* Neue Karten am Tag. Kommt man vom Vorschlag der Startseite, steht der Wert
-   zum Bestätigen da; ohne den Tipp auf den Knopf bleibt alles, wie es ist. */
+   zum Bestätigen da; ohne den Tipp auf den Knopf bleibt alles, wie es ist,
+   auch wenn man zum Ansehen eine andere Zahl ins Feld tippt. */
 function NeueKarten({ vorschlagen, setzen }) {
   const angaben = useNeueDosis();
   const [gefragt, setGefragt] = useState(vorschlagen);
   const vorschlag = gefragt ? dosisVorschlag(angaben) : null;
   return (
     <>
-      <ZahlZeile name="Neue Karten am Tag" unter="in allen Fächern zusammen" leer="frei" wert={angaben.limit} setzen={setzen}
+      <ZahlZeile key={vorschlag ? "ansehen" : "gilt"} nurAnsehen={Boolean(vorschlag)} name="Neue Karten am Tag" unter="in allen Fächern zusammen" leer="frei" wert={angaben.limit} setzen={setzen}
         folge={(limit) => dosisSatz({ ...angaben, limit })} />
       {vorschlag && (
         <div className="einst-vorschlag" role="group" aria-label="Vorschlag">
@@ -56,7 +57,8 @@ function NeueKarten({ vorschlagen, setzen }) {
           {vorschlag.klausur && <p className="neben">{vorschlag.klausur.reicht
             ? "Der Stoff für die nächste Klausur in " + vorschlag.klausur.fach.name + " ist dann vorher dran gewesen."
             : "Vor der nächsten Klausur in " + vorschlag.klausur.fach.name + " schaffst du so nicht mehr alles Neue."}</p>}
-          <div>
+          {/* Das Feld behält den Cursor, bis der Tipp gilt: Sonst rückte der Knopf unter dem Finger weg. */}
+          <div onMouseDown={(ev) => ev.preventDefault()}>
             <Knopf art="klein" onClick={() => { vorschlagErledigt("neuedosis"); setzen(vorschlag.wert); }}>Übernehmen</Knopf>
             <Knopf art="klein leer" onClick={() => { vorschlagWegtippen("neuedosis"); setGefragt(false); }}>So lassen</Knopf>
           </div>

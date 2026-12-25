@@ -2,8 +2,7 @@
 
 import { useMemo } from "react";
 import { doppeltVorschlag } from "../core/aehnlich.js";
-import { heuteEingefuehrt } from "../core/warteschlange.js";
-import { VORSCHLAG_AB, dosisVorschlag, neueJeFach } from "../core/neuedosis.js";
+import { VORSCHLAG_AB, dosisVorschlag, neueDosis } from "../core/neuedosis.js";
 import { neueKarten } from "../core/neuekarten.js";
 import { VORSCHLAG } from "../core/stellen.js";
 import { lernvorschlaege } from "../core/vorschlaege.js";
@@ -33,10 +32,9 @@ export function vorschlagErledigt(id) {
 /** Was ein Limit für neue Karten bedeutet: die Angaben für `dosisSatz` und `dosisVorschlag`. */
 export function useNeueDosis(an = true) {
   const { karten, zustaende, stapelVon, faecher, stapel, ordner, offen, einstellungen } = useDaten();
-  return useMemo(() => an && {
-    jeFach: neueJeFach({ karten, zustaende, stapelVon, faecher }), limit: einstellungen.neuGesamtProTag || 0,
-    schon: heuteEingefuehrt(Object.values(zustaende)), heuteNeu: offen.neu, stapel, ordner,
-  }, [an, karten, zustaende, stapelVon, faecher, stapel, ordner, offen, einstellungen.neuGesamtProTag]);
+  /* `offen` und `einstellungen` gehören dazu: Mit ihnen wechseln Uhrzeit und Lernregeln. */
+  return useMemo(() => an && neueDosis({ karten, zustaende, stapelVon, faecher, stapel, ordner, limit: einstellungen.neuGesamtProTag || 0 }),
+    [an, karten, zustaende, stapelVon, faecher, stapel, ordner, offen, einstellungen]);
 }
 
 export function useLernvorschlaege() {

@@ -1,7 +1,7 @@
 /* Vorschläge der Startseite, die nach einer Entscheidung fragen: neue Karten verteilen, doppelte Stapel. */
 export const lage = { bestand: { ungesehen: 300, kopien: 2 } };
 
-export async function pruefen({ seite, schritt, soll, warte, gehe, weg, neuLaden, ausDb, knopf }) {
+export async function pruefen({ seite, schritt, soll, warte, gehe, weg, neuLaden, ausDb }) {
   const eintrag = (text) => seite.locator(".vorschlag", { hasText: text });
   const limit = async () => (await ausDb("settings")).find((s) => s.key === "einstellungen").value.neuGesamtProTag || 0;
   const feld = seite.getByLabel("Neue Karten am Tag");
@@ -87,10 +87,27 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, weg, neuLaden
     soll((await limit()) === 0, "geändert");
   });
 
-  await schritt("Bestätigen setzt den Wert", async () => {
+  /* Getippt wird genau dorthin, wo der Knopf vor dem Tipp steht: Rückte er beim Verlassen des Felds weg, ginge der Tipp daneben. */
+  const tipp = async (name) => { const b = await seite.getByRole("button", { name }).boundingBox(); await seite.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); await warte(400); };
+  await schritt("Solange der Vorschlag steht, ist eine getippte Zahl nur zum Ansehen", async () => {
     await gehe("/einstellungen/lernen/neu", 900);
+    await feld.tap(); await feld.fill("20"); await seite.locator("h3").first().tap(); await warte(300);
+    soll((await limit()) === 0, "beim Verlassen des Felds gespeichert");
+    await feld.tap(); await feld.fill("20"); await tipp("So lassen");
+    soll((await limit()) === 0 && !await seite.locator(".einst-vorschlag").count(), "nach „So lassen“ gilt " + (await limit()));
+    soll((await feld.inputValue()) === "", "die Zahl steht noch im Feld");
+    await feld.fill("7"); await seite.keyboard.press("Tab"); await warte(300);
+    soll((await limit()) === 7, "danach gilt das Feld wieder nicht");
+    const satz = () => seite.locator(".listenzeile", { hasText: "Neue Karten am Tag" }).innerText();
+    await feld.fill(""); const vorschau = await satz(); await seite.keyboard.press("Tab"); await warte(300);
+    soll(/So kommen heute \d+ neue/.test(vorschau) && vorschau === await satz(), "die Vorschau für „frei“ sagt: " + vorschau + " | dann: " + await satz());
+  });
+
+  await schritt("Bestätigen setzt den angebotenen Wert, nicht den getippten", async () => {
+    await gehe("/start", 400); await gehe("/einstellungen/lernen/neu", 900);
+    await feld.tap(); await feld.fill("77");
     const wert = Number(/Bei (\d+) am Tag/.exec(await seite.locator(".einst-vorschlag").innerText())[1]);
-    await knopf("Übernehmen").click(); await warte(400);
+    await tipp("Übernehmen");
     soll([5, 10, 15, 20, 30].includes(wert) && (await limit()) === wert && (await feld.inputValue()) === String(wert), "gesetzt ist " + (await limit()) + " statt " + wert);
     soll(!await seite.locator(".einst-vorschlag").count(), "der Vorschlag steht noch da");
   });

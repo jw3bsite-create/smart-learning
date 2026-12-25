@@ -41,12 +41,12 @@ export function SchalterZeile({ name, unter, an, setzen, disabled = false }) {
 }
 
 /** Eine Zeile mit einer Zahl. Leer schreibt 0; `leer` steht dann im Feld.
-    `folge(zahl)` sagt darunter, was das heißt, schon beim Tippen. */
-export function ZahlZeile({ name, unter, folge = null, wert, setzen, leer = "", von = 0, bis = 500 }) {
+    `folge(zahl)` sagt darunter, was das heißt, schon beim Tippen. `nurAnsehen`: Getipptes gilt nicht, das Verlassen stellt zurück. */
+export function ZahlZeile({ name, unter, folge = null, nurAnsehen = false, wert, setzen, leer = "", von = 0, bis = 500 }) {
   const [text, setText] = useState(null);
   const zahl = text === null ? wert : text === "" ? von : Math.max(von, Math.min(bis, Number(text)));
   const fertig = () => {
-    if (text !== null) setzen(zahl);
+    if (text !== null && !nurAnsehen) setzen(zahl);
     setText(null);
   };
   return (
