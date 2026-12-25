@@ -52,7 +52,8 @@
   `notenfaecherZuruecknehmen` lässt stehen, worin Punkte sind und was der Abgleich vereint hat.
 - **(neu)** Welches Lernfach zu Punkten gehört, sagt überall `lernfachZu`: verknüpft, sonst gleicher
   Name. Nur nach `subjectId` gesucht, fehlten auf der Fachkarte die Punkte aller Fächer, die vor
-  ihrem Lernfach eingetragen wurden.
+  ihrem Lernfach eingetragen wurden. In einem Halbjahr mit einem verknüpften Fach gilt nur dieses
+  (`notenfaecherZu`), sonst zeigte die Karte „Informatik“, obwohl „IT“ verknüpft ist.
 - Die Abiturnote wird nicht gerechnet: Block I und II, Einbringungspflichten und doppelt
   gewichtete Kurse stehen in der Verordnung des Jahrgangs. Ziele und Hochrechnung sind ein
   grobes Gerüst und so beschriftet.

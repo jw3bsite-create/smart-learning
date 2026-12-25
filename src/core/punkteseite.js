@@ -314,6 +314,12 @@ export const mitSortenPaar = (notenfach, verhaeltnis) => {
 export const lernfachZu = (notenfach, faecher) => faecher.find((f) => f.id === notenfach?.subjectId)
   || faecher.find((f) => f.name.trim().toLowerCase() === String(notenfach?.fach || "").trim().toLowerCase()) || null;
 
+/** Was zu einem Lernfach gehört. Der gleiche Name gilt nur in Halbjahren, in denen keines verknüpft ist. */
+export function notenfaecherZu(notenfaecher, faecher, fachId) {
+  const da = (notenfaecher || []).filter((n) => n && !n.deleted), verknuepft = da.filter((n) => n.subjectId === fachId);
+  return [...verknuepft, ...da.filter((n) => n.subjectId !== fachId && lernfachZu(n, faecher)?.id === fachId && !verknuepft.some((v) => v.halbjahr === n.halbjahr))];
+}
+
 /**
  * Die Farbe jedes Notenfachs: die seines Lernfachs. Fächer ohne Karten nehmen
  * der Reihe nach, was von `vorrat` übrig ist, überall gleich.
