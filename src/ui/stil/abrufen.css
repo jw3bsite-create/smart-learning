@@ -66,11 +66,20 @@ button.abruf-noch { min-height: 44px; margin-right: -6px; padding: 0 6px; color:
 .bewertung { --ar: 35px; border-radius: 40px; }
 .antwortpille.bewertung > button { min-height: 68px; border-radius: 35px; font-weight: 600; }
 .bewertung-name { display: block; }
-.bewertung-wann { display: block; margin-top: 3px; font-size: 14px; font-weight: 400; }
+.bewertung-wann, .bewertung-dann { display: block; font-size: min(14px, 3.6vw); font-weight: 400; white-space: nowrap; }
+.bewertung-wann { margin-top: 3px; } .bewertung-dann { color: var(--neben); }
 
-.abruf-meldung { margin-bottom: 8px; display: flex; align-items: center; gap: 6px 16px; max-width: 100%; min-height: 48px; padding: 2px 20px; border-radius: 24px;
-  background: var(--flaeche); font-size: var(--s16); line-height: 1.3; animation: rein calc(0.2s * var(--wechsel)); }
+.abruf-meldung { margin-bottom: 8px; display: flex; align-items: center; gap: 6px 14px; max-width: 100%; min-height: 48px; padding: 2px 20px; border-radius: 24px;
+  background: var(--flaeche); font-size: var(--s16); line-height: 1.2; animation: rein calc(0.2s * var(--wechsel)); }
+.abruf-meldung.weg { visibility: hidden; }
+.abruf-meldung > span { text-wrap: balance; }
 .abruf-meldung .textknopf { flex: none; font-size: var(--s16); }
+.abruf-meldung .symbolknopf { flex: none; margin: -2px -14px -2px -12px; color: var(--akzent-text); }
+
+/* Am Telefon steht im Großen keine Zeile über den Noten: Der Grund liegt kurz darüber, ohne etwas zu verschieben. */
+.bewertung-grund { position: relative; z-index: 2; height: 0; display: flex; justify-content: center; align-items: flex-end; pointer-events: none; }
+.bewertung-grund > .abruf-meldung { flex: none; }
+.abrufen:has(.bewertung-grund) .abruf-rand .abruf-meldung { visibility: hidden; }
 
 .tasten-liste { margin: 0 0 16px; }
 .tasten-liste > div { display: flex; align-items: baseline; gap: 16px; padding: 10px 0; border-top: 1px solid var(--linie); }
@@ -97,9 +106,6 @@ button.abruf-noch { min-height: 44px; margin-right: -6px; padding: 0 6px; color:
 .fall-linie b { position: absolute; left: 0; top: 0; width: 0; height: 100%; transform: translateY(calc(100% * var(--h))); transition: transform var(--fallen); }
 .fall-linie b::before { content: ""; position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 50%; background: var(--text); }
 .viele .fall-linie b::before { left: -2.5px; top: -2.5px; width: 5px; height: 5px; }
-.fall-linie span { position: absolute; top: 14px; left: 0; transform: translateX(-50%); font-size: var(--s16); font-weight: 400; line-height: 1; white-space: nowrap;
-  opacity: 0; transition: opacity calc(0.5s * var(--wechsel)) calc(1.1s * var(--wechsel)); }
-.gesunken .fall-linie span { opacity: 1; }
 .fall-meldung { position: relative; z-index: 2; height: 0; display: flex; justify-content: center; align-items: center; padding: 0 14px; }
 .abruf-ende-text { flex: none; width: 100%; max-width: 560px; margin: 0 auto; padding: 44px 28px 26px; }
 .abruf-ende-text h1 { margin: 14px 0 12px; font-family: var(--titelschrift); font-weight: 400; font-size: calc(47px * var(--gr)); line-height: 1; letter-spacing: -0.028em; }

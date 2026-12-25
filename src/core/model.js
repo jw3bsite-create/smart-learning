@@ -201,10 +201,11 @@ export function ruht(stapel) {
  *
  * `fassung` sagt, nach welchen Regeln das Review entstand. Fassung 2: der
  * Fragemodus prüft Antworten richtig (vorher galt dort jede als falsch), und
- * ein leeres Antwortfeld macht ein Abrufen nicht mehr unglaubhaft.
+ * ein leeres Antwortfeld macht ein Abrufen nicht mehr unglaubhaft. Fassung 3:
+ * Der Termin hängt nicht mehr am Augenblick der Antwort (core/lernstand.js).
  * `ohneEingabe` hält fest, dass im Kopf statt getippt geantwortet wurde.
  */
-export const REVIEW_FASSUNG = 2;
+export const REVIEW_FASSUNG = 3;
 
 export function neuesReview({
   cardId, richtung = "td", setId = null, subjectId = null,

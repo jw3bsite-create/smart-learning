@@ -85,6 +85,8 @@ export default function Pillen({ wahl, wert, setzen, label, className = "", art 
 
   const waehlen = (i) => {
     if (gesperrt || !wahl[i]) return;
+    /* Blass: gerade nicht wählbar. Die Markierung bleibt, `setzen` sagt, warum. */
+    if (wahl[i].blass) { hinstellen(stelle); setzen(wahl[i].wert); return; }
     hinstellen(i);
     if (i === stelle) return;
     setHin(i);
@@ -162,7 +164,7 @@ export default function Pillen({ wahl, wert, setzen, label, className = "", art 
         {wahl.map((w) => <i key={String(w.wert)} data-name={w.name} />)}
       </span></span></span></span>
       {wahl.map((w, i) => (
-        <button key={String(w.wert)} type="button" className={art === "pillen" ? "pille" : "marke-wahl"} aria-pressed={i === stelle} disabled={gesperrt}
+        <button key={String(w.wert)} type="button" className={art === "pillen" ? "pille" : "marke-wahl"} aria-pressed={i === stelle} disabled={gesperrt} aria-disabled={w.blass || undefined}
           onClick={() => { if (Date.now() - bedient.current > 400) waehlen(i); }}>{w.name}</button>
       ))}
     </div>

@@ -40,11 +40,13 @@ export function vorbelegung(anzahl, abgehakt) {
   return NOTEN.NOCHMAL;
 }
 
-/** „Leicht“ gibt es bei Karten mit Kernpunkten nur mit getippten Stichworten. */
-export function leichtErlaubt(anzahl, eingabeLeer, mitHinweis = false) {
-  // Mit Hinweis ist „Leicht“ (sofort gewusst) nie die Wahrheit.
-  if (mitHinweis) return false;
-  return !(anzahl > 0 && eingabeLeer);
+/**
+ * Warum „Leicht“ gerade nicht geht, oder null. Es heißt sofort und mühelos
+ * gewusst: Das stimmt nicht, solange ein Punkt fehlt, und mit Hinweis nie.
+ */
+export function ohneLeicht(anzahl, abgehakt, mitHinweis = false) {
+  if (mitHinweis) return "Nicht mit Hinweis";
+  return abgehakt < anzahl ? "Erst wenn alle Punkte sitzen" : null;
 }
 
 /** Was je Bewertung gespeichert wird (`reviews.kernpunkte`). */

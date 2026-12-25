@@ -17,7 +17,7 @@ import { NOTEN, KONFIDENZ, istNeu } from "./fsrs.js";
 import { fortschrittAnteil, inStuecke, KURZE_RUNDE } from "./fortschritt.js";
 import { gleichwertig } from "./text.js";
 import { schrittBilanz } from "./model.js";
-import { sitzungBeginnen, antworten, zeitlichVorziehen } from "./wiedervorlage.js";
+import { sitzungBeginnen, antworten, zeitlichVorziehen, wannWieder } from "./wiedervorlage.js";
 
 /** So lange steht die Lösung allein, wenn „Sicher“ falsch war (f8). */
 export const INNEHALTEN_MS = 1500;
@@ -42,6 +42,10 @@ export function laufAusRunde(sitzung, s, { danach = false } = {}) {
   return { ...lauf, phase: s.phase || lauf.phase, konfidenz: s.konfidenz ?? null, eingabe: s.eingabe || "",
     haken: s.haken || [], masken: s.masken || {}, mitHinweis: Boolean(s.mitHinweis), schrittNr: s.schrittNr || 0, schrittErgebnisse: s.schrittErgebnisse || [] };
 }
+
+/** Was an der offenen Karte schon geschah, aus einem anderen Lauf derselben Runde. */
+export const antwortUebernehmen = (lauf, von) => ({ ...lauf, phase: von.phase,
+  ...Object.fromEntries(Object.keys(leereAntwort).map((k) => [k, von[k]])) });
 
 export const aktuelle = (lauf) => lauf?.aufgaben[lauf.stelle] || null;
 
@@ -122,18 +126,34 @@ export function nachBewertung(lauf, note, { angaben = {}, zeitMs = 0, stapelMs, 
   return zurStelle({ ...lauf, aufgaben, wv, ergebnisse: [...lauf.ergebnisse, ergebnis] }, lauf.stelle + 1, { danach });
 }
 
-/** Was verbucht wurde, nachtragen: Die nächste Frage wartet nicht aufs Speichern. */
-export const verbuchtNachtragen = (lauf, zeit, verbucht) => ({ ...lauf,
-  ergebnisse: lauf.ergebnisse.map((e) => (e.zeit === zeit ? { ...e, verbucht } : e)) });
+/**
+ * Kommt die Karte nach dieser Note in dieser Runde noch einmal? → „in 8 Karten“,
+ * „am Ende“, „1 Min.“ …, sonst null. Gefragt wird die Bewertung selbst, damit
+ * der Knopf nichts anderes sagt, als danach geschieht. `opt` wie dort.
+ */
+export function wiederInRunde(lauf, note, opt) {
+  const danach = nachBewertung(lauf, note, opt), { schluessel } = aktuelle(lauf);
+  const ziel = danach.aufgaben.findIndex((a, i) => i > lauf.stelle && a.schluessel === schluessel);
+  return ziel < 0 ? null : wannWieder(danach.wv, lauf.stelle, ziel, opt.stapelMs, opt.werte);
+}
+
+/** Was sich an einer Antwort erst später ergibt, etwa `verbucht`: Die nächste Frage wartet nicht aufs Speichern. */
+export const ergebnisNachtragen = (lauf, zeit, was) => ({ ...lauf,
+  ergebnisse: lauf.ergebnisse.map((e) => (e.zeit === zeit ? { ...e, ...was } : e)) });
 
 /** Kam die Karte dieses Ergebnisses danach noch einmal dran? Dann ist es fest. */
 export const spaeterErneut = (lauf, i) =>
   lauf.ergebnisse.slice(i + 1).some((x) => x.schluessel === lauf.ergebnisse[i].schluessel);
 
 /** Eine Karte samt Wiedervorlagen herausnehmen; schon Beantwortetes bleibt. */
-export function karteHeraus(lauf, kartenId, { danach }) {
-  const behalten = lauf.aufgaben.map((a, i) => i < lauf.stelle || a.karte.id !== kartenId);
-  const war = aktuelle(lauf)?.karte.id === kartenId;
+export const karteHeraus = (lauf, kartenId, opt) => heraus(lauf, (a) => a.karte.id === kartenId, opt);
+
+/** Dasselbe für mehrere Schlüssel. */
+export const schluesselHeraus = (lauf, schluessel, opt) => heraus(lauf, (a) => schluessel.has(a.schluessel), opt);
+
+function heraus(lauf, trifft, { danach }) {
+  const behalten = lauf.aufgaben.map((a, i) => i < lauf.stelle || !trifft(a));
+  const war = Boolean(aktuelle(lauf)) && trifft(aktuelle(lauf));
   const neu = { ...lauf, aufgaben: lauf.aufgaben.filter((_, i) => behalten[i]),
     wv: lauf.wv ? { ...lauf.wv, folge: lauf.wv.folge.filter((_, i) => behalten[i]) } : null };
   return war ? zurStelle(neu, lauf.stelle, { danach }) : neu;

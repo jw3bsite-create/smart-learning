@@ -57,17 +57,27 @@ und `ui/abrufen/*` zeichnen. Prüfungen: `abruflauf`, `ablauf`, `runde`,
 - **(190 f1)** Sicher, Unsicher, Keine Ahnung stehen schon beim Tippen da (`einTipp`);
   die Wahl deckt auf. Nicht beim Rechenweg und nicht bei Wiedervorlagen.
 - **(45)** Ein leeres Feld ist kein Durchklicken: Im Kopf geantwortet und ehrlich
-  bewertet ist abgerufen (`reviews.ohneEingabe`). Unecht ist nur, was zu schnell kommt.
+  bewertet ist abgerufen (`reviews.ohneEingabe`). Unecht ist nur, was zu schnell kommt
+  (`PLAUSIBEL_AB_MS`, vom Erscheinen bis zur Bewertung), und das nie still: Statt „Rückgängig“ steht
+  „Zu schnell, zählt nicht“ mit „Doch zählen“, am Rundenende „nicht gezählt“. „Doch zählen“
+  verbucht zur selben Zeit neu (96, `zaehlt`), die gemessene Zeit bleibt. War es die letzte Karte
+  auf der Startseite, geht die Meldung samt Rückgängig in die nächste Runde mit. Nach dem
+  Neuladen einer aufgedeckten Karte läuft ihre Uhr weiter (`beginn` im Schnappschuss).
 - **(208)** Vorgabe ist die Antwort im Kopf; „Lieber tippen“ gilt nur für die eine Karte.
 - **(175)** Vor dem Aufdecken führt „Weiterschreiben“ (Rücktaste) zurück ins Tippen
   (`eingabeWiederOffen`), die Erinnerungszeit läuft weiter. Nie beim Rechenweg.
 - **(172)** „Hinweis zeigen“ erst nach zehn Sekunden sichtbarer Zeit (`HINWEIS_NACH_MS`),
-  je Erscheinen neu; genutzt heißt `reviews.mitHinweis` und kein „Leicht“. In den
-  Karteikarten kommt der Hinweis sofort (so gewünscht).
+  je Erscheinen neu; genutzt heißt `reviews.mitHinweis`, und „Leicht“ bleibt blass, auch wenn
+  alle Punkte sitzen („Nicht mit Hinweis“). In den Karteikarten kommt der Hinweis sofort
+  (so gewünscht).
 - **(120)** Kernpunkte: Zeilen mit `•` auf der Rückseite werden nach dem Aufdecken
   abgehakt. Was daraus folgte (alle: Gut, ab der Hälfte: Schwer, sonst Nochmal), steht nur in
   `reviews.kernpunkte.vorbelegt`, damit sich später vergleichen lässt. Hervorgehoben wird es
-  nicht mehr (256). Leeres Feld mit Kernpunkten: kein „Leicht“.
+  nicht mehr (256). „Leicht“ geht erst, wenn alle abgehakt sind, ob getippt oder im Kopf
+  geantwortet. Es fehlt aber nie: Vier Noten stehen immer am selben Platz, sonst tippt der Daumen
+  daneben. Es ist dann blass (`aria-disabled`), die Markierung rastet dort nicht ein, und ein Tipp
+  oder die 4 sagt kurz den Grund (`ohneLeicht`). In „Diese Runde“ gilt dasselbe, sonst wäre es dort
+  der Umweg.
 - **(256)** **Schalter gleiten, Antworten nicht.** Einschätzung, Bewertung und die Antworten der
   Übungen stehen in `ui/Antworten.jsx`: nichts ist vorausgewählt, auch nicht nach „Genau richtig“,
   und Enter bewertet nicht. Die Markierung erscheint erst unter dem aufgelegten Finger und folgt
@@ -81,7 +91,8 @@ und `ui/abrufen/*` zeichnen. Prüfungen: `abruflauf`, `ablauf`, `runde`,
   Abrufen. Enter springt ins nächste, im letzten gilt es der Seite. Diagrammkarten
   bekommen keine Felder (198).
 - **(92)** `useTippSchutz(zustand)`: Nach jedem Wechsel zählen Tipps auf neue Knöpfe
-  kurz nicht, ein ignorierter wackelt. Der Schlüssel muss die Karte enthalten. Nur für
+  kurz nicht, ein ignorierter wackelt. Der Schlüssel muss die Karte enthalten. Auch
+  „Rückgängig“ in der Meldung: Es erscheint dort, wo eben „Doch zählen“ stand. Nur für
   Klicks, nicht für Tasten. `ANTWORTFELD`: ohne Autokorrektur und Vorschläge, sonst
   liefert die Tastatur die Antwort mit. „Schwer“ heißt gewusst mit Mühe, nicht falsch.
 - **(214)** Ziffern über `code` (`Digit1` …, Ziffernblock), ohne Fokus im Feld direkt,
@@ -91,9 +102,10 @@ und `ui/abrufen/*` zeichnen. Prüfungen: `abruflauf`, `ablauf`, `runde`,
 ## Die Runde
 
 - **(230)** Nach dem Bewerten steht die nächste Frage sofort da, gespeichert wird im
-  Hintergrund; Rückgängig wartet, bis das Speichern durch ist. **Die Lösung der nächsten
-  Karte darf beim Wechsel nie aufblitzen**, auch nicht für ein Bild: Die Karte ist je
-  Karte neu aufgebaut (`key`).
+  Hintergrund; Rückgängig wartet, bis das Speichern durch ist. Vergeht die Meldung im
+  Großen, bleibt ihr Platz bis zur nächsten Karte, sonst rückte die Lösung unter dem Blick.
+  **Die Lösung der nächsten Karte darf beim Wechsel nie aufblitzen**, auch nicht für ein
+  Bild: Die Karte ist je Karte neu aufgebaut (`key`).
 - **(93, 212, 217)** Die Runde lebt nicht auf dem Bildschirm. Nach jeder Handlung geht
   ein Schnappschuss (Schlüssel und Zustände, keine Karten) nach `kk:abrufRunden` und in
   die Ablage `stellen`: eine Liste, neueste vorn, höchstens 30 (`RUNDEN_HOECHSTENS`), 30
@@ -110,13 +122,25 @@ und `ui/abrufen/*` zeichnen. Prüfungen: `abruflauf`, `ablauf`, `runde`,
   führt Effekte beim Entwickeln doppelt aus.
 - **(251)** Die Runde auf der Startseite ist dieselbe wie die des Ankers (`ui/start/Tagesfrage.jsx`):
   einschätzen, Lösung und bewerten geschehen dort, groß geht es mit derselben Karte und
-  demselben Stand weiter. Was schon beantwortet ist, steht im Schnappschuss; der Augenblick
-  dazwischen geht über `ui/abrufen/bereit.js` mit, hin und zurück, und gilt nur, solange Bestand
-  und Rundengröße dieselben sind. Aus dem Schnappschuss allein begänne die Uhr der Karte neu, und
-  eine Bewertung gleich nach dem Schließen zählte als Durchklicken. Zum Großwerden tippt man auf
+  demselben Stand weiter. Welche Karte dran ist, sagt immer der Schnappschuss, zusammen mit dem
+  jetzigen Bestand. Der Augenblick (Uhren, Häkchen, Getipptes) geht über `ui/abrufen/bereit.js`
+  mit, hin und zurück, und gilt nur, wenn dort dieselbe Karte an derselben Stelle steht und der
+  Lerntag derselbe ist (`mitAugenblick`). Der ganze Lauf ging einmal mit: Dann verbuchte die
+  Startseite eine Karte doppelt, die am anderen Gerät schon beantwortet war. Ohne den Augenblick
+  begänne die Uhr der Karte neu, und eine Bewertung gleich nach dem Schließen zählte als
+  Durchklicken. Zum Großwerden tippt man auf
   den ganzen Platz, auch auf die Antwort; Häkchen, Ton, Bild und Felder darin behalten ihren
   eigenen Tipp. Knopf für Tastatur und Vorleser ist allein die Frage (47). Nach „groß“ steht auch
   die Runde durch die Fehler von gestern wieder da, nach jedem anderen Weg die Tagesrunde.
+- **(269)** Bleibt eine Runde offen, während ein anderes Gerät weiterlernt, zieht sie nach dem Abgleich
+  nach (`rundeNachziehen`): Was dort beantwortet ist, kommt hier nicht mehr, sonst würde es zweimal
+  verbucht und der Abstand wüchse doppelt. Kennt der Stand von dort alle Antworten von hier, gilt er,
+  sonst bleibt die Runde von hier. Eigene Antworten erkennt man an ihrer Zeit, darum bleiben die
+  eigenen Wiedervorlagen. Die offene Karte weicht nur, wenn sie selbst dort beantwortet ist, und dann
+  steht da, warum. Jede Karte merkt sich im Schnappschuss, welche letzte Antwort die Runde kennt (`l`):
+  An der Zeit des Schnappschusses sah man es nicht, denn wer erst nach dem anderen Gerät aufdeckt,
+  speichert einen jüngeren, und nach dem Neuladen stand die Karte wieder da. Das Nachziehen selbst
+  speichert nichts, sonst schöben sich die Geräte ihren Stand im Kreis zu.
 - **(252)** Fortsetzen lässt sich nur eine Runde, in der etwas beantwortet ist (`rundeBegonnen`).
   „noch 9 von 9“ war keine Runde, sondern ein geöffnetes Fenster (Regel 9). Die Leiste
   zählt „1 geschafft, noch 40“ (geschafft: was einmal saß, auch wenn es wiederkommt), nennt das
@@ -134,20 +158,38 @@ und `ui/abrufen/*` zeichnen. Prüfungen: `abruflauf`, `ablauf`, `runde`,
   Mediane nur aus richtigen Antworten. Nur die Reihenfolge der Sitzung, nie die Termine.
 - **(171)** Zusätzlich holt die Uhr den am längsten Wartenden vor, wenn seine Zeit um ist
   und genug Karten dazwischen lagen (`zeitlichVorziehen`).
+  Unter jeder Note steht, wann die Karte wiederkommt: Der Knopf fragt dieselbe Funktion, die
+  danach die Runde ordnet (`wiederInRunde`), sonst den Termin („10 Min.“, „heute noch“, „18 Tage“).
+  Kommt eine richtige, aber langsame Karte noch einmal, steht beides da, das Nähere zuerst
+  (`wannUnterNote`): Nur die Runde hieße unter Schwer, Gut und Leicht dasselbe, nur der Termin
+  verschwiege, dass sie gleich wiederkommt. Das vierte „Nochmal“ heißt „heute noch“, denn in der
+  Runde kommt sie dann nicht mehr.
 - **(123)** M5: falsch frühestens nach 8 Karten (`WERTE_SPAET`), sonst am Rundenende.
   Problemkarte ist, wer vier frühere „Nochmal“ hat (`istProblemkarte`).
 - **(55)** `abrufZuruecknehmen` löscht die Bewertung mit Vermerk und stellt den Zustand
   davor her (Taste Z). Das Ergebnis der Runde zählt nur erste Versuche. Eine Wiedervorlage
   wegen Langsamkeit ist Übung; ist sie dann falsch, ein echter Fehler.
-- **(96)** Jede Bewertung der Runde lässt sich bis zum Rundenende ändern: zurücknehmen und
-  zum ursprünglichen Zeitpunkt neu verbuchen. Gesperrt, sobald dieselbe Karte danach noch
-  einmal bewertet wurde. Dafür trägt jedes Ergebnis `verbucht`, Zeiten, Flag und Modus.
+- **(96)** Jede Bewertung der Runde lässt sich bis zum Rundenende ändern: zum ursprünglichen
+  Zeitpunkt neu verbuchen (`statt`). Gesperrt, sobald dieselbe Karte in der Runde danach noch
+  einmal bewertet wurde. War sie seither anderswo dran, wird nachgerechnet
+  (`standNachAenderung`): Vorher fiel die spätere Antwort aus dem Plan, und die Spur verdeckte
+  es. Dafür trägt jedes Ergebnis `verbucht`, Zeiten, Flag und Modus.
+  Schließt das Große, ehe gespeichert ist, trägt die Startseite `verbucht` nach (`unterwegs`).
 - **(87)** Der Balken misst, was sitzt, nicht die Stelle: richtig ein Punkt, ein
   Fehlversuch ein halber, je Karte nur der beste Stand (`core/fortschritt.js`).
 - **(146)** Am Ende startet Enter „Noch eine Runde“, 1 bis 4 wählen die Größe; Tasten erst
   nach kurzer Sperre und nie aus `e.repeat`, denn wer gerade noch getippt hat, trifft sonst mit.
 - **(190)** Die Runde beginnt sofort in der gemerkten Größe. „Genug für heute“ heißt es
   nach einer Runde dieser Größe; ist mehr fällig, steht es dabei.
+- **270** Am Rundenende taucht die Ansicht an den Linien hinab bis zur festesten Karte, dort hängt
+  der Anker (`core/tauchgang.js`). Gelobt wird nur, was zählt (`tauchText`): War alles zu schnell,
+  steht das als Überschrift da. „Fester“ sitzt erst, was frühestens morgen wiederkommt; eine neue
+  Karte, die in zehn Minuten wieder dran ist, galt vorher als fester. „Fester“ und „länger als zwei
+  Wochen“ zählen nur gewertete Antworten, die in der Runde nie falsch waren (`haelt`), sonst lobte
+  der Satz nach einem ganzen Stapel, was vorher schon saß. Alles bleibt während der Fahrt
+  bedienbar: Ein Tipp ins Wasser überspringt sie, ein Knopf nicht, er bleibt nur unter dem Finger
+  stehen. Solange ältere Antworten laden (`verlaufDa`), schaut der Fisch froh und strahlt nie, danach
+  wird sein Licht langsam heller. Am Ende der Übungen kommt er nicht vor, dort ändert sich kein Termin.
 - **(211)** Das Kreuz verlässt ohne Nachfrage, die Runde bleibt offen. Erst das Kreuz an
   „Fortsetzen“ fragt nach.
 
@@ -177,7 +219,10 @@ und `ui/abrufen/*` zeichnen. Prüfungen: `abruflauf`, `ablauf`, `runde`,
   Datenspeicher. Bestehende Lernstände werden nicht neu gerechnet.
 - **(216)** Der Lernstand folgt aus den Antworten (`core/lernstand.js`): `spur` zählt, aus
   welchen er entstand; passt sie nach dem Abgleich nicht, wird nachgerechnet. FSRS streut
-  mit fester Saat, darum kommt überall dasselbe heraus.
+  mit fester Saat, darum kommt überall dasselbe heraus. Seit `reviews.fassung` 3 hängt sie an
+  Karte, Richtung und Wiederholung, und die Tage zählen nach Lerntagen: Vorher zeigte derselbe
+  Knopf binnen Minuten 22, 17 und 20 Tage. Ältere Antworten rechnen weiter mit der alten Saat.
+  Der Knopf fragt `vorschau`, und die ruft dieselbe Funktion wie das Verbuchen, samt Aufschlag.
 
 ## Maßnahmen aus der Recherche vom 1.12.2026
 
