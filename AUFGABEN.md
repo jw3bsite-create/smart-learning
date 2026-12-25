@@ -72,9 +72,21 @@ Wirkung: 1 klein bis 5 groß. Risiko: ob deine Daten Schaden nehmen könnten, we
 - **Wirkung 1 · Aufwand klein · Risiko für Daten: nein**
 - **Auftrag:** „Erledige Aufgabe 11 aus AUFGABEN.md.“
 
+### 12. Klausuren, solange ein Gerät noch die alte Fassung hat
+- **Was du davon merkst:** Änderst du am iPhone und am PC Klausuren desselben Fachs und eines der beiden hat das Update noch nicht, fehlt dort die neue Klausur so lange, und der Abgleich schickt das Fach immer wieder hin und her. Verloren geht nichts, nach dem Update ist es vorbei.
+- **Beleg:** Schnelle Durchsicht vom 25.12., nachgestellt: 1139 von 4000 Zufallsabläufen kamen nicht zur Ruhe, mit der Behebung keiner. Zwischen zwei neuen Fassungen kommt es nie vor.
+- **Wirkung 2 · Aufwand klein · Risiko für Daten: ja**
+- **Auftrag:** „Weicht die gemischte Klausurliste in `abgleich.js` von beiden Seiten ab, gilt sie als neue Änderung mit eigener Feldzeit.“
+
+### 13. Gelöschte Klausur, wenn die Uhr nachgeht
+- **Was du davon merkst:** Geht die Uhr eines Geräts nach und du löschst dort eine Klausur gleich nach dem Eintragen am anderen, kommt sie zurück.
+- **Beleg:** Dieselbe Durchsicht, mit zehn Sekunden Unterschied nachgestellt (`klausurenGestempelt`). Beim Löschen von Punkten steht dieselbe Rechnung.
+- **Wirkung 1 · Aufwand klein · Risiko für Daten: ja**
+- **Auftrag:** „Der Zeitpunkt des Löschens liegt nie vor dem letzten Stand der gelöschten Klausur, ebenso bei den Punkten.“
+
 ## Heute noch
 
-Nichts drängt. Wenn du eine herausgreifst, dann Aufgabe 2: klein und jeden Tag zu merken. Aufgabe 1 hat Zeit bis zum Sommer.
+Nichts drängt. Lade Anchor nach dem Update an beiden Geräten einmal neu, dann betrifft dich Aufgabe 12 nicht. Wenn du eine herausgreifst, dann Aufgabe 2: klein und jeden Tag zu merken. Aufgabe 1 hat Zeit bis zum Sommer.
 
 ## Neue Ideen
 

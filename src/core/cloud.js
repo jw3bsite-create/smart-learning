@@ -514,8 +514,17 @@ export async function rueckkehrVerarbeiten() {
   if (typeof window !== "undefined") {
     const ziel = window.location.pathname + window.location.search + "#/einstellungen/cloud";
     // Den angehefteten Zustand behalten: Er traegt die Tiefe im Verlauf.
-    window.history.replaceState(window.history.state, "", ziel);
-    window.dispatchEvent(new HashChangeEvent("hashchange"));
+    const hin = () => {
+      window.history.replaceState(window.history.state, "", ziel);
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    };
+    /* Die Bibliothek leert die Adresse selbst, und der Browser führt das
+       manchmal erst nach uns aus: Dann stand man auf der Startseite, ohne
+       das Fenster fuer das neue Passwort. Eigene Wege sind nie leer. */
+    const nochmal = () => { if (!window.location.hash.slice(1)) hin(); };
+    window.addEventListener("hashchange", nochmal);
+    setTimeout(() => window.removeEventListener("hashchange", nochmal), 3000);
+    hin();
     window.dispatchEvent(new Event(RUECKKEHR_SCHLUESSEL));
   }
 }

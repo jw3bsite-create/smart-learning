@@ -1,7 +1,6 @@
 # Stand des Feinschliffs
 
-Sammelzweig `feinschliff`, begonnen am 24.12.2026. Nichts davon ist auf `main` oder veröffentlicht.
-Reihenfolge: A, B, E, C, D (nur vorbereiten), dann der Suchtrupp mit `AUFGABEN.md`.
+Sammelzweig `feinschliff`, begonnen am 24.12.2026, abgeschlossen am 25.12.2026.
 
 ## Wo es gerade steht
 
@@ -11,13 +10,13 @@ Reihenfolge: A, B, E, C, D (nur vorbereiten), dann der Suchtrupp mit `AUFGABEN.m
 | B Fehler (B1 bis B19) | fertig, unabhängig durchgesehen, zusammengeführt. 1109 Prüfungen, 109 an der nachgebauten Cloud, alle Klicktests bestanden |
 | E Anker und Anglerfisch | fertig, unabhängig durchgesehen, zusammengeführt. 1132 Prüfungen, alle 30 Klickbereiche bestanden |
 | C Klarer machen (C1 bis C25) | fertig, unabhängig durchgesehen, nachgebessert, zusammengeführt. C5 (Fächer zusammenlegen) ist zurückgelegt: Es wurde doch viel Aufwand und greift tief in den Abgleich ein. Die Arbeit liegt im Zweig `bau/zusammen` |
-| Strichliste „Anker leuchtet auf“ | Vorlage ist da, wird gebaut |
+| Strichliste „Anker leuchtet auf“ | fertig, zusammengeführt. Der Anker links ist aus, solange heute noch offen ist, und leuchtet, sobald der Tag zählt |
 | D Adresse | verschoben: wird ein eigener Auftrag (Wunsch vom 24.12.), siehe „Später“ |
-| Teil 2, Suchtrupp | Funde vom ersten Durchgang liegen in `funde/`, sie werden am neuen Stand nachgeprüft |
+| Teil 2, Suchtrupp | nachgeprüft, das meiste gleich behoben (Regeln 277 bis 285). Was offen bleibt, steht in `AUFGABEN.md`. 1273 Prüfungen, 109 an der nachgebauten Cloud, alle 34 Klickbereiche |
 
-**Als Nächstes:** Strichliste, Behebungen aus Teil 2, dann die zweite Veröffentlichung.
+**Als Nächstes:** nichts Offenes in diesem Auftrag. Neues steht in `AUFGABEN.md`.
 
-**Veröffentlicht** am 25.12.2026 mit Ja des Nutzers: A, B, E und C (ohne C5). Es folgen Strichliste und die nachgeprüften Funde.
+**Veröffentlicht** am 25.12.2026 mit Ja des Nutzers: A, B, E, C (ohne C5), Strichliste und die Behebungen aus Teil 2.
 
 Bilder: [Handy](stand/a-handy.webp), [PC](stand/a-pc.webp) für Block A, [Anker vorher und nachher](stand/e-anker.webp), [Logbuch](stand/e-logbuch.webp), [Rundenende](stand/e-rundenende.webp), [Punkte](stand/c-punkte.webp), [Karten](stand/c-karten.webp), [Hinweis und Stapelname](stand/c-hinweis.webp), [Startseite und Fortschritt](stand/c-start.webp).
 
@@ -53,8 +52,14 @@ Bilder: [Handy](stand/a-handy.webp), [PC](stand/a-pc.webp) für Block A, [Anker 
 - **Kürzung vom 24.12.** Block C kommt ganz, C5 in einer schlanken Fassung (Zurücknehmen gleich danach
   und über die Sicherung). Teil 2 prüft vor allem die vorhandenen Funde nach, die Sicherheit bleibt gründlich.
 
+- **„Beide Richtungen abfragen“ (Teil 2, Z1)** am Fach wirkte bisher nicht. Jetzt kommen in diesem Fach die
+  Rückrichtungen als neue Karten dazu, im Rahmen des Tageslimits. Wer das nicht will, schaltet es dort aus.
+- **Endspurt (L3)** gibt es die letzten sieben Tage, vorher waren es fünf im Abrufen und sieben im Vorschlag.
+- **Planer anpassen (L7)** braucht 1.000 statt 300 Wiederholungen und einen Vorsprung über dem Zufall.
+
 ## Am iPhone zu prüfen
 
+- Strichliste: Leuchtet der Anker auf, wenn die Karte zählt, mit der der Tag gilt?
 - Geht beim Tipp auf die Lupe die Tastatur gleich auf?
 - Weitermachen und „Heute dran“ schnell wischen, auch senkrecht auf einer Karte beginnen.
 - Neues Symbol im Browser-Reiter und beim Laden; Anker in der Leiste und in der Strichliste.
@@ -69,4 +74,5 @@ Bilder: [Handy](stand/a-handy.webp), [PC](stand/a-pc.webp) für Block A, [Anker 
 
 ## Offen für dich
 
-- Bisher nichts, was aufhält.
+- Enter am Ende einer Runde (PC): Seit dem 22.12. heißt es „Fertig“, dein Wunsch vom 3.12. war „Noch eine Runde“. Was soll gelten?
+- Aufgabe 2 in `AUFGABEN.md` (fällig ab 4 Uhr) und die fünf Vorschläge unter „Weglassen“.

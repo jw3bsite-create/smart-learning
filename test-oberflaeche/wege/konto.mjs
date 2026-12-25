@@ -38,7 +38,10 @@ export async function pruefen({ adresse, schritt, soll, warte }) {
       },
       fertig: () => seite.getByText("Zuletzt abgeglichen heute").waitFor({ timeout: 15000 }),
       ausDb: (ablage) => seite.evaluate((a) => new Promise((f) => { const q = indexedDB.open("karteikasten"); q.onsuccess = () => { const r = q.result.transaction(a).objectStore(a).getAll(); r.onsuccess = () => { q.result.close(); f(r.result.filter((x) => !x.deleted)); }; }; }), ablage) };
-    try { await fn(g); soll(!o.fehler.length, o.fehler.join(" | ")); } finally { await o.schliessen(); }
+    try { await fn(g); soll(!o.fehler.length, o.fehler.join(" | ")); }
+    /* Das Bild am Ende zeigt nur die gemeinsame Seite, darum steht hier, was dieses Gerät zeigte. */
+    catch (f) { f.message = "zu sehen: " + (await seite.evaluate(() => location.hash + " " + document.body.innerText).catch(() => "")).replace(/\s+/g, " ").slice(0, 400) + " | " + f.message; throw f; }
+    finally { await o.schliessen(); }
   };
   const titel = (cloud) => [...cloud.zeilen.values()].map((z) => z.daten.term || z.daten.title).filter(Boolean).sort().join(", ");
   const mitCloud = async (fn) => { const cloud = await starteCloud({ konto: ICH }); try { await fn(cloud); } finally { cloud.zu(); } };
@@ -74,6 +77,16 @@ export async function pruefen({ adresse, schritt, soll, warte }) {
       await g.seite.locator(".dialog").getByText("Neues Passwort").first().waitFor();
       const f = (await g.fragen()).filter((x) => !["Dein Projekt", "Hier abmelden?"].includes(x) && !/Passwort/.test(x));
       soll(!f.length, "gefragt: " + f.join(", "));
+    });
+  }));
+
+  await schritt("Passwort zurücksetzen: Leert die Bibliothek die Adresse erst spät, bleibt man trotzdem dort", () => mitCloud(async (cloud) => {
+    await geraet(cloud, null, async (g) => {
+      await g.eintragen();
+      await g.seite.context().addInitScript(() => window.addEventListener("wolke-rueckkehr", () => { window.location.hash = ""; }));
+      await g.oeffne(ausMail(cloud, "recovery"));
+      await g.seite.locator(".dialog").getByText("Neues Passwort").first().waitFor();
+      soll((await g.seite.evaluate(() => location.hash)) === "#/einstellungen/cloud", "gelandet auf " + await g.seite.evaluate(() => location.hash));
     });
   }));
 
