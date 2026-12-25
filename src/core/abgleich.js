@@ -71,6 +71,8 @@ export function notenVereinen(alle, jetzt = Date.now()) {
     if (!ziel || ziel.id === n.id || (ziel.deleted && !zuUnrechtTot(ziel, n.id))) continue;
     if (ziel.deleted) neu.set(ziel.id, { ...ziel, deleted: false, geloeschtMit: undefined, updatedAt: jetzt });
     einziehen(ziel.id, n);
+    /* Anderswo noch bearbeitet, lebte es wieder auf. Es bleibt zusammengelegt. */
+    if (!n.deleted) neu.set(n.id, { ...n, deleted: true, endpunkte: null, updatedAt: jetzt });
   }
   const gruppen = new Map();
   for (const { id } of alle) {

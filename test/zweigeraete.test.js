@@ -561,3 +561,29 @@ for (const folge of [["Inf", "IT", "TI"], ["IT", "Inf", "TI"], ["TI", "IT", "Inf
     assert.deepEqual((await handy(stand)).punkte, ["C: 4,7,11"]);
     assert.deepEqual((await beideGleich(handy, pc)).punkte, ["C: 4,7,11"]);
   });
+
+for (const eintrag of ["Inf", "IT"]) for (const folge of [["Inf", "IT", "TI"], ["TI", "IT", "Inf"], ["IT", "TI", "Inf"]])
+  fall("Drei Fächer in zwei Schritten (" + folge + "), dazu ohne Netz eine Leistung in „" + eintrag + "“: ein Punktefach, nichts doppelt", async ({ handy, pc }) => {
+    await mitTI({ handy, pc });
+    const [x, y, w] = folge;
+    await handy(legZusammen, [x, y, "B"]);
+    await warte(3);
+    await handy(legZusammen, ["B", w, "C"]);
+    await warte(3);
+    await pc(trageEin, [eintrag, 14]);
+    const s = await beideGleich(handy, pc);
+    assert.deepEqual([s.punkte, s.faecher], [["C: 4,7,11,14"], ["C"]]);
+  });
+
+fall("Zurückgenommen, während das andere Gerät eine herübergekommene Leistung änderte: Sie steht einmal da, geändert", async ({ handy, pc }) => {
+  await infUndIt({ handy, pc });
+  await handy(legZusammen, ["Inf", "IT"]);
+  await einig(handy, pc);
+  const aendern = async () => {
+    const n = b.lesen().notenfaecher.find((x) => x.fach === "Informatik");
+    await A.leistungAendern(n.id, n.leistungen.find((l) => l.punkte === wert[0]).id, { punkte: wert[1] });
+  };
+  await pc(aendern, [11, 12]);
+  await handy(() => globalThis.zurueck());
+  assert.deepEqual((await beideGleich(handy, pc)).punkte, ["IT: 12", "Inf: 7"]);
+});
