@@ -64,7 +64,7 @@ export const FRAGEN = [
       "Unter Einstellungen, Lernen begrenzt „Neue Karten am Tag“ alle Fächer zusammen. Darunter steht, bis wann du damit alles einmal gesehen hast, wenn du jeden Tag lernst. Gilt dort „frei“ und warten mehr als hundert neue, schlägt die Startseite einmal eine Zahl vor. Sie gilt erst, wenn du sie bestätigst, und nur auf diesem Gerät.",
       "Mitten in der Runde tippst du oben auf „noch 5“ und machst sie größer oder kleiner. Was du schon beantwortet hast, zählt mit.",
       "Karten, die du falsch hattest, kommen obendrauf: Eine Runde mit fünf hat fünf verschiedene Karten und ihre Wiederholungen.",
-      "Danach ist genug für heute. Ist noch mehr fällig, steht es dabei, und „Noch eine Runde“ macht weiter. Ist gar nichts mehr fällig, kannst du neue Karten nehmen oder vorziehen. Vorgezogene zählen als Übung und verschieben keinen Termin.",
+      "Danach ist genug für heute. Ist noch mehr fällig, steht es dabei, und „Noch eine Runde“ macht weiter. Jede weitere Runde am selben Tag beendest du mit „Aufhören“. Ist gar nichts mehr fällig, kannst du neue Karten nehmen oder vorziehen. Vorgezogene zählen als Übung und verschieben keinen Termin.",
     ],
   },
   {

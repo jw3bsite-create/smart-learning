@@ -11,7 +11,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import {
-  straehne, laengsteStraehne, abrufeJeTag, istLerntag, tagesLage,
+  straehne, laengsteStraehne, weitereRunde, abrufeJeTag, istLerntag, tagesLage,
   TAGESPENSUM, RUHETAGE_JE_MONAT,
 } from "../src/core/straehne.js";
 
@@ -279,4 +279,30 @@ test("zwei Tage am Stück werden auch über den Monatswechsel überbrückt", () 
   const s = straehne(reviews, { jetzt: zweiterSeptember });
   assert.equal(s.laenge, 2);
   assert.equal(s.verbrauchteRuhetage, 2);
+});
+
+test("Welche Runde den Tag voll macht und welche eine weitere ist", () => {
+  const um = (tag, stunde, minute = 0) => new Date(2026, 11, tag, stunde, minute).getTime();
+  const reihe = (ab, n, flag = "normal") => Array.from({ length: n }, (_, i) => ({ cardId: "k" + i, zeit: ab + i * 1000, bewertung: 3, flag }));
+  const zeiten = (r) => r.map((x) => x.zeit);
+  const erste = reihe(um(10, 15), 5), zweite = reihe(um(10, 16), 3), gestern = reihe(um(9, 20), 9);
+
+  assert.equal(weitereRunde([...gestern, ...erste], zeiten(erste)), false, "mit ihr ist der Tag geschafft");
+  assert.equal(weitereRunde([...gestern, ...erste, ...zweite], zeiten(zweite)), true);
+  assert.equal(weitereRunde([...reihe(um(10, 9), 5, "practice"), ...zweite], zeiten(zweite)), true, "auch Übungen machen den Tag voll");
+  assert.equal(weitereRunde([...reihe(um(10, 9), 5, "implausible"), ...zweite], zeiten(zweite)), false, "Durchgeklicktes nicht");
+
+  /* Zwei kleine Runden: Erst die zweite macht den Tag voll, erst die dritte ist eine weitere. */
+  const a = reihe(um(10, 9), 3), b = reihe(um(10, 10), 3), c = reihe(um(10, 11), 1);
+  assert.equal(weitereRunde(a, zeiten(a)), false);
+  assert.equal(weitereRunde([...a, ...b], zeiten(b)), false);
+  assert.equal(weitereRunde([...a, ...b, ...c], zeiten(c)), true);
+  assert.equal(weitereRunde([...a, ...b, ...c], zeiten(c), { mindest: 7 }), false, "die eingestellte Schwelle gilt");
+
+  /* Der Lerntag wechselt um 4 Uhr, und das offene Ende bleibt über Nacht, wie es ist. */
+  const nachts = reihe(um(11, 2), 5), frueh = reihe(um(11, 4, 1), 5);
+  assert.equal(weitereRunde([...erste, ...nachts], zeiten(nachts)), true);
+  assert.equal(weitereRunde([...erste, ...nachts, ...frueh], zeiten(frueh)), false, "am neuen Tag beginnt es von vorn");
+  assert.equal(weitereRunde([...erste, ...zweite, ...frueh], zeiten(zweite)), true);
+  assert.equal(weitereRunde(erste, []), false, "ohne eine Antwort gibt es keine Runde");
 });

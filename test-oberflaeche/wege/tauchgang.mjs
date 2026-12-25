@@ -26,6 +26,8 @@ export async function pruefen(w) {
     return { tiefe: Math.round(y(".tauch-welt")), fuss: Math.round(-y(".tauch-fuss")), da: document.querySelector(".abruf-ende").matches(".gesunken"),
       anker: Math.round(anker.top + anker.height / 2), hoehe: innerHeight, text: Math.round(f.top) };
   });
+  /* Ist der Tag schon geschafft, heißt der Knopf „Aufhören“ (Regel 288, weitere-runde.mjs). */
+  const schliessen = () => seite.getByRole("button", { name: /^(Fertig|Aufhören)$/ }).first().click();
   const fertig = () => seite.locator(".abruf-ende.gesunken").waitFor({ timeout: 4000 });
   const mitte = async (l) => { const b = await l.boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
   const f = await finger(kontext, seite);
@@ -62,7 +64,7 @@ export async function pruefen(w) {
     for (let i = 0; i < 4; i += 1) { await f.auf({ x: 60, y: 420 }); await f.zu({ x: 60, y: 90 }, 6); await f.los(); await warte(700); }
     await warte(1200);
     soll((await lauf()).tiefe === ziel, "unten: " + (await lauf()).tiefe + " statt " + ziel);
-    await knopf("Fertig").click(); await warte(500);
+    await schliessen(); await warte(500);
     soll(!(await seite.locator(".tauch").count()), "„Fertig“ schließt nicht");
   });
 
@@ -72,7 +74,7 @@ export async function pruefen(w) {
     await f.tippen(imWasser);
     await seite.locator(".abruf-ende.gesunken").waitFor({ timeout: 400 });
     soll((await lauf()).fuss === 0, "der Text steht noch unten");
-    await knopf("Fertig").click();
+    await schliessen();
   });
 
   await schritt("Knöpfe gelten schon während der Fahrt und überspringen sie nicht; die Lerntage öffnen das Logbuch", async () => {
@@ -90,20 +92,20 @@ export async function pruefen(w) {
     await fertig();
     await seite.keyboard.press("Escape"); await warte(500);
     soll(!(await blatt.count()) && await seite.locator(".tauch").count() === 1, "Escape schloss mehr als das Logbuch");
-    await knopf("Fertig").click();
+    await schliessen();
     await spielen(["punkte", "kurz"]);
     await f.tippen(await mitte(knopf("Diese Runde ansehen")));
     await seite.locator(".runden-zeile").first().waitFor({ timeout: 1500 });
     await knopf("Schließen").click(); await fertig();
-    await knopf("Fertig").click();
+    await schliessen();
   });
 
-  await schritt("Gleich nach der letzten Bewertung gelten Tasten noch nicht, danach schließt Enter", async () => {
+  await schritt("Gleich nach der letzten Bewertung gelten Tasten noch nicht, danach schließt Esc", async () => {
     await spielen(["kurz"]);
-    await seite.keyboard.press("Enter"); await warte(100);
-    soll(await seite.locator(".tauch").count() === 1, "Enter schloss sofort");
-    await warte(700); await seite.keyboard.press("Enter"); await warte(400);
-    soll(!(await seite.locator(".tauch").count()), "Enter schließt nicht");
+    await seite.keyboard.press("Enter"); await seite.keyboard.press("Escape"); await warte(100);
+    soll(await seite.locator(".tauch").count() === 1 && !(await seite.locator(".tauch .mengen").count()), "eine Taste galt sofort");
+    await warte(700); await seite.keyboard.press("Escape"); await warte(400);
+    soll(!(await seite.locator(".tauch").count()), "Esc schließt nicht");
   });
 
   await schritt("Schmales Handy: Keine Angabe liegt unter „···“, oben nicht und am Anker nicht", async () => {
@@ -120,20 +122,20 @@ export async function pruefen(w) {
     soll((await lauf()).tiefe === 0 && !(await frei()), "oben: " + await frei());
     const enden = await seite.evaluate(() => [document.querySelector(".tauch-oben .symbolknopf").getBoundingClientRect().bottom, Math.min(...[...document.querySelectorAll(".tauch-welt circle")].map((c) => c.getBoundingClientRect().top))]);
     soll(enden[1] >= enden[0], "ein Ende beginnt neben „···“: " + enden.join());
-    await knopf("Fertig").click(); await seite.setViewportSize(vorher); await warte(300);
+    await schliessen(); await seite.setViewportSize(vorher); await warte(300);
   });
 
   await schritt("Was nur in Minuten wiederkommt, sitzt nicht fester; zu Schnelles wird nicht gelobt", async () => {
     await seite.evaluate(() => localStorage.setItem("kk:abrufGroesse", '"frei"'));
     await spielen(["bild"], { noten: { bild: "2" } });
     soll(/noch einmal|hält jetzt/.test(await text(".abruf-ende-text p")) && !/fester/.test(await text(".abruf-ende-text p")), await text(".abruf-ende-text p"));
-    await fertig(); await knopf("Fertig").click();
+    await fertig(); await schliessen();
     await spielen(["kurz"], { pause: 0 });
     soll(await text(".abruf-ende-text h1") === "Zu schnell." && /zählt so nicht/.test(await text(".abruf-ende-text p")), await text(".abruf-ende-text"));
     await fertig();
     await knopf("Doch zählen").click(); await warte(500);
-    soll(await text(".abruf-ende-text h1") === "Genug für heute.", "nach „Doch zählen“: " + await text(".abruf-ende-text"));
-    await knopf("Fertig").click();
+    soll(!(await seite.locator(".abruf-ende-text h1").count()) && !/zählt so nicht/.test(await text(".abruf-ende-text p")), "nach „Doch zählen“: " + await text(".abruf-ende-text"));
+    await schliessen();
   });
 
   await schritt("Eine geänderte Bewertung hängt die Linie um, und die Ansicht zieht nach", async () => {
@@ -148,7 +150,7 @@ export async function pruefen(w) {
     const nach = await lauf();
     soll((await wort()) !== davor && nach.tiefe !== vor.tiefe, davor + " → " + await wort() + ", " + vor.tiefe + " → " + nach.tiefe);
     soll(Math.abs(nach.anker - vor.anker) <= 6, "der Anker steht nicht mehr an seinem Platz: " + vor.anker + " → " + nach.anker);
-    await knopf("Fertig").click();
+    await schliessen();
   });
 
   await schritt("Weniger Bewegung: gleich am Ziel, nichts bewegt sich, Ziehen geht", async () => {
@@ -160,7 +162,7 @@ export async function pruefen(w) {
     soll(!laeuft, laeuft + " Bewegungen laufen");
     await f.auf(imWasser); await f.zu({ x: 60, y: 340 }, 6); await f.los(); await warte(100);
     soll((await lauf()).tiefe < l.tiefe, "Ziehen bewegt nichts");
-    await knopf("Fertig").click();
+    await schliessen();
     await seite.emulateMedia({ reducedMotion: null });
   });
 
@@ -171,7 +173,7 @@ export async function pruefen(w) {
     const l = await lauf(), laeuft = await seite.evaluate(() => document.querySelector(".tauch").getAnimations({ subtree: true }).filter((a) => a.playState === "running").length);
     soll(!vor.da && l.da && !laeuft, JSON.stringify([vor, l]) + ", " + laeuft + " Bewegungen laufen");
     await seite.emulateMedia({ reducedMotion: null }); await warte(200);
-    await knopf("Fertig").click();
+    await schliessen();
   });
 
   await schritt("Probelauf aus dem Papierkorb: kein Lob, und da steht, dass nichts gespeichert wurde", async () => {
@@ -181,11 +183,12 @@ export async function pruefen(w) {
     await fertig();
     soll(await text(".abruf-ende-text h1") === "Probe zu Ende." && /Gespeichert wurde nichts/.test(await text(".abruf-ende-text p")), await text(".abruf-ende-text"));
     soll((await ausDb("reviews")).length === vorher, "die Probe hat etwas gespeichert");
-    await knopf("Fertig").click(); await warte(400);
+    await schliessen(); await warte(400);
   });
 
   await schritt("Nachts schläft er und wacht unterwegs auf", async () => {
-    const vor = await seite.evaluate(() => { const d = new Date(), z = new Date(d); z.setHours(23, 0, 0, 0); return z > d ? z - d : 0; });
+    /* Ist schon Nacht, bleibt die Uhr stehen: Nach Mitternacht wäre 23 Uhr ein neuer Lerntag, und die gestellte Runde gälte nicht mehr. */
+    const vor = await seite.evaluate(() => { const d = new Date(), z = new Date(d); z.setHours(23, 0, 0, 0); return d.getHours() < 6 ? 0 : Math.max(0, z - d); });
     await vorstellen(seite, vor); await w.neuLaden();
     await spielen(["punkte", "kurz"]);
     const bild = () => seite.evaluate(() => document.querySelector(".tauch-gast svg").innerHTML);
@@ -194,6 +197,6 @@ export async function pruefen(w) {
     const wach = await bild();
     soll(schlaeft !== wach, "er sieht gleich aus");
     soll((await ausDb("reviews")).length > 0, "keine Antworten");
-    await knopf("Fertig").click();
+    await schliessen();
   });
 }

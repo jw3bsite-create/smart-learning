@@ -47,7 +47,7 @@ export async function pruefen(w) {
     soll(!/schnell/.test(await zeile.innerText()) && (await antworten("punkte"))[0].flag === "normal", await zeile.innerText());
     await knopf("Schließen").click(); await warte(300);
     soll(/^10 Min\., 10 Min\.$/.test(await unter()), "danach: " + await unter());
-    await knopf("Fertig").click();
+    await knopf(/^(Fertig|Aufhören)$/).click();
   });
 
   await schritt("In einer anderen Runde kam die Karte inzwischen wieder und war falsch: Doch gezählt oder umbewertet bleibt dieser Fehler im Plan", async () => {
@@ -79,7 +79,7 @@ export async function pruefen(w) {
       const richtig = nachrechnen({ stand: { ...z, reps: 0 }, antworten: alle });
       soll(z.reps === 2 && z.last_review === alle[1].zeit && z.stability === richtig.stability && z.due === richtig.due, id + ": " + JSON.stringify([z.reps, z.stability, z.due - alle[1].zeit]) + " statt " + JSON.stringify([richtig.reps, richtig.stability, richtig.due - alle[1].zeit]));
     }
-    await knopf("Schließen").click(); await knopf("Fertig").click();
+    await knopf("Schließen").click(); await knopf(/^(Fertig|Aufhören)$/).click();
   });
 
   for (const [wo, name] of [[KLEIN, "Startseite"], [GROSS, "Groß"]]) {

@@ -288,14 +288,15 @@ export function auslauf(ort, tempo, ende) {
  * Was unter dem Bild steht: `{ titel, satz }`. Ein Satz zur Runde, danach kurz,
  * was noch wartet; bis zwölf Karten in Worten, darüber in Ziffern. Gelobt wird
  * nur, was zählt: War alles zu schnell, steht das da. `probe`: Lauf aus
- * dem Papierkorb.
+ * dem Papierkorb. `weitere`: Der Tag war schon geschafft (straehne.js), dann
+ * fehlt „Genug für heute.“ und was heute noch dran ist.
  */
-export function tauchText(alle, { offen = 0, morgen = 0, uebung = false, probe = false } = {}) {
+export function tauchText(alle, { offen = 0, morgen = 0, uebung = false, probe = false, weitere = false } = {}) {
   if (probe) return { titel: "Probe zu Ende.", satz: "Gespeichert wurde nichts. Deine Termine bleiben, wie sie sind." };
   const linien = uebung ? alle : alle.filter((l) => l.gezaehlt !== false), n = linien.length;
   const zahl = (k) => (Math.max(alle.length, k) > 12 ? String(k) : zahlwort(k));
   const karten = (k) => gross(zahl(k)) + (k === 1 ? " Karte" : " Karten");
-  const rest = offen ? " " + gross(zahlwort(offen)) + (offen === 1 ? " ist" : " sind") + " heute noch dran."
+  const rest = offen ? weitere ? "" : " " + gross(zahlwort(offen)) + (offen === 1 ? " ist" : " sind") + " heute noch dran."
     : morgen ? " Morgen " + (morgen === 1 ? "wartet eine." : "warten " + zahlwort(morgen) + ".") : "";
   const text = (titel, satz) => ({ titel, satz: (satz + rest).trim() });
   if (!alle.length) return text("Runde zu Ende.", "Beantwortet hast du darin nichts.");
@@ -313,5 +314,5 @@ export function tauchText(alle, { offen = 0, morgen = 0, uebung = false, probe =
     if (fester) return fester === n ? karten(n) + " sitzen fester als vorher." : `${karten(n)}, ${davon(fester, "sitzt", "sitzen")} fester als vorher.`;
     return karten(n) + " abgerufen, bald kommen sie wieder.";
   };
-  return text("Genug für heute.", satz());
+  return text(weitere ? null : "Genug für heute.", satz());
 }

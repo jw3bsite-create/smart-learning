@@ -246,7 +246,7 @@ export async function pruefen(w) {
     await seite.locator(".tagesfrage-frage").click();
     await seite.locator(GROSS + " .einschaetzung").waitFor();
     await w.rundeSpielen(0);
-    await knopf("Fertig").click();
+    await knopf(/^(Fertig|Aufhören)$/).click();
     await seite.locator(KLEIN).waitFor();
     await warte(300);
     soll((await klein()) === KARTEN.lang[0] && !(await seite.locator(".tagesfrage-stelle").count()), "noch bei den Fehlern: " + await klein());

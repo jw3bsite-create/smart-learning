@@ -181,7 +181,7 @@ export async function pruefen(w) {
     soll((await leichte.getAttribute("aria-disabled")) === "true" && await zeile.getByText("Erst wenn alle Punkte sitzen.").isVisible(), "kein Grund: " + await zeile.innerText());
     await zeile.getByRole("button", { name: "Schwer" }).click(); await warte(500);
     soll((await zeile.locator(".zeile-wert").innerText()) === "Schwer" && !/Erst wenn/.test(await zeile.innerText()), await zeile.innerText());
-    await knopf("Schließen").click(); await knopf("Fertig").click();
+    await knopf("Schließen").click(); await knopf(/^(Fertig|Aufhören)$/).click();
   });
 
   await schritt("Behaltensziel geändert, während die Karte aufgedeckt liegt: Der Knopf zeigt den neuen Abstand, und der wird gespeichert", async () => {

@@ -55,6 +55,8 @@ Bilder: [Handy](stand/a-handy.webp), [PC](stand/a-pc.webp) für Block A, [Anker 
 
 - **„Beide Richtungen abfragen“ (Teil 2, Z1)** am Fach wirkte bisher nicht. Jetzt kommen in diesem Fach die
   Rückrichtungen als neue Karten dazu, im Rahmen des Tageslimits. Wer das nicht will, schaltet es dort aus.
+- **Weitere Runden am selben Tag (Regel 288)** enden ohne Lerntage und „Genug für heute.“, groß steht „Noch eine
+  Runde“. Eine Runde, die nicht zählte, behält „Zu schnell.“, eine Übung „Geschafft.“ Geht es nicht weiter, bleibt „Fertig“.
 - **Endspurt (L3)** gibt es die letzten sieben Tage, vorher waren es fünf im Abrufen und sieben im Vorschlag.
 - **Planer anpassen (L7)** braucht 1.000 statt 300 Wiederholungen und einen Vorsprung über dem Zufall.
 
@@ -75,5 +77,5 @@ Bilder: [Handy](stand/a-handy.webp), [PC](stand/a-pc.webp) für Block A, [Anker 
 
 ## Offen für dich
 
-- Enter am Ende einer Runde (PC): Seit dem 22.12. heißt es „Fertig“, dein Wunsch vom 3.12. war „Noch eine Runde“. Was soll gelten?
+- Enter am Ende einer Runde (PC) tut, was der große Knopf sagt: nach der ersten Runde des Tages „Fertig“, danach „Noch eine Runde“. Recht so?
 - Aufgabe 2 in `AUFGABEN.md` (fällig ab 4 Uhr) und die fünf Vorschläge unter „Weglassen“.

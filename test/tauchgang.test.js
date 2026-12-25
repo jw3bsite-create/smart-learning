@@ -215,6 +215,13 @@ test("Gelobt wird nur, was zählt", () => {
   assert.deepEqual(tauchText([], { morgen: 4, uebung: true }), { titel: "Runde zu Ende.", satz: "Beantwortet hast du darin nichts. Morgen warten vier." });
 });
 
+test("Jede weitere Runde am Tag: kein „Genug für heute.“, und nicht, was heute noch dran ist", () => {
+  const vier = [karte("a", 30), karte("b", 30), karte("c", 3), karte("d", 3)], schnell = [karte("a", 9, { gezaehlt: false })];
+  assert.deepEqual(tauchText(vier, { offen: 7, morgen: 3, weitere: true }), { titel: null, satz: "Vier Karten, zwei halten länger als zwei Wochen." });
+  assert.equal(tauchText(vier, { morgen: 3, weitere: true }).satz, "Vier Karten, zwei halten länger als zwei Wochen. Morgen warten drei.");
+  assert.deepEqual(tauchText(schnell, { offen: 7, weitere: true }), { titel: "Zu schnell.", satz: "Die Karte zählt so nicht." });
+});
+
 test("Was oben liegt, verdeckt keinen Punkt", () => {
   const frei = tauchbild([karte(0, 0), karte(1, 5)]), eng = tauchbild([karte(0, 0), karte(1, 5)], { oben: 81 });
   assert.equal(eng.linien[0].y, 93);

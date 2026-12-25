@@ -67,16 +67,16 @@ export async function pruefen(w) {
     soll((await lageVon(".logbuch")).an, "im Logbuch: " + JSON.stringify(await lageVon(".logbuch")));
     await seite.keyboard.press("Escape"); await warte(500);
     await knopf("Fertig").click(); await warte(900);
-    await gehe("/start", 900); await zeigen(".start-woche"); await warte(1300);
-    const l = await lageVon(".start-woche");
+    await gehe("/start", 900); await zeigen(".start-lerntage"); await warte(1300);
+    const l = await lageVon(".start-lerntage");
     soll(l.an && l.zahl === 59 && l.hoch === hoch, JSON.stringify(l));
     soll(await pendelte() === "ende-lerntage", "gependelt: " + await pendelte());
-    await neuLaden(); await zeigen(".start-woche"); await warte(1300);
-    soll((await lageVon(".start-woche")).an && !await pendelte(), "nach dem Neuladen: " + await pendelte());
+    await neuLaden(); await zeigen(".start-lerntage"); await warte(1300);
+    soll((await lageVon(".start-lerntage")).an && !await pendelte(), "nach dem Neuladen: " + await pendelte());
   });
 
   await schritt("Beginnt bei offener App ein neuer Lerntag, ist er wieder aus, auch im offenen Logbuch", async () => {
-    await seite.locator(".start-woche").click();
+    await seite.locator(".start-lerntage").click();
     await seite.getByRole("dialog", { name: "Logbuch" }).waitFor();
     await vorstellen(seite, 86400000);
     await seite.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); await warte(900);

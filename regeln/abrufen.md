@@ -197,7 +197,7 @@ und `ui/abrufen/*` zeichnen. Prüfungen: `abruflauf`, `ablauf`, `runde`,
   Schließt das Große, ehe gespeichert ist, trägt die Startseite `verbucht` nach (`unterwegs`).
 - **(87)** Der Balken misst, was sitzt, nicht die Stelle: richtig ein Punkt, ein
   Fehlversuch ein halber, je Karte nur der beste Stand (`core/fortschritt.js`).
-- **(146)** Am Ende startet Enter „Noch eine Runde“, 1 bis 4 wählen die Größe; Tasten erst
+- **(146)** Am Ende tut Enter, was der große Knopf sagt (288), 1 bis 4 wählen die Größe; Tasten erst
   nach kurzer Sperre und nie aus `e.repeat`, denn wer gerade noch getippt hat, trifft sonst mit.
 - **(190)** Die Runde beginnt sofort in der gemerkten Größe. „Genug für heute“ heißt es
   nach einer Runde dieser Größe; ist mehr fällig, steht es dabei.
@@ -219,6 +219,12 @@ und `ui/abrufen/*` zeichnen. Prüfungen: `abruflauf`, `ablauf`, `runde`,
   im Speicher. Bis `verlaufDa` bleibt die Liste leer; aus einem Teil der Antworten gerechnet sprang
   sie von 35 auf 58 Tage. Seit dem 25.12.2026 gibt es nur noch diese Darstellung; `lerntage` in älteren
   Einstellungen und Sicherungen wird nicht mehr gelesen.
+- **288** Die Runde, die den Tag voll macht (`mindesttagAbrufe`), endet mit Lerntagen, „Genug für heute.“
+  und „Fertig“. Jede weitere am selben Lerntag endet ohne beides und ohne das, was heute noch dran ist;
+  groß steht „Noch eine Runde“, klein „Aufhören“. Welche es ist, sagt `weitereRunde`: Es zählt, zu
+  welcher Runde die Antwort gehört, die den Tag voll machte, nicht wann die Runde begann. Eine Runde
+  liegt oft lange offen, während man anderswo übt. Geht es nicht weiter, bleibt „Fertig“ groß.
+  Auf der Startseite stehen die Lerntage nur einmal: oben oder unten. Am PC stehen sie oben nie.
 - **(211)** Das Kreuz verlässt ohne Nachfrage, die Runde bleibt offen. Erst das Kreuz an
   „Fortsetzen“ fragt nach.
 

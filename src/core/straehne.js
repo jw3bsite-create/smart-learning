@@ -19,7 +19,7 @@
  * lernt fleißig am Ziel vorbei.
  */
 
-import { tagesSchluessel } from "./util.js";
+import { lerntagBeginn, tagesSchluessel } from "./util.js";
 
 /** So viele echte Abrufe machen einen Tag zum Lerntag. */
 export const TAGESPENSUM = 15;
@@ -80,6 +80,19 @@ export function lerntage(reviews, { pensum = TAGESPENSUM, mindest = MINDESTTAG, 
   for (const [schluessel, zahl] of jeTag)
     if (tagesArt(zahl, pensum, mindest) !== "leer") tage.set(nummer(schluessel), zahl);
   return { tage, heute: nummer(heute), heuteZahl: jeTag.get(heute) || 0 };
+}
+
+/**
+ * War der Tag schon geschafft, ohne dass diese Runde ihn voll machte? `zeiten`: wann in der
+ * Runde geantwortet wurde. Es entscheidet, wessen Antwort die `mindest`-te des Tages war.
+ * Gerechnet wird mit dem Tag der Runde: Ihr Ende steht vielleicht über Nacht offen.
+ */
+export function weitereRunde(reviews, zeiten, { pensum = TAGESPENSUM, mindest = MINDESTTAG } = {}) {
+  if (!zeiten.length) return false;
+  const ab = lerntagBeginn(zeiten.at(-1)), tag = tagesSchluessel(ab), eigene = new Set(zeiten);
+  const heute = reviews.filter((r) => r.zeit >= ab && zaehltFuerTag(r) && tagesSchluessel(r.zeit) === tag).map((r) => r.zeit).sort((a, b) => a - b);
+  const volle = heute[Math.min(mindest, pensum) - 1];
+  return volle !== undefined && !eigene.has(volle);
 }
 
 /**
