@@ -7,7 +7,7 @@
  */
 
 import { gleich } from "./feldzeit.js";
-import { klausurenVon } from "./klausuren.js";
+import { klausurenVon, klausurStand } from "./klausuren.js";
 
 /** Alte Kennung → das Fach, das heute gilt. `faecher` mit oder ohne Grabsteine. */
 export function fachWohin(faecher) {
@@ -49,31 +49,49 @@ const tag = (k) => (Number.isFinite(k.datum) ? new Date(k.datum).toDateString() 
 
 /**
  * Die Klausuren zweier Fächer in einer Liste. Am selben Tag ist es dieselbe:
- * Namen und Stoff kommen zusammen. → { klausuren, ersetzt: alte → neue Kennung }
+ * Namen und Stoff kommen zusammen, `mit` nennt, was darin aufging.
+ * → { klausuren, ersetzt: alte → neue Kennung }
  */
-export function klausurenVereinen(ziel, quelle) {
-  const klausuren = klausurenVon(ziel).map((k) => ({ ...k })), ersetzt = new Map();
+export function klausurenVereinen(ziel, quelle, jetzt = 0) {
+  /* War sie hier schon einmal fort (zusammengelegt und zurückgenommen), gilt sie wieder. */
+  const wieder = (k, weg) => (weg?.[k.id] >= klausurStand(k) ? { ...k, geaendert: Math.max(jetzt, weg[k.id] + 1) } : { ...k });
+  const klausuren = klausurenVon(ziel).map((k) => wieder(k, quelle.klausurenWeg)), ersetzt = new Map();
   for (const k of klausurenVon(quelle)) {
-    const da = klausuren.find((x) => tag(x) && tag(x) === tag(k));
-    if (!da) {
-      const id = klausuren.some((x) => x.id === k.id) ? k.id + "-" + quelle.id : k.id;
-      klausuren.push({ ...k, id });
-      if (id !== k.id) ersetzt.set(k.id, id);
-      continue;
-    }
+    const da = klausuren.find((x) => x.id === k.id || (tag(x) && tag(x) === tag(k)));
+    if (!da) { klausuren.push(wieder(k, ziel.klausurenWeg)); continue; }
+    if (da.id === k.id) { if (klausurStand(k) > klausurStand(da)) Object.assign(da, k); continue; }
     ersetzt.set(k.id, da.id);
     Object.assign(da, { ordnerIds: stoffZusammen(da, k, "ordnerIds"), stapelIds: stoffZusammen(da, k, "stapelIds"),
-      name: da.name.trim().toLowerCase() === k.name.trim().toLowerCase() || !k.name.trim() ? da.name : [da.name, k.name].filter((x) => x.trim()).join(", ") });
+      name: da.name.trim().toLowerCase() === k.name.trim().toLowerCase() || !k.name.trim() ? da.name : [da.name, k.name].filter((x) => x.trim()).join(", "),
+      mit: { ...da.mit, ...k.mit, [k.id]: klausurStand(k) },
+      /* Jünger als beide, aber älter als jede Änderung von Hand. */
+      geaendert: Math.max(klausurStand(da), klausurStand(k)) + 1 });
   }
   return { klausuren, ersetzt };
+}
+
+/** Was am alten Fach neu oder jünger ist, und was dort gelöscht wurde. → Änderungen am neuen, leer wenn keine */
+function klausurenNachziehen(ziel, quelle) {
+  const liste = klausurenVon(ziel), weg = {};
+  const bleibt = liste.filter((k) => { const t = quelle.klausurenWeg?.[k.id]; if (!(t >= klausurStand(k))) return true; weg[k.id] = t; return false; });
+  const kommt = klausurenVon(quelle).filter((k) => {
+    const da = liste.find((x) => x.id === k.id);
+    if (da) return klausurStand(k) > klausurStand(da);
+    return klausurStand(k) > (ziel.klausurenWeg?.[k.id] ?? -1) && !liste.some((x) => x.mit?.[k.id] >= klausurStand(k));
+  });
+  if (!kommt.length && !Object.keys(weg).length) return {};
+  return { klausuren: [...bleibt.filter((k) => !kommt.some((x) => x.id === k.id)), ...kommt],
+    ...(Object.keys(weg).length ? { klausurenWeg: { ...ziel.klausurenWeg, ...weg } } : {}) };
 }
 
 /**
  * Für den Abgleich: was ein anderes Gerät noch am alten Fach getan hat.
  *
  *   - Dort noch bearbeitet, lebte das alte Fach wieder auf („gelöscht hier,
- *     bearbeitet dort“). Es bleibt zusammengelegt; eine neue oder verlegte
- *     Klausur zieht um. `umgezogen` hält fest, welche schon drüben sind.
+ *     bearbeitet dort“). Es bleibt zusammengelegt.
+ *   - Steht eine Klausur des alten Fachs nicht im neuen, kommt sie hinein,
+ *     außer sie wurde dort gelöscht: Eine Änderung am neuen Fach kann die
+ *     Liste mitgebracht haben, die es vor dem Zusammenlegen hatte.
  *   - Beide Geräte legten ohne Netz zusammen, in verschiedener Richtung: Dann
  *     zeigen die Grabsteine im Kreis. Es lebt das mit der kleineren Kennung,
  *     so einigen sich die Geräte ohne Absprache.
@@ -94,11 +112,9 @@ export function verweiseRichten(faecher, jetzt = Date.now()) {
   for (const { id } of faecher) {
     const f = von(id), ziel = f.vereintMit && ende({ ...f, deleted: true }, von);
     if (!ziel || ziel.deleted || ziel.id === id) continue;
-    const dazu = klausurenVon(f).filter((k) => !(f.umgezogen || []).some((u) => gleich(u, k)));
-    const frueher = [...new Set([...(ziel.frueher || []), id])];
-    if (dazu.length || !gleich(frueher, ziel.frueher)) aendern(ziel, { frueher,
-      ...(dazu.length ? { klausuren: [...klausurenVon(ziel).filter((k) => !dazu.some((d) => d.id === k.id)), ...dazu] } : {}) });
-    if (!f.deleted || dazu.length) aendern(f, { deleted: true, umgezogen: klausurenVon(f) });
+    const dazu = klausurenNachziehen(ziel, f), frueher = [...new Set([...(ziel.frueher || []), id])];
+    if (dazu.klausuren || !gleich(frueher, ziel.frueher)) aendern(ziel, { frueher, ...dazu });
+    if (!f.deleted) aendern(f, { deleted: true });
   }
   return [...neu].map(von);
 }

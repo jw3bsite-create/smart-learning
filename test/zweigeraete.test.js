@@ -431,3 +431,87 @@ fall("Die Kopie von vor dem Zusammenlegen zurückgeholt: zwei Fächer, keine Lei
   await handy(kopieZurueck, "zusammenlegen");
   assert.deepEqual(await beideGleich(handy, pc), vorher);
 });
+
+const KLAUSURTAG = new Date(2028, 0, 20, 12).getTime();
+/** Eine Klausur anlegen oder ändern wie der Dialog: die übrigen bleiben. wert: [Fach, Kennung, Tage nach KLAUSURTAG oder null zum Löschen, KLAUSURTAG] */
+const klausur = async () => {
+  const [name, id, tage, basis] = wert, f = b.lesen().faecher.find((x) => x.name === name), da = f.klausuren || [];
+  const k = { ordnerIds: [], stapelIds: [], ...da.find((x) => x.id === id), id, name: id, datum: basis + tage * 86400000 };
+  await A.fachAendern(f.id, { klausuren: tage === null ? da.filter((x) => x.id !== id) : da.some((x) => x.id === id) ? da.map((x) => (x.id === id ? k : x)) : [...da, k] });
+};
+const klausuren = () => b.lesen().faecher.flatMap((f) => (f.klausuren || []).map((k) => f.name + " " + k.id + " " + new Date(k.datum).getDate())).sort();
+const mitKlausuren = async ({ handy, pc }, inf, it) => {
+  await infUndIt({ handy, pc });
+  await handy(klausur, ["Inf", "kInf", inf, KLAUSURTAG]);
+  await handy(klausur, ["IT", "kIT", it, KLAUSURTAG]);
+  await einig(handy, pc);
+};
+
+fall("Klausuren: auf zwei Geräten ohne Netz eingetragen, beide bleiben; gelöscht bleibt gelöscht", async ({ handy, pc }) => {
+  await mitKlausuren({ handy, pc }, 0, 5);
+  await handy(klausur, ["Inf", "kA", 1, KLAUSURTAG]);
+  await handy(klausur, ["Inf", "kInf", null]);
+  await warte(5);
+  await pc(klausur, ["Inf", "kB", 2, KLAUSURTAG]);
+  await beideGleich(handy, pc);
+  assert.deepEqual(await pc(klausuren), ["IT kIT 25", "Inf kA 21", "Inf kB 22"]);
+});
+
+fall("Zusammengelegt, während das andere Gerät im bleibenden Fach eine Klausur verlegt", async ({ handy, pc }) => {
+  await mitKlausuren({ handy, pc }, 0, 5);
+  await handy(legZusammen, ["Inf", "IT"]);
+  await handy.abgleich();
+  await warte(5);
+  await pc(klausur, ["Inf", "kInf", 1, KLAUSURTAG]);
+  await beideGleich(handy, pc);
+  assert.deepEqual(await pc(klausuren), ["Informatik kIT 25", "Informatik kInf 21"]);
+  /* Im neuen Fach gelöscht, kommt sie aus dem alten nicht zurück. */
+  await pc(klausur, ["Informatik", "kIT", null]);
+  await beideGleich(handy, pc);
+  assert.deepEqual(await handy(klausuren), ["Informatik kInf 21"]);
+});
+
+fall("Zusammengelegt, nachdem das andere Gerät im bleibenden Fach eine Klausur eintrug", async ({ handy, pc }) => {
+  await mitKlausuren({ handy, pc }, 0, 5);
+  await pc(klausur, ["Inf", "kNeu", 8, KLAUSURTAG]);
+  await warte(5);
+  await handy(legZusammen, ["Inf", "IT"]);
+  await beideGleich(handy, pc);
+  assert.deepEqual(await pc(klausuren), ["Informatik kIT 25", "Informatik kInf 20", "Informatik kNeu 28"]);
+});
+
+for (const [name, fach, id, soll] of [["bleibenden", "Inf", "kInf", ["Informatik kIT 20", "Informatik kInf 23"]], ["alten", "IT", "kIT", ["Informatik kIT 23", "Informatik kInf 20"]]])
+  fall("Zwei Klausuren am selben Tag wurden eine, das andere Gerät verlegt die im " + name + " Fach: wieder zwei", async ({ handy, pc }) => {
+    await mitKlausuren({ handy, pc }, 0, 0);
+    await handy(legZusammen, ["Inf", "IT"]);
+    assert.equal((await handy(klausuren)).length, 1);
+    await warte(5);
+    await pc(klausur, [fach, id, 3, KLAUSURTAG]);
+    await beideGleich(handy, pc);
+    assert.deepEqual(await pc(klausuren), soll);
+  });
+fall("Zwei Klausuren am selben Tag wurden eine: gelöscht ist sie ganz, zurückgenommen sind es wieder zwei", async ({ handy, pc }) => {
+  await mitKlausuren({ handy, pc }, 0, 0);
+  await handy(legZusammen, ["Inf", "IT"]);
+  await einig(handy, pc);
+  await handy(() => globalThis.zurueck());
+  await beideGleich(handy, pc);
+  assert.deepEqual(await pc(klausuren), ["IT kIT 20", "Inf kInf 20"]);
+  await handy(legZusammen, ["Inf", "IT"]);
+  await einig(handy, pc);
+  await pc(klausur, ["Informatik", "kInf", null]);
+  await beideGleich(handy, pc);
+  assert.deepEqual(await handy(klausuren), []);
+});
+
+fall("Klausuren und zurückgeholte Kopie: Es gilt der Stand der Kopie", async ({ handy, pc }) => {
+  await mitKlausuren({ handy, pc }, 0, 5);
+  await handy(() => db.sicherungAnlegen("probe"));
+  await pc(klausur, ["Inf", "kNeu", 8, KLAUSURTAG]);
+  await pc(klausur, ["Inf", "kInf", 3, KLAUSURTAG]);
+  await pc(klausur, ["IT", "kIT", null]);
+  await einig(pc, handy);
+  await handy(kopieZurueck, "probe");
+  await beideGleich(handy, pc);
+  assert.deepEqual(await pc(klausuren), ["IT kIT 25", "Inf kInf 20"]);
+});

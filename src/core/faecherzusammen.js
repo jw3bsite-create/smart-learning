@@ -148,9 +148,9 @@ export function zusammenlegen(z, { eins, zwei, name, kurz = "", wahl = {} }, jet
     noten: halbjahre.flatMap((h) => [{ ...h.ziel, ...gemeinsam }, ...h.weg.map((n) => ({ ...n, ...gemeinsam, endpunkte: null, deleted: true, vereintMit: h.ziel.id }))]) };
   if (ziel) raus.subjects.push({ ...ziel, name: neuerName, ...um });
   if (quelle) {
-    const { klausuren, ersetzt } = klausurenVereinen(ziel, quelle), umzug = (liste) => liste.filter((r) => r.subjectId === quelle.id).map((r) => ({ ...r, subjectId: ziel.id, ...um }));
+    const { klausuren, ersetzt } = klausurenVereinen(ziel, quelle, jetzt), umzug = (liste) => liste.filter((r) => r.subjectId === quelle.id).map((r) => ({ ...r, subjectId: ziel.id, ...um }));
     Object.assign(raus.subjects[0], { frueher: [...new Set([...(ziel.frueher || []), quelle.id, ...(quelle.frueher || [])])], ...(klausurenVon(quelle).length ? { klausuren } : {}) });
-    raus.subjects.push({ ...quelle, deleted: true, vereintMit: ziel.id, umgezogen: klausurenVon(quelle), ...um });
+    raus.subjects.push({ ...quelle, deleted: true, vereintMit: ziel.id, ...um });
     raus.sets = umzug(z.stapel); raus.folders = umzug(z.ordner); raus.explanations = umzug(z.erklaerungen); raus.exams = umzug(z.pruefungen);
     raus.cardstates = umzug(Object.values(z.zustaende));
     raus.cards = z.karten.filter((k) => ersetzt.has(k.zweckKlausur)).map((k) => ({ ...k, zweckKlausur: ersetzt.get(k.zweckKlausur), ...um }));

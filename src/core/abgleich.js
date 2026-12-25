@@ -14,7 +14,8 @@
  */
 
 import { VORSATZ } from "./ton.js";
-import { zusammenfuehren, inhaltGleich, hochstempeln } from "./feldzeit.js";
+import { gleich, zusammenfuehren, inhaltGleich, hochstempeln } from "./feldzeit.js";
+import { klausurenMischen } from "./klausuren.js";
 import { fachWohin, verweiseRichten } from "./fachverweis.js";
 import { sortenVon } from "./noten.js";
 
@@ -28,18 +29,21 @@ export function neueMarke(alt, zeilen) {
 
 /**
  * Die Regel des Abgleichs für jede Ablage: je Feld gewinnt die jüngere
- * Änderung (core/feldzeit.js); Noten zusätzlich je Leistung.
+ * Änderung (core/feldzeit.js); Leistungen und Klausuren mischen sich einzeln.
  */
 export function mischen(ablage, hier, droben) {
   const z = zusammenfuehren(ablage, hier, droben);
-  if (ablage !== "noten" || !hier) return z;
-  const { leistungen, entfernt } = notenMischen(hier, droben);
-  let satz = { ...z.satz, leistungen, ...(entfernt ? { entfernt } : {}) };
+  const felder = { noten: ["leistungen", "entfernt"], subjects: ["klausuren", "klausurenWeg"] }[ablage];
+  if (!felder || !hier) return z;
+  const { leistungen, entfernt } = ablage === "noten" ? notenMischen(hier, droben) : {};
+  const stuecke = ablage === "noten" ? { leistungen, ...(entfernt ? { entfernt } : {}) }
+    : gleich(z.satz.klausuren, droben.klausuren) ? klausurenMischen(droben, hier) : klausurenMischen(hier, droben);
+  let satz = { ...z.satz, ...stuecke };
   const wieDroben = inhaltGleich(satz, droben);
   if (!wieDroben && satz.updatedAt <= (droben.updatedAt || 0))
     satz = hochstempeln(ablage, satz, (droben.updatedAt || 0) + 1);
-  /* Leistungen gehen beim Mischen nicht verloren, also auch nichts aufheben. */
-  const ohne = (l) => l.filter((f) => f !== "leistungen" && f !== "entfernt");
+  /* Sie gehen beim Mischen nicht verloren, also auch nichts aufheben. */
+  const ohne = (l) => l.filter((f) => !felder.includes(f));
   return { satz, wieDroben, verworfen: { hier: ohne(z.verworfen.hier), droben: ohne(z.verworfen.droben) } };
 }
 

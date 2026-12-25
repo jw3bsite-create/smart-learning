@@ -78,14 +78,11 @@ export function KlausurDialog({ fach, klausur, aufSpeichern, aufLoeschen, aufSch
   );
 }
 
-/* Der alte Prüfungstermin eines Fachs ist noch keine echte Klausur: Beim
-   ersten Speichern bekommt er eine eigene Kennung. */
-const echte = (liste) => liste.map((x) => (x.id === "termin" ? { ...neueKlausur(x), name: x.name } : x));
 
 /** Eine Klausur ins Fach schreiben, neu oder geändert. */
 export function klausurSpeichern(fach, k, fachAendern) {
   const alle = klausurenVon(fach);
-  return fachAendern(fach.id, { klausuren: echte(alle.some((x) => x.id === k.id) ? alle.map((x) => (x.id === k.id ? k : x)) : [...alle, k]) });
+  return fachAendern(fach.id, { klausuren: alle.some((x) => x.id === k.id) ? alle.map((x) => (x.id === k.id ? k : x)) : [...alle, k] });
 }
 
 /** Die Klausuren unten im Fach. */
@@ -98,7 +95,7 @@ export default function Klausuren({ fach }) {
   const pensum = useMemo(() => (kommend.length ? pensumPruefen(karten, zustaende, stapelVon, fach) : null), [karten, zustaende, stapelVon, fach]);
   const loeschen = async (k) => {
     if (!(await bestaetigen({ titel: "Klausur löschen?", ja: "Löschen", text: "Nur der Termin verschwindet. Die Stapel bleiben, wie sie sind." }))) return;
-    fachAendern(fach.id, { klausuren: echte(klausurenVon(fach).filter((x) => x.id !== k.id)) });
+    fachAendern(fach.id, { klausuren: klausurenVon(fach).filter((x) => x.id !== k.id) });
     setOffen(null);
   };
   const stoff = (k) => {

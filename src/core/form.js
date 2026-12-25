@@ -169,7 +169,7 @@ export const FORMEN = {
     ...verwaltung, name: text("Fach"), farbe, zielRetention: zahl(0.9, 0.7, 0.99), maximalTage: zahl(3650, 1, 36500),
     pruefungsdatum: zeitOderNull, neuProTag: zahl(15, 0, 9999), richtungen, prioritaet: zahl(2, 1, 3),
     reihenfolge: ZAHL_OFFEN,
-    klausuren: KLAUSUREN, umgezogen: KLAUSUREN, vereintMit: kennung, frueher: oderNull(liste(textTeil)),
+    klausuren: KLAUSUREN, klausurenWeg: oderNull(verzeichnisVon(zeit)), vereintMit: kennung, frueher: oderNull(liste(textTeil)),
   }),
   cardstates: mit(["due", "stability", "difficulty", "reps", "lapses", "state"], {
     ...verwaltung, cardId: kennung, richtung: text("td"), setId: kennung, subjectId: kennung,

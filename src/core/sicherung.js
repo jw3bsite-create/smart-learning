@@ -202,7 +202,7 @@ export function planDazulegen(vorhanden, ausDatei) {
 
 /* Listen, die der Abgleich Stück für Stück mischt, mit dem Feld, in dem Gelöschtes
    mit seiner Zeit steht. Der Stempel des ganzen Satzes entscheidet dort nichts. */
-const STUECKWEISE = [["leistungen", "entfernt"]];
+const STUECKWEISE = [["leistungen", "entfernt"], ["klausuren", "klausurenWeg"]];
 const genauDieseListen = (r, da, jetzt) => Object.assign({}, ...STUECKWEISE.map(([feld, weg]) => {
   if (!r[feld]?.length && !da?.[feld]?.length) return {};
   const ids = new Set((r[feld] || []).map((x) => x.id)), fehlt = (da?.[feld] || []).filter((x) => !ids.has(x.id));

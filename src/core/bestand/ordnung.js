@@ -6,6 +6,7 @@ import * as model from "../model.js";
 import * as fachordner from "../fachordner.js";
 import { kopienVon } from "../auswahl.js";
 import { fachWohin } from "../fachverweis.js";
+import { klausurenGestempelt } from "../klausuren.js";
 import { ersetzeIn, muster, verzeichnis } from "./muster.js";
 
 export function ordnung(kern) {
@@ -149,7 +150,8 @@ export function ordnung(kern) {
     return f;
   }
   const fachAendern = (kennung, aenderung) =>
-    aendereIn("faecher", "subjects", kennung, (f) => ({ ...f, ...aenderung }));
+    aendereIn("faecher", "subjects", kennung, (f) => ({ ...f, ...aenderung,
+      ...(aenderung.klausuren ? klausurenGestempelt(f, aenderung.klausuren, jetzt()) : {}) }));
 
   /**
    * Fächer in eine eigene Reihenfolge bringen (Ziehen auf der Fächerseite,
