@@ -329,7 +329,7 @@ export const FRAGEN = [
     frage: "Wie werden das Abi-Ziel und „was ich noch brauche“ gerechnet?",
     antwort: [
       "Das Abi hat höchstens 900 Punkte. Anchor rechnet grob: Jedes Halbjahr bringt seinen Schnitt × 10 ein (höchstens 150), die Prüfungen deinen Schnitt × 20 (höchstens 300). Einbringungspflichten und doppelt zählende Kurse kennt die Rechnung nicht.",
-      "Die Leiste: voll ist, was deine Halbjahre schon einbringen. Rot dahinter liegt, was mit den eingetragenen Punkten selbst im besten Fall nicht mehr zu holen ist. Blass ist die Hochrechnung, wenn es so weitergeht. Der Strich ist dein Ziel.",
+      "Die Leiste: voll ist, was deine Halbjahre schon einbringen. Rot dahinter liegt, was dir bisher entgangen ist; steht unter „Noch ausstehend“, was noch kommt, nur das, was auch mit lauter 15 nicht mehr zu holen ist. Blass ist die Hochrechnung, wenn es so weitergeht. Der Strich ist dein Ziel.",
       "Unter „Abi“ stehen die vier Halbjahre und die Prüfungen als Säulen, die offenen mit deinem jetzigen Schnitt. Der gestrichelte Strich zeigt, was du ab jetzt im Schnitt brauchst: im laufenden Halbjahr, in denen danach und in den Prüfungen.",
       "Die Ziele der Halbjahre folgen von selbst deinem Abi-Ziel. Ein eigenes setzt du mit einem Tipp auf „Ziel …“ neben dem Schnitt; „Automatisch“ holt die Rechnung zurück.",
       "Im Fach steht, welche Punktzahl die nächste Leistung braucht, damit das Fach selbst aufs Ziel kommt. Geht das auch mit 15 nicht mehr, steht es nur dort.",

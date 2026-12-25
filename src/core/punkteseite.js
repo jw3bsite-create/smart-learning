@@ -7,8 +7,8 @@
 
 import {
   ABI_MAX, ART_IDS, ARTEN, HALBJAHR_IDS, JE_HALBJAHR, PRUEFUNGEN, PUNKTE_MAX, PUNKTE_MIN,
-  abiStand, alsNote, fachPunkte, faecherIm, gesamtSchnitt, gewichteAusVerhaeltnis, gewichtVon, halbjahrBedarf, halbjahrSchnitt, halbjahrZiel,
-  hatEigeneGewichte, hatPunkte, klammerWirkung, leistungsName, naechsteArbeit, noteKomma, ohneNamen, punkteText, sortenVon, verhaeltnisAus, verhaeltnisText, zahlZeigen,
+  abiStand, alsNote, ausstehendVon, fachBestfall, fachPunkte, faecherIm, gesamtSchnitt, gewichteAusVerhaeltnis, gewichtVon, halbjahrBedarf, halbjahrSchnitt, halbjahrZiel,
+  hatEigeneGewichte, hatPunkte, klammerWirkung, leistungsName, naechsteArbeit, noteKomma, ohneNamen, punkteText, sortenVon, verhaeltnisAus, verhaeltnisText, zaehltMit, zahlZeigen,
 } from "./noten.js";
 
 /** Immer mit einer Stelle: „12,0“. So springt die große Zahl nicht. */
@@ -309,6 +309,18 @@ export const mitSortenPaar = (notenfach, verhaeltnis) => {
   const paar = sortenPaar(notenfach);
   return sortenVon(notenfach).map((s) => (paar && s.id === paar.zwei.id ? { ...s, gewicht: Math.round(paar.eins.gewicht * verhaeltnis * 100) / 100 } : { ...s }));
 };
+
+/**
+ * Der Satz zum Rot im Balken. Ohne Eintrag unter „Noch ausstehend“ gilt ein Fach als fertig, auch
+ * mitten im Halbjahr. Dass es selbst mit lauter 15 nicht mehr geht, stimmt darum erst, wenn das
+ * Halbjahr vorbei ist, das Zeugnis feststeht oder gesagt ist, was noch kommt.
+ */
+export function rotSatz(alle, laufend) {
+  if (Math.round(abiStand(alle).verschenkt) <= 0) return "";
+  const offen = alle.some((n) => !n.deleted && zaehltMit(n) && HALBJAHR_IDS.indexOf(n.halbjahr) >= HALBJAHR_IDS.indexOf(laufend)
+    && fachPunkte(n).vonHand === null && !ausstehendVon(n).anzahl && (fachBestfall(n) ?? PUNKTE_MAX) < PUNKTE_MAX);
+  return offen ? "Rot ist dir bisher entgangen." : "Rot holst du auch mit lauter 15 nicht mehr.";
+}
 
 /** Welches Lernfach zu einem Notenfach gehört: verknüpft, sonst gleicher Name. */
 export const lernfachZu = (notenfach, faecher) => faecher.find((f) => f.id === notenfach?.subjectId)

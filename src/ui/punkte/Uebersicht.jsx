@@ -5,7 +5,7 @@ import { useDaten } from "../../core/store.jsx";
 import {
   ABI_MAX, HALBJAHR_IDS, PUNKTE_MAX, abiStand, faecherIm, fachPunkte, halbjahrBedarf, punkteAnzeige, punkteText, uebernahmeVorschlaege,
 } from "../../core/noten.js";
-import { abiLage, abiSatz, halbjahrLage, mitKomma, mitProbe, offeneSatz, schnittSatz } from "../../core/punkteseite.js";
+import { abiLage, abiSatz, halbjahrLage, mitKomma, mitProbe, offeneSatz, rotSatz, schnittSatz } from "../../core/punkteseite.js";
 import { aufzaehlung, ausVorigem, fehlendeFaecher, gefragtKennung, ohneKennung, ohneSatz, vorigesHalbjahr } from "../../core/halbjahrwechsel.js";
 import { fachStil } from "../../core/aussehen.js";
 import { gehe, zurueck } from "../wege.js";
@@ -114,7 +114,7 @@ export default function Uebersicht({ halbjahr, waehlen, laufend, farben }) {
   } else if (leer) text = lage.hinter ? "Blass dahinter: " + lage.hinter : "Noch keine Punkte in " + halbjahr + ".";
   else text = dran?.probiert ? dran.name + ", " + dran.punkte + (dran.sonst === null ? "" : " statt " + dran.sonst) : probiert ? "Nur ausprobiert" : fehlt.length || (getan.gezogen && getan.getippt) ? "" : "Halten und ziehen probiert aus, Tippen öffnet.";
 
-  const zumBalken = [ohne, Math.round(stand.verschenkt) > 0 && "Rot holst du auch mit lauter 15 nicht mehr."].filter(Boolean);
+  const zumBalken = [ohne, rotSatz(alle, laufend)].filter(Boolean);
   const eintragen = () => { setProbe({}); setBlatt("eintragen"); };
   const zielBlatt = { art: abi ? "abi" : halbjahr };
   const bedarf = abi || !hier.length ? "" : offeneSatz(halbjahrBedarf(faecherIm(alle, halbjahr), ziel));

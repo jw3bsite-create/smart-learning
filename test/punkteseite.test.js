@@ -36,6 +36,18 @@ test("Ein leeres Halbjahr zeigt das vorige blass dahinter und was nötig ist", (
   assert.ok(l.ziel.wert > 0 && l.ziel.automatisch);
   assert.equal(p.halbjahrLage({ alle: [], halbjahr: "12.1" }).saeulen.length, 0);
 });
+test("„Auch mit lauter 15 nicht mehr“ steht nur da, wo es stimmt", () => {
+  const satz = (faecher, laufend = "12.2") => p.rotSatz(faecher, laufend), stark = "Rot holst du auch mit lauter 15 nicht mehr.", offen = "Rot ist dir bisher entgangen.";
+  const vorbei = fach("Mathe", "12.1", [KA(9)]), laeuft = fach("Mathe", "12.2", [KA(9)]);
+  assert.equal(satz([vorbei]), stark, "12.1 ist vorbei");
+  assert.equal(satz([vorbei], "12.1"), offen, "eine 15 holt noch etwas auf");
+  assert.equal(satz([vorbei, laeuft]), offen, "im laufenden Halbjahr kommt vielleicht noch etwas");
+  assert.equal(satz([{ ...laeuft, ausstehend: { anzahl: 1, sorte: "klassenarbeit" } }]), stark, "gesagt, was noch kommt");
+  assert.equal(satz([{ ...laeuft, endpunkte: 9 }]), stark, "das Zeugnis steht fest");
+  assert.equal(satz([{ ...laeuft, eingeklammert: true }, vorbei]), stark, "Eingeklammertes zählt nicht");
+  assert.equal(satz([fach("Mathe", "12.2", [KA(15)]), vorbei]), stark, "bei 15 ist nichts entgangen");
+  assert.equal(satz([fach("Mathe", "12.2", [KA(15)])]), ""); assert.equal(satz([]), "");
+});
 test("Das Abi als Säulen ergibt ohne Ausprobieren genau die Hochrechnung", () => {
   const stand = abiStand(alle, 840, "12.1"), l = p.abiLage({ alle, ziele: { abi: 840 }, laufend: "12.1" });
   assert.ok(Math.abs(l.wert - stand.hochgerechnet) < 1e-9);
