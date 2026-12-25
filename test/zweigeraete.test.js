@@ -587,3 +587,18 @@ fall("Zurückgenommen, während das andere Gerät eine herübergekommene Leistun
   await handy(() => globalThis.zurueck());
   assert.deepEqual((await beideGleich(handy, pc)).punkte, ["IT: 12", "Inf: 7"]);
 });
+
+fall("Zusammengelegt, während das andere Gerät die Sorten im bleibenden Fach ändert: Jede Leistung behält ihr Gewicht", async ({ handy, pc }) => {
+  await infUndIt({ handy, pc });
+  await handy(async () => {
+    const it = b.lesen().notenfaecher.find((n) => n.fach === "IT");
+    await A.notenfachAendern(it.id, { sorten: [{ id: "projekt", name: "Projekt", art: "praktisch", gewicht: 3 }] });
+    await A.leistungAnlegen(it.id, { punkte: 14, art: "praktisch", sorte: "projekt" });
+  });
+  await einig(handy, pc);
+  await handy(legZusammen, ["Inf", "IT"]);
+  await warte(5);
+  await pc(async () => { const n = b.lesen().notenfaecher.find((x) => x.fach === "Inf"); await A.notenfachAendern(n.id, { sorten: [...n.sorten, { id: "ref", name: "Referat", art: "muendlich", gewicht: 1 }] }); });
+  await beideGleich(handy, pc);
+  assert.deepEqual(await handy(() => b.lesen().notenfaecher.map((n) => [n.sorten.some((s) => s.name === "Referat"), n.sorten.find((s) => s.id === n.leistungen.find((l) => l.punkte === 14).sorte)?.gewicht])), [[true, 3]]);
+});

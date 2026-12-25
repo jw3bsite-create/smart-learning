@@ -60,7 +60,12 @@ export function notenVereinen(alle, jetzt = Date.now()) {
   const jetziger = (id) => neu.get(id) || nachId.get(id);
   const einziehen = (zielId, quelle) => {
     const ziel = jetziger(zielId);
-    const mehr = leistungenVereinen(ziel, quelle);
+    let mehr = leistungenVereinen(ziel, quelle);
+    /* Eine Änderung an den Sorten des neuen Fachs kann die Liste von vor dem Zusammenlegen mitgebracht haben. */
+    const sorten = mehr?.sorten || sortenVon(ziel), da = new Set(sorten.map((s) => s.id));
+    const fehlt = sortenVon(quelle).flatMap((s) => [s, { ...s, id: s.id + "-" + quelle.id }])
+      .filter((s) => !da.has(s.id) && (mehr?.leistungen || ziel.leistungen || []).some((l) => l.sorte === s.id));
+    if (fehlt.length) mehr = { ...mehr, sorten: [...sorten, ...fehlt] };
     const punkte = ziel.endpunkte ?? quelle.endpunkte ?? null;
     if (mehr || punkte !== (ziel.endpunkte ?? null)) neu.set(zielId, { ...ziel, updatedAt: jetzt,
       ...(punkte === null ? {} : { endpunkte: punkte }), ...mehr });
