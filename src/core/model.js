@@ -398,19 +398,36 @@ export function neueErklaerung({ thema, subjectId = null, setId = null }) {
 
 /**
  * Hängt eine überarbeitete Fassung an; `luecken` null heißt: nicht geprüft.
- * Dann gilt die letzte Rückmeldung weiter. Wird die letzte Fassung später doch
- * geprüft, bekommt sie das Ergebnis, statt ein zweites Mal dazustehen.
+ * Dann gilt die letzte Rückmeldung weiter. Dieselbe Fassung steht nie zweimal
+ * hintereinander da.
  */
 export function mitFassung(erklaerung, text, luecken) {
-  const letzte = erklaerung.fassungen.at(-1), dieselbe = letzte?.text === text;
-  if (dieselbe && !luecken) return erklaerung;
+  if (erklaerung.fassungen.at(-1)?.text === text) return luecken ? mitErgebnis(erklaerung, text, luecken) : erklaerung;
   return {
     ...erklaerung,
-    fassungen: [...(dieselbe && letzte.lueckenZahl === null ? erklaerung.fassungen.slice(0, -1) : erklaerung.fassungen),
+    fassungen: [...erklaerung.fassungen,
       { text, zeit: jetzt(), lueckenZahl: luecken ? luecken.length : null }],
     offeneLuecken: luecken || erklaerung.offeneLuecken || [],
     runden: erklaerung.runden + (luecken ? 1 : 0),
     erledigt: Array.isArray(luecken) && luecken.length === 0,
+    updatedAt: jetzt(),
+  };
+}
+
+/**
+ * Das Ergebnis einer Prüfung kommt zu der Fassung, die geprüft wurde, auch wenn
+ * inzwischen eine neuere dasteht. Deren eigene Rückmeldung bleibt.
+ */
+export function mitErgebnis(erklaerung, text, luecken) {
+  const stelle = erklaerung.fassungen.map((f) => f.text).lastIndexOf(text);
+  if (stelle < 0) return erklaerung;
+  const spaetere = erklaerung.fassungen.slice(stelle + 1);
+  const gilt = spaetere.every((f) => f.lueckenZahl === null || f.lueckenZahl === undefined);
+  return {
+    ...erklaerung,
+    fassungen: erklaerung.fassungen.map((f, i) => (i === stelle ? { ...f, lueckenZahl: luecken.length } : f)),
+    ...(gilt ? { offeneLuecken: luecken, erledigt: !spaetere.length && !luecken.length } : {}),
+    runden: erklaerung.runden + 1,
     updatedAt: jetzt(),
   };
 }

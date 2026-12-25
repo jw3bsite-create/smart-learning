@@ -88,8 +88,9 @@ ohne Oberfläche in `core/uebungsreihe.js`.
 - **(F4)** Beim Tippen nicht in die Datenbank schreiben. Entwürfe (Erklären, Prüfung) liegen
   bis zum Speichern im Gerät.
 - **(neu)** Erklären fragt vor dem Schreiben kurz nach dem Sprachmodell (`useModellDa`) und sagt, wenn
-  es nicht antwortet. Scheitert die Prüfung, wird die Fassung ungeprüft behalten: Der Entwurf liegt
-  nur in diesem Gerät, das Modell läuft oft am anderen. Ungeprüft bleiben die alten Rückfragen stehen.
+  es nicht antwortet. Behalten wird vor dem Fragen: Der Entwurf liegt nur in diesem Gerät, und das
+  Ergebnis gehört zu seiner Fassung (`mitErgebnis`), auch wenn inzwischen eine neuere dasteht.
+  Ungeprüft bleiben die alten Rückfragen stehen.
 - Prüfungen laufen auf Zeit, alles andere nach Kartenmenge. Läuft die Zeit ab, während die
   App zu ist, gilt das Ende der Zeit als Abgabe.
 - **(8)** Keine Note durch das Modell: Hinweise zur Gliederung ja, Punkte nein.

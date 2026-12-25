@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { abgabe, endeVon, kriterienAus, kriterienVon, phaseVon, restText } from "../src/core/pruefung.js";
 import { fassungText, genugRunden, lageText, lageVon } from "../src/core/erklaeren.js";
 import { modellOrt, ohneModell } from "../src/core/modellort.js";
-import { mitFassung, neueErklaerung, neuePruefung } from "../src/core/model.js";
+import { mitErgebnis, mitFassung, neueErklaerung, neuePruefung } from "../src/core/model.js";
 
 test("Prüfung: nach Ablauf zählt das Ende der Zeit, nicht das Wiederöffnen", () => {
   const p = { ...neuePruefung({ titel: "T", minuten: 90 }), begonnen: 1000 };
@@ -65,4 +65,24 @@ test("Sprachmodell: Wo es nie antworten kann, wird nicht erst gefragt", () => {
   assert.equal(ohneModell(lm("x"), "aus"), "");
   assert.match(ohneModell(lm("x"), "weg"), /läuft auf deinem PC und ist gerade nicht erreichbar/);
   assert.doesNotMatch(ohneModell({ anbieter: "openai" }, "weg"), /PC/);
+});
+
+test("Erklären: Ein spätes Ergebnis gehört zu seiner Fassung und verdrängt keine neuere", () => {
+  const luecke = { art: "luecke", stelle: "", frage: "Warum?" };
+  const beide = mitFassung(mitFassung(neueErklaerung({ thema: "T" }), "alt", null), "neu", null);
+  const danach = mitErgebnis(beide, "alt", [luecke]);
+  assert.deepEqual(danach.fassungen.map((f) => [f.text, f.lueckenZahl]), [["alt", 1], ["neu", null]]);
+  assert.deepEqual([danach.offeneLuecken, danach.erledigt], [[luecke], false]);
+  assert.equal(lageVon(mitErgebnis(beide, "alt", [])), "ungeprueft", "nichts offen gilt nur für die ältere");
+  /* Die neuere ist schon geprüft: Ihre Rückmeldung bleibt. */
+  const neuGeprueft = mitErgebnis(beide, "neu", []);
+  assert.deepEqual([mitErgebnis(neuGeprueft, "alt", [luecke]).offeneLuecken, lageVon(mitErgebnis(neuGeprueft, "alt", [luecke]))], [[], "fertig"]);
+  assert.equal(mitErgebnis(beide, "vom anderen Gerät ersetzt", [luecke]), beide);
+});
+
+test("Erklären: Geprüftes unverändert noch einmal geprüft gibt keine zweite Fassung", () => {
+  const luecke = { art: "luecke", stelle: "", frage: "Warum?" };
+  const einmal = mitErgebnis(mitFassung(neueErklaerung({ thema: "T" }), "Text", null), "Text", [luecke, luecke]);
+  const zweimal = mitErgebnis(einmal, "Text", [luecke]);
+  assert.deepEqual([zweimal.fassungen.length, zweimal.fassungen[0].lueckenZahl, zweimal.offeneLuecken.length, zweimal.runden], [1, 1, 1, 2]);
 });

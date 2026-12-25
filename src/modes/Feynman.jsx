@@ -57,22 +57,23 @@ function Schreiben({ erklaerung, aufSchliessen }) {
   const luecken = erklaerung.offeneLuecken || [];
   const unveraendert = text === letzte;
 
-  const behalten = async (gefunden) => {
-    await erklaerungFortschreiben(erklaerung.id, text, gefunden);
-    /* Was während der Prüfung dazukam, steht noch in keiner Fassung. */
+  const behalten = async () => {
+    await erklaerungFortschreiben(erklaerung.id, text, null);
+    /* Was währenddessen dazukam, steht noch in keiner Fassung. */
     setEntwurf((alt) => (alt === text ? null : alt));
   };
-  const nurBehalten = async () => { await behalten(null); melden("Fassung behalten"); };
+  const nurBehalten = async () => { await behalten(); melden("Fassung behalten"); };
   const pruefen = async () => {
     setLaeuft(true); setFehler("");
+    /* Erst behalten, dann fragen: Das Ergebnis gehört zu genau dieser Fassung, auch wenn inzwischen weitergeschrieben wird. Und
+       scheitert es, liegt der Text nicht nur im Entwurf auf diesem Gerät, geprüft wird vielleicht am anderen. */
+    await behalten();
     try {
       const gefunden = await ki.frageJson({ prompt: "feynman", nutzerText: "Thema: " + erklaerung.thema + "\n\nMeine Erklärung:\n" + text,
         zweck: "Lücken in einer Erklärung", temperatur: 0.2, hoechstensZeichen: 1500 });
-      await behalten(Array.isArray(gefunden) ? gefunden.slice(0, 5) : []);
+      await erklaerungFortschreiben(erklaerung.id, text, Array.isArray(gefunden) ? gefunden.slice(0, 5) : []);
       if (da.current) window.scrollTo({ top: 0 });
     } catch (e) {
-      /* Die Fassung geht trotzdem mit: Nur im Entwurf bliebe sie auf diesem Gerät, und geprüft wird vielleicht am anderen. */
-      await behalten(null);
       if (da.current) { setFehler((e instanceof TypeError ? "Das Sprachmodell hat nicht geantwortet." : String(e?.message || e)) + " Deine Fassung ist behalten."); modell.nachsehen(); }
     }
     if (da.current) setLaeuft(false);

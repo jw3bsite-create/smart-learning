@@ -54,7 +54,7 @@ export function geschriebenes(kern) {
     fuegeHinzu("erklaerungen", "explanations", model.neueErklaerung({ thema, subjectId, setId }));
   /** Hängt eine überarbeitete Fassung an — nichts wird überschrieben. */
   const erklaerungFortschreiben = (kennung, text, luecken) =>
-    aendereIn("erklaerungen", "explanations", kennung, (x) => model.mitFassung(x, text, luecken));
+    aendereIn("erklaerungen", "explanations", kennung, (x) => (luecken ? model.mitErgebnis(x, text, luecken) : model.mitFassung(x, text, null)));
   const erklaerungLoeschen = (kennung) => entferneAus("erklaerungen", "explanations", kennung);
 
   /* --------------------------- Prüfungssimulation ----------------------- */
