@@ -30,13 +30,13 @@ export function Frage({ seiten, lage, herkunft = null, auf = false, children }) 
  * `urteil`: { gut, text } oder null, wenn der Mensch noch entscheidet; ohne
  * `gut` steht nur der Text da, ohne Haken oder Kreuz.
  */
-export function Loesung({ urteil, eingabe, text, art, bild, pflicht, children }) {
+export function Loesung({ urteil, eingabe, text, art, frage, bild, pflicht, children }) {
   const breit = useBreit();
   return (
     <Passend className="abruf-loesung" gross={breit ? 32 : 30} klein={19} lang={LANGE_ANTWORT}>
       {urteil && <p role="status" className={"ueben-urteil" + (urteil.gut === undefined ? " still" : urteil.gut ? "" : " falsch")}>{urteil.gut !== undefined && <UrteilZeichen gut={urteil.gut} />}{urteil.text}</p>}
       {eingabe && <p className="abruf-getippt neben">Deine Antwort: <Formel text={eingabe} /></p>}
-      <AntwortText text={text} art={art} />
+      <AntwortText text={text} art={art} frage={frage} />
       {bild && <Bild kennung={bild} aufgedeckt vergroessern />}
       <Pflicht pflicht={pflicht} />
       {children}

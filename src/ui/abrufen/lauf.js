@@ -156,7 +156,7 @@ export function useAbruflauf(orte) {
   /* ----------------------------- Was gewusst war -------------------------- */
   const masken = useMaskenVerzeichnis();
   const getippt = lauf.eingabe.trim() || maskenAntwort(teile?.frageBild ? masken.get(teile.frageBild) ?? [] : [], lauf.masken);
-  const punkte = useMemo(() => (teile && !rechenweg && aktiv(einstellungen, "m1") ? kernpunkte(teile.loesung, teile.art) : []), [teile, einstellungen]);
+  const punkte = useMemo(() => (teile && !rechenweg && aktiv(einstellungen, "m1") ? kernpunkte(teile.loesung, teile.art, teile.frage) : []), [teile, einstellungen]);
   /* In einer Runde aus nur einem Stapel weiß man, worum es geht; die Startseite sagt es immer. */
   const mehrere = useMemo(() => aufStart || ausMehreren(lauf.aufgaben.map((a) => a.karte)), [lauf.aufgaben]);
   const herkunft = aufgabe && mehrere && lauf.phase !== "aufgedeckt" ? { fach: fachVon(aufgabe.fachId), stapel: aufgabe.stapel,

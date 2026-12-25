@@ -29,7 +29,7 @@ export function Antwort({ karte, ohneText = false }) {
       {karte.termImage && <Bild kennung={karte.termImage} aufgedeckt />}
       {schritte.length > 0 && <ol>{schritte.map((s, i) => (
         <li key={i}>{s.frage && <span className="neben"><Formel text={s.frage} /></span>}<span className="frage"><Formel text={s.antwort} /></span></li>))}</ol>}
-      {!ohneText && <AntwortText text={karte.definition} art={kartenArt(karte)} />}
+      {!ohneText && <AntwortText text={karte.definition} art={kartenArt(karte)} frage={karte.term} />}
       {karte.defImage && <Bild kennung={karte.defImage} aufgedeckt />}
       {karte.hint && <p className="neben">Hinweis: <Formel text={karte.hint} /></p>}
     </div>

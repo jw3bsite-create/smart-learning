@@ -143,7 +143,7 @@ function Karte({ d, aufSchliessen }) {
             <section className="karteikarte-seite rueck" aria-hidden={!gedreht} inert={!gedreht}>
               {kopf(namen[1])}
               <Passend gross={breit ? 40 : 34} klein={19} lang={LANGE_ANTWORT}>
-                <AntwortText text={seiten.antwort} art={seiten.art} />
+                <AntwortText text={seiten.antwort} art={seiten.art} frage={seiten.frage} />
                 {/* Trägt das Fragebild Masken, zeigt die Rückseite es offen. */}
                 <Bild kennung={loesungsBild(seiten, masken)} aufgedeckt vergroessern />
               </Passend>

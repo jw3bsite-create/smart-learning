@@ -34,7 +34,7 @@ export const MODI = [
 export function modiFuer(karten) {
   const lebende = (karten || []).filter((k) => k && !k.deleted);
   const mitAufgaben = lebende.some((k) => k.art === "aufgabe");
-  const mitKernpunkten = lebende.some((k) => !["aufgabe", "mehrschritt"].includes(k.art) && kernpunkte(k.definition, kartenArt(k)).length > 0);
+  const mitKernpunkten = lebende.some((k) => !["aufgabe", "mehrschritt"].includes(k.art) && kernpunkte(k.definition, kartenArt(k), k.term).length > 0);
   return MODI.filter((m) => (!m.nurMitAufgaben || mitAufgaben) && (!m.nurMitKernpunkten || mitKernpunkten));
 }
 

@@ -37,7 +37,7 @@ const Zeile = React.memo(function Zeile({ e, karte, stapel, farbe, offen, geht, 
             <>
               <div className="kz-antwort">
                 {s.frageBild && <Bild kennung={s.frageBild} aufgedeckt />}
-                <AntwortText text={s.antwort} art={s.art} />
+                <AntwortText text={s.antwort} art={s.art} frage={s.frage} />
                 {s.antwortBild && <Bild kennung={s.antwortBild} />}
                 <p className="neben">{haengt ? anzahl(e.rueckfaelle, "Rückfall", "Rückfälle")
                   : e.fehler === 1 ? "Einmal falsch" + (e.ueberschaetzt ? ", obwohl du sicher warst" : "") + ", " + datumKurz(e.zuletzt)

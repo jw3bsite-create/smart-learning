@@ -81,7 +81,7 @@ export default function Schreibfrage({ rahmen, wo, karte, richtung, derStapel, l
       <main key={wo} className="abruf-mitte">
         <Frage seiten={seiten} lage={lage} herkunft={herkunft} auf={Boolean(urteil)} />
         {urteil && (
-          <Loesung text={seiten.antwort} art={seiten.art} bild={seiten.antwortBild} pflicht={urteil.pflicht}
+          <Loesung text={seiten.antwort} art={seiten.art} frage={seiten.frage} bild={seiten.antwortBild} pflicht={urteil.pflicht}
             eingabe={getippt && urteil.status !== "richtig" ? eingabe : null}
             urteil={urteil.status === "selbst" ? null
               : urteil.status === "falsch" && (urteil.leer || mild) ? { text: "So heißt es" }

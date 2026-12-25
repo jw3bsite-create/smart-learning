@@ -126,10 +126,10 @@ function Luecken({ stuecke, luecke, aufgedeckt, eingabe }) {
   });
 }
 
-/** Kartentext, wie ihn core/kernpunkte.js gliedert: Absätze und Listen in ihrer Reihenfolge. `liste` zeichnet sie anders. */
-export function AntwortText({ text, art, liste = null }) {
+/** Kartentext, wie ihn core/kernpunkte.js gliedert: Absätze und Listen in ihrer Reihenfolge. `frage` ist die andere Seite, `liste` zeichnet sie anders. */
+export function AntwortText({ text, art, frage = null, liste = null }) {
   let vorher = 0;
-  return gliederung(text, art).map((t, i) => {
+  return gliederung(text, art, frage).map((t, i) => {
     if (!t.liste) return <div key={i} className="frage"><Formel text={t.absatz} /></div>;
     const ab = vorher;
     vorher += t.liste.length;

@@ -71,7 +71,7 @@ export default function Thema({ setId, aufSchliessen }) {
 
   /* Alle Kernpunkte, je Karte eine Gruppe unter ihrer Vorderseite. */
   const gruppen = useMemo(() => karten.filter((k) => k.art !== "mehrschritt" && istRelevant(k))
-    .map((karte) => ({ karte, punkte: kernpunkte(karte.definition, kartenArt(karte)).map((t, i) => ({ id: karte.id + ":" + i, text: t })) }))
+    .map((karte) => ({ karte, punkte: kernpunkte(karte.definition, kartenArt(karte), karte.term).map((t, i) => ({ id: karte.id + ":" + i, text: t })) }))
     .filter((g) => g.punkte.length), [karten]);
   const alle = gruppen.flatMap((g) => g.punkte);
   const frueher = useMemo(() => (sitzungen || [])

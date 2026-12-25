@@ -20,7 +20,7 @@ export default function Wahlfrage({ rahmen, wo, karte, seiten, sprachen, lage, b
     <Uebung {...rahmen} art={behauptung ? "auf" : ""} menue={<>{rahmen.menue}<KartenPunkte karte={karte} seiten={seiten} sprachen={sprachen} auf={gezeigt} /></>}>
       <main key={wo} className="abruf-mitte">
         <Frage seiten={seiten} lage={lage} auf={Boolean(behauptung)} />
-        {behauptung && <Loesung text={behauptung.text} art={behauptung.art} bild={behauptung.bild} />}
+        {behauptung && <Loesung text={behauptung.text} art={behauptung.art} frage={seiten.frage} bild={behauptung.bild} />}
         <div className="abruf-rand">{!gezeigt && <Hinweis text={karte.hint} wo={wo} />}</div>
       </main>
       <footer className="abruf-unten">

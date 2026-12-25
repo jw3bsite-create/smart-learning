@@ -38,7 +38,7 @@ function Karte({ karte }) {
       {karte.termImage && <Bild kennung={karte.termImage} aufgedeckt vergroessern />}
       <hr />
       {schritte.length > 0 && <ol className="frage">{schritte.map((s, i) => <li key={i}>{s.frage && <span className="neben"><Formel text={s.frage} /></span>}<Formel text={s.antwort} /></li>)}</ol>}
-      <AntwortText text={karte.definition} art={kartenArt(karte)} />
+      <AntwortText text={karte.definition} art={kartenArt(karte)} frage={karte.term} />
       {karte.defImage && <Bild kennung={karte.defImage} aufgedeckt vergroessern />}
       {!schritte.length && !karte.definition && !karte.defImage && kartenArt(karte) !== "cloze" && <p className="neben">Noch ohne Antwort.</p>}
       {karte.hint && <p className="neben">Hinweis: <Formel text={karte.hint} /></p>}
