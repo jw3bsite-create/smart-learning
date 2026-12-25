@@ -10,6 +10,15 @@ const KA = (x) => ["schriftlich", x, "klassenarbeit"], T = (x) => ["schriftlich"
 const chemie = fach("Chemie", "12.1", [KA(9), P(12)]), deutsch = fach("Deutsch", "12.1", [KA(10), KA(8), T(11), M(14), P(15)]);
 const seminar = fach("Seminarkurs", "12.1", [P(10)], { eingeklammert: true }), alle = [seminar, chemie, deutsch];
 
+test("Die Punkte je Lernfach nehmen dieselbe Zuordnung wie die Fachkarte", () => {
+  const lern = [{ id: "c", name: "Chemie" }, { id: "i", name: "Informatik" }, { id: "d", name: "Deutsch" }];
+  const it = (halbjahr, name, punkte, subjectId) => fach(name, halbjahr, punkte === null ? [] : [KA(punkte)], { subjectId });
+  assert.deepEqual(p.punkteJeFach([it("12.1", "Chemie", 8, null), it("12.2", "Chemie", 10, "c")], lern), { c: 9 }, "auch ohne Verknüpfung");
+  assert.deepEqual(p.punkteJeFach([it("12.2", "Informatik", 5, null), it("12.2", "IT", 12, "i")], lern), { i: 12 }, "das verknüpfte geht vor");
+  assert.deepEqual(p.punkteJeFach([it("12.1", "Deutsch", null, "d"), { ...it("12.1", "Chemie", 8, "c"), deleted: true }], lern), {});
+  assert.deepEqual(p.punkteJeFach(undefined, lern), {});
+});
+
 test("Kürzel bleiben kurz und kommen nur einmal vor", () => {
   assert.deepEqual(p.kuerzel(["Chemie", "GMT", "Ethik", "Spanisch", "Sport", "Seminarkurs", "Spielen"]), ["Ch", "GMT", "Eth", "Sp", "Spo", "Sem", "Spi"]);
   assert.deepEqual(["Klassenarbeit 2", "Test 1", "Mündlich 3", "GFS 1", "Referat 2"].map(p.leistungKurz), ["KA 2", "T 1", "Mdl 3", "GFS 1", "Ref 2"]);
@@ -26,6 +35,18 @@ test("Ein leeres Halbjahr zeigt das vorige blass dahinter und was nötig ist", (
   assert.equal(l.leer, true); assert.equal(l.hinter, "12.1"); assert.equal(l.saeulen[0].id, null); assert.equal(l.saeulen[0].sonst, 11);
   assert.ok(l.ziel.wert > 0 && l.ziel.automatisch);
   assert.equal(p.halbjahrLage({ alle: [], halbjahr: "12.1" }).saeulen.length, 0);
+});
+test("„Auch mit lauter 15 nicht mehr“ steht nur da, wo es stimmt", () => {
+  const satz = (faecher, laufend = "12.2") => p.rotSatz(faecher, laufend), stark = "Rot holst du auch mit lauter 15 nicht mehr.", offen = "Rot ist dir bisher entgangen.";
+  const vorbei = fach("Mathe", "12.1", [KA(9)]), laeuft = fach("Mathe", "12.2", [KA(9)]);
+  assert.equal(satz([vorbei]), stark, "12.1 ist vorbei");
+  assert.equal(satz([vorbei], "12.1"), offen, "eine 15 holt noch etwas auf");
+  assert.equal(satz([vorbei, laeuft]), offen, "im laufenden Halbjahr kommt vielleicht noch etwas");
+  assert.equal(satz([{ ...laeuft, ausstehend: { anzahl: 1, sorte: "klassenarbeit" } }]), stark, "gesagt, was noch kommt");
+  assert.equal(satz([{ ...laeuft, endpunkte: 9 }]), stark, "das Zeugnis steht fest");
+  assert.equal(satz([{ ...laeuft, eingeklammert: true }, vorbei]), stark, "Eingeklammertes zählt nicht");
+  assert.equal(satz([fach("Mathe", "12.2", [KA(15)]), vorbei]), stark, "bei 15 ist nichts entgangen");
+  assert.equal(satz([fach("Mathe", "12.2", [KA(15)])]), ""); assert.equal(satz([]), "");
 });
 test("Das Abi als Säulen ergibt ohne Ausprobieren genau die Hochrechnung", () => {
   const stand = abiStand(alle, 840, "12.1"), l = p.abiLage({ alle, ziele: { abi: 840 }, laufend: "12.1" });

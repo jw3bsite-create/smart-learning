@@ -7,7 +7,7 @@ import * as noten from "../noten.js";
 import { muster } from "./muster.js";
 
 export function geschriebenes(kern) {
-  const { lesen, setze, schreibe, melde, jetzt } = kern;
+  const { lesen, setze, schreibe, melde, jetzt, db } = kern;
   const { tot, aendereIn, entferneAus, fuegeHinzu, naechste } = muster(kern);
 
   /* ------------------------------ Entwürfe ------------------------------ */
@@ -72,6 +72,23 @@ export function geschriebenes(kern) {
    * beim Abgleich eine Quelle halber Zustaende.
    */
   const notenfachAnlegen = (angaben) => fuegeHinzu("notenfaecher", "noten", noten.neuesNotenfach(angaben));
+  /** Mehrere Fächer in einem Zug, etwa aus dem vorigen Halbjahr. → die neuen Sätze */
+  const notenfaecherAnlegen = (liste) => fuegeHinzu("notenfaecher", "noten", liste.map(noten.neuesNotenfach));
+  /**
+   * Eben Angelegtes zurücknehmen. Stehen bleibt, worin schon Punkte sind, und
+   * was der Abgleich inzwischen mit demselben Fach vom anderen Gerät vereint
+   * hat (`vereintMit`): Es ginge sonst auch dort verloren.
+   */
+  async function notenfaecherZuruecknehmen(kennungen) {
+    const vereint = new Set((await db.all("noten", { mitGeloeschten: true })).map((n) => n.vereintMit).filter(Boolean));
+    const weg = lesen().notenfaecher.filter((n) => kennungen.includes(n.id) && !vereint.has(n.id)
+      && !n.leistungen?.length && (n.endpunkte ?? null) === null);
+    if (!weg.length) return;
+    const zeit = jetzt();
+    setze({ notenfaecher: lesen().notenfaecher.filter((n) => !weg.includes(n)) });
+    await schreibe({ noten: weg.map((n) => tot(n, zeit)) });
+    melde();
+  }
   const notenfachAendern = (kennung, aenderung) =>
     aendereIn("notenfaecher", "noten", kennung, (n) => ({ ...n, ...aenderung }));
   const notenfachLoeschen = (kennung) => entferneAus("notenfaecher", "noten", kennung);
@@ -107,7 +124,7 @@ export function geschriebenes(kern) {
   return {
     entwuerfeAnlegen, entwurfAendern, entwurfVerwerfen, entwurfUebernehmen, entwurfZurueck, erklaerungAnlegen,
     erklaerungFortschreiben, erklaerungLoeschen, pruefungAnlegen, pruefungAendern, pruefungLoeschen,
-    notenfachAnlegen, notenfachAendern, notenfachLoeschen, leistungAnlegen, leistungAendern, leistungLoeschen,
+    notenfachAnlegen, notenfaecherAnlegen, notenfaecherZuruecknehmen, notenfachAendern, notenfachLoeschen, leistungAnlegen, leistungAendern, leistungLoeschen,
     leistungZurueck,
   };
 }

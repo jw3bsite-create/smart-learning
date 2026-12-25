@@ -7,7 +7,7 @@
  */
 
 import { createContext, useContext, useEffect, useState } from "react";
-import { ABITUR, KARTEIKARTEN, RUNDEN, ZULETZT, stellenImGeraet, stellenVergleich } from "../core/stellen.js";
+import { ABITUR, HALBJAHRE, KARTEIKARTEN, RUNDEN, ZULETZT, stellenImGeraet, stellenVergleich } from "../core/stellen.js";
 import { rundenEinfuegen } from "../core/runde.js";
 
 export const STELLEN_EREIGNIS = "anchor-stellen";
@@ -57,11 +57,12 @@ async function uebernehmen() {
   let schluessel = [];
   try { schluessel = Object.keys(localStorage); } catch (e) { return; }
   const { setzen, entfernen, fehlen } = stellenVergleich(stellenImGeraet(schluessel, lies), eintraege);
-  let runden = null, zuletzt = null;
+  let runden = null, zuletzt = null, halbjahre = null;
   for (const { id, inhalt } of setzen) {
     if (id.startsWith("karteikarten:")) setze(KARTEIKARTEN + id.slice(13), inhalt);
     else if (id.startsWith("runde:")) runden = rundenEinfuegen(runden || liste(RUNDEN), inhalt);
     else if (id === "abitur") setze(ABITUR, inhalt);
+    else if (id.startsWith("halbjahr:")) halbjahre = { ...(halbjahre || lies(HALBJAHRE)), [id]: inhalt };
     else if (id.startsWith("zuletzt:")) {
       zuletzt = [...(zuletzt || liste(ZULETZT)).filter((x) => x?.setId !== inhalt.setId), inhalt];
     }
@@ -70,8 +71,10 @@ async function uebernehmen() {
     if (id.startsWith("karteikarten:")) { try { localStorage.removeItem(KARTEIKARTEN + id.slice(13)); } catch (e) { /* egal */ } }
     else if (id.startsWith("runde:")) runden = (runden || liste(RUNDEN)).filter((r) => r?.id !== id.slice(6));
     else if (id.startsWith("zuletzt:")) zuletzt = (zuletzt || liste(ZULETZT)).filter((x) => x?.setId !== id.slice(8));
+    else if (id.startsWith("halbjahr:")) { halbjahre = { ...(halbjahre || lies(HALBJAHRE)) }; delete halbjahre[id]; }
   }
   if (runden) setze(RUNDEN, runden);
+  if (halbjahre) setze(HALBJAHRE, halbjahre);
   if (zuletzt) setze(ZULETZT, zuletzt.sort((a, b) => (b.zeit || 0) - (a.zeit || 0)).slice(0, 20));
   for (const f of fehlen) if (!offen.has(f.id)) stelleMerken(f.id, f.inhalt, f.zeit);
   const geaendert = [...setzen.map((s) => s.id), ...entfernen];

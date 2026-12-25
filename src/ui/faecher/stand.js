@@ -9,7 +9,7 @@ export function useFaecherStand() {
   const angaben = useMemo(() => faecher.map((fach) => fachAngabe({ fach, stapel, kartenVon, zustaende, faecher })),
     [faecher, stapel, kartenNachStapel, zustaende]);
   const halbjahr = laufendesHalbjahr(notenfaecher, einstellungen.aktuellesHalbjahr).id;
-  const punkte = useMemo(() => new Map(faecher.map((f) => [f.id, fachPunkteStand({ notenfaecher, fachId: f.id, halbjahr, ziele: einstellungen.ziele || {} })])),
+  const punkte = useMemo(() => new Map(faecher.map((f) => [f.id, fachPunkteStand({ notenfaecher, faecher, fachId: f.id, halbjahr, ziele: einstellungen.ziele || {} })])),
     [faecher, notenfaecher, halbjahr, einstellungen.ziele]);
   /* Fächer ohne Karten liegen hinter dem Kalender — außer es gibt nur solche. */
   const mitKarten = angaben.filter((a) => a.zahl > 0);

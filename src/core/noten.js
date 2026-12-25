@@ -81,7 +81,7 @@ export const PUNKTE_MAX = 15;
  * beide am selben Tag etwas eingetragen haben.
  */
 export function neuesNotenfach({ halbjahr, fach, subjectId = null, sorten = null, artGewicht = null,
-  artGewichtEigen = null }) {
+  artGewichtEigen = null, eingeklammert = false }) {
   return {
     id: id("n"),
     halbjahr,
@@ -95,6 +95,7 @@ export function neuesNotenfach({ halbjahr, fach, subjectId = null, sorten = null
     ...(artGewichtEigen === null ? {} : { artGewichtEigen: !!artGewichtEigen }),
     sorten: (sorten || STANDARD_SORTEN).map((x) => ({ ...x })),
     endpunkte: null,           // von Hand gesetzt, sticht die Rechnung
+    ...(eingeklammert ? { eingeklammert: true } : {}),
     createdAt: jetzt(), updatedAt: jetzt(), deleted: false,
   };
 }
@@ -123,6 +124,21 @@ export function neueSorte({ name = "", art = "schriftlich", gewicht = 1 } = {}) 
     art: ART_IDS.includes(art) ? art : "schriftlich",
     gewicht: Math.max(0, zahl(gewicht, 1)),
   };
+}
+
+/** Hat die Sorte keinen Namen? Früher ließen sich solche anlegen. */
+export const ohneNamen = (sorte) => !String(sorte?.name || "").trim();
+
+/**
+ * Eine namenlose Sorte benennen. „Für alle Fächer“ und das Übernehmen kopieren
+ * Sorten samt Kennung; ein Name gilt darum für jede namenlose Kopie.
+ * → [{ id, sorten }] nur je Fach, in dem sich ein Name ändert: Beim Abgleich gilt die Liste als
+ * Ganzes, und eine unnötig geschriebene nähme dem anderen Gerät sein Gewicht.
+ */
+export function sorteBenannt(notenfaecher, sorteId, name) {
+  const passt = (s) => s.id === sorteId && ohneNamen(s) && Boolean(name.trim());
+  return (notenfaecher || []).filter((n) => !n.deleted && sortenVon(n).some(passt))
+    .map((n) => ({ id: n.id, sorten: sortenVon(n).map((s) => (passt(s) ? { ...s, name: name.trim() } : s)) }));
 }
 
 /** Die Sorten eines Fachs — ältere Fächer ohne eigene Liste nehmen die üblichen. */
@@ -455,7 +471,7 @@ export function uebernahmeVorschlaege(alle, halbjahr, lernfaecher = []) {
     nachName.set(k, {
       fach: f.fach.trim(), subjectId: f.subjectId || null, herkunft: f.halbjahr,
       sorten: sortenVon(f).map((x) => ({ ...x })), artGewicht: { ...(f.artGewicht || {}) },
-      artGewichtEigen: hatEigeneGewichte(f),
+      artGewichtEigen: hatEigeneGewichte(f), eingeklammert: Boolean(f.eingeklammert),
     });
   }
   for (const lf of lernfaecher || []) {
@@ -715,15 +731,4 @@ export function laufendesHalbjahr(alle, gewaehlt = null) {
   return HALBJAHRE.find((x) => x.id === gewaehlt)
     || [...HALBJAHRE].reverse().find((x) => halbjahrSchnitt(faecherIm(alle, x.id)) !== null)
     || HALBJAHRE.find((x) => faecherIm(alle, x.id).length) || HALBJAHRE[0];
-}
-
-/** Die Punkte je Lernfach (Mittel seiner Halbjahre), für die Gewichtung der Fragen. */
-export function punkteJeFach(notenfaecher) {
-  const nach = {};
-  for (const n of notenfaecher || []) {
-    if (!n || n.deleted || !n.subjectId) continue;
-    const { punkte } = fachPunkte(n);
-    if (punkte !== null) (nach[n.subjectId] ||= []).push(punkte);
-  }
-  return Object.fromEntries(Object.entries(nach).map(([id, w]) => [id, w.reduce((a, b) => a + b, 0) / w.length]));
 }
