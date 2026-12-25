@@ -9,6 +9,8 @@
  *   „Aufdecken“ gleich mit (Vorbild: AnkiMobile, „Double Tap Prevention“).
  *   Ein ignorierter Tipp lässt den Knopf kurz wackeln, damit es nicht wie
  *   ein Fehler wirkt.
+ * - `useTippRuhe`: dasselbe andersherum. Schließt ein Tipp ein Blatt, traf
+ *   der zweite eines Doppeltipps, was darunter lag, etwa die Leiste.
  * - `erstesMal`: Hinweise, die genau einmal erscheinen.
  */
 
@@ -59,6 +61,27 @@ export function useTippSchutz(zustand) {
       }
       return false;
     },
+  };
+}
+
+const TIPP_ARTEN = ["pointerdown", "mousedown", "click"];
+
+/** → eine Funktion: Nach ihrem Aufruf gilt so lange kein Tipp, wie der Tippschutz eingestellt ist. */
+export function useTippRuhe() {
+  const { einstellungen } = useDaten();
+  const ms = SCHUTZ_MS[einstellungen.tippSchutz] ?? SCHUTZ_MS.normal;
+  return () => {
+    if (!ms) return;
+    let ruht = true, gehalten = false;
+    const halten = (e) => {
+      if (e.type === "pointerdown") gehalten = ruht;
+      if (!ruht && !gehalten) return;          // zu früh aufgesetzt und spät losgelassen zählt auch nicht
+      e.stopImmediatePropagation();
+      e.preventDefault();
+    };
+    for (const art of TIPP_ARTEN) window.addEventListener(art, halten, true);
+    setTimeout(() => { ruht = false; }, ms);
+    setTimeout(() => { for (const art of TIPP_ARTEN) window.removeEventListener(art, halten, true); }, ms + 1000);
   };
 }
 

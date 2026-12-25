@@ -32,6 +32,8 @@ export async function pruefen({ seite, kontext, schritt, soll, warte, gehe, weg,
     await gehe("/punkte", 900);
     await f.auf(await mitte(pille("12.1"))); await f.zu(await mitte(pille("12.2")), 6); await f.los(); await warte(700);
     soll(await gewaehlt() === "12.2", "Halbjahr " + await gewaehlt());
+    /* 12.2 ist leer und fragt beim ersten Mal, ob die Fächer mitkommen. */
+    await seite.keyboard.press("Escape"); await warte(500);
     await f.tippen(await mitte(pille("12.1"))); await warte(900);
     const vorher = await wert(), p = await fuss();
     await f.auf(p); await f.zu({ x: p.x, y: p.y - 70 }, 6); await f.los(); await warte(500);

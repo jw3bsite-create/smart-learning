@@ -10,7 +10,7 @@ export default function Angaben({ angabe, punkte, ohneText = false }) {
       {!ohneText && <span className="fk-info-zeile">{infoText(angabe)}</span>}
       {punkte.punkte !== null && (
         <span className="fk-stand">
-          <span><span>Punkte</span><strong>{punkteText(punkte.punkte)}{punkte.ziel !== null ? " von " + punkteText(punkte.ziel) : ""}</strong></span>
+          <span><span>Punkte</span><strong>{punkteText(punkte.punkte)}{punkte.ziel !== null ? ", Ziel " + punkteText(punkte.ziel) : ""}</strong></span>
           <Balken max={PUNKTE_MAX} erreicht={punkte.punkte} ziel={punkte.ziel} />
         </span>)}
       {angabe.sitzt !== null && (

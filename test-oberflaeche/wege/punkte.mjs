@@ -1,4 +1,6 @@
 /* Punkte: Säulen ausprobieren, eintragen, ändern, gewichten, Ziele, leeres Halbjahr. */
+import { einspielen } from "../hilfen.mjs";
+
 export async function pruefen({ seite, schritt, soll, warte, gehe, weg, knopf, text, neuLaden, ausDb }) {
   const noten = async () => (await ausDb("noten")).filter((n) => !n.deleted);
   const fach = async (name, halbjahr = "12.1") => (await noten()).find((n) => n.fach === name && n.halbjahr === halbjahr);
@@ -25,6 +27,13 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, weg, knopf, t
     soll(JSON.stringify(await noten()) === vorher, "es wurde etwas gespeichert");
     await knopf("Zurücksetzen").click(); await warte(200);
     soll((await gross()) === "11,9", "Zurücksetzen wirkt nicht");
+  });
+  await schritt("Der Satz unter den Säulen geht, sobald beides einmal getan ist", async () => {
+    soll((await text(".punkte-text")).startsWith("Halten und ziehen"), "nach dem Ziehen allein: " + await text(".punkte-text"));
+    await saeule("Chemie").click(); await warte(700); await seite.goBack(); await warte(700);
+    soll((await text(".punkte-text")) === "", "er steht noch da: " + await text(".punkte-text"));
+    await neuLaden(); await warte(900);
+    soll((await text(".punkte-text")) === "", "nach dem Neuladen ist er wieder da");
   });
   await schritt("Mit Pfeiltasten geht es auch, Enter öffnet das Fach", async () => {
     await saeule("Mathe").focus(); await seite.keyboard.press("ArrowUp"); await seite.keyboard.press("ArrowUp");
@@ -107,12 +116,37 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, weg, knopf, t
   await schritt("Sorten: anlegen und löschen, ihre Leistungen behalten Namen und Gewicht", async () => {
     await punkt("Mehr zum Fach", "Sorten und genaue Gewichte");
     await imBlatt("Sorte für Mündlich").click(); await warte(200);
-    await blatt().getByLabel("Name der Sorte").last().fill("GFS"); await warte(300);
+    soll(await imBlatt("Anlegen").isDisabled(), "ohne Namen lässt sie sich anlegen");
+    await blatt().getByLabel("Name der Art").fill("GFS"); await imBlatt("Anlegen").click(); await warte(400);
     soll((await fach("Chemie")).sorten.some((s) => s.name === "GFS" && s.art === "muendlich"), "GFS fehlt");
+    /* Mit echten Tasten: Zeichen für Zeichen wird unterwegs auch „G“ gespeichert, `fill("")` sähe das nicht. */
+    const feld = blatt().getByLabel("Name der Sorte").last(), gespeichert = async () => (await fach("Chemie")).sorten.filter((s) => s.art === "muendlich").map((s) => s.name).join();
+    await feld.click(); await seite.keyboard.press("End");
+    for (let i = 0; i < 3; i += 1) await seite.keyboard.press("Backspace");
+    await warte(300);
+    soll((await feld.inputValue()) === "" && (await gespeichert()) === "GFS", "leer steht da „" + await feld.inputValue() + "“, gespeichert „" + await gespeichert() + "“");
+    await feld.blur(); await warte(300);
+    soll((await gespeichert()) === "GFS" && await feld.inputValue() === "GFS", "nach dem Verlassen steht da „" + await feld.inputValue() + "“, gespeichert „" + await gespeichert() + "“");
+    await feld.click(); await seite.keyboard.press("End"); await seite.keyboard.type(" 1"); await feld.blur(); await warte(300);
+    soll((await gespeichert()) === "GFS 1", "ein neuer Name kommt nicht an: " + await gespeichert());
+    await feld.fill("GFS"); await feld.blur(); await warte(300);
     await imBlatt("Sorte Klassenarbeit entfernen").click(); await warte(300);
     const l = (await fach("Chemie")).leistungen;
     soll(l.some((x) => x.was.startsWith("Klassenarbeit") && x.sorte === null), JSON.stringify(l));
     await imBlatt("Fertig").click(); await warte(300);
+  });
+  await schritt("Eine Art ohne Namen: Antippen öffnet das Benennen, Punkte und Gewicht bleiben", async () => {
+    const vorher = await fach("Chemie");
+    await einspielen(seite, { noten: [{ ...vorher, updatedAt: Date.now(), sorten: vorher.sorten.map((s) => (s.name === "GFS" ? { ...s, name: "", gewicht: 2 } : s)) }] });
+    await neuLaden(); await warte(900);
+    await knopf("Punkte eintragen").click(); await warte(400);
+    await imBlatt("Ohne Namen").click(); await warte(400);
+    soll((await text(".dialog h2, .dialog-kopf")).length > 0 && await blatt().getByLabel("Name der Art").count() === 1, "kein Benennen");
+    await blatt().getByLabel("Name der Art").fill("Referat"); await imBlatt("Speichern").click(); await warte(500);
+    soll(await imBlatt("Referat").getAttribute("aria-pressed") === "true", "die benannte Art ist nicht gewählt");
+    const n = await fach("Chemie");
+    soll(n.sorten.some((s) => s.name === "Referat" && s.gewicht === 2) && JSON.stringify(n.leistungen) === JSON.stringify(vorher.leistungen), JSON.stringify(n.sorten));
+    await seite.keyboard.press("Escape"); await warte(400);
   });
   await schritt("Abi: Halbjahr ausprobieren, Ziel ändern", async () => {
     await gehe("/punkte", 700); await knopf("Abi").click(); await warte(600);
@@ -124,12 +158,33 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, weg, knopf, t
     soll((await einstellung("ziele")).abi === 780, JSON.stringify(await einstellung("ziele")));
   });
   await schritt("Leeres Halbjahr: Fächer übernehmen, ansehen macht es nicht zum laufenden", async () => {
-    await knopf("13.1").click(); await warte(500);
+    await knopf("13.1").click(); await warte(700);
+    soll((await blatt().innerText()).startsWith("Fächer aus 12.1 übernehmen?"), "es fragt nicht: " + await blatt().innerText());
+    await seite.keyboard.press("Escape"); await warte(500);
+    soll(!(await noten()).some((n) => n.halbjahr === "13.1"), "von selbst übernommen");
+    await knopf("12.1").click(); await warte(400); await knopf("13.1").click(); await warte(700);
+    soll(await seite.locator(".dialog").count() === 0, "es fragt ein zweites Mal");
     soll((await text(".punkte-stand")).includes("brauchst du") && !(await einstellung("aktuellesHalbjahr") === "13.1"), "nur ansehen hat umgestellt");
-    await knopf("12.2").click(); await warte(400); await knopf("Fächer übernehmen").click(); await warte(400);
-    await imBlatt(/Fächer übernehmen$/).click(); await warte(900);
+    await knopf("12.2").click(); await warte(700);
+    const vorher = JSON.stringify(await noten()), lief = await einstellung("aktuellesHalbjahr");
+    await imBlatt("Chemie").click(); await imBlatt("8 Fächer übernehmen").click(); await warte(900);
+    soll((await noten()).filter((n) => n.halbjahr === "12.2").length === 8, "übernommen: " + (await noten()).length);
+    soll(await seite.locator(".punkte-fehlt").count() === 0, "Abgewähltes gilt als vergessen");
+    /* Ein Blick in ein Fach und zurück: Meldung und Rücknahme sind noch da. */
+    await saeule("Mathe").click(); await warte(600);
+    soll(/^\/punkte\/fach\//.test(await weg()) && await seite.locator(".meldung").count() === 1, "im Fach ist die Meldung weg");
+    await knopf("Zurück").click(); await warte(600);
+    soll(await weg() === "/punkte" && await seite.locator(".meldung").count() === 1, "nach dem Zurück ist die Meldung weg");
+    await seite.locator(".meldung button").click(); await warte(700);
+    soll(JSON.stringify(await noten()) === vorher && (await einstellung("aktuellesHalbjahr")) === lief, "Zurücknehmen stellt den Stand nicht wieder her");
+    await knopf("Fächer übernehmen").click(); await warte(400);
+    /* Doppelt getippt: Der zweite Tipp trifft, was unter dem Blatt lag, und darf dort nichts tun. */
+    const b = await imBlatt(/Fächer übernehmen$/).boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
+    await seite.touchscreen.tap(x, y); await warte(120); await seite.touchscreen.tap(x, y); await warte(900);
+    soll(await weg() === "/punkte" && await seite.locator(".meldung").count() === 1, "der zweite Tipp führte nach " + await weg());
     const neu = (await noten()).filter((n) => n.halbjahr === "12.2");
     soll(neu.length === 9 && neu.every((n) => !n.leistungen.length), "übernommen: " + neu.length);
+    soll(neu.filter((n) => n.eingeklammert).map((n) => n.fach).join() === "Seminarkurs", "eingeklammert: " + neu.filter((n) => n.eingeklammert).map((n) => n.fach));
     soll(await einstellung("aktuellesHalbjahr") === "12.2", "das neue Halbjahr läuft nicht");
     await neuLaden(); await warte(900);
     soll(await seite.locator('.pille[aria-pressed="true"]').innerText() === "12.2", "öffnet nicht beim laufenden Halbjahr");
@@ -144,5 +199,47 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, weg, knopf, t
     await gehe("/punkte/fach/" + (await fach("Sport", "12.2")).id, 800);
     await punkt("Mehr zum Fach", "Fach entfernen"); await imBlatt("Entfernen", true).click(); await warte(700);
     soll(!(await fach("Sport", "12.2")) && Boolean(await fach("Sport")), "falsches Fach entfernt");
+  });
+  await schritt("Fehlt ein Fach, fragt eine Zeile; beide Antworten lassen sich zurücknehmen", async () => {
+    const zeile = () => text(".punkte-fehlt p"), steht = (t) => seite.locator(".punkte-balkentext", { hasText: t }).count();
+    await gehe("/punkte", 800);
+    soll((await zeile()) === "Sport fehlt hier" && await steht("Ohne Sport gerechnet.") === 1, "es steht: " + await zeile());
+    await knopf("Gehört nicht dazu").click(); await warte(500);
+    soll(await seite.locator(".punkte-fehlt").count() === 0 && await steht("Ohne") === 0, "die Zeile bleibt");
+    await seite.locator(".meldung button").click(); await warte(400);
+    soll((await zeile()) === "Sport fehlt hier", "Zurücknehmen wirkt nicht");
+    await knopf("Übernehmen").click(); await warte(700);
+    soll(Boolean(await fach("Sport", "12.2")) && !(await fach("Sport", "12.2")).leistungen.length, "nicht übernommen");
+    await seite.locator(".meldung button").click(); await warte(600);
+    soll(!(await fach("Sport", "12.2")), "Zurücknehmen lässt das Fach stehen");
+    await knopf("Gehört nicht dazu").click(); await warte(2600);
+    soll((await ausDb("stellen")).some((s) => s.id === "halbjahr:12.2:sport" && !s.deleted), "die Antwort steht nicht im Bestand");
+    await neuLaden(); await warte(900);
+    soll(await seite.locator(".punkte-fehlt").count() === 0, "nach dem Neuladen fragt es wieder");
+  });
+  await schritt("Zurücknehmen gilt acht Sekunden nach der Uhr, auch wenn Anchor im Hintergrund stand", async () => {
+    /* Im Hintergrund steht der Zeitgeber still, die Uhr nicht: Hier springt sie vor. */
+    const spaeter = (melden) => seite.evaluate((sagen) => { const uhr = Date.now; Date.now = () => uhr() + 9000; if (sagen) document.dispatchEvent(new Event("visibilitychange")); }, melden);
+    const antwort = async () => { await einspielen(seite, { stellen: [{ id: "halbjahr:12.2:sport", inhalt: null, zeit: Date.now() + 60000, updatedAt: Date.now() + 60000, deleted: true }] }); await neuLaden(); await warte(900); };
+    await antwort();
+    await knopf("Gehört nicht dazu").click(); await warte(500);
+    await spaeter(false); await seite.locator(".meldung button").click(); await warte(400);
+    soll(await seite.locator(".punkte-fehlt").count() === 0 && await seite.locator(".meldung").count() === 0, "nach neun Sekunden nahm der Tipp noch zurück");
+    await warte(2300);                                                // bis die eigene Antwort im Bestand steht
+    await antwort();
+    await knopf("Gehört nicht dazu").click(); await warte(500);
+    soll(await seite.locator(".meldung").count() === 1, "keine Meldung");
+    await spaeter(true); await warte(300);
+    soll(await seite.locator(".meldung").count() === 0, "beim Zurückkommen steht die Meldung noch da");
+    await warte(2300);
+  });
+  await schritt("Antworten vom anderen Gerät gelten hier auch", async () => {
+    const zeit = Date.now() + 90000;
+    await einspielen(seite, { stellen: [{ id: "halbjahr:13.2", inhalt: { zeit }, zeit, updatedAt: zeit, deleted: false },
+      { id: "halbjahr:12.2:sport", inhalt: null, zeit, updatedAt: zeit, deleted: true }] });
+    await neuLaden(); await warte(900);
+    soll((await text(".punkte-fehlt p")) === "Sport fehlt hier", "das Zurücknehmen kam nicht an");
+    await knopf("13.2").click(); await warte(700);
+    soll(await seite.locator(".dialog").count() === 0, "gefragt wird, obwohl es dort schon beantwortet ist");
   });
 }

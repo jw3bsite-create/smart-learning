@@ -85,7 +85,7 @@ export function Anzeige({ aufSchliessen }) {
 }
 
 /** Aus einem Vorschlag samt Sorten und Gewichten, aber ohne Punkte. */
-const ausVorlage = (halbjahr, v) => ({ halbjahr, fach: v.fach, subjectId: v.subjectId, sorten: v.sorten, artGewicht: v.artGewicht, artGewichtEigen: v.artGewichtEigen ?? null });
+export const ausVorlage = (halbjahr, v) => ({ halbjahr, fach: v.fach, subjectId: v.subjectId, sorten: v.sorten, artGewicht: v.artGewicht, artGewichtEigen: v.artGewichtEigen ?? null, eingeklammert: v.eingeklammert });
 
 export function FachAnlegen({ halbjahr, vorschlaege, aufFertig, aufSchliessen }) {
   const { notenfachAnlegen, faecher } = useDaten();
@@ -107,20 +107,23 @@ export function FachAnlegen({ halbjahr, vorschlaege, aufFertig, aufSchliessen })
   );
 }
 
-export function FaecherUebernehmen({ halbjahr, vorschlaege, aufFertig, aufSchliessen }) {
-  const { notenfachAnlegen } = useDaten();
+/**
+ * Fächer ankreuzen und übernehmen. Vorgewählt sind die aus einem Halbjahr; was
+ * hier schon unter ähnlichem Namen steht (`aehnlich`), nie. `aufFertig` bekommt
+ * die Vorlagen, eingetragen wird in Uebersicht.jsx.
+ */
+export function FaecherUebernehmen({ halbjahr, vorschlaege, titel = "Fächer übernehmen", aufFertig, aufSchliessen }) {
   const ausHalbjahr = vorschlaege.filter((v) => v.herkunft !== "lernfach");
-  const [wahl, setWahl] = useState(() => new Set((ausHalbjahr.length ? ausHalbjahr : vorschlaege).map((v) => v.fach)));
+  const [wahl, setWahl] = useState(() => new Set((ausHalbjahr.length ? ausHalbjahr : vorschlaege).filter((v) => !v.aehnlich).map((v) => v.fach)));
   const um = (f) => setWahl((alt) => { const neu = new Set(alt); if (!neu.delete(f)) neu.add(f); return neu; });
   const alle = wahl.size === vorschlaege.length;
-  const los = async () => { for (const v of vorschlaege) if (wahl.has(v.fach)) await notenfachAnlegen(ausVorlage(halbjahr, v)); aufFertig(); };
   return (
-    <Dialog titel="Fächer übernehmen" aufSchliessen={aufSchliessen}
+    <Dialog titel={titel} aufSchliessen={aufSchliessen}
       fuss={<><Knopf onClick={() => setWahl(new Set(alle ? [] : vorschlaege.map((v) => v.fach)))}>{alle ? "Keins" : "Alle"}</Knopf>
-        <Knopf art="voll" disabled={!wahl.size} onClick={los}>{wahl.size === 1 ? "Ein Fach" : wahl.size + " Fächer"} übernehmen</Knopf></>}>
+        <Knopf art="voll" disabled={!wahl.size} onClick={() => aufFertig(vorschlaege.filter((v) => wahl.has(v.fach)))}>{wahl.size === 1 ? "Ein Fach" : wahl.size + " Fächer"} übernehmen</Knopf></>}>
       <p className="neben unten-8">Nach {halbjahr}, mit Sorten und Gewichten, ohne Punkte.</p>
       <div className="blatt-zeilen">
-        {vorschlaege.map((v) => <HakenZeile key={v.fach} name={v.fach} unter={v.herkunft === "lernfach" ? "aus deinen Fächern" : "aus " + (HALBJAHRE.find((h) => h.id === v.herkunft)?.id || v.herkunft)} an={wahl.has(v.fach)} tun={() => um(v.fach)} />)}
+        {vorschlaege.map((v) => <HakenZeile key={v.fach} name={v.fach} unter={v.aehnlich ? "vielleicht dasselbe wie " + v.aehnlich + ", das hier schon steht" : v.herkunft === "lernfach" ? "aus deinen Fächern" : "aus " + (HALBJAHRE.find((h) => h.id === v.herkunft)?.id || v.herkunft) + (v.eingeklammert ? ", eingeklammert" : "")} an={wahl.has(v.fach)} tun={() => um(v.fach)} />)}
       </div>
     </Dialog>
   );

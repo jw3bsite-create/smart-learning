@@ -45,6 +45,15 @@
   Sicherung und Abgleich geht. `jahr: null` heißt gefragt und abgelehnt; es wird nie zweimal
   gefragt. Auf Plan und Runden wirkt er nicht. Neue Termine kommen in `TERMINE`, sobald das
   Kultusministerium sie nennt, bis dahin steht „etwa“ davor.
+- **271** Fehlende Fächer (`core/halbjahrwechsel.js`): Verglichen wird mit dem nächsten früheren
+  Halbjahr, über den Namen. Ähnliches („Inf“, „Informatik“) gilt nie von selbst als dasselbe. Nichts
+  wird ungefragt eingetragen. Jede Antwort ist ein eigener Eintrag in `stellen`
+  (`halbjahr:<hj>:<fach>`): In einem gemeinsamen verlöre beim Abgleich ein Gerät seine.
+  `notenfaecherZuruecknehmen` lässt stehen, worin Punkte sind und was der Abgleich vereint hat.
+- **272** Welches Lernfach zu Punkten gehört, sagt überall `lernfachZu`: verknüpft, sonst gleicher
+  Name. Nur nach `subjectId` gesucht, fehlten auf der Fachkarte die Punkte aller Fächer, die vor
+  ihrem Lernfach eingetragen wurden. In einem Halbjahr mit einem verknüpften Fach gilt nur dieses
+  (`notenfaecherZu`), sonst zeigte die Karte „Informatik“, obwohl „IT“ verknüpft ist.
 - Die Abiturnote wird nicht gerechnet: Block I und II, Einbringungspflichten und doppelt
   gewichtete Kurse stehen in der Verordnung des Jahrgangs. Ziele und Hochrechnung sind ein
   grobes Gerüst und so beschriftet.

@@ -5,8 +5,8 @@
 
 import React, { useState } from "react";
 import { useDaten } from "../../core/store.jsx";
-import { PUNKTE_MAX, fachPunkte, leistungsName } from "../../core/noten.js";
-import { artVonLeistung, eintragsArten } from "../../core/punkteseite.js";
+import { PUNKTE_MAX, fachPunkte, leistungsName, sorteBenannt } from "../../core/noten.js";
+import { artVonLeistung, benannte, eintragsArten } from "../../core/punkteseite.js";
 import { Dialog, Knopf, Pillen } from "../basis.jsx";
 import ZahlFeld from "../ZahlFeld.jsx";
 
@@ -23,7 +23,35 @@ export function Zahlen({ bis = PUNKTE_MAX, wert, setzen, name }) {
 
 /** Klassenarbeit, Test, Mündlich, Praktisch und was es im Fach sonst gibt. */
 export function Arten({ arten, wert, setzen }) {
-  return <Pillen className="punkte-arten" label="Art" wahl={arten.map((a) => ({ wert: a.id, name: a.name }))} wert={wert} setzen={setzen} />;
+  const { notenfaecher, notenfachAendern } = useDaten();
+  const [benennen, setBenennen] = useState(null);
+  const namenlos = (id) => arten.find((a) => a.id === id)?.ohneNamen;
+  const speichern = async (name) => {
+    for (const { id, sorten } of sorteBenannt(notenfaecher, benennen, name)) await notenfachAendern(id, { sorten });
+    setBenennen(null);
+    setzen(benennen);
+  };
+  return (
+    <>
+      {/* Eine namenlose zeigt sich nie als gewählt: Nur so öffnet auch ein Tipp auf die geltende das Benennen. */}
+      <Pillen className="punkte-arten" label="Art" wahl={arten.map((a) => ({ wert: a.id, name: a.name }))} wert={namenlos(wert) ? null : wert}
+        setzen={(id) => (namenlos(id) ? setBenennen(id) : setzen(id))} />
+      {benennen && <NameBlatt titel="Wie heißt diese Art?" text="Punkte und Gewicht bleiben, wie sie sind." ja="Speichern" aufFertig={speichern} aufSchliessen={() => setBenennen(null)} />}
+    </>
+  );
+}
+
+/** Eine Art benennen; ohne Namen geht es nicht weiter. */
+export function NameBlatt({ titel, text = "", ja, aufFertig, aufSchliessen }) {
+  const [name, setName] = useState("");
+  const los = () => { if (name.trim()) aufFertig(name.trim()); };
+  return (
+    <Dialog titel={titel} aufSchliessen={aufSchliessen} fuss={<Knopf art="voll" disabled={!name.trim()} onClick={los}>{ja}</Knopf>}>
+      <input className="feld" autoFocus value={name} placeholder="etwa GFS" aria-label="Name der Art" enterKeyHint="done"
+        onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") los(); }} />
+      {text && <p className="neben oben-12">{text}</p>}
+    </Dialog>
+  );
 }
 
 export default function Eintragen({ faecher, fachId, leistung = null, beginn = null, aufSchliessen, melden }) {
@@ -33,7 +61,7 @@ export default function Eintragen({ faecher, fachId, leistung = null, beginn = n
   const eigene = leistung ? artVonLeistung(fach, leistung) : null;
   const arten = eintragsArten(fach);
   if (eigene?.id === "eigen") arten.push(eigene);
-  const [art, setArt] = useState(eigene?.id || beginn?.eintrag.id || arten[0]?.id);
+  const [art, setArt] = useState(eigene?.id || beginn?.eintrag.id || benannte(arten)[0]?.id);
   const [zahl, setZahl] = useState(leistung ? leistung.punkte ?? null : beginn?.punkte ?? null);
   const [genauer, setGenauer] = useState(false);
   const [was, setWas] = useState(leistung?.was || ""), [gewicht, setGewicht] = useState(leistung && !leistung.sorte ? leistung.gewicht ?? 1 : null);
@@ -65,7 +93,7 @@ export default function Eintragen({ faecher, fachId, leistung = null, beginn = n
   const fachWaehlen = (neu) => {
     const arten2 = eintragsArten(faecher.find((f) => f.id === neu));
     setId(neu);
-    setArt((a) => (arten2.some((x) => x.id === a) ? a : arten2[0].id));
+    setArt((a) => (arten2.some((x) => x.id === a) ? a : benannte(arten2)[0].id));
   };
   return (
     <Dialog titel={fach.fach || "Ohne Namen"} rechts={<span aria-live="polite">{folge}</span>} aufSchliessen={aufSchliessen} klasse="punkte-blatt"

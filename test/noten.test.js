@@ -20,7 +20,7 @@ import {
   alsNote, punkteText,
   faecherIm, verlaufVon, uebersicht,
   STANDARD_SORTEN, neueSorte, sortenVon, gewichtVon, leistungsName, zahlLesen, zahlZeigen,
-  uebernahmeVorschlaege,
+  uebernahmeVorschlaege, sorteBenannt,
 } from "../src/core/noten.js";
 
 /** Ein Fach mit Leistungen, kurz geschrieben. */
@@ -507,4 +507,18 @@ test("Verhältnis eines Fachs aus seinen Gewichten", () => {
   assert.equal(verhaeltnisAus({ schriftlich: 2, muendlich: 1, praktisch: 1 }), 2 / 3 * 100);
   assert.equal(verhaeltnisAus({ schriftlich: 1, muendlich: 1, praktisch: 3 }), null);
   assert.equal(Math.round(verhaeltnisAus(gewichteAusVerhaeltnis(70))), 70);
+});
+
+test("Eine namenlose Sorte bekommt ihren Namen in jeder Kopie, Punkte und Gewicht bleiben", () => {
+  const namenlos = { id: "s1", name: " ", art: "muendlich", gewicht: 2 };
+  const f = (id, sorten) => ({ ...neuesNotenfach({ halbjahr: "12.1", fach: id, sorten }), id,
+    leistungen: [{ ...neueLeistung({ art: "muendlich", punkte: 9, sorte: "s1", gewicht: 2 }), id: "l" }] });
+  const alle = [f("a", [namenlos]), f("b", [{ ...namenlos }]), f("c", [{ ...namenlos, name: "GFS" }]), f("d", undefined)];
+  const neu = sorteBenannt(alle, "s1", " Referat ");
+  assert.deepEqual(neu, ["a", "b"].map((id) => ({ id, sorten: [{ ...namenlos, name: "Referat" }] })));
+  assert.equal(fachPunkte({ ...alle[0], ...neu[0] }).genau, fachPunkte(alle[0]).genau);
+  assert.equal(leistungsName({ ...alle[0], ...neu[0] }, alle[0].leistungen[0]), "Referat 1");
+  /* Jede geschriebene Sortenliste gilt beim Abgleich als Ganzes: ohne neuen Namen keine. */
+  assert.deepEqual(sorteBenannt(alle, "s1", "  "), []);
+  assert.deepEqual(sorteBenannt(alle.map((n, i) => ({ ...n, ...neu[i] })), "s1", "Vortrag"), []);
 });

@@ -31,13 +31,13 @@ export async function pruefen(w) {
   /* Sonst steht nach fünf Antworten „Genug für heute“ statt der nächsten Karte. */
   await seite.evaluate(() => localStorage.setItem("kk:abrufGroesse", '"frei"'));
 
-  await schritt("Rundenende: „nicht gezählt“ unter der Linie, „Diese Runde“ zählt sie doch", async () => {
+  await schritt("Rundenende: „nicht gezählt“ an der Linie, „Diese Runde“ zählt sie doch", async () => {
     await stellen("fehler", "punkte");
     await warte(400); await seite.locator(".tagesfrage-frage").click();
     await gelassen(GROSS);
     await schnell(GROSS);
-    await seite.locator(".fall-linie span").first().waitFor();
-    const unter = async () => (await seite.locator(".fall-linie span").allInnerTexts()).map((t) => t.replace(/\s/g, " ")).join(", ");
+    await seite.locator(".tauch-welt text").first().waitFor();
+    const unter = async () => (await seite.locator(".tauch-welt text").allTextContents()).map((t) => t.replace(/\s/g, " ")).join(", ");
     soll(/^10 Min\., nicht gezählt$/.test(await unter()), await unter());
     await knopf("Diese Runde ansehen").click();
     const zeile = seite.locator(".runden-zeile").nth(1);

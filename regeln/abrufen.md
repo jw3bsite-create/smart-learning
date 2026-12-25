@@ -190,6 +190,15 @@ und `ui/abrufen/*` zeichnen. Prüfungen: `abruflauf`, `ablauf`, `runde`,
   nach kurzer Sperre und nie aus `e.repeat`, denn wer gerade noch getippt hat, trifft sonst mit.
 - **(190)** Die Runde beginnt sofort in der gemerkten Größe. „Genug für heute“ heißt es
   nach einer Runde dieser Größe; ist mehr fällig, steht es dabei.
+- **270** Am Rundenende taucht die Ansicht an den Linien hinab bis zur festesten Karte, dort hängt
+  der Anker (`core/tauchgang.js`). Gelobt wird nur, was zählt (`tauchText`): War alles zu schnell,
+  steht das als Überschrift da. „Fester“ sitzt erst, was frühestens morgen wiederkommt; eine neue
+  Karte, die in zehn Minuten wieder dran ist, galt vorher als fester. „Fester“ und „länger als zwei
+  Wochen“ zählen nur gewertete Antworten, die in der Runde nie falsch waren (`haelt`), sonst lobte
+  der Satz nach einem ganzen Stapel, was vorher schon saß. Alles bleibt während der Fahrt
+  bedienbar: Ein Tipp ins Wasser überspringt sie, ein Knopf nicht, er bleibt nur unter dem Finger
+  stehen. Solange ältere Antworten laden (`verlaufDa`), schaut der Fisch froh und strahlt nie, danach
+  wird sein Licht langsam heller. Am Ende der Übungen kommt er nicht vor, dort ändert sich kein Termin.
 - **(211)** Das Kreuz verlässt ohne Nachfrage, die Runde bleibt offen. Erst das Kreuz an
   „Fortsetzen“ fragt nach.
 
