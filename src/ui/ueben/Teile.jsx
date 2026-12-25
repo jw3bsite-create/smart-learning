@@ -13,10 +13,11 @@ import Zeichenleiste from "../Zeichenleiste.jsx";
 import { UrteilZeichen } from "./Rahmen.jsx";
 
 /** Die Frage in ihrem Platz. `auf`: Sie steht klein über der Lösung. */
-export function Frage({ seiten, lage, auf = false, children }) {
+export function Frage({ seiten, lage, herkunft = null, auf = false, children }) {
   const breit = useBreit();
   return (
     <Passend className={"abruf-frage" + (seiten.frageBild ? " bild" : "")} gross={breit ? 46 : auf ? 24 : 40} klein={auf ? 17 : 20} lang={langeFrage(breit, auf)}>
+      {!auf && herkunft}
       {lage && !auf && <span className="neben abruf-lage">{lage}</span>}
       <FrageInhalt ganz teile={seiten} aufgedeckt={false} bild={{ vergroessern: true }} />
       {children}

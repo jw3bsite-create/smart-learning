@@ -27,6 +27,7 @@ import { KLICKBAR, Knopf, useMerker, useTastatur } from "../basis.jsx";
 import { bewegt } from "../uebergang.js";
 import { GLEITEN } from "../gleiten.js";
 import { Passend, FrageInhalt, langeFrage, textStelle } from "../Frage.jsx";
+import Herkunft from "../Herkunft.jsx";
 import KarteBearbeiten from "../KarteBearbeiten.jsx";
 import { useAbruflauf } from "../abrufen/lauf.js";
 import { bereitlegen, zurueckNehmen } from "../abrufen/bereit.js";
@@ -260,6 +261,7 @@ function Platz({ r, oben = null, geschafft, fehler, setAb, zurueck = null }) {
       <div ref={mitte} className="tagesfrage-platz" key={wo} onPointerDown={(e) => { druck.current = { markiert: markiert(), eigen: Boolean(e.target.closest(EIGENER_TIPP)) }; }} onClick={antippen}>
         <Passend className="tagesfrage-frage" gross={auf ? klein : breit ? 50 : 40} klein={auf ? KLEINSTE : 22} lang={langeFrage(breit, auf)} style={auf ? stil : undefined}
           title="Groß öffnen" {...KLICKBAR}>
+          {r.herkunft && <Herkunft {...r.herkunft} />}
           {lage && !auf && <span className="neben tagesfrage-stelle">{lage}</span>}
           <FrageInhalt ganz teile={teile} aufgedeckt={auf} eingabe={lauf.eingabe} />
         </Passend>

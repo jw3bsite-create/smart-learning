@@ -71,6 +71,10 @@ und `ui/abrufen/*` zeichnen. Prüfungen: `abruflauf`, `ablauf`, `runde`,
   alle Punkte sitzen („Nicht mit Hinweis“). Angeboten wird er groß und auf der Startseite, unter
   der Lösung steht er nicht: Dort hilft er nicht mehr. In den Karteikarten kommt der Hinweis sofort
   (so gewünscht).
+- **(neu)** Über der Frage steht klein, woher sie kommt (`core/ueberfrage.js`, `ui/Herkunft.jsx`):
+  Farbpunkt und Stapelname, nur bei Karten aus mehreren Stapeln, auf der Startseite immer. Kommt ein
+  Wort des Namens ab fünf Buchstaben in der Lösung vor, steht nur das Fach da, sonst wäre die Antwort
+  verraten.
 - **(120)** Kernpunkte: Die Listenzeilen der Rückseite werden nach dem Aufdecken
   abgehakt. Was eine Liste ist, sagt allein `gliederung` (`core/kernpunkte.js`), für Anzeige,
   Abhaken, „Thema abrufen“ und Erwartungshorizont: Zeilen mit `•`, `- `, `– `, `* ` und drei oder

@@ -103,8 +103,11 @@ export function Passend({ gross = 40, klein = 22, lang = null, className = "", c
 export function textStelle(wurzel) {
   const el = wurzel?.querySelector(".passend-text");
   if (!el) return null;
-  const { left, top, width, height } = el.getBoundingClientRect();
-  return { x: left + width / 2, y: top + height / 2, breite: width, schrift: Number(el.style.getPropertyValue("--g")) };
+  const { left, top: ganzOben, bottom, width } = el.getBoundingClientRect();
+  /* Was klein über der Frage steht, wandert nicht mit. */
+  const klein = [...el.children].filter((x) => x.matches(".herkunft, .abruf-lage, .tagesfrage-stelle")).pop();
+  const top = klein ? klein.getBoundingClientRect().bottom + parseFloat(getComputedStyle(klein).marginBottom) : ganzOben;
+  return { x: left + width / 2, y: (top + bottom) / 2, breite: width, schrift: Number(el.style.getPropertyValue("--g")) };
 }
 
 /** Lückentext: die gesuchte Lücke verdeckt, die übrigen offen. */

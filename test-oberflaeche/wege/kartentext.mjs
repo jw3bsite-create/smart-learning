@@ -13,6 +13,9 @@ const KARTEN = {
 export const lage = { roh: () => {
   const b = mitEigenen();
   Object.entries(KARTEN).forEach(([id, [term, definition, mehr]], i) => b.cards.push({ ...model.neueKarte("gk", term, definition, 20 + i), id: "gk_" + id, ...mehr }));
+  const fach = b.sets.find((s) => s.id === "gk").subjectId;
+  b.sets.push({ ...model.neuerStapel("Australien und seine Tiere, Wüsten, Städte und Küsten im Überblick"), id: "gk2", subjectId: fach });
+  b.cards.push({ ...model.neueKarte("gk2", "Wo lebt der Koala?", "In Australien", 40), id: "gk_koala" }, { ...model.neueKarte("gk2", "Wie heißt das Beuteltier mit den langen Beinen?", "Känguru", 41), id: "gk_sprung" });
   return b;
 } };
 
@@ -85,5 +88,26 @@ export async function pruefen(w) {
     soll((await seite.locator(GROSS + " .bewertung button").nth(3).getAttribute("aria-disabled")) === "true", "„Leicht“ geht trotz Hinweis");
     await seite.locator(GROSS + " .bewertung button").nth(2).click(); await warte(500);
     soll((await ausDb("reviews")).some((r) => r.cardId === "gk_hinweis" && r.mitHinweis), "nicht als „mit Hinweis“ gespeichert");
+  });
+
+  await schritt("Fach und Stapel über der Frage: gekürzt in einer Zeile, ohne Verrat, nach dem Aufdecken weg, in einer Runde aus einem Stapel gar nicht", async () => {
+    const steht = (wo) => seite.locator(wo + " .herkunft").evaluateAll((alle) => alle.map((x) => { const t = x.querySelector(".eine-zeile"), r = x.getBoundingClientRect();
+      return { text: t.textContent, punkt: Boolean(x.querySelector(".fach-punkt")), hoch: r.height, passt: r.left >= 0 && r.right <= window.innerWidth, gekuerzt: t.scrollWidth > t.clientWidth }; })[0] || null);
+    const von = (await ausDb("sets")).find((x) => x.id === "gk2").subjectId, fach = (await ausDb("subjects")).find((f) => f.id === von).name;
+    await rundeStellen(w, "sprung", "koala", "kohle");
+    for (const [wo, weg] of [[KLEIN, null], [GROSS, "/abrufen/alle"]]) {
+      if (weg) await gehe(weg, 1200);
+      const h = await steht(wo);
+      soll(h && h.text.startsWith("Australien und seine Tiere") && h.punkt && h.gekuerzt && h.passt && h.hoch < 26, wo + ": " + JSON.stringify(h));
+    }
+    await seite.locator(GROSS + " .einschaetzung button").nth(1).click();
+    await seite.locator(GROSS + " .bewertung").waitFor(); await schutzVorbei();
+    soll(!(await steht(GROSS)), "steht noch über der Lösung");
+    await rundeStellen(w, "koala", "kohle");
+    soll((await steht(KLEIN))?.text === fach, "verrät die Lösung: " + JSON.stringify(await steht(KLEIN)));
+    await rundeStellen(w, "kohle", "kurz");
+    soll((await steht(KLEIN))?.text === "Groß und klein", "Startseite, ein Stapel: " + JSON.stringify(await steht(KLEIN)));
+    await gehe("/abrufen/alle", 1200);
+    soll(!(await steht(GROSS)), "eine Runde aus nur einem Stapel nennt ihn: " + JSON.stringify(await steht(GROSS)));
   });
 }

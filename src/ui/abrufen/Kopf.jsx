@@ -47,7 +47,7 @@ export default function Kopf({ r, aufSchliessen, bearbeiten }) {
   const [fenster, setFenster] = useState(null);        // "umfang" | "runde" | "tasten" | "ton"
   useTastatur({ "?": () => setFenster("tasten") });
   const vorlesen = (text, seite) => sprich(text, seite === "dt" ? aufgabe.stapel?.defLang : aufgabe.stapel?.termLang, einstellungen.sprechTempo);
-  /* Woher die Karte kommt, erst nach der Lösung: Vorher verriete es oft schon das Verfahren. */
+  /* Ganz und ungekürzt erst nach der Lösung: Über der Frage fehlt, was sie verriete (core/ueberfrage.js). */
   const herkunft = [fachVon(aufgabe.fachId)?.name, aufgabe.stapel?.title].filter(Boolean).join(", ");
   return (
     <header className="abruf-kopf">

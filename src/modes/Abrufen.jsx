@@ -27,6 +27,7 @@ import Ende from "../ui/abrufen/Ende.jsx";
 import NichtsFaellig from "../ui/abrufen/NichtsFaellig.jsx";
 import KarteBearbeiten from "../ui/KarteBearbeiten.jsx";
 import { Passend, FrageInhalt, langeFrage } from "../ui/Frage.jsx";
+import Herkunft from "../ui/Herkunft.jsx";
 import { useBreit } from "../ui/bedienung.js";
 import { useWandern, KLEINSTE } from "../ui/abrufen/wandern.js";
 import { useTastatur } from "../ui/basis.jsx";
@@ -123,6 +124,7 @@ function Karte({ r, aufSchliessen }) {
         <Passend className={"abruf-frage" + (teile.frageBild ? " bild" : "")}
           style={kleiner ? stil : undefined}
           gross={breit ? 46 : kleiner ? klein : 40} klein={kleiner ? KLEINSTE : 22} lang={langeFrage(breit, kleiner)}>
+          {r.herkunft && <Herkunft {...r.herkunft} />}
           {r.anlass && !auf && <span className="neben abruf-lage">{r.anlass}</span>}
           <FrageInhalt ganz teile={teile} aufgedeckt={auf} eingabe={lauf.eingabe} bild={{
             vergroessern: auf, eingaben: lauf.masken,

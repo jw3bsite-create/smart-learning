@@ -21,6 +21,7 @@ import { NOTEN, KONFIDENZ, neuerZustand } from "../../core/fsrs.js";
 import { vorschau, standNachAenderung } from "../../core/lernstand.js";
 import { id as neueId, neuesReview } from "../../core/model.js";
 import { kernpunkte, ohneLeicht, kernpunktDaten } from "../../core/kernpunkte.js";
+import { ausMehreren } from "../../core/ueberfrage.js";
 import { istPlausibel } from "../../core/kalibrierung.js";
 import { maskenAntwort } from "../../core/masken.js";
 import { wannUnterNote } from "../../core/rundenende.js";
@@ -156,6 +157,10 @@ export function useAbruflauf(orte) {
   const masken = useMaskenVerzeichnis();
   const getippt = lauf.eingabe.trim() || maskenAntwort(teile?.frageBild ? masken.get(teile.frageBild) ?? [] : [], lauf.masken);
   const punkte = useMemo(() => (teile && !rechenweg && aktiv(einstellungen, "m1") ? kernpunkte(teile.loesung, teile.art) : []), [teile, einstellungen]);
+  /* In einer Runde aus nur einem Stapel weiß man, worum es geht; die Startseite sagt es immer. */
+  const mehrere = useMemo(() => aufStart || ausMehreren(lauf.aufgaben.map((a) => a.karte)), [lauf.aufgaben]);
+  const herkunft = aufgabe && mehrere && lauf.phase !== "aufgedeckt" ? { fach: fachVon(aufgabe.fachId), stapel: aufgabe.stapel,
+    loesung: [teile.loesung, teile.zusatz].filter(Boolean).join("\n") } : null;
   const genau = lauf.phase === "aufgedeckt" && ablauf.stimmtGenau(lauf, teile);
   const keinLeicht = ohneLeicht(punkte.length, lauf.haken.length, lauf.mitHinweis);
   /* Wer trotzdem darauf tippt, liest kurz den Grund. */
@@ -472,7 +477,7 @@ export function useAbruflauf(orte) {
       : lauf.zusatz === "vorziehen" || aufgabe?.vorgezogen ? "Vorgezogen, zählt als Übung" : null;
 
   return {
-    lauf, aufgabe, teile, rechenweg, wo, anlass, danach, ort, anfang, uebungsRunde: Boolean(lauf.cram || lauf.zusatz === "vorziehen"),
+    lauf, aufgabe, teile, rechenweg, wo, anlass, herkunft, danach, ort, anfang, uebungsRunde: Boolean(lauf.cram || lauf.zusatz === "vorziehen"),
     einTippOffen: ablauf.einTippOffen(lauf, opt), getippt, punkte, genau, wann, keinLeicht: Boolean(keinLeicht), grund: gefragt?.wo === wo ? keinLeicht : null,
     hinweis: hinweisText, hinweisDa: hinweisFrei({ hinweis: hinweisText, sichtbarMs: hinweisMs, phase: lauf.phase }),
     uhr, schreiben, maskeSchreiben, einschaetzen, antwortFertig, weiterschreiben, schrittPruefen, hakenUm, hinweisZeigen,
