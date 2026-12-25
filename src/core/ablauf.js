@@ -51,7 +51,7 @@ export function erinnerungVorbei(phase, { danach = false } = {}) {
  */
 export const HINWEIS_NACH_MS = 10000;
 
-/** Darf der Hinweis-Knopf erscheinen? Nur vor dem Aufdecken. */
-export function hinweisFrei({ hinweis, sichtbarMs = 0, phase }) {
-  return Boolean(hinweis) && phase !== "aufgedeckt" && sichtbarMs >= HINWEIS_NACH_MS;
+/** Darf der Hinweis erscheinen? Nur vor dem Aufdecken; wer ihn schon `gezeigt` bekam, wartet nach dem Neuladen nicht noch einmal. */
+export function hinweisFrei({ hinweis, sichtbarMs = 0, phase, gezeigt = false }) {
+  return Boolean(hinweis) && phase !== "aufgedeckt" && (gezeigt || sichtbarMs >= HINWEIS_NACH_MS);
 }

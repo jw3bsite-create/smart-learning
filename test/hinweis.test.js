@@ -13,6 +13,8 @@ test("Hinweis frei erst nach der Wartezeit und nur vor dem Aufdecken", () => {
   assert.equal(hinweisFrei({ hinweis: "H", sichtbarMs: 10000, phase: "konfidenz" }), true);
   assert.equal(hinweisFrei({ hinweis: "H", sichtbarMs: 50000, phase: "aufgedeckt" }), false);
   assert.equal(hinweisFrei({ hinweis: "", sichtbarMs: 50000, phase: "tippen" }), false);
+  assert.equal(hinweisFrei({ hinweis: "H", sichtbarMs: 0, phase: "tippen", gezeigt: true }), true, "schon gezeigt: nach Neuladen sofort wieder da");
+  assert.equal(hinweisFrei({ hinweis: "H", sichtbarMs: 0, phase: "aufgedeckt", gezeigt: true }), false);
 });
 
 test("Eine Antwort mit Hinweis trägt den Vermerk, ohne nicht", () => {

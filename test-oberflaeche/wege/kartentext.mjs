@@ -6,6 +6,7 @@ const KARTEN = {
   kohle: ["Was entsteht beim Verbrennen?", "Kohlendioxid und Wasser"],
   reich: ["Warum endet 1806 das Reich?", "Grund sind die Kriege Napoleons und der Druck auf die Fürsten: Viele schließen sich dem Rheinbund an, und der Kaiser legt die Krone nieder."],
   striche: ["Welche Eigenschaften hat Regenwasser?", "Im Labor zeigt sich:\n- Salzarm\n- Leicht sauer\nDarum taugt es für Bügeleisen."],
+  minus: ["Welche Nullstellen hat f(x) = x² + 8x + 15?", "Nullstellen:\n- 3\n- 5"],
   zeilen: ["Welche Eigenschaften hat Trinkwasser?", "Salzarm\nLeitfähigkeit bis 2500 µS\nKeimfrei"],
   hinweis: ["Wie heißt die Hauptstadt von Australien?", "Canberra", { hint: "Nicht die größte Stadt." }],
 };
@@ -60,6 +61,11 @@ export async function pruefen(w) {
     soll(steht.length === 3 && steht[0] === "Im Labor zeigt sich:" && /^Salzarm\s+Leicht sauer$/.test(steht[1]) && steht[2].startsWith("Darum"), JSON.stringify(steht));
   });
 
+  await schritt("Ein Minus bleibt ein Minus", async () => {
+    await aufdecken("minus");
+    soll((await seite.locator(GROSS + " .abruf-loesung").innerText()).includes("- 3") && !(await seite.locator(GROSS + " .kernpunkte").count()), await seite.locator(GROSS + " .abruf-loesung").innerText());
+  });
+
   await schritt("Kurze Zeilen abgehakt: Leicht geht, und genau das wird gespeichert, der Kartentext bleibt", async () => {
     await aufdecken("zeilen");
     const punkte = seite.locator(GROSS + " .kernpunkte button"), leicht = seite.locator(GROSS + " .bewertung button").nth(3);
@@ -81,8 +87,11 @@ export async function pruefen(w) {
     await zeigen.click();
     await seite.locator(KLEIN).getByText("Nicht die größte Stadt.").waitFor();
     soll((await lageDerFrage()) === steht, "die Frage rückt mit dem Hinweis");
+    /* Groß geöffnet und neu geladen steht er gleich wieder da, ohne zehn Sekunden. */
     await seite.locator(".tagesfrage-frage").click();
-    await seite.locator(GROSS).getByText("Nicht die größte Stadt.").waitFor({ timeout: 13000 });
+    await seite.locator(GROSS).getByText("Nicht die größte Stadt.").waitFor({ timeout: 2000 });
+    await w.neuLaden();
+    await seite.locator(GROSS).getByText("Nicht die größte Stadt.").waitFor({ timeout: 2000 });
     await seite.locator(GROSS + " .einschaetzung button").nth(1).click();
     await seite.locator(GROSS + " .bewertung").waitFor(); await schutzVorbei();
     soll(!(await seite.locator(GROSS).getByText("Nicht die größte Stadt.").count()), "der Hinweis steht unter der Lösung");

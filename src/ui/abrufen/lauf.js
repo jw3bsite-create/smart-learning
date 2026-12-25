@@ -479,7 +479,7 @@ export function useAbruflauf(orte) {
   return {
     lauf, aufgabe, teile, rechenweg, wo, anlass, herkunft, danach, ort, anfang, uebungsRunde: Boolean(lauf.cram || lauf.zusatz === "vorziehen"),
     einTippOffen: ablauf.einTippOffen(lauf, opt), getippt, punkte, genau, wann, keinLeicht: Boolean(keinLeicht), grund: gefragt?.wo === wo ? keinLeicht : null,
-    hinweis: hinweisText, hinweisDa: hinweisFrei({ hinweis: hinweisText, sichtbarMs: hinweisMs, phase: lauf.phase }),
+    hinweis: hinweisText, hinweisDa: hinweisFrei({ hinweis: hinweisText, sichtbarMs: hinweisMs, phase: lauf.phase, gezeigt: lauf.mitHinweis }),
     uhr, schreiben, maskeSchreiben, einschaetzen, antwortFertig, weiterschreiben, schrittPruefen, hakenUm, hinweisZeigen,
     bewerten, nachInnehalten, meldung, meldungWeg: () => setMeldung(null), rueckgaengig, bewertungAendern, dochZaehlen, festWeil, aendert,
     ausnehmen, karteHeraus, karteErneuert, warumFalsch, nochEineRunde, umfang, weiterMit, endspurt, ausblick,

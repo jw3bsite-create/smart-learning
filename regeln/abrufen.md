@@ -81,8 +81,8 @@ und `ui/abrufen/*` zeichnen. Prüfungen: `abruflauf`, `ablauf`, `runde`,
   `* `, und drei oder mehr kurze Zeilen untereinander, wenn die Frage nach Mehrerem fragt. Im Zweifel
   ist es keine: Ein weggelassener Strich war sonst ein Minus („- 3“ als Nullstelle), und eine falsche
   Liste sperrt „Leicht“. Steht hinter einem der Striche eine Zahl, Formel, Variable oder Gleichung,
-  bleibt der ganze Text, wie er ist. Rechenwege und Lückentexte kennen nur `•`. Was daraus folgte (alle: Gut, ab der Hälfte: Schwer, sonst Nochmal), steht nur in
-  `reviews.kernpunkte.vorbelegt`, damit sich später vergleichen lässt. Hervorgehoben wird es
+  bleibt der ganze Text, wie er ist. Rechenwege und Lückentexte kennen nur `•`. Was daraus
+  folgte (alle: Gut, ab der Hälfte: Schwer, sonst Nochmal), steht nur in `reviews.kernpunkte.vorbelegt`, damit sich später vergleichen lässt. Hervorgehoben wird es
   nicht mehr (256). „Leicht“ geht erst, wenn alle abgehakt sind, ob getippt oder im Kopf
   geantwortet. Es fehlt aber nie: Vier Noten stehen immer am selben Platz, sonst tippt der Daumen
   daneben. Es ist dann blass (`aria-disabled`), die Markierung rastet dort nicht ein, und ein Tipp
