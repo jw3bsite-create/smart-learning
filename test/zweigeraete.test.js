@@ -14,7 +14,7 @@ const mitKarte = async ({ handy, pc }) => {
   await handy(async () => { const s = await A.stapelAnlegen("S"); await A.karteAnlegen(s.id, "a", "b"); });
   await einig(handy, pc);
 };
-const jeFach = () => b.lesen().notenfaecher.map((n) => n.leistungen.map((l) => l.punkte).sort((x, y) => x - y));
+const punkte = () => b.lesen().notenfaecher.map((n) => n.leistungen.map((l) => l.punkte).sort((x, y) => x - y));
 const fall = (name, fn, wahl) => test(name, { concurrency: true }, () => mitGeraeten(fn, wahl));
 
 fall("Punkte: dasselbe Fach, auf beiden Geräten je eine Leistung", async ({ handy, pc }) => {
