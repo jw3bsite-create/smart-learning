@@ -145,8 +145,10 @@ export function zusammenfuehren(ablage, hier, droben) {
   for (const f of inhaltsfelder(hier, droben)) {
     let th = zeitVon(hier, ablage, f), td = zeitVon(droben, ablage, f);
     /* Gelöscht hier, danach noch bearbeitet dort: Dann gilt die Bearbeitung.
-       Lieber ein Eintrag zu viel als Geschriebenes, das verschwindet. */
-    if (f === "deleted" && Boolean(hier.deleted) !== Boolean(droben.deleted)) {
+       Lieber ein Eintrag zu viel als Geschriebenes, das verschwindet. Ging er in
+       einem anderen auf (`vereintMit`), holt der es sich (stuecke.js); lebte er
+       wieder auf, stünden zwei da. */
+    if (f === "deleted" && Boolean(hier.deleted) !== Boolean(droben.deleted) && !(hier.deleted ? hier : droben).vereintMit) {
       if (hier.deleted) td = juengste(droben, ablage); else th = juengste(hier, ablage);
     }
     /* Gleiche Zeit, verschiedener Inhalt: Beide Geräte müssen denselben

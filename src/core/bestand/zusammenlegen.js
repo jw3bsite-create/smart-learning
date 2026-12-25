@@ -27,9 +27,13 @@ export function zusammenlegenBefehl(kern) {
       const tote = await db.holen(jeAblage(nachher, (liste) => liste.filter((r) => r.deleted).map((r) => r.id)));
       const zeit = jetzt(), heute = jeAblage(nachher, (liste, a) => liste.map((r) => da(a, r.id) || tote[a].find((t) => t.id === r.id)));
       const nach = jeAblage(nachher, (liste, a) => liste.map((r, i) => heute[a][i] && zurueckgenommen(a, vorher[a][i], r, heute[a][i], zeit)).filter(Boolean));
-      for (const a of Object.keys(STUECKE)) {
-        const neu = new Map(stueckeOrdnen(nach[a] || [], a, zeit).map((r) => [r.id, r]));
-        if (neu.size) nach[a] = nach[a].map((r) => neu.get(r.id) || r);
+      const alle = await db.lesenMehrere(Object.keys(STUECKE), { mitGeloeschten: true });
+      for (const [a, liste] of Object.entries(alle)) {
+        const jetzige = new Map([...liste, ...nach[a]].map((r) => [r.id, r]));
+        for (const r of stueckeOrdnen([...jetzige.values()], a, zeit)) {
+          if (!nach[a].some((x) => x.id === r.id)) heute[a].push(jetzige.get(r.id));
+          nach[a] = [...nach[a].filter((x) => x.id !== r.id), r];
+        }
       }
       return uebergehen(nach, jeAblage(heute, (l) => l.filter(Boolean)));
     };

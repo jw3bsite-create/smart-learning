@@ -4,7 +4,7 @@
 
 import * as model from "../model.js";
 import * as noten from "../noten.js";
-import { aufgegangenIn } from "../fachverweis.js";
+import { geloeschtMit } from "../fachverweis.js";
 import { muster } from "./muster.js";
 
 export function geschriebenes(kern) {
@@ -94,7 +94,7 @@ export function geschriebenes(kern) {
     aendereIn("notenfaecher", "noten", kennung, (n) => ({ ...n, ...aenderung }));
   async function notenfachLoeschen(kennung) {
     const n = lesen().notenfaecher.find((x) => x.id === kennung);
-    if (n) await entferneAus("notenfaecher", "noten", kennung, { geloeschtMit: aufgegangenIn(await db.all("noten", { mitGeloeschten: true }), n) });
+    if (n) await entferneAus("notenfaecher", "noten", kennung, { geloeschtMit: geloeschtMit("noten", await db.all("noten", { mitGeloeschten: true }), n) });
   }
 
   /* Jede Leistung trägt ihren eigenen Stand (`geaendert`), gelöschte stehen

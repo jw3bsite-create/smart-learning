@@ -84,12 +84,12 @@ const FRAGEN = [
 ];
 
 /** Ein Halbjahr: aus mehreren Punktefächern eines. → { ziel, weg, offen: unbeantwortete und beantwortete Fragen } */
-function halbjahrZusammen(gruppe, wahl, prozent, jetzt) {
+function halbjahrZusammen(gruppe, wahl, prozent) {
   const [erstes, ...rest] = gruppe.map((n) => mitVerhaeltnis(n, prozent));
   /* Der Datenspeicher zeigt das Verhältnis aus den Einstellungen, gespeichert wird es nicht. */
   let ziel = { ...gruppe[0], sorten: sortenVon(erstes).map((s) => ({ ...s })) };
   if (!rest.length) return { ziel: gruppe[0], weg: [], fragen: [] };
-  for (const n of rest) ziel = { ...ziel, ...leistungenVereinen(ziel, n, { alles: true, jetzt }) };
+  for (const n of rest) ziel = { ...ziel, ...leistungenVereinen(ziel, n, { alles: true }) };
   const alle = [erstes, ...rest], streit = ziel.sorten.filter((s) => new Set(alle.map((n) => gleicheSorte(sortenVon(n), s)?.gewicht).filter((g) => g !== undefined)).size > 1);
   const fragen = [];
   for (const f of FRAGEN) {
@@ -126,7 +126,7 @@ export function vorschau(z, { eins, zwei, name = "", wahl = {} }) {
       klausuren: klausurenVon(f).length };
   });
   const halbjahre = jeHalbjahr(noten).map((g) => {
-    const { ziel: n, fragen } = halbjahrZusammen(g, wahl, z.einstellungen?.notenVerhaeltnis, 0);
+    const { ziel: n, fragen } = halbjahrZusammen(g, wahl, z.einstellungen?.notenVerhaeltnis);
     return { id: n.halbjahr, ziel: n.id, fragen, punkte: fragen.some((f) => !f.gewaehlt) ? null : fachPunkte(mitVerhaeltnis(n, z.einstellungen?.notenVerhaeltnis)).punkte,
       teile: g.map((x) => ({ id: x.id, name: x.fach, leistungen: x.leistungen?.length || 0, punkte: fachPunkte(mitVerhaeltnis(x, z.einstellungen?.notenVerhaeltnis)).punkte })).sort(nachName("name")) };
   });
@@ -147,7 +147,7 @@ export function zusammenlegen(z, { eins, zwei, name, kurz = "", wahl = {} }, jet
   const paar = paarVon(z, eins, zwei), neuerName = String(name || "").trim();
   if (!paar || !neuerName || besetzt(z, paar, neuerName)) return null;
   const { ziel, quelle, noten } = paar, um = { updatedAt: jetzt };
-  const halbjahre = jeHalbjahr(noten).map((g) => halbjahrZusammen(g, wahl, z.einstellungen?.notenVerhaeltnis, jetzt));
+  const halbjahre = jeHalbjahr(noten).map((g) => halbjahrZusammen(g, wahl, z.einstellungen?.notenVerhaeltnis));
   if (halbjahre.some((h) => h.fragen.some((f) => !f.gewaehlt))) return null;
 
   const subjectId = ziel?.id || noten.find((n) => n.subjectId)?.subjectId || null;
@@ -157,7 +157,7 @@ export function zusammenlegen(z, { eins, zwei, name, kurz = "", wahl = {} }, jet
     noten: halbjahre.flatMap((h) => [{ ...h.ziel, ...gemeinsam }, ...h.weg.map((n) => ({ ...n, ...gemeinsam, endpunkte: null, deleted: true, vereintMit: h.ziel.id }))]) };
   if (ziel) raus.subjects.push({ ...ziel, name: neuerName, ...um });
   if (quelle) {
-    const { klausuren, ersetzt } = klausurenVereinen(ziel, quelle, jetzt), umzug = (liste) => liste.filter((r) => r.subjectId === quelle.id).map((r) => ({ ...r, subjectId: ziel.id, ...um }));
+    const { klausuren, ersetzt } = klausurenVereinen(ziel, quelle), umzug = (liste) => liste.filter((r) => r.subjectId === quelle.id).map((r) => ({ ...r, subjectId: ziel.id, ...um }));
     Object.assign(raus.subjects[0], { frueher: [...new Set([...(ziel.frueher || []), quelle.id, ...(quelle.frueher || [])])], ...(klausurenVon(quelle).length ? { klausuren } : {}) });
     raus.subjects.push({ ...quelle, deleted: true, vereintMit: ziel.id, ...um });
     raus.sets = umzug(z.stapel); raus.folders = umzug(z.ordner); raus.explanations = umzug(z.erklaerungen); raus.exams = umzug(z.pruefungen);
@@ -192,7 +192,7 @@ export function zurueckgenommen(ablage, vorher, nachher, heute, jetzt = Date.now
   const platz = new Map([...alte.keys()].map((id, i) => [id, i]));
   satz[feld].sort((a, b) => (platz.get(a.id) ?? platz.size) - (platz.get(b.id) ?? platz.size));
   if (!satz[feld].length && !vorher[feld]) delete satz[feld];
-  if (kamen.length) satz.heimgekehrt = { ...satz.heimgekehrt, ...Object.fromEntries(kamen.map((x) => [x.id, standVon(x)])) };
+  if (kamen.length) satz.heimgekehrt = { ...satz.heimgekehrt, ...Object.fromEntries(kamen.map((x) => [x.id, x])) };
   /* Eine Leistung von seither kann eine Sorte nennen, die erst herüberkam. */
   if (ablage === "noten") for (const s of sortenVon(heute)) if (!sortenVon(satz).some((x) => x.id === s.id) && satz.leistungen.some((l) => l.sorte === s.id)) satz.sorten = [...sortenVon(satz), s];
   return satz;

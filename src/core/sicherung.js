@@ -16,7 +16,7 @@
  * weil nur er an alle Ablagen kommt.
  */
 
-import { aufgegangenIn } from "./fachverweis.js";
+import { geloeschtMit } from "./fachverweis.js";
 import { STUECKE } from "./stuecke.js";
 import { VORSATZ } from "./ton.js";
 
@@ -211,7 +211,7 @@ function stueckeErsetzen(r, da, [feld, weg], inDatei, jetzt) {
   const zeiten = (liste) => Object.fromEntries(liste.map((x) => [x.id, jetzt]));
   return { ...(r[feld] ? { [feld]: r[feld].map((x) => ({ ...x, geaendert: jetzt })) } : {}),
     [weg]: { ...da?.[weg], ...r[weg], ...zeiten(fehlt.filter((x) => !inDatei.has(x.id))) },
-    heimgekehrt: { ...da?.heimgekehrt, ...r.heimgekehrt, ...zeiten(fehlt.filter((x) => inDatei.has(x.id))) } };
+    heimgekehrt: { ...da?.heimgekehrt, ...r.heimgekehrt, ...Object.fromEntries(fehlt.filter((x) => inDatei.has(x.id)).map((x) => [x.id, { ...x, geaendert: jetzt }])) } };
 }
 
 /**
@@ -233,7 +233,7 @@ export function planErsetzen(vorhanden, ausDatei, jetzt = Date.now(), ablage = "
     ...(r.deleted ? { geloescht: r.geloescht ?? r.updatedAt } : {}) }));
   for (const r of vorhanden || [])
     if (!ids.has(r.id) && !r.deleted) schreiben.push({ ...r, deleted: true, updatedAt: jetzt,
-      ...(stuecke ? { geloeschtMit: aufgegangenIn(vorhanden, r) } : {}) });
+      ...(stuecke ? { geloeschtMit: geloeschtMit(ablage, vorhanden, r) } : {}) });
   return { schreiben, ungueltig: (ausDatei || []).length - gueltige.length };
 }
 

@@ -16,8 +16,8 @@
 import { VORSATZ } from "./ton.js";
 import { gleich, zusammenfuehren, inhaltGleich, hochstempeln } from "./feldzeit.js";
 import { klausurenMischen } from "./klausuren.js";
-import { STUECKE, fortSeit, spaeteste, standVon, stueckeOrdnen, wiederIn } from "./stuecke.js";
-import { ende, fachWohin, verweiseRichten, zuUnrechtTot } from "./fachverweis.js";
+import { STUECKE, WIEDER_DA, ende, fortSeit, juengste, spaeteste, standVon, stueckeOrdnen, wiederIn, fehltIm } from "./stuecke.js";
+import { fachWohin, verweiseRichten } from "./fachverweis.js";
 import { sortenVon } from "./noten.js";
 
 /** So weit wird beim Holen zurückgegriffen — gegen Zeilen, die gleichzeitig ankamen. */
@@ -72,12 +72,10 @@ export function notenVereinen(alle, jetzt = Date.now()) {
   };
   for (const n of alle) {
     /* Das Ziel kann seither selbst in einem anderen aufgegangen sein. */
-    const ziel = n.vereintMit && ende({ ...n, deleted: true }, jetziger);
-    if (!ziel || ziel.id === n.id || (ziel.deleted && !zuUnrechtTot(ziel, n.id))) continue;
-    if (ziel.deleted) neu.set(ziel.id, { ...ziel, deleted: false, geloeschtMit: undefined, updatedAt: jetzt });
+    const ziel = n.deleted && n.vereintMit && ende(n, jetziger);
+    if (!ziel || ziel.id === n.id || (ziel.deleted && !fehltIm(ziel, n, "noten"))) continue;
+    if (ziel.deleted) neu.set(ziel.id, { ...ziel, ...WIEDER_DA, updatedAt: jetzt });
     einziehen(ziel.id, n);
-    /* Anderswo noch bearbeitet, lebte es wieder auf. Es bleibt zusammengelegt. */
-    if (!n.deleted) neu.set(n.id, { ...n, deleted: true, endpunkte: null, updatedAt: jetzt });
   }
   const gruppen = new Map();
   for (const { id } of alle) {
@@ -104,8 +102,8 @@ export function notenVereinen(alle, jetzt = Date.now()) {
  * Gleich heißende Sorten werden eine; `alles` bringt auch unbenutzte mit und
  * holt zurück, was in einem der beiden schon einmal entfernt war.
  */
-export function leistungenVereinen(ziel, quelle, { alles = false, jetzt = 0 } = {}) {
-  const dort = new Map((ziel.leistungen || []).map((l) => [l.id, alles ? wiederIn({ entfernt: quelle.entfernt }, "entfernt", l, jetzt) : l]));
+export function leistungenVereinen(ziel, quelle, { alles = false } = {}) {
+  const dort = new Map((ziel.leistungen || []).map((l) => [l.id, alles ? wiederIn({ entfernt: quelle.entfernt }, "entfernt", l) : l]));
   const weg = Object.fromEntries([...dort.values()].filter((l) => quelle.entfernt?.[l.id] >= standVon(l)).map((l) => [l.id, quelle.entfernt[l.id]]));
   const kommt = (quelle.leistungen || []).filter((l) => l?.id && (alles || !(ziel.entfernt?.[l.id] >= standVon(l)))
     && (!dort.has(l.id) || standVon(l) > standVon(dort.get(l.id))));
@@ -118,7 +116,7 @@ export function leistungenVereinen(ziel, quelle, { alles = false, jetzt = 0 } = 
     if (!sorten.some((x) => x.id === id)) sorten.push({ ...s, id });
     wohin.set(s.id, id);
   }
-  for (const l of kommt) dort.set(l.id, { ...wiederIn(ziel, "entfernt", l, jetzt), ...(l.sorte ? { sorte: wohin.get(l.sorte) || l.sorte } : {}) });
+  for (const l of kommt) dort.set(l.id, { ...wiederIn(ziel, "entfernt", l), ...(l.sorte ? { sorte: wohin.get(l.sorte) || l.sorte } : {}) });
   return { leistungen: [...dort.values()].filter((l) => !weg[l.id]).sort((a, b) => (Number(a.zeit) || 0) - (Number(b.zeit) || 0) || (a.id < b.id ? -1 : 1)),
     ...(Object.keys(weg).length ? { entfernt: { ...ziel.entfernt, ...weg } } : {}), ...(alles || sorten.length > vorher ? { sorten } : {}) };
 }
@@ -287,7 +285,7 @@ export function notenMischen(hier, droben, jetzt = Date.now()) {
   const neuer = (droben.updatedAt || 0) >= (hier.updatedAt || 0) ? droben : hier;
   const aelter = neuer === droben ? hier : droben;
 
-  const fort = { entfernt: spaeteste(aelter.entfernt, neuer.entfernt), heimgekehrt: spaeteste(aelter.heimgekehrt, neuer.heimgekehrt) };
+  const fort = { entfernt: spaeteste(aelter.entfernt, neuer.entfernt), heimgekehrt: juengste(aelter.heimgekehrt, neuer.heimgekehrt) };
 
   const je = new Map();
   for (const l of [...(aelter.leistungen || []), ...(neuer.leistungen || [])]) {

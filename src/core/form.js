@@ -137,8 +137,9 @@ const notenart = eines(new Set(["schriftlich", "muendlich", "praktisch"]), "schr
 const punkte = oderNull((w) => (w === "" ? null : ((n) => (Number.isNaN(n) ? null : n))(zahl(NaN, 0, 15)(w))));
 const gewicht = zahl(1, 0, 1000);
 
-const KLAUSUREN = oderNull(liste(teil(mit(["id", "name", "ordnerIds", "stapelIds"], { id: text(), name: text("Klausur"),
-  datum: zeitOderNull, ordnerIds: liste(textTeil), stapelIds: liste(textTeil) }))));
+const KLAUSUR = teil(mit(["id", "name", "ordnerIds", "stapelIds"], { id: text(), name: text("Klausur"),
+  datum: zeitOderNull, ordnerIds: liste(textTeil), stapelIds: liste(textTeil) }));
+const LEISTUNG = teil(mit(["id", "art"], { id: text(), art: notenart, punkte, gewicht, sorte: kennung, was: text(), zeit }));
 
 /** Ablage → Felder. Was hier nicht steht, wird nur auf schlichte Daten geprüft. */
 export const FORMEN = {
@@ -169,7 +170,8 @@ export const FORMEN = {
     ...verwaltung, name: text("Fach"), farbe, zielRetention: zahl(0.9, 0.7, 0.99), maximalTage: zahl(3650, 1, 36500),
     pruefungsdatum: zeitOderNull, neuProTag: zahl(15, 0, 9999), richtungen, prioritaet: zahl(2, 1, 3),
     reihenfolge: ZAHL_OFFEN,
-    klausuren: KLAUSUREN, klausurenWeg: oderNull(verzeichnisVon(zeit)), vereintMit: kennung, geloeschtMit: oderNull(liste(textTeil)), heimgekehrt: oderNull(verzeichnisVon(zeit)), frueher: oderNull(liste(textTeil)),
+    klausuren: oderNull(liste(KLAUSUR)), klausurenWeg: oderNull(verzeichnisVon(zeit)), vereintMit: kennung, geloeschtMit: oderNull(liste(textTeil)),
+    heimgekehrt: oderNull(verzeichnisVon(KLAUSUR)), frueher: oderNull(liste(textTeil)),
   }),
   cardstates: mit(["due", "stability", "difficulty", "reps", "lapses", "state"], {
     ...verwaltung, cardId: kennung, richtung: text("td"), setId: kennung, subjectId: kennung,
@@ -199,12 +201,13 @@ export const FORMEN = {
   }),
   noten: mit(["halbjahr", "fach", "leistungen"], {
     ...verwaltung, halbjahr: text(), fach: text("Fach"), subjectId: kennung, endpunkte: punkte, eingeklammert: janein,
-    leistungen: liste(teil(mit(["id", "art"], { id: text(), art: notenart, punkte, gewicht, sorte: kennung, was: text(), zeit }))),
+    leistungen: liste(LEISTUNG),
     artGewicht: oderNull((w) => (istObjekt(w) ? satzRichten(w, { schriftlich: gewicht, muendlich: gewicht, praktisch: gewicht }) : null)),
     artGewichtEigen: janein,
     sorten: oderNull(liste(teil(mit(["id", "name", "art"], { id: text(), name: text(), art: notenart, gewicht })))),
     ausstehend: oderNull((w) => (istObjekt(w) ? satzRichten(w, { anzahl: zahl(0, 0, 100), sorte: kennung }) : null)),
-    entfernt: oderNull(verzeichnisVon(zeit)), vereintMit: kennung, geloeschtMit: oderNull(liste(textTeil)), heimgekehrt: oderNull(verzeichnisVon(zeit)), kurz: oderNull(text()),
+    entfernt: oderNull(verzeichnisVon(zeit)), vereintMit: kennung, geloeschtMit: oderNull(liste(textTeil)),
+    heimgekehrt: oderNull(verzeichnisVon(LEISTUNG)), kurz: oderNull(text()),
   }),
   lernzeit: mit(["beginn", "ende"], { ...verwaltung, art: text("lernen"), bereich: text(), setId: kennung, subjectId: kennung,
     beginn: zeit, ende: zeit, sekunden: zahl(0, 0, 1e7), tag: text() }),

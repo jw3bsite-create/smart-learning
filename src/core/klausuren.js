@@ -19,7 +19,7 @@
  */
 
 import { gleich } from "./feldzeit.js";
-import { fortSeit, spaeteste, standVon } from "./stuecke.js";
+import { fortSeit, juengste, spaeteste, standVon } from "./stuecke.js";
 import { aktiv } from "./massnahmen.js";
 import { id, jetzt } from "./model.js";
 import { abrufStapel } from "./fachordner.js";
@@ -69,7 +69,7 @@ export function klausurenGestempelt(fach, liste, zeit) {
 export function klausurenMischen(sieger, andere) {
   if (!sieger.klausuren && !andere.klausuren) return {};
   const liste = sieger.klausuren || andere.klausuren, je = new Map(liste.map((k) => [k.id, k]));
-  const fort = { klausurenWeg: spaeteste(andere.klausurenWeg, sieger.klausurenWeg), heimgekehrt: spaeteste(andere.heimgekehrt, sieger.heimgekehrt) };
+  const fort = { klausurenWeg: spaeteste(andere.klausurenWeg, sieger.klausurenWeg), heimgekehrt: juengste(andere.heimgekehrt, sieger.heimgekehrt) };
   for (const k of andere.klausuren || []) if (standVon(k) > standVon(je.get(k.id))) je.set(k.id, k);
   const raus = [...je.values()].filter((k) => fortSeit(fort, "klausurenWeg", k.id) < standVon(k));
   return { klausuren: raus.length === liste.length && raus.every((k, i) => k === liste[i]) ? liste

@@ -8,7 +8,7 @@
 
 import { gleich } from "./feldzeit.js";
 import { klausurenVon } from "./klausuren.js";
-import { standVon, stueckeOrdnen, wiederIn } from "./stuecke.js";
+import { STUECKE, WIEDER_DA, ende, standVon, stueckeOrdnen, wiederIn, fehltIm } from "./stuecke.js";
 
 /** Alte Kennung → das Fach, das heute gilt. `faecher` mit oder ohne Grabsteine. */
 export function fachWohin(faecher) {
@@ -21,26 +21,12 @@ export function fachWohin(faecher) {
   return wohin;
 }
 
-/** Dem Verweis nach bis zum Ende. Zeigen Grabsteine im Kreis aufeinander, kommt `f` selbst heraus. */
-export function ende(f, von) {
-  const gesehen = new Set();
-  let x = f;
-  while (x?.deleted && x.vereintMit && !gesehen.has(x.id)) { gesehen.add(x.id); x = von(x.vereintMit); }
-  return x;
-}
-
-/*
- * Wer ein Fach löscht, hält fest, was er darin aufgegangen wusste. Legt ein
- * anderes Gerät ohne Netz etwas hinein, ist das nicht mitgemeint: Dann lebt
- * das Fach mit allem wieder auf (`zuUnrechtTot`), statt dass beide weg sind.
- * Grabsteine ohne die Angabe (Listen von vor dem 25.12.2026) bleiben tot.
- */
-export function aufgegangenIn(saetze, satz) {
+/** Was mit einem Fach gelöscht wird (`geloeschtMit`, stuecke.js). `saetze` mit Grabsteinen. */
+export function geloeschtMit(ablage, saetze, satz) {
   const nach = new Map(saetze.map((s) => [s.id, s]));
-  return [...new Set([...(satz.frueher || []), ...saetze.filter((s) => s.id !== satz.id && s.vereintMit
-    && ende({ ...s, deleted: true }, (id) => nach.get(id))?.id === satz.id).map((s) => s.id)])];
+  return [...new Set([...(satz.frueher || []), ...(satz[STUECKE[ablage][0]] || []).map((x) => x.id),
+    ...saetze.filter((s) => s.id !== satz.id && s.deleted && s.vereintMit && ende(s, (id) => nach.get(id))?.id === satz.id).map((s) => s.id)])];
 }
-export const zuUnrechtTot = (ziel, quelleId) => Boolean(ziel.deleted) && Array.isArray(ziel.geloeschtMit) && !ziel.geloeschtMit.includes(quelleId);
 
 const gemerkt = new WeakMap();
 /** Einträge mit dem Fach, das heute gilt. Nur zum Lesen: Gespeichert bleibt jede Antwort, wie sie ist. */
@@ -66,12 +52,12 @@ const tag = (k) => (Number.isFinite(k.datum) ? new Date(k.datum).toDateString() 
  * Namen und Stoff kommen zusammen, `mit` nennt, was darin aufging.
  * → { klausuren, ersetzt: alte → neue Kennung }
  */
-export function klausurenVereinen(ziel, quelle, jetzt = 0) {
+export function klausurenVereinen(ziel, quelle) {
   const weg = "klausurenWeg", dort = { [weg]: quelle[weg] };
-  const klausuren = klausurenVon(ziel).map((k) => ({ ...wiederIn(dort, weg, k, jetzt) })), ersetzt = new Map();
+  const klausuren = klausurenVon(ziel).map((k) => ({ ...wiederIn(dort, weg, k) })), ersetzt = new Map();
   for (const k of klausurenVon(quelle)) {
     const da = klausuren.find((x) => x.id === k.id || (tag(x) && tag(x) === tag(k)));
-    if (!da) { klausuren.push({ ...wiederIn(ziel, weg, k, jetzt) }); continue; }
+    if (!da) { klausuren.push({ ...wiederIn(ziel, weg, k) }); continue; }
     if (da.id === k.id) { if (standVon(k) > standVon(da)) Object.assign(da, k); continue; }
     ersetzt.set(k.id, da.id);
     Object.assign(da, { ordnerIds: stoffZusammen(da, k, "ordnerIds"), stapelIds: stoffZusammen(da, k, "stapelIds"),
@@ -100,8 +86,6 @@ function klausurenNachziehen(ziel, quelle) {
 /**
  * Für den Abgleich: was ein anderes Gerät noch am alten Fach getan hat.
  *
- *   - Dort noch bearbeitet, lebte das alte Fach wieder auf („gelöscht hier,
- *     bearbeitet dort“). Es bleibt zusammengelegt.
  *   - Steht eine Klausur des alten Fachs nicht im neuen, kommt sie hinein,
  *     außer sie wurde dort gelöscht: Eine Änderung am neuen Fach kann die
  *     Liste mitgebracht haben, die es vor dem Zusammenlegen hatte.
@@ -124,12 +108,11 @@ export function verweiseRichten(faecher, jetzt = Date.now()) {
     }
   }
   for (const { id } of faecher) {
-    const f = von(id), ziel = f.vereintMit && ende({ ...f, deleted: true }, von);
-    if (!ziel || ziel.id === id || (ziel.deleted && !zuUnrechtTot(ziel, id))) continue;
+    const f = von(id), ziel = f.deleted && f.vereintMit && ende(f, von);
+    if (!ziel || ziel.id === id || (ziel.deleted && !fehltIm(ziel, f, "subjects"))) continue;
     const dazu = klausurenNachziehen(ziel, f), frueher = [...new Set([...(ziel.frueher || []), id])];
-    if (ziel.deleted) aendern(ziel, { deleted: false, geloeschtMit: undefined, frueher, ...dazu });
+    if (ziel.deleted) aendern(ziel, { ...WIEDER_DA, frueher, ...dazu });
     else if (dazu.klausuren || !gleich(frueher, ziel.frueher)) aendern(ziel, { frueher, ...dazu });
-    if (!f.deleted) aendern(f, { deleted: true });
   }
   for (const f of stueckeOrdnen([...jetzige.values()], "subjects", jetzt)) aendern(f, f);
   return [...neu].map(von);
