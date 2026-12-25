@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import * as h from "../src/core/halbjahrwechsel.js";
-import { neueLeistung, neuesNotenfach } from "../src/core/noten.js";
+import { abiStand, neueLeistung, neuesNotenfach } from "../src/core/noten.js";
 import { stellenImGeraet, stellenSatz, stellenVergleich } from "../src/core/stellen.js";
 import { mitGeraeten, einig, warte } from "./hilfen/geraete.mjs";
 
@@ -23,6 +23,15 @@ test("Fehlende Fächer: ohne Rücksicht auf Groß und Klein, mit Sorten und Gewi
   assert.equal(rest.length, 0);
   assert.deepEqual([e.fach, e.sorten, e.artGewicht.schriftlich, e.leistungen, e.aehnlich], ["Ethik", sorten, 2, undefined, null]);
   assert.deepEqual(h.fehlendeFaecher(alle, "13.1"), [], "ein leeres Halbjahr fragt anders");
+});
+
+test("Eingeklammertes kommt eingeklammert mit, die Hochrechnung bleibt", () => {
+  const mit = (punkte) => ({ leistungen: [neueLeistung({ punkte })] });
+  const alle = [fach("12.1", "Mathe", mit(12)), fach("12.1", "Seminarkurs", { ...mit(6), eingeklammert: true })];
+  const neu = h.ausVorigem(alle, "12.2").map((v) => neuesNotenfach({ halbjahr: "12.2", ...v }));
+  assert.deepEqual(neu.map((n) => [n.fach, n.eingeklammert]), [["Mathe", undefined], ["Seminarkurs", true]]);
+  const danach = [...alle, ...neu.map((n) => ({ ...n, ...mit(n.fach === "Mathe" ? 12 : 6) }))];
+  assert.equal(abiStand(danach).hochgerechnet, abiStand(alle).hochgerechnet);
 });
 
 test("„Gehört nicht dazu“ gilt für ein Fach in einem Halbjahr", () => {

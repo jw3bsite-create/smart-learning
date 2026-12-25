@@ -176,6 +176,7 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, weg, knopf, t
     await imBlatt(/Fächer übernehmen$/).click(); await warte(900);
     const neu = (await noten()).filter((n) => n.halbjahr === "12.2");
     soll(neu.length === 9 && neu.every((n) => !n.leistungen.length), "übernommen: " + neu.length);
+    soll(neu.filter((n) => n.eingeklammert).map((n) => n.fach).join() === "Seminarkurs", "eingeklammert: " + neu.filter((n) => n.eingeklammert).map((n) => n.fach));
     soll(await einstellung("aktuellesHalbjahr") === "12.2", "das neue Halbjahr läuft nicht");
     await neuLaden(); await warte(900);
     soll(await seite.locator('.pille[aria-pressed="true"]').innerText() === "12.2", "öffnet nicht beim laufenden Halbjahr");

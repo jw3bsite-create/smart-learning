@@ -85,7 +85,7 @@ export function Anzeige({ aufSchliessen }) {
 }
 
 /** Aus einem Vorschlag samt Sorten und Gewichten, aber ohne Punkte. */
-export const ausVorlage = (halbjahr, v) => ({ halbjahr, fach: v.fach, subjectId: v.subjectId, sorten: v.sorten, artGewicht: v.artGewicht, artGewichtEigen: v.artGewichtEigen ?? null });
+export const ausVorlage = (halbjahr, v) => ({ halbjahr, fach: v.fach, subjectId: v.subjectId, sorten: v.sorten, artGewicht: v.artGewicht, artGewichtEigen: v.artGewichtEigen ?? null, eingeklammert: v.eingeklammert });
 
 export function FachAnlegen({ halbjahr, vorschlaege, aufFertig, aufSchliessen }) {
   const { notenfachAnlegen, faecher } = useDaten();
@@ -123,7 +123,7 @@ export function FaecherUebernehmen({ halbjahr, vorschlaege, titel = "Fächer üb
         <Knopf art="voll" disabled={!wahl.size} onClick={() => aufFertig(vorschlaege.filter((v) => wahl.has(v.fach)))}>{wahl.size === 1 ? "Ein Fach" : wahl.size + " Fächer"} übernehmen</Knopf></>}>
       <p className="neben unten-8">Nach {halbjahr}, mit Sorten und Gewichten, ohne Punkte.</p>
       <div className="blatt-zeilen">
-        {vorschlaege.map((v) => <HakenZeile key={v.fach} name={v.fach} unter={v.aehnlich ? "vielleicht dasselbe wie " + v.aehnlich + ", das hier schon steht" : v.herkunft === "lernfach" ? "aus deinen Fächern" : "aus " + (HALBJAHRE.find((h) => h.id === v.herkunft)?.id || v.herkunft)} an={wahl.has(v.fach)} tun={() => um(v.fach)} />)}
+        {vorschlaege.map((v) => <HakenZeile key={v.fach} name={v.fach} unter={v.aehnlich ? "vielleicht dasselbe wie " + v.aehnlich + ", das hier schon steht" : v.herkunft === "lernfach" ? "aus deinen Fächern" : "aus " + (HALBJAHRE.find((h) => h.id === v.herkunft)?.id || v.herkunft) + (v.eingeklammert ? ", eingeklammert" : "")} an={wahl.has(v.fach)} tun={() => um(v.fach)} />)}
       </div>
     </Dialog>
   );

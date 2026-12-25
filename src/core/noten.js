@@ -81,7 +81,7 @@ export const PUNKTE_MAX = 15;
  * beide am selben Tag etwas eingetragen haben.
  */
 export function neuesNotenfach({ halbjahr, fach, subjectId = null, sorten = null, artGewicht = null,
-  artGewichtEigen = null }) {
+  artGewichtEigen = null, eingeklammert = false }) {
   return {
     id: id("n"),
     halbjahr,
@@ -95,6 +95,7 @@ export function neuesNotenfach({ halbjahr, fach, subjectId = null, sorten = null
     ...(artGewichtEigen === null ? {} : { artGewichtEigen: !!artGewichtEigen }),
     sorten: (sorten || STANDARD_SORTEN).map((x) => ({ ...x })),
     endpunkte: null,           // von Hand gesetzt, sticht die Rechnung
+    ...(eingeklammert ? { eingeklammert: true } : {}),
     createdAt: jetzt(), updatedAt: jetzt(), deleted: false,
   };
 }
@@ -469,7 +470,7 @@ export function uebernahmeVorschlaege(alle, halbjahr, lernfaecher = []) {
     nachName.set(k, {
       fach: f.fach.trim(), subjectId: f.subjectId || null, herkunft: f.halbjahr,
       sorten: sortenVon(f).map((x) => ({ ...x })), artGewicht: { ...(f.artGewicht || {}) },
-      artGewichtEigen: hatEigeneGewichte(f),
+      artGewichtEigen: hatEigeneGewichte(f), eingeklammert: Boolean(f.eingeklammert),
     });
   }
   for (const lf of lernfaecher || []) {
