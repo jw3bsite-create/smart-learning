@@ -16,7 +16,7 @@
 import { VORSATZ } from "./ton.js";
 import { gleich, zusammenfuehren, inhaltGleich, hochstempeln } from "./feldzeit.js";
 import { klausurenMischen } from "./klausuren.js";
-import { fachWohin, verweiseRichten } from "./fachverweis.js";
+import { ende, fachWohin, verweiseRichten, zuUnrechtTot } from "./fachverweis.js";
 import { sortenVon } from "./noten.js";
 
 /** So weit wird beim Holen zurückgegriffen — gegen Zeilen, die gleichzeitig ankamen. */
@@ -65,8 +65,16 @@ export function notenVereinen(alle, jetzt = Date.now()) {
     if (mehr || punkte !== (ziel.endpunkte ?? null)) neu.set(zielId, { ...ziel, updatedAt: jetzt,
       ...(punkte === null ? {} : { endpunkte: punkte }), ...mehr });
   };
-  const gruppen = new Map();
   for (const n of alle) {
+    /* Das Ziel kann seither selbst in einem anderen aufgegangen sein. */
+    const ziel = n.vereintMit && ende({ ...n, deleted: true }, jetziger);
+    if (!ziel || ziel.id === n.id || (ziel.deleted && !zuUnrechtTot(ziel, n.id))) continue;
+    if (ziel.deleted) neu.set(ziel.id, { ...ziel, deleted: false, geloeschtMit: undefined, updatedAt: jetzt });
+    einziehen(ziel.id, n);
+  }
+  const gruppen = new Map();
+  for (const { id } of alle) {
+    const n = jetziger(id);
     if (n.deleted || !String(n.fach || "").trim()) continue;
     const s = n.halbjahr + "|" + String(n.fach).trim().toLowerCase();
     gruppen.set(s, [...(gruppen.get(s) || []), n]);
@@ -78,12 +86,6 @@ export function notenVereinen(alle, jetzt = Date.now()) {
       einziehen(ziel.id, q);
       neu.set(q.id, { ...q, deleted: true, vereintMit: ziel.id, updatedAt: jetzt });
     }
-  }
-  for (const n of alle) {
-    /* Das Ziel kann seither selbst in einem anderen aufgegangen sein. */
-    let ziel = n.deleted && n.vereintMit ? jetziger(n.vereintMit) : null;
-    while (ziel?.deleted && ziel.vereintMit < ziel.id) ziel = jetziger(ziel.vereintMit);
-    if (ziel && !ziel.deleted) einziehen(ziel.id, n);
   }
   return [...neu.values()];
 }

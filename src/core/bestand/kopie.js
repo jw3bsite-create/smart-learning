@@ -93,7 +93,7 @@ export function kopie(kern) {
       if (!Array.isArray(daten[feld])) continue;
       const ausDatei = daten[feld].map((r) => inForm(ablage, r));
       const plan = ersetzen
-        ? planErsetzen(vorhanden[ablage], ausDatei, zeit)
+        ? planErsetzen(vorhanden[ablage], ausDatei, zeit, ablage)
         : planDazulegen(vorhanden[ablage], ausDatei);
       schreiben[ablage] = plan.schreiben;
       bericht.geschrieben += plan.schreiben.length;

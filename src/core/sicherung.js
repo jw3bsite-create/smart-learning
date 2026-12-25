@@ -16,6 +16,7 @@
  * weil nur er an alle Ablagen kommt.
  */
 
+import { aufgegangenIn } from "./fachverweis.js";
 import { VORSATZ } from "./ton.js";
 
 /**
@@ -220,14 +221,15 @@ const genauDieseListen = (r, da, jetzt) => Object.assign({}, ...STUECKWEISE.map(
  * jetzigen Zeitstempel: Sonst gewönne beim Abgleich der ältere Stand der
  * Datei nicht gegen den neueren der Wolke.
  */
-export function planErsetzen(vorhanden, ausDatei, jetzt = Date.now()) {
+export function planErsetzen(vorhanden, ausDatei, jetzt = Date.now(), ablage = "") {
   const gueltige = (ausDatei || []).filter(istEintrag);
   const ids = new Set(gueltige.map((r) => r.id)), nach = new Map((vorhanden || []).map((r) => [r.id, r]));
   const schreiben = gueltige.map((r) => ({ ...r, ...genauDieseListen(r, nach.get(r.id), jetzt), updatedAt: jetzt,
     // Was zusammen gelöscht wurde, kommt nur zusammen zurück — das bleibt.
     ...(r.deleted ? { geloescht: r.geloescht ?? r.updatedAt } : {}) }));
   for (const r of vorhanden || [])
-    if (!ids.has(r.id) && !r.deleted) schreiben.push({ ...r, deleted: true, updatedAt: jetzt });
+    if (!ids.has(r.id) && !r.deleted) schreiben.push({ ...r, deleted: true, updatedAt: jetzt,
+      ...(ablage === "subjects" || ablage === "noten" ? { geloeschtMit: aufgegangenIn(vorhanden, r) } : {}) });
   return { schreiben, ungueltig: (ausDatei || []).length - gueltige.length };
 }
 

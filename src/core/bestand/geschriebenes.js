@@ -4,6 +4,7 @@
 
 import * as model from "../model.js";
 import * as noten from "../noten.js";
+import { aufgegangenIn } from "../fachverweis.js";
 import { muster } from "./muster.js";
 
 export function geschriebenes(kern) {
@@ -86,12 +87,15 @@ export function geschriebenes(kern) {
     if (!weg.length) return;
     const zeit = jetzt();
     setze({ notenfaecher: lesen().notenfaecher.filter((n) => !weg.includes(n)) });
-    await schreibe({ noten: weg.map((n) => tot(n, zeit)) });
+    await schreibe({ noten: weg.map((n) => ({ ...tot(n, zeit), geloeschtMit: [] })) });
     melde();
   }
   const notenfachAendern = (kennung, aenderung) =>
     aendereIn("notenfaecher", "noten", kennung, (n) => ({ ...n, ...aenderung }));
-  const notenfachLoeschen = (kennung) => entferneAus("notenfaecher", "noten", kennung);
+  async function notenfachLoeschen(kennung) {
+    const n = lesen().notenfaecher.find((x) => x.id === kennung);
+    if (n) await entferneAus("notenfaecher", "noten", kennung, { geloeschtMit: aufgegangenIn(await db.all("noten", { mitGeloeschten: true }), n) });
+  }
 
   /* Jede Leistung trägt ihren eigenen Stand (`geaendert`), gelöschte stehen
      in `entfernt` — damit der Abgleich zwei Geräte je Leistung

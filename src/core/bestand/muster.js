@@ -31,11 +31,11 @@ export function muster(kern) {
     melde();
     return neu;
   }
-  async function entferneAus(feld, ablage, kennung) {
+  async function entferneAus(feld, ablage, kennung, vermerk = {}) {
     const alt = lesen()[feld].find((x) => x.id === kennung);
     if (!alt) return;
     setze({ [feld]: lesen()[feld].filter((x) => x.id !== kennung) });
-    await schreibe({ [ablage]: [tot(alt)] });
+    await schreibe({ [ablage]: [{ ...tot(alt), ...vermerk }] });
     melde();
   }
   async function fuegeHinzu(feld, ablage, neue) {

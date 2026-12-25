@@ -515,3 +515,24 @@ fall("Klausuren und zurückgeholte Kopie: Es gilt der Stand der Kopie", async ({
   await beideGleich(handy, pc);
   assert.deepEqual(await pc(klausuren), ["IT kIT 25", "Inf kInf 20"]);
 });
+
+const loesche = async () => {
+  const [was, name] = wert, z = b.lesen();
+  if (was === "fach") await A.fachLoeschen(z.faecher.find((f) => f.name === name).id);
+  else await A.notenfachLoeschen(z.notenfaecher.find((n) => n.fach === name).id);
+};
+for (const [erst, dann] of [["Inf", "IT"], ["IT", "Inf"]])
+  fall("Zusammengelegt, und das andere Gerät löscht ohne Netz „" + erst + "“: Das neue Fach bleibt mit allem", async ({ handy, pc }) => {
+    await mitKlausuren({ handy, pc }, 0, 5);
+    await handy(legZusammen, ["Inf", "IT"]);
+    await warte(5);
+    await pc(loesche, ["fach", erst]);
+    await pc(loesche, ["punkte", erst]);
+    const s = await beideGleich(handy, pc);
+    assert.deepEqual([s.faecher, s.punkte, s.klausuren], [["Informatik"], ["Informatik: 7,11"], ["kIT", "kInf"]], dann);
+    /* Danach bewusst gelöscht, bleibt es das, auch wenn der Grabstein des alten Fachs noch darauf zeigt. */
+    await pc(loesche, ["fach", "Informatik"]);
+    await pc(loesche, ["punkte", "Informatik"]);
+    const t = await beideGleich(handy, pc);
+    assert.deepEqual([t.faecher, t.punkte, t.stapel.length], [[], [], 2]);
+  });

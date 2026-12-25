@@ -5,12 +5,12 @@
 import * as model from "../model.js";
 import * as fachordner from "../fachordner.js";
 import { kopienVon } from "../auswahl.js";
-import { fachWohin } from "../fachverweis.js";
+import { aufgegangenIn, fachWohin } from "../fachverweis.js";
 import { klausurenGestempelt } from "../klausuren.js";
 import { ersetzeIn, muster, verzeichnis } from "./muster.js";
 
 export function ordnung(kern) {
-  const { lesen, setze, schreibe, melde, jetzt } = kern;
+  const { lesen, setze, schreibe, melde, jetzt, db } = kern;
   const { tot, aendereIn, fuegeHinzu, zustaendeMit, toeneMitnehmen } = muster(kern);
   /* Eine Seite kann noch ein Fach nennen, das der Abgleich gerade zusammengelegt hat. */
   const heutigesFach = (id) => fachWohin(lesen().faecher).get(id) || id;
@@ -174,6 +174,7 @@ export function ordnung(kern) {
   async function fachLoeschen(kennung) {
     const zeit = jetzt();
     const f = lesen().faecher.find((x) => x.id === kennung);
+    const geloeschtMit = f && aufgegangenIn(await db.all("subjects", { mitGeloeschten: true }), f);
     const stapelNeu = lesen().stapel.filter((s) => s.subjectId === kennung)
       .map((s) => ({ ...s, subjectId: null, updatedAt: zeit }));
     const nach = zustaendeMit((z) => z.subjectId === kennung, { subjectId: null }, zeit);
@@ -187,7 +188,7 @@ export function ordnung(kern) {
       ordner: ersetzeIn(lesen().ordner, ordnerNeu),
       zustaende: { ...lesen().zustaende, ...verzeichnis(nach) },
     });
-    await schreibe({ subjects: f ? [tot(f, zeit)] : [], sets: stapelNeu, folders: ordnerNeu,
+    await schreibe({ subjects: f ? [{ ...tot(f, zeit), geloeschtMit }] : [], sets: stapelNeu, folders: ordnerNeu,
       cardstates: nach });
     melde();
   }
