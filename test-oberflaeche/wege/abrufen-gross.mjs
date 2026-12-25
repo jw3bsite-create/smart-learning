@@ -13,6 +13,7 @@ export const KARTEN = {
   fehler: ["Was zeichnet ein Sonett aus?", "Drei Merkmale hat es:\n• Vierzehn Verse\n• Zwei Quartette\n• Zwei Terzette"],
   kurz: ["Wie heißt der Rhein auf Latein?", "Rhenus"],
   bild: ["Wie sieht ein Kreis aus?", "Rund", { defImage: "kreis" }],
+  frage: ["In welcher Reihenfolge führt man eine Kurvendiskussion durch, wenn die Funktion von einem Parameter abhängt, und warum gerade so?", "Erst die Definitionsmenge."],
   weg: ["Löse 2x + 4 = 10", "", { art: "mehrschritt", schritte: [{ frage: "Bring die 4 auf die andere Seite.", antwort: "2x = 6" }, { frage: "Teile.", antwort: "x = 3" }] }],
 };
 
@@ -249,5 +250,14 @@ export async function pruefen(w) {
     await seite.locator(KLEIN).waitFor();
     await warte(300);
     soll((await klein()) === KARTEN.lang[0] && !(await seite.locator(".tagesfrage-stelle").count()), "noch bei den Fehlern: " + await klein());
+  });
+
+  await schritt("Sehr lange Frage: Beim Aufdecken friert nichts ein", async () => {
+    await rundeStellen(w, "frage", "kurz");
+    await gehe("/abrufen/alle", 1200);
+    seite.locator(GROSS + " .einschaetzung button").nth(1).click().catch(() => {});
+    await warte(1500);
+    soll(await Promise.race([seite.evaluate(() => 1), warte(5000).then(() => 0)]), "die Seite antwortet nicht mehr");
+    await seite.locator(GROSS + " .bewertung").waitFor();
   });
 }
