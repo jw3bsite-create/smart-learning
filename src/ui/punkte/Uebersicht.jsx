@@ -11,6 +11,7 @@ import { fachStil } from "../../core/aussehen.js";
 import { gehe, zurueck } from "../wege.js";
 import { HilfeLink, Knopf, Leer, Menue, MenuePunkt, Pillen, SymbolKnopf, ZurueckKnopf, useMerker } from "../basis.jsx";
 import Balken from "../Balken.jsx";
+import { useTippRuhe } from "../bedienung.js";
 import { stellenGelesen } from "../stellen.js";
 import { beantworten, useBeantwortet } from "./beantwortet.js";
 import Saeule from "./Saeule.jsx";
@@ -44,7 +45,7 @@ export default function Uebersicht({ halbjahr, waehlen, laufend, farben, melden 
   const ziele = einstellungen.ziele || {}, anzeige = einstellungen.punkteAnzeige || "beide", abi = halbjahr === "abi";
   const [probe, setProbe] = useState({}), [zuletzt, setZuletzt] = useState(null), [blatt, setBlatt] = useState(null);
   const da = useStehtDa();
-  const zu = () => setBlatt(null);
+  const zu = () => setBlatt(null), tippRuhe = useTippRuhe();
   const beantwortet = useBeantwortet();
   const wechseln = (h) => {
     setProbe({}); setZuletzt(null); waehlen(h);
@@ -70,6 +71,7 @@ export default function Uebersicht({ halbjahr, waehlen, laufend, farben, melden 
   const uebernehmen = async (vorlagen) => {
     const war = einstellungen.aktuellesHalbjahr, abgewaehlt = hier.length ? [] : ausVorigem(alle, halbjahr, faecher)
       .filter((v) => !vorlagen.some((x) => x.fach === v.fach)).map((v) => ohneKennung(halbjahr, v.fach)).filter((id) => !beantwortet[id]);
+    tippRuhe();
     zu();
     beantworten([...(hier.length ? [] : [gefragtKennung(halbjahr)]), ...abgewaehlt]);
     const neu = await notenfaecherAnlegen(vorlagen.map((v) => ausVorlage(halbjahr, v)));
@@ -82,6 +84,7 @@ export default function Uebersicht({ halbjahr, waehlen, laufend, farben, melden 
   };
   const gehoertNicht = () => {
     const ids = fehlt.map((v) => ohneKennung(halbjahr, v.fach));
+    tippRuhe();
     beantworten(ids);
     melden(aufzaehlung(fehlt.map((v) => v.fach), 2) + (ids.length === 1 ? " gehört" : " gehören") + " nicht zu " + halbjahr, { knopf: "Zurücknehmen", zurueck: () => beantworten(ids, false) });
   };

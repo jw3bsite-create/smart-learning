@@ -178,7 +178,10 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, weg, knopf, t
     await seite.locator(".meldung button").click(); await warte(700);
     soll(JSON.stringify(await noten()) === vorher && (await einstellung("aktuellesHalbjahr")) === lief, "Zurücknehmen stellt den Stand nicht wieder her");
     await knopf("Fächer übernehmen").click(); await warte(400);
-    await imBlatt(/Fächer übernehmen$/).click(); await warte(900);
+    /* Doppelt getippt: Der zweite Tipp trifft, was unter dem Blatt lag, und darf dort nichts tun. */
+    const b = await imBlatt(/Fächer übernehmen$/).boundingBox(), x = b.x + b.width / 2, y = b.y + b.height / 2;
+    await seite.touchscreen.tap(x, y); await warte(120); await seite.touchscreen.tap(x, y); await warte(900);
+    soll(await weg() === "/punkte" && await seite.locator(".meldung").count() === 1, "der zweite Tipp führte nach " + await weg());
     const neu = (await noten()).filter((n) => n.halbjahr === "12.2");
     soll(neu.length === 9 && neu.every((n) => !n.leistungen.length), "übernommen: " + neu.length);
     soll(neu.filter((n) => n.eingeklammert).map((n) => n.fach).join() === "Seminarkurs", "eingeklammert: " + neu.filter((n) => n.eingeklammert).map((n) => n.fach));
@@ -201,7 +204,7 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, weg, knopf, t
     const zeile = () => text(".punkte-fehlt p"), steht = (t) => seite.locator(".punkte-balkentext", { hasText: t }).count();
     await gehe("/punkte", 800);
     soll((await zeile()) === "Sport fehlt hier" && await steht("Ohne Sport gerechnet.") === 1, "es steht: " + await zeile());
-    await knopf("Gehört nicht dazu").click(); await warte(400);
+    await knopf("Gehört nicht dazu").click(); await warte(500);
     soll(await seite.locator(".punkte-fehlt").count() === 0 && await steht("Ohne") === 0, "die Zeile bleibt");
     await seite.locator(".meldung button").click(); await warte(400);
     soll((await zeile()) === "Sport fehlt hier", "Zurücknehmen wirkt nicht");
@@ -219,12 +222,12 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, weg, knopf, t
     const spaeter = (melden) => seite.evaluate((sagen) => { const uhr = Date.now; Date.now = () => uhr() + 9000; if (sagen) document.dispatchEvent(new Event("visibilitychange")); }, melden);
     const antwort = async () => { await einspielen(seite, { stellen: [{ id: "halbjahr:12.2:sport", inhalt: null, zeit: Date.now() + 60000, updatedAt: Date.now() + 60000, deleted: true }] }); await neuLaden(); await warte(900); };
     await antwort();
-    await knopf("Gehört nicht dazu").click(); await warte(300);
+    await knopf("Gehört nicht dazu").click(); await warte(500);
     await spaeter(false); await seite.locator(".meldung button").click(); await warte(400);
     soll(await seite.locator(".punkte-fehlt").count() === 0 && await seite.locator(".meldung").count() === 0, "nach neun Sekunden nahm der Tipp noch zurück");
     await warte(2300);                                                // bis die eigene Antwort im Bestand steht
     await antwort();
-    await knopf("Gehört nicht dazu").click(); await warte(300);
+    await knopf("Gehört nicht dazu").click(); await warte(500);
     soll(await seite.locator(".meldung").count() === 1, "keine Meldung");
     await spaeter(true); await warte(300);
     soll(await seite.locator(".meldung").count() === 0, "beim Zurückkommen steht die Meldung noch da");
