@@ -160,13 +160,13 @@ export async function pruefen(w) {
     soll(/Volkslied/.test(await text(KLEIN + " .tagesfrage-frage")), "am Ende kam: " + await text(KLEIN + " .tagesfrage-frage"));
   });
 
-  await schritt("Am Ende der Runde steht unter jeder Linie, wann die Karte kommt", async () => {
+  await schritt("Am Ende der Runde steht an jeder Linie, wann die Karte kommt", async () => {
     await rundeStellen(w, "punkte", "fehler");
     await seite.locator(".tagesfrage-frage").click();
     await seite.locator(GROSS + " .einschaetzung").waitFor();
     for (let i = 0; i < 2; i += 1) { await aufdecken(GROSS); await seite.locator(GROSS + " .bewertung button").nth(2).click(); await warte(300); }
-    await seite.locator(".fall-linie span").first().waitFor();
-    const unter = (await seite.locator(".fall-linie span").allInnerTexts()).map((t) => t.replace(/\s/g, " "));
+    await seite.locator(".tauch-welt text").first().waitFor();
+    const unter = (await seite.locator(".tauch-welt text").allTextContents()).map((t) => t.replace(/\s/g, " "));
     soll(unter.length === 2 && /^\d+ (Tage|Min\.)$/.test(unter[0]) && unter[1] === "10 Min.", unter.join(", "));
   });
 

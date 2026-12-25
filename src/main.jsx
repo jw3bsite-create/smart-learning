@@ -15,6 +15,7 @@ import "./ui/stil/start.css";
 import "./ui/stil/logbuch.css";
 import "./ui/stil/bilder.css";
 import "./ui/stil/abrufen.css";
+import "./ui/stil/tauchgang.css";
 import "./ui/stil/stapel.css";
 import "./ui/stil/faecher.css";
 import "./ui/stil/punkte.css";

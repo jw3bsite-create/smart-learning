@@ -93,6 +93,15 @@ export const FRAGEN = [
     ],
   },
   {
+    id: "rundenende", gruppe: "lernen",
+    frage: "Was zeigen die Linien am Ende einer Runde?",
+    antwort: [
+      "Jede Linie ist eine Karte aus der Runde. Je tiefer sie hängt, desto später kommt die Karte wieder. An der tiefsten hängt der Anker.",
+      "Ein Tipp ins Wasser überspringt die Fahrt nach unten. Danach ziehst du mit dem Finger, dem Mausrad oder den Pfeiltasten wieder hinauf und siehst dir die anderen Linien an.",
+      "„Nicht gezählt“ heißt, dass du zu schnell bewertet hast. Hinter den drei Punkten oben rechts steht jede Karte der Runde. Dort zählst du sie doch oder änderst eine Bewertung.",
+    ],
+  },
+  {
     id: "ruhen", gruppe: "lernen",
     frage: "Was heißt „Stapel ruhen lassen“?",
     antwort: [
@@ -262,7 +271,7 @@ export const FRAGEN = [
     id: "logbuch", gruppe: "rueckblick",
     frage: "Was zählt als Tag am Stück, und was macht der Fisch?",
     antwort: [
-      "Ein Tag zählt ab fünf Karten, gelernt oder geübt. Die Zahl stellst du unter Einstellungen, Lernen ein. Zwei Ruhetage im Monat halten deine Reihe. Tippst du auf der Startseite auf die Lerntage, geht das Logbuch auf, mit deiner längsten Reihe und den Ruhetagen, die du noch hast.",
+      "Ein Tag zählt ab fünf Karten, gelernt oder geübt. Die Zahl stellst du unter Einstellungen, Lernen ein. Zwei Ruhetage im Monat halten deine Reihe. Tippst du auf der Startseite oder am Ende einer Runde auf die Lerntage, geht das Logbuch auf, mit deiner längsten Reihe und den Ruhetagen, die du noch hast.",
       "Das Licht am Anker wächst mit jedem Tag am Stück. Ein Tag ohne Lernen macht es um ein Drittel kleiner, auch ein Ruhetag. Ganz aus geht es nie.",
       "Morgens ist der Fisch neugierig, tagsüber froh, abends wird er müde, und nachts schläft er, auch wenn für heute nichts mehr wartet. Lernst du, weckt ihn jede Karte ein Stück, nach fünf ist er wach. Am 7. und am 30. Tag und wenn du deine längste Reihe überholst, strahlt er.",
     ],
