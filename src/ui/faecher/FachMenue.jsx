@@ -6,6 +6,7 @@ import { gehe, zurueck } from "../wege.js";
 import { useOhneListe, useZweiSpalten } from "../bedienung.js";
 import { bestaetigen } from "../Rueckfragen.jsx";
 import { Menue, MenuePunkt, SymbolKnopf } from "../basis.jsx";
+import Zusammenlegen, { ZusammenlegenPunkt } from "./Zusammenlegen.jsx";
 import { AbrufenEinstellen, FaecherOrdnen, NameUndFarbe, NurBestimmte, StapelHolen } from "./Dialoge.jsx";
 
 const BLAETTER = { name: NameUndFarbe, abrufen: AbrufenEinstellen, wahl: NurBestimmte, holen: StapelHolen, ordnen: FaecherOrdnen };
@@ -35,10 +36,12 @@ export default function FachMenue({ angabe }) {
         <MenuePunkt symbol="stift" onClick={auf("name")}>Name und Farbe</MenuePunkt>
         <MenuePunkt symbol="hinauf" onClick={auf("holen")}>Stapel hierher holen</MenuePunkt>
         {faecher.length > 1 && <MenuePunkt symbol="sortieren" onClick={auf("ordnen")}>Fächer ordnen</MenuePunkt>}
+        <ZusammenlegenPunkt onClick={auf("zusammen")} />
         <hr />
         {zwei && <MenuePunkt symbol="vollbild" title="Taste F" onClick={listeUm}>{ohneListe ? "Liste wieder zeigen" : "Liste ausblenden"}</MenuePunkt>}
         <MenuePunkt symbol="muell" gefahr onClick={loeschen}>Fach löschen</MenuePunkt>
       </Menue>
+      {blatt === "zusammen" && <Zusammenlegen fachId={fach.id} aufSchliessen={() => setBlatt(null)} />}
       {Blatt && <Blatt fach={fach} aufSchliessen={() => setBlatt(null)} />}
     </>
   );

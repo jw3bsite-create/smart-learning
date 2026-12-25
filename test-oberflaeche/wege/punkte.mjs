@@ -242,4 +242,21 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, weg, knopf, t
     await knopf("13.2").click(); await warte(700);
     soll(await seite.locator(".dialog").count() === 0, "gefragt wird, obwohl es dort schon beantwortet ist");
   });
+  await schritt("Ähnliches Fach anlegen fragt nach; zusammenlegen geht auch von den Punkten aus", async () => {
+    await gehe("/punkte", 700); await knopf("12.1").click(); await warte(500);
+    await punkt("Gewichtung, Ziele und Fächer", "Fach hinzufügen");
+    await seite.getByLabel("Name des Fachs").fill("IT"); await imBlatt("Fach anlegen").click(); await warte(400);
+    soll((await text(".dialog h2")) === "„Informatik“ gibt es schon", await text(".dialog h2"));
+    await imBlatt("Trotzdem anlegen").click(); await warte(800);
+    const it = await fach("IT"), inf = await fach("Informatik"), leistungen = inf.leistungen.length;
+    soll(await weg() === "/punkte/fach/" + it.id, "Weg: " + await weg());
+    await punkt("Mehr zum Fach", "Mit anderem Fach zusammenlegen");
+    await imBlatt(/^Informatik/).click(); await warte(400);
+    await imBlatt("Zusammenlegen").click(); await warte(900);
+    const neu = await fach("Informatik");
+    soll(!(await fach("IT")) && neu.leistungen.length === leistungen && neu.kurz === "IT", JSON.stringify(neu));
+    soll(await weg() === "/punkte/fach/" + neu.id, "Weg: " + await weg());
+    await gehe("/start", 600); await seite.locator(".meldung button").click(); await warte(800);
+    soll(Boolean(await fach("IT")) && (await fach("Informatik")).id === inf.id, "Zurücknehmen geht nur auf derselben Seite");
+  });
 }

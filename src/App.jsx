@@ -7,7 +7,7 @@ import { useDaten } from "./core/store.jsx";
 import { anwenden } from "./core/aussehen.js";
 import { maustastenEinrichten } from "./core/maustasten.js";
 import { useTastatur } from "./ui/basis.jsx";
-import { gehe } from "./ui/wege.js";
+import { ersetze, gehe } from "./ui/wege.js";
 import { bewegt } from "./ui/uebergang.js";
 import { useHintergrund } from "./ui/hintergrund.js";
 import { istVollbild, teileVon } from "./ui/Wegweiser.jsx";
@@ -19,6 +19,7 @@ import ErstellenBlatt from "./ui/Erstellen.jsx";
 import Zeitmesser from "./ui/Zeitmesser.jsx";
 import { Ladefehler, Hinweise } from "./ui/Meldungen.jsx";
 import RueckfragenWurzel from "./ui/Rueckfragen.jsx";
+import { KurzmeldungWurzel } from "./ui/Kurzmeldung.jsx";
 
 /** Das Aussehen an die Wurzel hängen und beim Wechsel von Hell und Dunkel mitgehen. */
 function useAussehen(einstellungen) {
@@ -72,10 +73,13 @@ function useNachhall(da, ms) {
 }
 
 export default function App() {
-  const { bereit, ladefehler, einstellungen, stapel } = useDaten();
+  const { bereit, ladefehler, einstellungen, stapel, fachVon } = useDaten();
   const [lage, setLage, wechsel] = useBuehnenweg();
   const { weg, kommt } = lage;
   const teile = teileVon(weg);
+  /* Die Adresse nennt ein Fach, das inzwischen in einem anderen aufging. */
+  const heutiges = (teile[0] === "fach" && fachVon(teile[1])?.id) || teile[1];
+  useEffect(() => { if (heutiges !== teile[1]) ersetze(["", "fach", heutiges, ...teile.slice(2)].join("/")); }, [heutiges, teile[1]]);
   const abgleichen = useHintergrund();
   useAussehen(einstellungen);
   /* Die Seitentasten der Maus: zurück und vor. */
@@ -92,6 +96,7 @@ export default function App() {
     <>
       <Zeitmesser weg={weg} />
       <RueckfragenWurzel />
+      <KurzmeldungWurzel />
       <Hinweise inRunde={ohneLeiste} />
       <Buehne lage={lage} setLage={setLage} wechsel={wechsel} abgleichen={abgleichen} />
       {/* Die Marke gleitet schon beim Tipp, nicht erst, wenn die Seite steht. */}

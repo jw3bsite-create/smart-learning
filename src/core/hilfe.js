@@ -380,6 +380,15 @@ export const FRAGEN = [
       "Mit kommen Name, Sorten, Gewichte und die Verknüpfung zum Lernfach, keine Punkte.",
     ],
   },
+  {
+    id: "faecher-zusammenlegen", gruppe: "punkte",
+    frage: "Wie mache ich aus zwei Fächern eines?",
+    antwort: [
+      "Im Fach oder in seinen Punkten hinter den drei Punkten „Mit anderem Fach zusammenlegen“ wählen. Stapel, Ordner, Klausuren und die Punkte aller Halbjahre kommen zusammen, dein Lernstand bleibt.",
+      "Widersprechen sich zwei Angaben, etwa das Zeugnis, entscheidest du vorher, welche gilt.",
+      "Gleich danach geht es mit „Zurücknehmen“ wieder auseinander. Außerdem liegt eine Kopie unter Einstellungen, Daten und Sicherung.",
+    ],
+  },
 
   /* ---------------------- Stimme, Erinnerung, Geräte --------------------- */
   {

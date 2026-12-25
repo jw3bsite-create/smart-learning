@@ -9,6 +9,7 @@
  * wäre weg.
  */
 
+import { aehnlichHeissen } from "./fachnamen.js";
 import { HALBJAHR_IDS, faecherIm, uebernahmeVorschlaege, zaehltMit } from "./noten.js";
 
 const schluessel = (name) => String(name || "").trim().toLowerCase();
@@ -24,13 +25,7 @@ export const vorigesHalbjahr = (alle, halbjahr) =>
 
 /* „Inf“ und „Informatik“, oder zwei Namen für dasselbe Lernfach: Ob das eines
    ist, weiß nur der Mensch. Es wird gezeigt, aber nie vorausgewählt. */
-function aehnliches(fach, hier) {
-  const a = schluessel(fach.fach);
-  return hier.find((n) => {
-    const b = schluessel(n.fach);
-    return (fach.subjectId && n.subjectId === fach.subjectId) || (Math.min(a.length, b.length) > 1 && (a.startsWith(b) || b.startsWith(a)));
-  })?.fach || null;
-}
+const aehnliches = (fach, hier) => hier.find((n) => (fach.subjectId && n.subjectId === fach.subjectId) || aehnlichHeissen(fach.fach, n.fach))?.fach || null;
 
 /**
  * Was es im vorigen Halbjahr gab und hier nicht steht, als Vorlagen zum

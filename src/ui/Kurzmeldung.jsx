@@ -46,3 +46,12 @@ export function useKurzmeldung() {
     </div>, document.body);
   return [melden, meldung];
 }
+
+/* Für Meldungen, die ihre Seite überdauern: Die Wurzel steht einmal in der App. */
+let ueberall = () => {};
+export const meldeUeberall = (...was) => ueberall(...was);
+export function KurzmeldungWurzel() {
+  const [melden, meldung] = useKurzmeldung();
+  useEffect(() => { ueberall = melden; }, [melden]);
+  return meldung;
+}

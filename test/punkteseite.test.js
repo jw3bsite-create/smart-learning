@@ -21,6 +21,7 @@ test("Die Punkte je Lernfach nehmen dieselbe Zuordnung wie die Fachkarte", () =>
 
 test("Kürzel bleiben kurz und kommen nur einmal vor", () => {
   assert.deepEqual(p.kuerzel(["Chemie", "GMT", "Ethik", "Spanisch", "Sport", "Seminarkurs", "Spielen"]), ["Ch", "GMT", "Eth", "Sp", "Spo", "Sem", "Spi"]);
+  assert.deepEqual(p.kuerzel(["Informatik", "Italienisch", "IT"], ["IT", null, undefined]), ["IT", "Ita", "IT"], "ein eigenes Kürzel geht vor");
   assert.deepEqual(["Klassenarbeit 2", "Test 1", "Mündlich 3", "GFS 1", "Referat 2"].map(p.leistungKurz), ["KA 2", "T 1", "Mdl 3", "GFS 1", "Ref 2"]);
 });
 test("Ziehen rechnet den Schnitt neu und ändert die Daten nicht", () => {

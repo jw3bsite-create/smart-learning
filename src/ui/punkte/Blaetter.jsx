@@ -3,8 +3,10 @@
 import React, { useState } from "react";
 import { useDaten } from "../../core/store.jsx";
 import {
-  ABI_MAX, HALBJAHRE, HALBJAHR_IDS, PUNKTE_ANZEIGEN, PUNKTE_MAX, abiNote, abiPunkteFuer, alsNote, gewichteAusVerhaeltnis, halbjahrZiel, punkteFuerNote, punkteText,
+  ABI_MAX, HALBJAHRE, HALBJAHR_IDS, PUNKTE_ANZEIGEN, PUNKTE_MAX, abiNote, abiPunkteFuer, alsNote, faecherIm, gewichteAusVerhaeltnis, halbjahrZiel, punkteFuerNote, punkteText,
 } from "../../core/noten.js";
+import { aehnlichesFach } from "../../core/fachnamen.js";
+import { AehnlichesFach } from "../faecher/Zusammenlegen.jsx";
 import { Dialog, HakenZeile, Knopf, Regler, Zeile } from "../basis.jsx";
 import ZahlFeld from "../ZahlFeld.jsx";
 import { GewichtBalken, Vorlagen } from "./Gewichtung.jsx";
@@ -85,11 +87,11 @@ export function Anzeige({ aufSchliessen }) {
 }
 
 /** Aus einem Vorschlag samt Sorten und Gewichten, aber ohne Punkte. */
-export const ausVorlage = (halbjahr, v) => ({ halbjahr, fach: v.fach, subjectId: v.subjectId, sorten: v.sorten, artGewicht: v.artGewicht, artGewichtEigen: v.artGewichtEigen ?? null, eingeklammert: v.eingeklammert });
+export const ausVorlage = (halbjahr, v) => ({ halbjahr, fach: v.fach, subjectId: v.subjectId, sorten: v.sorten, artGewicht: v.artGewicht, artGewichtEigen: v.artGewichtEigen ?? null, kurz: v.kurz, eingeklammert: v.eingeklammert });
 
 export function FachAnlegen({ halbjahr, vorschlaege, aufFertig, aufSchliessen }) {
-  const { notenfachAnlegen, faecher } = useDaten();
-  const [name, setName] = useState("");
+  const { notenfachAnlegen, faecher, notenfaecher } = useDaten();
+  const [name, setName] = useState(""), [frage, setFrage] = useState(null);
   const anlegen = async (was) => {
     const sauber = was.trim();
     if (!sauber) return;
@@ -98,11 +100,20 @@ export function FachAnlegen({ halbjahr, vorschlaege, aufFertig, aufSchliessen })
     const n = await notenfachAnlegen(vorlage ? ausVorlage(halbjahr, vorlage) : { halbjahr, fach: sauber, subjectId: faecher.find((f) => gleich(f.name))?.id || null });
     aufFertig(n.id);
   };
+  /* Hier schon da: Dann geht es dorthin. Nur anderswo: Dann heißt es hier wie dort. */
+  const pruefen = (was) => {
+    const alsFach = (n) => ({ id: n.id, name: n.fach, kurz: n.kurz }), hier = aehnlichesFach(was, faecherIm(notenfaecher, halbjahr).map(alsFach));
+    const dort = hier || vorschlaege.some((v) => v.fach.trim().toLowerCase() === was.trim().toLowerCase()) ? null : aehnlichesFach(was, vorschlaege.map(alsFach));
+    if (!was.trim() || !(hier || dort)) return anlegen(was);
+    setFrage({ was, da: (hier || dort).name, nehmen: () => (hier ? aufFertig(hier.id) : anlegen(dort.name)) });
+    return undefined;
+  };
+  if (frage) return <AehnlichesFach name={frage.was} da={frage.da} nehmen={frage.nehmen} trotzdem={() => anlegen(frage.was)} aufSchliessen={() => setFrage(null)} />;
   return (
-    <Dialog titel={"Fach in " + halbjahr} aufSchliessen={aufSchliessen} fuss={<Knopf art="voll" disabled={!name.trim()} onClick={() => anlegen(name)}>Fach anlegen</Knopf>}>
+    <Dialog titel={"Fach in " + halbjahr} aufSchliessen={aufSchliessen} fuss={<Knopf art="voll" disabled={!name.trim()} onClick={() => pruefen(name)}>Fach anlegen</Knopf>}>
       <input className="feld" autoFocus value={name} placeholder="Name des Fachs" aria-label="Name des Fachs" enterKeyHint="done" onChange={(e) => setName(e.target.value)}
-        onKeyDown={(e) => { if (e.key === "Enter") anlegen(name); }} />
-      {vorschlaege.length > 0 && <div className="marken umbruch oben-16">{vorschlaege.map((v) => <button key={v.fach} type="button" className="marke-wahl" onClick={() => anlegen(v.fach)}>{v.fach}</button>)}</div>}
+        onKeyDown={(e) => { if (e.key === "Enter") pruefen(name); }} />
+      {vorschlaege.length > 0 && <div className="marken umbruch oben-16">{vorschlaege.map((v) => <button key={v.fach} type="button" className="marke-wahl" onClick={() => pruefen(v.fach)}>{v.fach}</button>)}</div>}
     </Dialog>
   );
 }

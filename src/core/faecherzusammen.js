@@ -114,14 +114,17 @@ export function vorschau(z, { eins, zwei, name = "", wahl = {} }) {
   const lernfaecher = [ziel, quelle].filter(Boolean).map((f) => {
     const stapel = z.stapel.filter((s) => s.subjectId === f.id), ids = new Set(stapel.map((s) => s.id));
     return { name: f.name, farbe: f.farbe, stapel: stapel.length, karten: z.karten.filter((k) => ids.has(k.setId)).length,
-      neuProTag: f.neuProTag, klausuren: klausurenVon(f).map((k) => ({ name: k.name, datum: k.datum })) };
+      klausuren: klausurenVon(f).length };
   });
   const halbjahre = jeHalbjahr(noten).map((g) => {
     const { ziel: n, fragen } = halbjahrZusammen(g, wahl, z.einstellungen?.notenVerhaeltnis, 0);
     return { id: n.halbjahr, fragen, punkte: fragen.some((f) => !f.gewaehlt) ? null : fachPunkte(mitVerhaeltnis(n, z.einstellungen?.notenVerhaeltnis)).punkte,
       teile: g.map((x) => ({ id: x.id, name: x.fach, leistungen: x.leistungen?.length || 0, punkte: fachPunkte(mitVerhaeltnis(x, z.einstellungen?.notenVerhaeltnis)).punkte })) };
   });
+  const klausuren = lernfaecher.reduce((n, f) => n + f.klausuren, 0);
   return { name: namen.sort((x, y) => y.length - x.length)[0], kurz, lernfaecher, halbjahre,
+    amSelbenTag: Boolean(quelle) && klausurenVereinen(ziel, quelle).klausuren.length < klausuren,
+    ganzesFach: Boolean(quelle) && [ziel, quelle].some((f) => klausurenVon(f).some((k) => !k.ordnerIds?.length && !k.stapelIds?.length)),
     besetzt: Boolean(name.trim()) && besetzt(z, paar, name), offen: halbjahre.some((h) => h.fragen.some((f) => !f.gewaehlt)) };
 }
 

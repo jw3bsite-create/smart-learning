@@ -45,8 +45,9 @@ test("„Gehört nicht dazu“ gilt für ein Fach in einem Halbjahr", () => {
 test("Ähnliche Namen gelten nicht als dasselbe, sie werden nur gezeigt", () => {
   const ein = (a, b, mehrA, mehrB) => h.fehlendeFaecher([fach("12.1", a, mehrA), fach("12.2", b, mehrB)], "12.2").map((v) => [v.fach, v.aehnlich]);
   assert.deepEqual(ein("Inf", "Informatik"), [["Inf", "Informatik"]]);
-  assert.deepEqual(ein("IT", "Informatik"), [["IT", null]]);
-  assert.deepEqual(ein("IT", "Informatik", { subjectId: "f" }, { subjectId: "f" }), [["IT", "Informatik"]]);
+  assert.deepEqual(ein("IT", "Informatik"), [["IT", "Informatik"]], "ein übliches Paar (fachnamen.js)");
+  assert.deepEqual(ein("Technik", "Informatik"), [["Technik", null]]);
+  assert.deepEqual(ein("Technik", "Informatik", { subjectId: "f" }, { subjectId: "f" }), [["Technik", "Informatik"]]);
   assert.deepEqual(ein("Ethik", "Mathe"), [["Ethik", null]]);
 });
 

@@ -19,12 +19,12 @@ export const mitKomma = (x) => (x === null || x === undefined ? "–" : (Math.ro
 const UEBLICH = { ethik: "Eth", seminarkurs: "Sem", sport: "Spo", religion: "Rel", physik: "Ph", informatik: "Inf",
   biologie: "Bio", geschichte: "Ge", philosophie: "Phil", geographie: "Geo", psychologie: "Psy", sozialkunde: "Soz" };
 
-/** Kurze Namen für unter die Säulen, jeder nur einmal, in derselben Folge. */
-export function kuerzel(namen) {
+/** Kurze Namen für unter die Säulen, jeder nur einmal, in derselben Folge. `eigene` gehen vor. */
+export function kuerzel(namen, eigene = []) {
   const vergeben = new Set();
-  return namen.map((roh) => {
+  return namen.map((roh, i) => {
     const name = String(roh || "").trim();
-    const erst = UEBLICH[name.toLowerCase()] || (name.length <= 4 ? name : name.slice(0, 2));
+    const erst = eigene[i] || UEBLICH[name.toLowerCase()] || (name.length <= 4 ? name : name.slice(0, 2));
     let kurz = erst;
     for (let n = erst.length + 1; vergeben.has(kurz.toLowerCase()) && n <= Math.min(5, name.length); n += 1) kurz = name.slice(0, n);
     vergeben.add(kurz.toLowerCase());
@@ -61,7 +61,7 @@ export function halbjahrLage({ alle, halbjahr, ziele = {}, probe = {} }) {
   /* Eingeklammerte stehen am Ende, wie in der Liste darunter. */
   const hinten = (a, b) => Number(Boolean(a.eingeklammert)) - Number(Boolean(b.eingeklammert));
   const gezeigt = [...(faecher.length ? faecher : alt)].sort(hinten), echte = [...echt].sort(hinten);
-  const kurz = kuerzel(gezeigt.map((n) => n.fach));
+  const kurz = kuerzel(gezeigt.map((n) => n.fach), gezeigt.map((n) => n.kurz));
   return {
     halbjahr, leer, schnitt, vorher, genau: halbjahrSchnitt(faecher, { genau: true }),
     ziel: halbjahrZiel(alle, halbjahr, ziele),

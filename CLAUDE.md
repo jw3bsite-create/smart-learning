@@ -129,6 +129,7 @@ src/core/
   neuekarten.js, einlesen.js, stapeldatei.js, dateitext.js, quizletdatei.js, importer.js   was hereinkommt
   abgleichlauf.js, abgleich.js, feldzeit.js, stellen.js, cloud.js, cloudkonto.js, konto.js   Abgleich und Konto
   sicherung.js, tagessicherung.js, notsicherung.js, unterlegen.js   Kopien und Überschriebenes
+  faecherzusammen.js, fachverweis.js, fachnamen.js   zwei Fächer zusammenlegen; altes Fach → heutiges; ähnliche Namen
   aussehen.js, farben.js, schriften.js, lote.js, strichliste.js   Farben und Kontrast; Linien und Lerntage
   abitur.js, aehnlich.js, halbjahrwechsel.js     Tage bis zum Abitur; ähnliche Stapel; Fächer ins nächste Halbjahr
   ki.js, drift.js, generator.js                  der einzige Weg zu einem Sprachmodell

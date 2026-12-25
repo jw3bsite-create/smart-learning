@@ -12,6 +12,7 @@ import { gehe, zurueck } from "../wege.js";
 import { bestaetigen } from "../Rueckfragen.jsx";
 import { Dialog, Knopf, Menue, MenuePunkt, SymbolKnopf, WahlBlatt } from "../basis.jsx";
 import { Kopf, useVorbei } from "../Seite.jsx";
+import Zusammenlegen, { ZusammenlegenPunkt } from "../faecher/Zusammenlegen.jsx";
 import Saeule from "./Saeule.jsx";
 import Eintragen, { Arten, Zahlen } from "./Eintragen.jsx";
 import Gewichtung, { Sorten } from "./Gewichtung.jsx";
@@ -88,6 +89,7 @@ export default function Fach({ notenfach, farben, melden }) {
           <MenuePunkt symbol="waage" onClick={() => setBlatt({ art: "sorten" })}>Sorten und genaue Gewichte</MenuePunkt>
           <MenuePunkt symbol="stapel" onClick={() => setBlatt({ art: "lernfach" })}>Mit einem Fach verknüpfen</MenuePunkt>
           {lernfach && <MenuePunkt symbol="weiter" onClick={() => gehe("/fach/" + lernfach.id)}>Zu den Stapeln</MenuePunkt>}
+          <ZusammenlegenPunkt onClick={() => { ruhe(); setBlatt({ art: "zusammen" }); }} />
           <hr />
           <MenuePunkt symbol="muell" gefahr onClick={loeschen}>Fach entfernen</MenuePunkt>
         </Menue>} />
@@ -155,6 +157,7 @@ export default function Fach({ notenfach, farben, melden }) {
       {blatt?.art === "sorten" && <Sorten notenfach={notenfach} aufSchliessen={zu} />}
       {blatt?.art === "ausstehend" && <Ausstehend notenfach={notenfach} aufSchliessen={zu} />}
       {blatt?.art === "zeugnis" && <Zeugnis notenfach={notenfach} gerechnet={lage.genau} aufSchliessen={zu} />}
+      {blatt?.art === "zusammen" && <Zusammenlegen notenfachId={notenfach.id} aufSchliessen={zu} />}
       {blatt?.art === "lernfach" && <WahlBlatt titel="Welches Fach gehört dazu?" wert={notenfach.subjectId || null} aufSchliessen={zu}
         wahl={[...faecher.map((f) => ({ wert: f.id, name: f.name })), { wert: null, name: "Keins" }]} setzen={(subjectId) => notenfachAendern(notenfach.id, { subjectId })} />}
     </div>

@@ -64,6 +64,7 @@ const PFADE = {
   statistik: "M4 20V10M10 20V4M16 20v-7M22 20H2",
   wolke: "M7 18a4 4 0 0 1 0-8 5.5 5.5 0 0 1 10.5 1.5A3.5 3.5 0 0 1 17 18z",
   mischen: "M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5",
+  zusammen: "M6 4c0 5 6 4 6 9v7M18 4c0 5-6 4-6 9M8.5 16.5L12 20l3.5-3.5",
   tauschen: "M7 4v13M7 4L4 7M7 4l3 3M17 20V7M17 20l3-3M17 20l-3-3",
   drucken: "M6 9V3h12v6M6 18H4v-6h16v6h-2M8 14h8v7H8z",
   herunter: "M12 3v12m0 0l-4-4m4 4l4-4M4 21h16",

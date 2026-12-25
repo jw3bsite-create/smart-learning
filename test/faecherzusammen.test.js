@@ -48,7 +48,7 @@ async function zweiFaecher(b) {
   for (const [stapel, karte] of [[x.s, x.k[0]], [y.s, y.k[0]], [y.s, y.k[1]]])
     await A.abrufVerbuchen({ karte, stapel: b.lesen().stapel.find((s) => s.id === stapel.id), richtung: "td", bewertung: 3, flag: "normal" });
   const n = {};
-  for (const [name, fach, hj, punkte] of [["Inf", inf, "J1.1", [9]], ["IT", it, "J1.1", [11, 13]], ["Inf", inf, "J1.2", [8]], ["Seminarkurs", it, "J1.2", [14]]]) {
+  for (const [name, fach, hj, punkte] of [["Inf", inf, "12.1", [9]], ["IT", it, "12.1", [11, 13]], ["Inf", inf, "12.2", [8]], ["Seminarkurs", it, "12.2", [14]]]) {
     n[name + hj] = await A.notenfachAnlegen({ fach: name, halbjahr: hj, subjectId: fach.id });
     for (const p of punkte) await A.leistungAnlegen(n[name + hj].id, { punkte: p });
   }
@@ -81,8 +81,9 @@ test("Zwei Lernfächer mit Punkten werden eines, in Summe bleibt alles gleich", 
   const vorher = zaehlung(b), reviews = b.lesen().reviews;
   const v = vorschau(b.lesen(), plan(f));
   assert.deepEqual([v.name, v.kurz, v.offen, v.besetzt], ["Inf", "IT", false, false]);
-  assert.deepEqual(v.lernfaecher.map((l) => [l.name, l.stapel, l.karten, l.klausuren.length]), [["Inf", 1, 3, 1], ["IT", 1, 4, 2]]);
-  assert.deepEqual(v.halbjahre.map((h) => [h.id, h.teile.map((t) => t.punkte)]), [["J1.1", v.halbjahre[0].teile.map((t) => t.punkte)], ["J1.2", [8]]], "der Seminarkurs steht nicht darin");
+  assert.deepEqual(v.lernfaecher.map((l) => [l.name, l.stapel, l.karten, l.klausuren]), [["Inf", 1, 3, 1], ["IT", 1, 4, 2]]);
+  assert.deepEqual([v.amSelbenTag, v.ganzesFach], [true, true]);
+  assert.deepEqual(v.halbjahre.map((h) => [h.id, h.teile.map((t) => t.punkte)]), [["12.1", v.halbjahre[0].teile.map((t) => t.punkte)], ["12.2", [8]]], "der Seminarkurs steht nicht darin");
   assert.ok(await b.aktionen.faecherZusammenlegen(plan(f)));
 
   const z = b.lesen();
@@ -98,12 +99,12 @@ test("Zwei Lernfächer mit Punkten werden eines, in Summe bleibt alles gleich", 
   assert.deepEqual(z.faecher[0].klausuren.map((k) => [k.id, k.name, k.stapelIds]), [["k1", "Klausur 1, Projekt", [f.x.s.id, f.y.s.id]], ["k3", "Klausur 2", []]]);
   assert.equal(z.karten.find((k) => k.id === f.y.k[0].id).zweckKlausur, "k1");
 
-  const j11 = z.notenfaecher.filter((n) => n.halbjahr === "J1.1");
-  assert.equal(j11.length, 1);
-  assert.deepEqual(j11[0].leistungen.map((l) => l.punkte).sort((p, q) => p - q), [9, 11, 13]);
-  assert.equal(fachPunkte(j11[0]).genau, 11);
-  assert.deepEqual([j11[0].fach, j11[0].kurz, j11[0].subjectId], ["Informatik", "IT", f.inf.id]);
-  const sem = z.notenfaecher.find((n) => n.id === f.n["SeminarkursJ1.2"].id);
+  const hj1 = z.notenfaecher.filter((n) => n.halbjahr === "12.1");
+  assert.equal(hj1.length, 1);
+  assert.deepEqual(hj1[0].leistungen.map((l) => l.punkte).sort((p, q) => p - q), [9, 11, 13]);
+  assert.equal(fachPunkte(hj1[0]).genau, 11);
+  assert.deepEqual([hj1[0].fach, hj1[0].kurz, hj1[0].subjectId], ["Informatik", "IT", f.inf.id]);
+  const sem = z.notenfaecher.find((n) => n.id === f.n["Seminarkurs12.2"].id);
   assert.deepEqual([sem.fach, sem.subjectId], ["Seminarkurs", f.inf.id], "ein anderes Fach, das nur verknüpft war, zieht mit um und behält seinen Namen");
 
   const alles = await alleSaetze(), alt = alles.get("subjects|" + f.it.id);
@@ -113,8 +114,8 @@ test("Zwei Lernfächer mit Punkten werden eines, in Summe bleibt alles gleich", 
 
 test("Zurücknehmen stellt jedes Feld wieder her, auch in der Datenbank", async () => {
   const b = await oeffnen(), f = await zweiFaecher(b);
-  await b.aktionen.notenfachAendern(f.n["InfJ1.1"].id, { endpunkte: 9 });
-  await b.aktionen.notenfachAendern(f.n["ITJ1.1"].id, { endpunkte: 12, eingeklammert: true });
+  await b.aktionen.notenfachAendern(f.n["Inf12.1"].id, { endpunkte: 9 });
+  await b.aktionen.notenfachAendern(f.n["IT12.1"].id, { endpunkte: 12, eingeklammert: true });
   const vorher = await alleSaetze(), zahlen = zaehlung(b);
   const wahl = Object.fromEntries(vorschau(b.lesen(), plan(f)).halbjahre.flatMap((h) => h.fragen).map((q) => [q.id, q.wahl[1].wert]));
   const zurueck = await b.aktionen.faecherZusammenlegen(plan(f, { wahl }));
@@ -132,16 +133,16 @@ test("Zurücknehmen stellt jedes Feld wieder her, auch in der Datenbank", async 
   assert.equal(fachWohin(b.lesen().faecher).size, 0);
   /* Noch einmal zusammenlegen geht danach auch. */
   await b.aktionen.faecherZusammenlegen(plan(f, { wahl }));
-  assert.deepEqual(b.lesen().notenfaecher.find((n) => n.halbjahr === "J1.1").leistungen.map((l) => l.punkte).sort((p, q) => p - q), [9, 11, 13]);
+  assert.deepEqual(b.lesen().notenfaecher.find((n) => n.halbjahr === "12.1").leistungen.map((l) => l.punkte).sort((p, q) => p - q), [9, 11, 13]);
 });
 
 test("Was nach dem Zusammenlegen dazukam, übersteht das Zurücknehmen", async () => {
   const b = await oeffnen(), f = await zweiFaecher(b);
-  const zurueck = await b.aktionen.faecherZusammenlegen(plan(f)), ziel = b.lesen().notenfaecher.find((n) => n.halbjahr === "J1.1");
+  const zurueck = await b.aktionen.faecherZusammenlegen(plan(f)), ziel = b.lesen().notenfaecher.find((n) => n.halbjahr === "12.1");
   await b.aktionen.leistungAnlegen(ziel.id, { punkte: 2 });
   await b.aktionen.fachAendern(f.inf.id, { farbe: "#000000" });
   await zurueck();
-  const je = Object.fromEntries(b.lesen().notenfaecher.filter((n) => n.halbjahr === "J1.1").map((n) => [n.fach, n.leistungen.map((l) => l.punkte)]));
+  const je = Object.fromEntries(b.lesen().notenfaecher.filter((n) => n.halbjahr === "12.1").map((n) => [n.fach, n.leistungen.map((l) => l.punkte)]));
   assert.deepEqual([...je.Inf, ...je.IT].sort((p, q) => p - q), [2, 9, 11, 13]);
   assert.deepEqual(b.lesen().faecher.map((x) => x.name).sort(), ["IT", "Inf"]);
   assert.equal(b.lesen().faecher.find((x) => x.id === f.inf.id).farbe, "#000000");
@@ -150,18 +151,18 @@ test("Was nach dem Zusammenlegen dazukam, übersteht das Zurücknehmen", async (
 test("Widersprüche entscheidet der Mensch, ohne Antwort geschieht nichts", async () => {
   const b = await oeffnen(), A = b.aktionen, n = {};
   for (const [name, arten, endpunkte] of [["Inf", { schriftlich: 1, muendlich: 1, praktisch: 1 }, 10], ["IT", { schriftlich: 3, muendlich: 1, praktisch: 1 }, 12]]) {
-    n[name] = await A.notenfachAnlegen({ fach: name, halbjahr: "J1.1", artGewicht: arten });
+    n[name] = await A.notenfachAnlegen({ fach: name, halbjahr: "12.1", artGewicht: arten });
     await A.notenfachAendern(n[name].id, { endpunkte, artGewichtEigen: true, ausstehend: { anzahl: name === "IT" ? 1 : 0, sorte: null } });
     await A.leistungAnlegen(n[name].id, { punkte: endpunkte });
   }
   const p = { eins: "name:inf", zwei: "name:it", name: "Informatik", kurz: "" }, v = vorschau(b.lesen(), p);
   assert.deepEqual(v.halbjahre[0].fragen.map((q) => [q.id, q.gewaehlt, q.wahl.map((w) => w.von).sort()]),
-    [["J1.1:gewichte", null, ["IT", "Inf"]], ["J1.1:zeugnis", null, ["IT", "Inf"]]]);
+    [["12.1:gewichte", null, ["IT", "Inf"]], ["12.1:zeugnis", null, ["IT", "Inf"]]]);
   assert.ok(v.offen);
   assert.equal(zusammenlegen(b.lesen(), p), null);
   assert.equal(await A.faecherZusammenlegen(p), null);
   assert.equal(b.lesen().notenfaecher.length, 2, "nichts geschah");
-  const wahl = { "J1.1:gewichte": n.IT.id, "J1.1:zeugnis": n.Inf.id };
+  const wahl = { "12.1:gewichte": n.IT.id, "12.1:zeugnis": n.Inf.id };
   assert.equal(vorschau(b.lesen(), { ...p, wahl }).offen, false);
   await A.faecherZusammenlegen({ ...p, wahl });
   const [neu, ...rest] = b.lesen().notenfaecher;
@@ -171,7 +172,7 @@ test("Widersprüche entscheidet der Mensch, ohne Antwort geschieht nichts", asyn
 
 test("Der Abi-Balken bleibt gleich, wenn die Punkte in verschiedenen Halbjahren stehen", async () => {
   const b = await oeffnen(), A = b.aktionen;
-  for (const [fach, halbjahr, punkte] of [["Inf", "J1.1", 9], ["IT", "J1.2", 12], ["Mathe", "J1.1", 5]])
+  for (const [fach, halbjahr, punkte] of [["Inf", "12.1", 9], ["IT", "12.2", 12], ["Mathe", "12.1", 5]])
     await A.leistungAnlegen((await A.notenfachAnlegen({ fach, halbjahr })).id, { punkte });
   const vorher = abiStand(b.lesen().notenfaecher);
   await A.faecherZusammenlegen({ eins: "name:inf", zwei: "name:it", name: "Informatik" });
@@ -181,8 +182,8 @@ test("Der Abi-Balken bleibt gleich, wenn die Punkte in verschiedenen Halbjahren 
 
 test("Gleich heißende Sorten werden eine, eigene kommen dazu", async () => {
   const b = await oeffnen(), A = b.aktionen;
-  const eins = await A.notenfachAnlegen({ fach: "Inf", halbjahr: "J1.1", sorten: [{ id: "s", name: "Klausur", art: "schriftlich", gewicht: 1 }] });
-  const zwei = await A.notenfachAnlegen({ fach: "IT", halbjahr: "J1.1", sorten: [{ id: "x", name: "klausur", art: "schriftlich", gewicht: 1 }, { id: "s", name: "Projekt", art: "praktisch", gewicht: 2 }] });
+  const eins = await A.notenfachAnlegen({ fach: "Inf", halbjahr: "12.1", sorten: [{ id: "s", name: "Klausur", art: "schriftlich", gewicht: 1 }] });
+  const zwei = await A.notenfachAnlegen({ fach: "IT", halbjahr: "12.1", sorten: [{ id: "x", name: "klausur", art: "schriftlich", gewicht: 1 }, { id: "s", name: "Projekt", art: "praktisch", gewicht: 2 }] });
   await A.leistungAnlegen(eins.id, { punkte: 5, sorte: "s" });
   await A.leistungAnlegen(zwei.id, { punkte: 7, sorte: "x" });
   await A.leistungAnlegen(zwei.id, { punkte: 9, sorte: "s", art: "praktisch" });
@@ -196,7 +197,7 @@ test("Ein Lernfach ohne Punkte und ein Fach, das es nur bei den Punkten gibt", a
   const b = await oeffnen(), A = b.aktionen;
   const inf = await A.fachAnlegen("Informatik");
   await stapelIn(A, inf, "Netze");
-  const it = await A.notenfachAnlegen({ fach: "Technik", halbjahr: "J1.1" }), andere = await A.notenfachAnlegen({ fach: "Sport", halbjahr: "J1.1" });
+  const it = await A.notenfachAnlegen({ fach: "Technik", halbjahr: "12.1" }), andere = await A.notenfachAnlegen({ fach: "Sport", halbjahr: "12.1" });
   const eintraege = zusammenlegbar(b.lesen());
   assert.deepEqual(eintraege.map((e) => e.name), ["Informatik", "Technik", "Sport"]);
   assert.equal(eintragZu(eintraege, it.id).id, "name:technik");

@@ -57,6 +57,11 @@ vollständig; geprüft wird nur mit erfundenen Konten und Beispieldaten.
 - **(148)** Noten werden je Leistung gemischt (`notenMischen`): Jede Leistung trägt
   `geaendert`, gelöschte stehen in `entfernt`. Leistungen nur über `leistungAnlegen`,
   `leistungAendern`, `leistungLoeschen` ändern, sonst fehlt der Stempel.
+- **(neu)** Ein zusammengelegtes Fach steht zweimal: `vereintMit` am Grabstein, `frueher` am neuen
+  Fach, denn Grabsteine verschwinden nach 60 Tagen. `reviews`, `sessions` und `lernzeit` nennen das
+  alte Fach weiter und werden nur beim Lesen umgehängt (`mitHeutigemFach`); wer sie an `store.jsx`
+  vorbei liest und nach Fach zählt, muss das auch tun. Was ein anderes Gerät noch am alten Fach tut,
+  zieht beim Abgleich um (`core/fachverweis.js`, `waisenAuffangen`).
 - **(216)** Lernstände folgen aus den Antworten: abrufen.md.
 - **(217)** Stellen und Runden (`core/stellen.js`): zuerst sofort in `localStorage`, nach zwei
   Sekunden Ruhe in die Ablage `stellen`. Je Eintrag gilt der jüngere Stand als Ganzes. Wer nur

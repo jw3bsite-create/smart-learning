@@ -157,4 +157,50 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, weg, knopf, t
     await seite.evaluate(() => document.documentElement.style.setProperty("--gr", 1));
     await einspielen(seite, { subjects: alle }); await neuLaden();
   });
+  const zwei = (geloescht) => { const zeit = Date.now() + (geloescht ? 60000 : 0), satz = (x) => ({ createdAt: zeit, updatedAt: zeit, deleted: geloescht, ...x });
+    return einspielen(seite, {
+      subjects: [["x1", "Inf"], ["x2", "IT"]].map(([id, name], i) => satz({ id, name, farbe: "#5b8bff", neuProTag: 4, zielRetention: 0.9, richtungen: ["td"], reihenfolge: 90 + i })),
+      sets: [["y1", "Netze", "x1"], ["y2", "Java", "x2"]].map(([id, title, subjectId]) => satz({ id, title, subjectId, folderId: null })),
+      cards: [["z1", "y1"], ["z2", "y2"]].map(([id, setId]) => satz({ id, setId, term: id, definition: "x", order: 0 })),
+      noten: [["n1", "Inf", "x1", 7, 9], ["n2", "IT", "x2", 11, 12]].map(([id, fach, subjectId, punkte, endpunkte]) => satz({ id, fach, subjectId, halbjahr: "12.2", endpunkte,
+        leistungen: [{ id: "l" + id, art: "schriftlich", punkte, gewicht: 1, was: "", zeit, geaendert: zeit }], artGewicht: { schriftlich: 1, muendlich: 1, praktisch: 1 } })) }); };
+  await schritt("Zwei Fächer zusammenlegen: Widerspruch entscheiden, zurücknehmen", async () => {
+    await zwei(false); await neuLaden(); await gehe("/fach/x2", 800);
+    await menue("Mit anderem Fach zusammenlegen");
+    soll(/^Inf\s*heißt ähnlich/.test(await text(".dialog .listenzeile")), "das ähnliche Fach steht nicht oben: " + await text(".dialog .listenzeile"));
+    await imBlatt(/^Inf/).click(); await warte(400);
+    const los = seite.locator(".dialog-fuss .knopf.voll"), name = seite.getByLabel("Name", { exact: true });
+    await name.fill("Informatik"); await warte(200);
+    soll((await text(".dialog .auskunft")).startsWith("„Informatik“ gibt es schon"), "der Name eines dritten Fachs geht durch");
+    await name.fill("Technik"); await warte(200);
+    soll(await los.isDisabled() && (await los.textContent()) === "Erst entscheiden, was gilt", "es geht ohne Antwort: " + await los.textContent());
+    await imBlatt(/^12 Punkte/).click(); await warte(200);
+    await los.click(); await warte(900);
+    soll(await weg() === "/fach/x2" && (await text(".ist-offen .fk-name")) === "Technik", await weg() + ", " + await text(".ist-offen .fk-name"));
+    soll((await ausDb("sets")).filter((s) => s.subjectId === "x2").length === 2, "ein Stapel kam nicht mit");
+    const da = (await ausDb("noten")).filter((n) => n.fach === "Technik" && n.halbjahr === "12.2" && !n.deleted);
+    soll(da.length === 1 && da[0].leistungen.length === 2 && da[0].endpunkte === 12 && da[0].kurz === "IT", JSON.stringify(da));
+    /* Die Adresse des alten Fachs führt ins neue, die Meldung bleibt dabei stehen. */
+    await gehe("/fach/x1", 800);
+    soll(await weg() === "/fach/x2", "Weg: " + await weg());
+    await seite.locator(".meldung button").click(); await warte(900);
+    soll((await ausDb("subjects")).filter((f) => ["x1", "x2"].includes(f.id) && !f.deleted).map((f) => f.name).sort().join() === "IT,Inf", "nicht zurückgenommen");
+    soll((await ausDb("sets")).find((s) => s.id === "y1").subjectId === "x1", "der Stapel blieb drüben");
+  });
+  await schritt("Ein ähnliches Fach anlegen: das vorhandene nehmen oder trotzdem anlegen", async () => {
+    const anlegen = async (name) => { await gehe("/faecher", 700); await knopf("Erstellen").click(); await warte(300); await imBlatt("Fach").click(); await warte(400);
+      await seite.locator(".dialog input.feld").first().fill(name); await seite.locator(".dialog-fuss .knopf").last().click(); await warte(700); };
+    const faecher = async () => (await ausDb("subjects")).filter((f) => !f.deleted).length, vorher = await faecher();
+    await anlegen("Mathe");
+    soll((await text(".dialog h2")) === "„Mathematik“ gibt es schon", await text(".dialog h2"));
+    await seite.keyboard.press("Escape"); await warte(300);
+    soll((await seite.locator(".dialog input.feld").first().inputValue()) === "Mathe" && await faecher() === vorher, "Schließen führt nicht zurück zum Namen");
+    await seite.locator(".dialog-fuss .knopf").last().click(); await warte(400);
+    await imBlatt("Mathematik nehmen").click(); await warte(800);
+    soll(await weg() === "/fach/f0" && await faecher() === vorher, "Weg: " + await weg());
+    await anlegen("Mathe"); await imBlatt("Trotzdem anlegen").click(); await warte(800);
+    soll(await faecher() === vorher + 1, "nicht angelegt");
+    await menue("Fach löschen"); await imBlatt("Fach löschen").click(); await warte(700);
+    await zwei(true); await neuLaden();
+  });
 }
