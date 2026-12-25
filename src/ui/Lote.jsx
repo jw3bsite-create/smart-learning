@@ -88,14 +88,3 @@ export const LoteKlein = React.memo(function LoteKlein({ lote, breite = 108, hoe
 export const AnkerForm = ({ k = 1, w = 2, faden = 0 }) => <>
   {faden > 0 && <path d={ansatzWeg(k, w, faden)} fill="currentColor" stroke="none" />}
   <g transform={`scale(${k * MASS})`} strokeWidth={w * STRICH}><circle cy={RING.cy} r={RING.r} /><path d={SCHAFT} /></g></>;
-
-/** Eine Woche als sieben Striche, der älteste links. */
-export function Woche({ tage }) {
-  return (
-    <span className="woche" role="img" aria-label={"Gelernt: " + (tage.filter((t) => t.an).map((t) => t.name).join(", ") || "noch nicht")}>
-      {tage.map((t) => (
-        <span key={t.name} className={"woche-tag" + (t.an ? " gelernt" : "") + (t.halb ? " halb" : "") + (t.heute ? " heute" : "")}>{t.name}</span>
-      ))}
-    </span>
-  );
-}

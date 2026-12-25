@@ -1,6 +1,6 @@
 /*
  * Das Logbuch: Tage am Stück, Rekord und Ruhetage, darüber der Anglerfisch mit
- * seinem Licht und, wer sie gewählt hat, die Strichliste mit Anker. Es öffnet sich mit einem Tipp auf die Lerntage.
+ * seinem Licht und die Strichliste mit Anker. Es öffnet sich mit einem Tipp auf die Lerntage.
  * Gerechnet wird in core/straehne.js und core/laune.js. Hier steht nie ein
  * Vorwurf, auch nach langer Pause nicht. Solange ältere Antworten noch laden
  * (`verlaufDa`), bleiben Fisch und Zahlen leer, sonst feierte er einen Rekord,
@@ -14,7 +14,6 @@ import React, { useMemo } from "react";
 import { useDaten } from "../core/store.jsx";
 import { RUHETAGE_JE_MONAT, laengsteStraehne, rekordHeute, straehne } from "../core/straehne.js";
 import { laune, wasserFarbe } from "../core/laune.js";
-import { aussehenAus } from "../core/aussehen.js";
 import { strichStand } from "../core/strichliste.js";
 import { anzahl } from "../core/util.js";
 import { gehe } from "./wege.js";
@@ -36,7 +35,7 @@ export default function Logbuch({ aufSchliessen, ohneWeg = false }) {
   return (
     <Dialog titel="Logbuch" aufSchliessen={aufSchliessen}>
       <div className="logbuch" aria-busy={!verlaufDa}>
-        {aussehenAus(einstellungen).lerntage === "haengend" && <Ankerliste stand={striche} darf={verlaufDa} ohneSatz />}
+        <Ankerliste stand={striche} darf={verlaufDa} ohneSatz />
         <div className="logbuch-wasser" style={{ background: wasserFarbe(jetzt) }}><Fisch {...fisch} /></div>
         <p className="logbuch-tage">{anzahl(s.laenge, "Tag", "Tage")} am Stück</p>
         {!s.laenge && s.mitHeute > 1 && <p className="logbuch-weiter unten-8">Lernst du heute, geht deine Reihe weiter. Dann sind es {s.mitHeute} Tage.</p>}

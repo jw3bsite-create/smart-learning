@@ -83,9 +83,8 @@ in ihm neu setzt (`wasserRollen`); der Akzent bleibt der gewählte, im Ton für 
 Am Ziel stehen Fisch und Tiere ganz im freien Wasser über der Meldung, nie hinter einer Zahl oder im
 dunklen Rand. Findet eines keinen Platz, fehlt es (`tiere`).
 
-Die Lerntage stehen als sieben Striche da oder, wer will, als Strichliste (`ui/Lerntage.jsx`),
-gezeichnet wie mit dem Stift, oder mit Anker (`ui/Ankerliste.jsx`). Dort hängt er links immer gleich
-hoch: Heute noch offen ist er aus und alles gedämpft, zählt der Tag, leuchtet er. Dazwischen gibt es
+Die Lerntage stehen als Strichliste mit Anker da (`ui/Ankerliste.jsx`), gezeichnet wie mit dem Stift.
+Der Anker hängt links immer gleich hoch: Heute noch offen ist er aus und alles gedämpft, zählt der Tag, leuchtet er. Dazwischen gibt es
 nichts, auch nicht je nach Länge. Nur diese Striche sind leicht unregelmäßig, alle anderen Linien
 der App bleiben gerade. Die Fläche ist überall gleich groß.
 Ein Tipp darauf öffnet das Logbuch (`ui/Logbuch.jsx`) mit dem Anglerfisch und seinem Licht.

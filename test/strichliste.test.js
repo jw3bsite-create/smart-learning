@@ -1,33 +1,10 @@
 /* Die Lerntage als Strichliste (core/strichliste.js). */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ANKERLISTE, OFFEN, ankerliste, ankerlisteBild, strichSatz, strichStand, strichliste } from "../src/core/strichliste.js";
+import { ANKERLISTE, OFFEN, ankerliste, ankerlisteBild, strichSatz, strichStand } from "../src/core/strichliste.js";
 import { AKZENTE, GRUENDE, aussehenAus, aussehenInForm, farbenFuer } from "../src/core/aussehen.js";
 import { SCHAFT } from "../src/core/ankerbild.js";
 import { kontrast } from "../src/core/farben.js";
-import { einstellungenInForm } from "../src/core/form.js";
-
-const anzahl = (d) => (d.match(/M/g) || []).length;
-const striche = (l) => anzahl(l.da) + anzahl(l.kreuz) + (l.letzter ? 1 : 0);
-
-test("je Tag ein Strich, der fünfte quer, der Rest des Bündels blass", () => {
-  assert.deepEqual([striche(strichliste(0)), anzahl(strichliste(0).offen)], [0, 4]);
-  assert.deepEqual([striche(strichliste(3)), anzahl(strichliste(3).offen)], [3, 1]);
-  const vier = strichliste(4), fuenf = strichliste(5);
-  assert.deepEqual([striche(vier), anzahl(vier.offen), vier.letzter.quer], [4, 0, false]);
-  assert.deepEqual([striche(fuenf), anzahl(fuenf.offen), fuenf.letzter.quer], [5, 0, true]);
-  assert.equal(striche(strichliste(12)), 12);
-  assert.equal(anzahl(strichliste(12).offen), 2);
-});
-
-test("zu sehen sind die vier jüngsten Bündel; die Striche wackeln nicht", () => {
-  assert.deepEqual([striche(strichliste(20)), strichliste(20).mehr], [20, false]);
-  const l = strichliste(23);
-  assert.deepEqual([striche(l), anzahl(l.offen), l.mehr], [18, 1, true]);
-  assert.equal(strichliste(400).breite, strichliste(20).breite);
-  assert.ok(strichliste(11).da.startsWith(strichliste(9).da), "ein neuer Tag verschiebt die alten nicht");
-  assert.equal(striche(strichliste(undefined)), 0);
-});
 
 /* Tagesnummern einer Reihe: `n` Tage, der letzte ist heute. */
 const reihe = (n, heute = 20800) => Array.from({ length: n }, (_, i) => heute - n + 1 + i);
@@ -115,9 +92,7 @@ test("Fürs Widget: dasselbe Bild als Text, aus ohne Schein, mit dem einen Anker
   }
 });
 
-test("die gespeicherte Wahl „haengend“ (heute „Mit Anker“) kommt durch Sicherung und Abgleich, Fremdes fällt auf die Striche zurück", () => {
-  assert.equal(einstellungenInForm({ lerntage: "haengend" }).lerntage, "haengend");
-  assert.equal(aussehenInForm({ lerntage: "haengend" }).lerntage, "haengend");
-  assert.equal(aussehenAus({ lerntage: "wellen" }).lerntage, "striche");
-  assert.equal(aussehenAus({}).lerntage, "striche");
+test("die Lerntage sind keine Wahl mehr: Was eine ältere Sicherung dazu sagt, stört nicht und wird nicht übertragen", () => {
+  assert.ok(!("lerntage" in aussehenAus({ lerntage: "striche" })));
+  assert.deepEqual(aussehenInForm({ lerntage: "strichliste", ruhig: true }), { ruhig: true });
 });

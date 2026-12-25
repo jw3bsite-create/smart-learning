@@ -10,7 +10,7 @@ Sammelzweig `feinschliff`, begonnen am 24.12.2026, abgeschlossen am 25.12.2026.
 | B Fehler (B1 bis B19) | fertig, unabhängig durchgesehen, zusammengeführt. 1109 Prüfungen, 109 an der nachgebauten Cloud, alle Klicktests bestanden |
 | E Anker und Anglerfisch | fertig, unabhängig durchgesehen, zusammengeführt. 1132 Prüfungen, alle 30 Klickbereiche bestanden |
 | C Klarer machen (C1 bis C25) | fertig, unabhängig durchgesehen, nachgebessert, zusammengeführt. C5 (Fächer zusammenlegen) ist zurückgelegt: Es wurde doch viel Aufwand und greift tief in den Abgleich ein. Die Arbeit liegt im Zweig `bau/zusammen` |
-| Strichliste „Anker leuchtet auf“ | fertig, zusammengeführt. Der Anker links ist aus, solange heute noch offen ist, und leuchtet, sobald der Tag zählt |
+| Strichliste „Anker leuchtet auf“ | fertig, seit 25.12. die einzige Darstellung der Lerntage, die Auswahl ist entfernt. Der Anker links ist aus, solange heute noch offen ist, und leuchtet, sobald der Tag zählt |
 | D Adresse | verschoben: wird ein eigener Auftrag (Wunsch vom 24.12.), siehe „Später“ |
 | Teil 2, Suchtrupp | nachgeprüft, das meiste gleich behoben (Regeln 277 bis 285). Was offen bleibt, steht in `AUFGABEN.md`. 1273 Prüfungen, 109 an der nachgebauten Cloud, alle 34 Klickbereiche |
 

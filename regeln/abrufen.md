@@ -217,7 +217,8 @@ und `ui/abrufen/*` zeichnen. Prüfungen: `abruflauf`, `ablauf`, `runde`,
   Ruhetage bekommen keinen Strich. Die Bewegung läuft einmal je Lerntag und Gerät (`kk:strichTag`)
   und gilt erst als gezeigt, wenn die Liste frei im Bild steht: Die Startseite steht auch verborgen
   im Speicher. Bis `verlaufDa` bleibt die Liste leer; aus einem Teil der Antworten gerechnet sprang
-  sie von 35 auf 58 Tage.
+  sie von 35 auf 58 Tage. Seit dem 25.12.2026 gibt es nur noch diese Darstellung; `lerntage` in älteren
+  Einstellungen und Sicherungen wird nicht mehr gelesen.
 - **(211)** Das Kreuz verlässt ohne Nachfrage, die Runde bleibt offen. Erst das Kreuz an
   „Fortsetzen“ fragt nach.
 

@@ -1,7 +1,7 @@
 /* Die Strichliste der Lerntage: nie eine falsche Zahl, der Anker leuchtet erst nach dem Lernen, seine Bewegung läuft einmal am Tag. */
 import { UHR, einspielen, vorstellen } from "../hilfen.mjs";
 
-export const lage = { bestand: { reihe: 58, frueher: 4500, einstellungen: { lerntage: "strichliste" } },
+export const lage = { bestand: { reihe: 58, frueher: 4500, einstellungen: { lerntage: "striche" } },
   /* Schreibt jede Zahl mit, die irgendwann zu sehen war. */
   vorher: async (kontext) => { await kontext.addInitScript(UHR); await kontext.addInitScript(() => {
     window.gezeigt = [];
@@ -26,11 +26,6 @@ export async function pruefen(w) {
   const { seite, schritt, soll, warte, gehe, neuLaden, knopf, rundeSpielen } = w;
   const gezeigt = () => seite.evaluate(() => window.gezeigt.join());
 
-  await schritt("Strichliste: Solange ältere Antworten laden, steht keine falsche Zahl da", async () => {
-    await neuLaden();
-    soll(await gezeigt() === "58", "nacheinander zu sehen: " + await gezeigt());
-  });
-
   /* Welcher Anker zu sehen ist, die Zahl darunter und wie oft er schon pendelte. */
   const lageVon = (wo) => seite.locator(wo + " .ankerliste").first().evaluate((e) => {
     const deckt = (wahl) => Number(getComputedStyle(e.querySelector(wahl)).opacity);
@@ -41,8 +36,7 @@ export async function pruefen(w) {
   const zeigen = (wahl) => seite.locator(wahl).evaluate((e) => e.scrollIntoView({ block: "center" }));
   let hoch = 0;
 
-  await schritt("Mit Anker: Auch hier steht beim Laden nie eine falsche Zahl, heute noch offen heißt aus", async () => {
-    await einspielen(seite, { settings: [{ key: "einstellungen", value: { lerntage: "haengend" } }] });
+  await schritt("Strichliste mit Anker, auch wenn man vorher anders gewählt hatte: beim Laden nie eine falsche Zahl, heute noch offen heißt aus", async () => {
     await neuLaden();
     await zeigen(".start-woche"); await warte(1200);
     const l = await lageVon(".start-woche");

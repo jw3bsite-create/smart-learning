@@ -269,7 +269,7 @@ export const FRAGEN = [
       "Im besten Fall hängt „Sicher“ tief und „Keine Ahnung“ kurz. Sind alle drei Linien etwa gleich lang, sagt dein Gefühl noch wenig aus. Horch dann genauer hin, ehe du aufdeckst.",
       "Wer nach dem Antworten einschätzt, hat es leichter als davor. Beides steht darum getrennt.",
       "Was zu schnell beantwortet ist, um gelesen zu sein, wird festgehalten, zählt aber weder für den Plan noch für die Tage in Folge, außer du sagst „Doch zählen“.",
-      "Wie die Lerntage auf der Startseite aussehen, wählst du unter Einstellungen, Aussehen: als Woche, als Strichliste über alle Tage am Stück oder als Strichliste mit Anker. Dort ist der Anker aus, solange heute noch offen ist, und leuchtet, sobald der Tag zählt. Gezählt wird dasselbe.",
+      "Die Striche auf der Startseite sind deine Tage am Stück. Der Anker daneben ist aus, solange heute noch offen ist, und leuchtet, sobald der Tag zählt.",
     ],
   },
   {

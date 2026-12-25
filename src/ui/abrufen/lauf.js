@@ -484,7 +484,6 @@ export function useAbruflauf(orte) {
     uhr, schreiben, maskeSchreiben, einschaetzen, antwortFertig, weiterschreiben, schrittPruefen, hakenUm, hinweisZeigen,
     bewerten, nachInnehalten, meldung, meldungWeg: () => setMeldung(null), rueckgaengig, bewertungAendern, dochZaehlen, festWeil, aendert,
     ausnehmen, karteHeraus, karteErneuert, warumFalsch, nochEineRunde, umfang, weiterMit, endspurt, ausblick,
-    seit: rundeSeit,
     stand, meldungMitnehmen: () => meldung && { ...meldung, sitzung: sitzungsId.current },
     markieren: () => aufgabe && karteAendern(aufgabe.karte.id, { starred: !markiert(aufgabe.karte) }),
     markiert: Boolean(aufgabe && markiert(aufgabe.karte)), probe, fach,

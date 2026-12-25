@@ -8,7 +8,6 @@ import React, { useMemo, useRef, useState } from "react";
 import { launeAmEnde } from "../../core/laune.js";
 import { rundenLinien } from "../../core/rundenende.js";
 import { mengenFuer } from "../../core/rundenwahl.js";
-import { lernwoche } from "../../core/startseite.js";
 import { useDaten } from "../../core/store.jsx";
 import { tauchText } from "../../core/tauchgang.js";
 import Lerntage from "../Lerntage.jsx";
@@ -31,13 +30,7 @@ export default function Ende({ r, aufSchliessen }) {
   const [angekommen, setAngekommen] = useState(false);
   const seit = useRef(Date.now());
 
-  /* Der Strich von heute wächst erst nach der Fahrt, falls diese Runde ihn verdient hat. */
   const mindest = Number(einstellungen.mindesttagAbrufe) || undefined;
-  const woche = useMemo(() => {
-    const danach = lernwoche(reviews, { mindest });
-    const davor = lernwoche(reviews.filter((x) => x.zeit < r.seit.current), { mindest });
-    return angekommen ? danach : danach.map((t, i) => (t.heute ? davor[i] : t));
-  }, [reviews, angekommen]);
   /* Solange ältere Antworten noch laden, feiert er nicht: Den Rekord kennt erst der ganze Verlauf. */
   const fisch = useMemo(() => {
     const l = launeAmEnde({ reviews, mindest });
@@ -67,7 +60,7 @@ export default function Ende({ r, aufSchliessen }) {
         oben={<SymbolKnopf symbol="mehr" titel="Diese Runde ansehen" onClick={() => setFenster(true)} />}>
         <div className="fall-meldung"><Meldung r={r} umbauen={setBearbeitet} /></div>
         <main className="abruf-ende-text">
-          <button type="button" className="ende-lerntage" aria-haspopup="dialog" onClick={() => setLogbuch(true)}><Lerntage woche={woche} bis={{ seit: r.seit.current, fertig: angekommen }} /></button>
+          <button type="button" className="ende-lerntage" aria-haspopup="dialog" onClick={() => setLogbuch(true)}><Lerntage darf={angekommen} /></button>
           <h1>{titel}</h1>
           <p>{wahl ? (ausblick.offen ? "Wie viele Karten noch?" : "Alles Fällige ist geschafft. Womit weiter?") : satz}</p>
         </main>
