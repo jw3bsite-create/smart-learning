@@ -202,7 +202,7 @@
   .start-abschnitt.vorschlaege > h2 { grid-column: 1 / -1; margin-bottom: 6px; }
   .vorschlag { border: 0; border-radius: 28px; background: var(--flaeche); }
   .vorschlag > .symbolknopf { margin: 10px 12px 0 0; }
-  .vorschlag-zeile { align-self: stretch; padding: 22px 24px; border-radius: 28px; }
+  .vorschlag-zeile { padding: 22px 24px; border-radius: 28px; }
   .vorschlag-zeile strong { font-size: calc(20px * var(--gr)); font-weight: 600; }
   .vorschlag-zeile .neben { margin-top: 5px; font-size: var(--s17); }
   .start-woche { justify-content: flex-start; gap: 44px; margin-top: 64px; }
