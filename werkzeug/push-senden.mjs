@@ -7,9 +7,10 @@
  *   WOLKE_SCHLUESSEL  der öffentliche Schlüssel (anon / publishable)
  *   ANCHOR_PUSH       die Zeichenkette, die Anchor beim Einrichten zeigt
  *
- * Die Protokolle eines öffentlichen Projekts kann jeder lesen. Darum steht
- * darin nichts über Geräte, Adressen oder Kartenzahlen — nur, wie viele
- * Nachrichten hinausgingen.
+ * Die Protokolle eines öffentlichen Projekts kann jeder lesen. Darum sehen
+ * sie gleich aus, ob etwas hinausging oder nicht: keine Zahlen, keine
+ * Gründe, kein Fehler, der nur beim Senden entsteht (Regel 52). `senden`
+ * gibt die Zählung zurück, für die Prüfungen.
  */
 
 import webpush from "web-push";
@@ -44,15 +45,15 @@ export async function senden({ url, schluessel, geheimnis, zeit = Date.now(),
     gruende: { frei: 0, zeit: 0, heute: 0, nichts: 0, vorschau: 0 } };
 
   for (const a of auftraege) {
+    if (!pushdienstBekannt(a.abo?.endpoint) || a.abo.endpoint !== a.endpoint) {
+      stand.fehler += 1;
+      console.log("::warning::Ein Abonnement nennt keinen bekannten Push-Dienst; es wurde übergangen.");
+      continue;
+    }
     const faellig = sollSenden({ abo: a, plan: a.plan, zeit });
     if (!faellig) {
       const grund = grundOhneSenden({ abo: a, plan: a.plan, zeit });
       if (grund) stand.gruende[grund] += 1;
-      continue;
-    }
-    if (!pushdienstBekannt(a.abo?.endpoint) || a.abo.endpoint !== a.endpoint) {
-      stand.fehler += 1;
-      console.log("::warning::Ein Abonnement nennt keinen bekannten Push-Dienst; es wurde übergangen.");
       continue;
     }
     const inhalt = JSON.stringify({ ...nachricht(faellig.anzahl), weg: "./#/abrufen" });
@@ -67,26 +68,24 @@ export async function senden({ url, schluessel, geheimnis, zeit = Date.now(),
       // 404/410: Das Gerät hat das Abonnement aufgegeben (App gelöscht,
       // Erlaubnis entzogen). Es kommt nicht wieder; die Zeile kann weg.
       if (f?.statusCode === 404 || f?.statusCode === 410) {
+        // Gelingt das Entfernen nicht, versucht es der nächste Lauf.
         await rpc("anchor_push_vermerken", { geheimnis: g.token, endpunkt: a.endpoint,
-          datum: faellig.termin, entfernen: true });
-        stand.entfernt += 1;
-      } else {
-        stand.fehler += 1;
-        console.log("::warning::Ein Push-Dienst antwortete mit " + (f?.statusCode || "keiner Antwort") + ".");
-      }
+          datum: faellig.termin, entfernen: true }).then(() => { stand.entfernt += 1; }, () => { stand.fehler += 1; });
+      } else stand.fehler += 1;
     }
   }
   return stand;
 }
 
+/** Was am Lauf steht: jeden Tag dasselbe, solange Geräte eingerichtet sind. */
+export const zusammenfassung = (stand) => "::notice::Anchor-Absender: " + (stand.abos ? "gelaufen."
+  : "kein Gerät gefunden. Entweder ist auf keinem Gerät „Auf diesem Gerät“ an, "
+    + "oder ANCHOR_PUSH gehört zu einer älteren Einrichtung.");
+
 /* Aufruf als Skript. */
 if (process.argv[1]?.endsWith("push-senden.mjs")) {
   const { WOLKE_URL, WOLKE_SCHLUESSEL, ANCHOR_PUSH } = process.env;
-  /*
-   * Die Zusammenfassung steht als Hinweis (::notice::) am Lauf. Den kann
-   * man auf GitHub ohne Anmeldung lesen — darum stehen darin nur Zahlen:
-   * wie viele Geräte, wie viele Nachrichten, und warum keine.
-   */
+  /* Steht als Hinweis (::notice::) am Lauf, auch ohne Anmeldung lesbar. */
   const fehlt = ["WOLKE_URL", "WOLKE_SCHLUESSEL", "ANCHOR_PUSH"].filter((n) => !process.env[n]);
   if (fehlt.length) {
     console.log("::notice::Anchor-Absender: Es fehlt auf GitHub: " + fehlt.join(", ") + " — nichts zu tun.");
@@ -94,19 +93,7 @@ if (process.argv[1]?.endsWith("push-senden.mjs")) {
   }
   try {
     const s = await senden({ url: WOLKE_URL, schluessel: WOLKE_SCHLUESSEL, geheimnis: ANCHOR_PUSH });
-    const g = s.gruende;
-    console.log("::notice::Anchor-Absender: "
-      + (s.abos ? s.abos + " Gerät(e), " + s.gesendet + " gesendet"
-        + (g.frei ? ", heute keine Uhrzeit eingestellt: " + g.frei : "")
-        + (g.zeit ? ", nächste Uhrzeit noch nicht erreicht: " + g.zeit : "")
-        + (g.heute ? ", für die letzte Uhrzeit schon gesendet: " + g.heute : "")
-        + (g.nichts ? ", nichts fällig: " + g.nichts : "")
-        + (g.vorschau ? ", keine Vorschau für heute: " + g.vorschau : "")
-        + (s.entfernt ? ", abgemeldete entfernt: " + s.entfernt : "")
-        + (s.fehler ? ", fehlgeschlagen: " + s.fehler : "")
-        : "kein Gerät gefunden — entweder ist auf keinem Gerät „Auf diesem Gerät“ an, "
-          + "oder ANCHOR_PUSH gehört zu einer älteren Einrichtung")
-      + ".");
+    console.log(zusammenfassung(s));
   } catch (f) {
     console.log("::error::" + (f?.message || f));
     process.exit(1);

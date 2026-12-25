@@ -12,7 +12,7 @@ import {
   grundOhneSenden, letzterTermin, zeitplanOrdnen, fruehesteStunde, uhrzeitOrdnen, zeitplanKurz, naechsteUhrzeit,
   pushdienstBekannt,
 } from "../src/core/pushplan.js";
-import { senden } from "../werkzeug/push-senden.mjs";
+import { senden, zusammenfassung } from "../werkzeug/push-senden.mjs";
 
 const TAG = 86400000;
 const jetzt = new Date(2026, 9, 15, 9, 0).getTime();   // 15. Oktober, 9 Uhr Ortszeit
@@ -208,6 +208,32 @@ test("der Absender ruft nur echte Push-Dienste auf", async () => {
   for (const boese of ["http://fcm.googleapis.com/x", "http://169.254.169.254/latest", "https://localhost/x", "https://example.org/x",
     "https://evilgoogleapis.com/x", "https://fcm.googleapis.com.example.org/x", "https://a" + "@fcm.googleapis.com/x", "https://fcm.googleapis.com:8443/x", "", null])
     assert.ok(!pushdienstBekannt(boese), String(boese));
+});
+
+/* Die Protokolle eines öffentlichen Projekts kann jeder lesen: Sie sehen an jedem Tag gleich aus. */
+test("das Protokoll ist dasselbe, ob Karten warten oder nicht", async () => {
+  const s = await schluesselWieImBrowser();
+  const geheimnis = geheimnisZusammensetzen({ token: TOKEN, ...s });
+  const gut = await abonnement("https://fcm.googleapis.com/fcm/send/a"), fremd = await abonnement("https://example.org/a");
+  const lauf = async ({ abos, anzahl = 7, stunde = 17, status = null, vermerkt = true }) => {
+    const { holen } = wolkeAttrappe(abos.map((x) => ({ ...zeile(x), plan: { "2026-10-15": anzahl } })));
+    const zeilen = [], log = console.log;
+    console.log = (z) => zeilen.push(z);
+    try {
+      const stand = await senden({ url: "https://p.supabase.co", schluessel: "anon", geheimnis, zeit: um(stunde),
+        holen: async (u, o) => (!vermerkt && u.endsWith("vermerken") ? { ok: false, status: 500 } : holen(u, o)),
+        schicken: async () => { if (status) throw Object.assign(new Error("x"), { statusCode: status }); } });
+      zeilen.push(zusammenfassung(stand));
+    } finally { console.log = log; }
+    return zeilen.join("\n");
+  };
+  const nichts = await lauf({ abos: [gut], anzahl: 0 });
+  for (const mehr of [{}, { stunde: 15 }, { status: 410 }, { status: 500 }, { status: 410, vermerkt: false }, { vermerkt: false }])
+    assert.equal(await lauf({ abos: [gut], ...mehr }), nichts, JSON.stringify(mehr));
+  assert.equal(await lauf({ abos: [fremd] }), await lauf({ abos: [fremd], anzahl: 0 }));
+  assert.match(await lauf({ abos: [fremd] }), /keinen bekannten Push-Dienst/);
+  assert.doesNotMatch(nichts, /\d/);
+  assert.match(await lauf({ abos: [] }), /kein Gerät gefunden/);
 });
 
 /* ============================== wolke.sql =============================== */
