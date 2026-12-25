@@ -57,12 +57,15 @@
 - **(205)** Die alte Fassung unter `/alt/` gibt es nicht mehr; `aktualisierung.js` und `sw.js`
   räumen ihre Reste auf den Geräten weg.
 
+- **(285)** Jeder Ablauf auf GitHub nennt oben nur Leserechte (oder keine); was schreibt, steht am
+  einzelnen Auftrag. `test/ablaeufe.test.js`.
+
 ## Erinnerung
 
 - **(52)** Push ohne eigenen Server (`core/pushplan.js`, `core/push.js`,
   `werkzeug/push-senden.mjs`, Auftrag `push-erinnerung.yml`): Die App schreibt nur Zahlen je Tag
   in `anchor_lage`. Die Protokolle des öffentlichen Projekts sind lesbar: dort nie Geräte,
-  Adressen oder Kartenzahlen ausgeben.
+  Adressen oder Kartenzahlen ausgeben, und der Lauf sieht immer gleich aus (`zusammenfassung`).
 - **(61)** Verlässlich ist am iPhone „Kurzbefehle“ (`core/kurzbefehl.js`, `anchor_heute`), Push
   über GitHub kommt nur alle paar Stunden. Die Adresse trägt einen eigenen Schlüssel, in der
   Cloud liegt nur sein Fingerabdruck. Antwort nur Zahl und Satz.
