@@ -22,6 +22,7 @@ import { stempeln } from "./feldzeit.js";
 import { pruefeUndRechne } from "./lernstand.js";
 import { medienAbgleichen } from "./medienabgleich.js";
 import { inForm } from "./form.js";
+import { fachWohin } from "./fachverweis.js";
 
 const SEITE = 1000;
 const BROCKEN = 500;
@@ -116,6 +117,16 @@ async function nachlesen(beruehrt, alles) {
     const ids = new Set(["folders", "sets", "cards", "subjects"].flatMap((a) => [...(beruehrt[a] || [])]));
     const neu = waisenAuffangen(bestand, alles ? () => true : (id) => ids.has(id));
     await schreibeNach(neu, Object.fromEntries(Object.keys(neu).map((a) => [a, jeKennung(bestand[a])])), beruehrt);
+  }
+  /* Was sonst noch ein Fach nennt, das in einem anderen aufging. */
+  const subjects = (await db.lesenMehrere(["subjects"], { mitGeloeschten: true })).subjects, wohin = fachWohin(subjects);
+  if (wohin.size) {
+    const mitFach = ["cardstates", "explanations", "exams", "noten"];
+    const da = alles || beruehrt.subjects?.size ? await db.lesenMehrere(mitFach)
+      : await db.holen(Object.fromEntries(mitFach.map((a) => [a, [...(beruehrt[a] || [])]])));
+    const um = Object.fromEntries(mitFach.map((a) => [a, da[a].filter((r) => !r.deleted && wohin.has(r.subjectId))
+      .map((r) => ({ ...r, subjectId: wohin.get(r.subjectId), updatedAt: Date.now() }))]));
+    await schreibeNach(um, Object.fromEntries(mitFach.map((a) => [a, jeKennung(da[a])])), beruehrt);
   }
   if (kam("noten")) {
     const { noten } = await db.lesenMehrere(["noten"], { mitGeloeschten: true });

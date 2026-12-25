@@ -13,7 +13,7 @@ import { bestaetigen } from "../Rueckfragen.jsx";
 import { Dialog, Knopf, Zeile } from "../basis.jsx";
 
 /* Wofür eine Kopie angelegt wurde. */
-const GRUND = { umbau: "vor einem Umbau", "vor-ersetzen": "vor dem Ersetzen", "vor-dazulegen": "vor dem Dazulegen", taeglich: "tägliche Kopie" };
+const GRUND = { umbau: "vor einem Umbau", zusammenlegen: "vor dem Zusammenlegen", "vor-ersetzen": "vor dem Ersetzen", "vor-dazulegen": "vor dem Dazulegen", taeglich: "tägliche Kopie" };
 const grundVon = (g) => GRUND[g] || (String(g || "").startsWith("vor-umstellung") ? "vor einer Umstellung" : "Kopie");
 const datum = (zeit, mitUhr = true) => new Date(zeit).toLocaleString("de-DE", { weekday: "short", day: "numeric", month: "long", ...(mitUhr ? { hour: "2-digit", minute: "2-digit" } : {}) });
 

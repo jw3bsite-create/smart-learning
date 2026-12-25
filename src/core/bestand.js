@@ -26,6 +26,7 @@
 
 import * as dbStandard from "./db.js";
 import { stempeln } from "./feldzeit.js";
+import { fachWohin, mitHeutigemFach } from "./fachverweis.js";
 import { stellenSatz } from "./stellen.js";
 import { parameterSetzen } from "./fsrs.js";
 import { LERNZEIT_EREIGNIS } from "./lernzeit.js";
@@ -38,6 +39,7 @@ import { karten } from "./bestand/karten.js";
 import { antworten } from "./bestand/antworten.js";
 import { geschriebenes } from "./bestand/geschriebenes.js";
 import { zurueckholen } from "./bestand/zurueckholen.js";
+import { zusammenlegenBefehl } from "./bestand/zusammenlegen.js";
 import { kopie } from "./bestand/kopie.js";
 
 export { STANDARD_EINSTELLUNGEN };
@@ -167,12 +169,17 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
 
   /** Sätze aus der Datenbank in den Arbeitsspeicher übernehmen. */
   function uebernehmen(saetze) {
+    for (const [ablage, liste] of Object.entries(saetze))
+      if (gespiegelt.has(ablage)) for (const r of liste) spiegelVon(ablage).set(r.id, r);
+    zeigen(saetze);
+  }
+
+  /** Neue Fassungen anzeigen: Gelöschtes geht, Unbekanntes kommt dazu. */
+  function zeigen(saetze) {
     const teil = {};
     for (const [ablage, liste] of Object.entries(saetze)) {
       const feld = LADEN[ablage];
-      if (!liste.length) continue;
-      if (gespiegelt.has(ablage)) for (const r of liste) spiegelVon(ablage).set(r.id, r);
-      if (!feld) continue;
+      if (!liste.length || !feld) continue;
       if (ALS_VERZEICHNIS.has(feld)) {
         const v = { ...zustand[feld] };
         for (const r of liste) if (r.deleted) delete v[r.id]; else v[r.id] = r;
@@ -329,7 +336,7 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
     ereignis(LERNZEIT_EREIGNIS);
     melde();
   }
-  const lernzeitLesen = () => db.all("lernzeit");
+  const lernzeitLesen = async () => mitHeutigemFach(await db.all("lernzeit"), fachWohin(zustand.faecher));
 
   /* ------------------------------ Sonstiges --------------------------- */
 
@@ -340,13 +347,13 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
   const speicherfehlerVergessen = () => setze({ speicherfehler: null });
 
   /** Was die Bereiche in bestand/ von hier brauchen. */
-  const kern = { lesen, setze, schreibe, melde, jetzt, db, neuLaden, einlesen, verlauf: () => verlaufKommt };
+  const kern = { lesen, setze, zeigen, schreibe, melde, jetzt, db, neuLaden, einlesen, verlauf: () => verlaufKommt };
 
   const ordner = ordnung(kern);
   const aktionen = {
     laden, neuLaden, beiNeuGeladen, stellenLesen, stellenSchreiben, setzeEinstellung, setzeEinstellungen,
     lernzeitSpeichern, lernzeitLesen, setWolkeStand, wolkeLesen, wolkeAbonnieren, setAenderungsMelder, speicherfehlerVergessen,
-    ...ordner, ...karten({ ...kern, stapelAendern: ordner.stapelAendern }), ...antworten(kern), ...geschriebenes(kern), ...zurueckholen(kern), ...kopie(kern),
+    ...ordner, ...karten({ ...kern, stapelAendern: ordner.stapelAendern }), ...antworten(kern), ...geschriebenes(kern), ...zurueckholen(kern), ...zusammenlegenBefehl(kern), ...kopie(kern),
   };
 
   return { lesen, abonnieren, aktionen };

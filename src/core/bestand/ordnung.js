@@ -5,18 +5,21 @@
 import * as model from "../model.js";
 import * as fachordner from "../fachordner.js";
 import { kopienVon } from "../auswahl.js";
+import { fachWohin } from "../fachverweis.js";
 import { ersetzeIn, muster, verzeichnis } from "./muster.js";
 
 export function ordnung(kern) {
   const { lesen, setze, schreibe, melde, jetzt } = kern;
   const { tot, aendereIn, fuegeHinzu, zustaendeMit, toeneMitnehmen } = muster(kern);
+  /* Eine Seite kann noch ein Fach nennen, das der Abgleich gerade zusammengelegt hat. */
+  const heutigesFach = (id) => fachWohin(lesen().faecher).get(id) || id;
 
   /* ------------------------------ Ordner ------------------------------ */
 
   /* `fachId` macht ihn zum Ordner in einem Fach (siehe core/fachordner.js). */
   async function ordnerAnlegen(name, parentId = null, fachId = null) {
     const o = { ...model.neuerOrdner(name || "Neuer Ordner", parentId),
-      ...(fachId ? { subjectId: fachId } : {}) };
+      ...(fachId ? { subjectId: heutigesFach(fachId) } : {}) };
     setze({ ordner: [...lesen().ordner, o] });
     await schreibe({ folders: [o] });
     melde();
@@ -83,9 +86,10 @@ export function ordnung(kern) {
     return s;
   }
 
-  async function stapelAendern(kennung, aenderung) {
+  async function stapelAendern(kennung, was) {
     const alt = lesen().stapel.find((s) => s.id === kennung);
     if (!alt) return;
+    const aenderung = was.subjectId ? { ...was, subjectId: heutigesFach(was.subjectId) } : was;
     const zeit = jetzt();
     const neu = { ...alt, ...aenderung, updatedAt: zeit };
     /* Wer das Fach wechselt, verlässt den Fachordner des alten Fachs. */

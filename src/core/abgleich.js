@@ -15,6 +15,8 @@
 
 import { VORSATZ } from "./ton.js";
 import { zusammenfuehren, inhaltGleich, hochstempeln } from "./feldzeit.js";
+import { fachWohin, verweiseRichten } from "./fachverweis.js";
+import { sortenVon } from "./noten.js";
 
 /** So weit wird beim Holen zurückgegriffen — gegen Zeilen, die gleichzeitig ankamen. */
 export const UEBERLAPPUNG = 5 * 60 * 1000;
@@ -54,13 +56,10 @@ export function notenVereinen(alle, jetzt = Date.now()) {
   const jetziger = (id) => neu.get(id) || nachId.get(id);
   const einziehen = (zielId, quelle) => {
     const ziel = jetziger(zielId);
-    const da = new Set((ziel.leistungen || []).map((l) => l.id));
-    const mehr = (quelle.leistungen || []).filter((l) => l?.id && !da.has(l.id) && !ziel.entfernt?.[l.id]);
+    const mehr = leistungenVereinen(ziel, quelle);
     const punkte = ziel.endpunkte ?? quelle.endpunkte ?? null;
-    if (mehr.length || punkte !== (ziel.endpunkte ?? null)) neu.set(zielId, { ...ziel, updatedAt: jetzt,
-      ...(punkte === null ? {} : { endpunkte: punkte }),
-      leistungen: [...(ziel.leistungen || []), ...mehr].sort((a, b) =>
-        (Number(a.zeit) || 0) - (Number(b.zeit) || 0) || (a.id < b.id ? -1 : 1)) });
+    if (mehr || punkte !== (ziel.endpunkte ?? null)) neu.set(zielId, { ...ziel, updatedAt: jetzt,
+      ...(punkte === null ? {} : { endpunkte: punkte }), ...mehr });
   };
   const gruppen = new Map();
   for (const n of alle) {
@@ -76,26 +75,59 @@ export function notenVereinen(alle, jetzt = Date.now()) {
       neu.set(q.id, { ...q, deleted: true, vereintMit: ziel.id, updatedAt: jetzt });
     }
   }
-  for (const n of alle)
-    if (n.deleted && n.vereintMit && jetziger(n.vereintMit) && !jetziger(n.vereintMit).deleted)
-      einziehen(n.vereintMit, n);
+  for (const n of alle) {
+    /* Das Ziel kann seither selbst in einem anderen aufgegangen sein. */
+    let ziel = n.deleted && n.vereintMit ? jetziger(n.vereintMit) : null;
+    while (ziel?.deleted && ziel.vereintMit < ziel.id) ziel = jetziger(ziel.vereintMit);
+    if (ziel && !ziel.deleted) einziehen(ziel.id, n);
+  }
   return [...neu.values()];
 }
+
+/**
+ * Was aus `quelle` in `ziel` noch fehlt oder dort jünger ist, dazu, was in
+ * `quelle` seither gelöscht wurde. → { leistungen, sorten?, entfernt? } oder null
+ * Gleich heißende Sorten werden eine; `alles` bringt auch unbenutzte mit und
+ * holt Leistungen zurück, die im Ziel schon einmal entfernt waren.
+ */
+export function leistungenVereinen(ziel, quelle, { alles = false, jetzt = 0 } = {}) {
+  const dort = new Map((ziel.leistungen || []).map((l) => [l.id, l]));
+  const weg = Object.fromEntries([...dort.values()].filter((l) => quelle.entfernt?.[l.id] >= leistungsStand(l)).map((l) => [l.id, quelle.entfernt[l.id]]));
+  const kommt = (quelle.leistungen || []).filter((l) => l?.id && (alles || !ziel.entfernt?.[l.id])
+    && (!dort.has(l.id) || leistungsStand(l) > leistungsStand(dort.get(l.id))));
+  if (!alles && !kommt.length && !Object.keys(weg).length) return null;
+  const sorten = sortenVon(ziel).map((s) => ({ ...s })), wohin = new Map(), vorher = sorten.length;
+  for (const s of sortenVon(quelle)) {
+    if (!alles && !kommt.some((l) => l.sorte === s.id)) continue;
+    const da = gleicheSorte(sorten, s);
+    const id = da ? da.id : sorten.some((x) => x.id === s.id) ? s.id + "-" + quelle.id : s.id;
+    if (!sorten.some((x) => x.id === id)) sorten.push({ ...s, id });
+    wohin.set(s.id, id);
+  }
+  for (const l of kommt) dort.set(l.id, { ...l, ...(l.sorte ? { sorte: wohin.get(l.sorte) || l.sorte } : {}), ...(ziel.entfernt?.[l.id] ? { geaendert: jetzt } : {}) });
+  return { leistungen: [...dort.values()].filter((l) => !weg[l.id]).sort((a, b) => (Number(a.zeit) || 0) - (Number(b.zeit) || 0) || (a.id < b.id ? -1 : 1)),
+    ...(Object.keys(weg).length ? { entfernt: { ...ziel.entfernt, ...weg } } : {}), ...(alles || sorten.length > vorher ? { sorten } : {}) };
+}
+const sortenName = (s) => s.art + "|" + String(s.name || "").trim().toLowerCase();
+/** Die Sorte, die in `sorten` dieselbe ist: gleicher Name, bei Namenlosen gleiche Kennung. */
+export const gleicheSorte = (sorten, s) => sorten.find((x) => sortenName(x) === sortenName(s) && (String(s.name || "").trim() || x.id === s.id)) || null;
 
 /**
  * Waisen auffangen: Auf einem Gerät wird ein Stapel gelöscht, auf dem anderen
  * kommt ohne Netz eine Karte hinein. Beides für sich ist richtig, zusammen
  * ergab es eine Karte ohne Stapel, die nirgends mehr zu sehen war. Jetzt lebt
  * der Stapel mit dieser Karte wieder auf. Zeigt ein Stapel oder Ordner auf
- * etwas Gelöschtes, steht er danach frei.
+ * etwas Gelöschtes, steht er danach frei. Ging sein Fach in einem anderen auf
+ * (fachverweis.js), zieht er dorthin mit.
  *
  * `betroffen(id)`: Nur wovon gerade etwas ankam, wird angesehen.
  */
 export function waisenAuffangen({ folders, sets, cards, subjects }, betroffen = () => true, jetzt = Date.now()) {
   const stapel = new Map(sets.map((s) => [s.id, s]));
   const totJe = (liste) => new Set(liste.filter((x) => x.deleted).map((x) => x.id));
-  const ordnerTot = totJe(folders), faecherTot = totJe(subjects);
-  const neu = { folders: [], sets: [], cards: [] };
+  const gerichtet = verweiseRichten(subjects, jetzt), jetzige = new Map([...subjects, ...gerichtet].map((f) => [f.id, f]));
+  const ordnerTot = totJe(folders), faecherTot = totJe([...jetzige.values()]), wohin = fachWohin([...jetzige.values()]);
+  const neu = { folders: [], sets: [], cards: [], subjects: gerichtet };
   const zurueck = new Set();
   for (const k of cards) {
     const s = stapel.get(k.setId);
@@ -104,18 +136,18 @@ export function waisenAuffangen({ folders, sets, cards, subjects }, betroffen = 
   }
   for (const s of sets) {
     if (s.deleted && !zurueck.has(s.id)) continue;
-    if (!zurueck.has(s.id) && !betroffen(s.id) && !betroffen(s.folderId) && !betroffen(s.subjectId)) continue;
+    if (!zurueck.has(s.id) && !betroffen(s.id) && !betroffen(s.folderId) && !betroffen(s.subjectId) && !wohin.has(s.subjectId)) continue;
     const frei = {};
     if (s.folderId && ordnerTot.has(s.folderId)) frei.folderId = null;
-    if (s.subjectId && faecherTot.has(s.subjectId)) frei.subjectId = null;
+    if (s.subjectId && (faecherTot.has(s.subjectId) || wohin.has(s.subjectId))) frei.subjectId = wohin.get(s.subjectId) || null;
     if (zurueck.has(s.id)) { frei.deleted = false; frei.geloescht = undefined; }
     if (Object.keys(frei).length) neu.sets.push({ ...s, ...frei, updatedAt: jetzt });
   }
   for (const o of folders) {
-    if (o.deleted || !(betroffen(o.id) || betroffen(o.parentId) || betroffen(o.subjectId))) continue;
+    if (o.deleted || !(betroffen(o.id) || betroffen(o.parentId) || betroffen(o.subjectId) || wohin.has(o.subjectId))) continue;
     const frei = {};
     if (o.parentId && ordnerTot.has(o.parentId)) frei.parentId = null;
-    if (o.subjectId && faecherTot.has(o.subjectId)) frei.subjectId = null;
+    if (o.subjectId && (faecherTot.has(o.subjectId) || wohin.has(o.subjectId))) frei.subjectId = wohin.get(o.subjectId) || null;
     if (Object.keys(frei).length) neu.folders.push({ ...o, ...frei, updatedAt: jetzt });
   }
   return neu;

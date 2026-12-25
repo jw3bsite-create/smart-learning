@@ -3,6 +3,7 @@
  * und das Zurücknehmen von beidem.
  */
 
+import { fachWohin } from "../fachverweis.js";
 import * as model from "../model.js";
 import { bewerte } from "../scheduler.js";
 import { standNachAntwort, standNachAenderung } from "../lernstand.js";
@@ -156,7 +157,7 @@ export function antworten(kern) {
     const [cardId, richtung] = schluessel.split(":");
     const stand = standNachAenderung({ stand: lesen().zustaende[schluessel], vorher, weg: review,
       antworten: lesen().reviews.filter((r) => r.cardId === cardId && r.richtung === richtung),
-      fach: lesen().faecher.find((f) => f.id === review.subjectId), einstellungen: lesen().einstellungen });
+      fach: lesen().faecher.find((f) => f.id === (fachWohin(lesen().faecher).get(review.subjectId) || review.subjectId)), einstellungen: lesen().einstellungen });
     const zurueck = { ...(stand || vorher || neuerZustand(cardId, richtung, review.setId, review.subjectId, zeit)), updatedAt: zeit };
     setze({
       reviews: lesen().reviews.filter((r) => r.id !== review.id),

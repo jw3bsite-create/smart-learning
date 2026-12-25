@@ -13,6 +13,7 @@
 
 import { mitAbgelaufenen, mitKlausurTermin, vergangeneKlausuren } from "./klausuren.js";
 import { mitVerhaeltnis } from "./noten.js";
+import { fachWohin, mitHeutigemFach } from "./fachverweis.js";
 import { maskenVerzeichnis } from "./masken.js";
 import { faecherSortiert } from "./ordnen.js";
 import React, {
@@ -76,6 +77,12 @@ function Bruecke({ bestand, probe = false, children }) {
     : (zustand.notenfaecher || []).map((n) => mitVerhaeltnis(n, verhaeltnis))),
   [zustand.notenfaecher, verhaeltnis]);
 
+  /* Antworten und Sitzungen aus einem Fach, das in einem anderen aufging,
+     zählen dort. Auch das ist nur gelesen (Regel 3). */
+  const wohin = useMemo(() => fachWohin(zustand.faecher), [zustand.faecher]);
+  const reviews = useMemo(() => mitHeutigemFach(zustand.reviews, wohin), [zustand.reviews, wohin]);
+  const sitzungen = useMemo(() => mitHeutigemFach(zustand.sitzungen, wohin), [zustand.sitzungen, wohin]);
+
   /* ------------------------------ Ableitungen ------------------------- */
   const kartenNachStapel = useMemo(() => {
     const karte = new Map();
@@ -94,13 +101,13 @@ function Bruecke({ bestand, probe = false, children }) {
   const nachschlagen = useMemo(() => ({
     kartenVon: (setId) => kartenNachStapel.get(setId) || [],
     stapelVon: (setId) => stapelNachId.get(setId) || null,
-    fachVon: (subjectId) => fachNachId.get(subjectId) || null,
+    fachVon: (subjectId) => fachNachId.get(subjectId) || fachNachId.get(wohin.get(subjectId)) || null,
     /** Das Fach eines Stapels — über die Zuordnung des Stapels. */
     fachDesStapels: (setId) => {
       const s = stapelNachId.get(setId);
       return s?.subjectId ? fachNachId.get(s.subjectId) || null : null;
     },
-  }), [kartenNachStapel, stapelNachId, fachNachId]);
+  }), [kartenNachStapel, stapelNachId, fachNachId, wohin]);
 
   /*
    * Was insgesamt ansteht — eine Zählung für alle Stellen (Navigierleiste,
@@ -154,8 +161,8 @@ function Bruecke({ bestand, probe = false, children }) {
     portionAn ? zustand.reviews : null]);
 
   const wert = useMemo(() => ({
-    ...zustand, faecher, karten, notenfaecher, ...aktionen, ...nachschlagen, kartenNachStapel, offen, probe, stand: ++standNr,
-  }), [zustand, faecher, karten, notenfaecher, nachschlagen, kartenNachStapel, offen]);
+    ...zustand, faecher, karten, notenfaecher, reviews, sitzungen, ...aktionen, ...nachschlagen, kartenNachStapel, offen, probe, stand: ++standNr,
+  }), [zustand, faecher, karten, notenfaecher, reviews, sitzungen, nachschlagen, kartenNachStapel, offen]);
 
   return <Zusammenhang.Provider value={wert}>{children}</Zusammenhang.Provider>;
 }

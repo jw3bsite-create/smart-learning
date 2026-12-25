@@ -2,6 +2,7 @@
  * Papierkorb und Überschriebenes: ansehen, zurückholen, endgültig löschen.
  */
 
+import { fachWohin } from "../fachverweis.js";
 import { geloeschtUm, mitgegangen } from "../papierkorb.js";
 import { unterlegenesInWorten } from "../unterlegen.js";
 import { muster } from "./muster.js";
@@ -33,11 +34,11 @@ export function zurueckholen(kern) {
     const zeit = jetzt();
     const lebt = (r) => ({ ...r, deleted: false, geloescht: undefined, updatedAt: zeit });
     const da = new Set(alles.folders.filter((o) => !o.deleted).map((o) => o.id));
-    const faecher = new Set(lesen().faecher.map((f) => f.id));
+    const faecher = new Set(lesen().faecher.map((f) => f.id)), wohin = fachWohin(lesen().faecher);
     const teil = mitgegangen(alles, art, kennung);
     for (const o of teil.ordner) da.add(o.id);
     /* Ist der Ordner darüber oder das Fach weg, steht es danach frei. */
-    const frei = (r) => ({ ...lebt(r), subjectId: faecher.has(r.subjectId) ? r.subjectId : null });
+    const frei = (r) => ({ ...lebt(r), subjectId: faecher.has(r.subjectId) ? r.subjectId : wohin.get(r.subjectId) || null });
     const ordnerNeu = teil.ordner.map((o) => ({ ...frei(o), parentId: da.has(o.parentId) ? o.parentId : null }));
     const stapelNeu = teil.stapel.map((s) => ({ ...frei(s), folderId: da.has(s.folderId) ? s.folderId : null }));
     const kartenNeu = teil.karten.map(lebt);
