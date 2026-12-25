@@ -10,14 +10,14 @@ Reihenfolge: A, B, E, C, D (nur vorbereiten), dann der Suchtrupp mit `AUFGABEN.m
 | A Wünsche (A1 bis A3) | fertig, zusammengeführt |
 | B Fehler (B1 bis B19) | fertig, unabhängig durchgesehen, zusammengeführt. 1109 Prüfungen, 109 an der nachgebauten Cloud, alle Klicktests bestanden |
 | E Anker und Anglerfisch | fertig, unabhängig durchgesehen, zusammengeführt. 1132 Prüfungen, alle 30 Klickbereiche bestanden |
-| C Klarer machen (C1 bis C25) | fertig, unabhängig durchgesehen, nachgebessert, zusammengeführt. Nur C5 (Fächer zusammenlegen) fehlt noch: gebaut in `bau/zusammen`, beim Abgleich zwischen zwei Geräten noch nicht sicher genug, eine Runde Nachbesserung läuft |
-| Strichliste „Anker leuchtet auf“ | wartet auf die Vorlage |
+| C Klarer machen (C1 bis C25) | fertig, unabhängig durchgesehen, nachgebessert, zusammengeführt. C5 (Fächer zusammenlegen) ist zurückgelegt: Es wurde doch viel Aufwand und greift tief in den Abgleich ein. Die Arbeit liegt im Zweig `bau/zusammen` |
+| Strichliste „Anker leuchtet auf“ | Vorlage ist da, wird gebaut |
 | D Adresse | verschoben: wird ein eigener Auftrag (Wunsch vom 24.12.), siehe „Später“ |
 | Teil 2, Suchtrupp | Funde vom ersten Durchgang liegen in `funde/`, sie werden am neuen Stand nachgeprüft |
 
-**Als Nächstes:** C5 abschließen oder zurücklegen, dann Teil 2.
+**Als Nächstes:** Strichliste, Behebungen aus Teil 2, dann die zweite Veröffentlichung.
 
-**Veröffentlicht** ist seit dem 24.12.2026 der Stand f6bc71f (A, B und E ohne das Rundenende), mit Ja des Nutzers.
+**Veröffentlicht** am 25.12.2026 mit Ja des Nutzers: A, B, E und C (ohne C5). Es folgen Strichliste und die nachgeprüften Funde.
 
 Bilder: [Handy](stand/a-handy.webp), [PC](stand/a-pc.webp) für Block A, [Anker vorher und nachher](stand/e-anker.webp), [Logbuch](stand/e-logbuch.webp), [Rundenende](stand/e-rundenende.webp), [Punkte](stand/c-punkte.webp), [Karten](stand/c-karten.webp), [Hinweis und Stapelname](stand/c-hinweis.webp), [Startseite und Fortschritt](stand/c-start.webp).
 
