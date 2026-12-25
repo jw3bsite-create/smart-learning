@@ -108,14 +108,6 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, knopf, ausDb,
     soll(satz.includes(await zahl()), "unter Mehr steht: " + satz);
     soll(await seite.locator(".faeden > div").count() >= 3, "die Linien fehlen");
   });
-  await schritt("Auswertung: Regel ansehen, Planer rechnen", async () => {
-    await gehe("/auswertung");
-    await seite.locator(".listenzeile").filter({ hasText: "Kernpunkte abhaken" }).click();
-    await seite.locator(".dialog").getByText("Kernpunkten").first().waitFor();
-    await seite.keyboard.press("Escape");
-    await knopf("Planer anpassen").click();
-    await knopf("Noch einmal rechnen").waitFor({ timeout: 45000 });
-  });
   await schritt("Die Runde auf der Startseite zählt zur Lernzeit, eine offen gelassene Startseite nicht", async () => {
     /* Im Prüfbrowser fehlt der Fokus; die Uhr springt vor, damit niemand zwei Minuten wartet. */
     await seite.evaluate(() => { const echt = Date.now; window.__vor = 0; Date.now = () => echt() + window.__vor; document.hasFocus = () => true; });
@@ -178,5 +170,19 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, knopf, ausDb,
     soll(Math.abs((await blatt.boundingBox()).height - hoch) < 1, "das Blatt springt von " + hoch + " auf " + (await blatt.boundingBox()).height);
     soll(await blatt.locator(".fisch").evaluate((e) => getComputedStyle(e).visibility === "visible"), "der Fisch fehlt");
     await seite.keyboard.press("Escape"); await warte(400);
+  });
+  /* Zuletzt, denn die vielen zusätzlichen Antworten verschöben die Zahlen der anderen Schritte. */
+  await schritt("Auswertung: Regel ansehen, der Planer rechnet erst ab genug Wiederholungen", async () => {
+    await gehe("/auswertung");
+    await seite.locator(".listenzeile").filter({ hasText: "Kernpunkte abhaken" }).click();
+    await seite.locator(".dialog").getByText("Kernpunkten").first().waitFor();
+    await seite.keyboard.press("Escape");
+    soll(await knopf("Planer anpassen").isDisabled(), "bei zu wenigen Wiederholungen lässt er sich starten");
+    const da = (await ausDb("reviews")).filter((r) => r.flag === "normal");
+    await einspielen(seite, { reviews: Array.from({ length: 12 }, (_, k) => da.map((r) => ({ ...r, id: r.id + "m" + k, cardId: r.cardId + "m" + k }))).flat() });
+    await seite.reload();
+    await gehe("/auswertung");
+    await knopf("Planer anpassen").click();
+    await knopf("Noch einmal rechnen").waitFor({ timeout: 45000 });
   });
 }
