@@ -135,5 +135,6 @@
 /* Zwei Fächer zusammenlegen (faecher/Zusammenlegen.jsx) */
 .zusammen-namen { display: grid; grid-template-columns: minmax(0, 1fr) calc(104px * var(--gr)); gap: 10px; }
 .zusammen-namen .beschriftung { margin-bottom: 0; }
+.zusammen-namen .feld { margin-top: 8px; }
 .zusammen-frage { padding-left: 14px; }
 .zusammen-frage > p { margin-top: 4px; font-weight: 600; }

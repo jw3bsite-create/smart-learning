@@ -83,7 +83,7 @@ test("Zwei Lernfächer mit Punkten werden eines, in Summe bleibt alles gleich", 
   assert.deepEqual([v.name, v.kurz, v.offen, v.besetzt], ["Inf", "IT", false, false]);
   assert.deepEqual(v.lernfaecher.map((l) => [l.name, l.stapel, l.karten, l.klausuren]), [["Inf", 1, 3, 1], ["IT", 1, 4, 2]]);
   assert.deepEqual([v.amSelbenTag, v.ganzesFach], [true, true]);
-  assert.deepEqual(v.halbjahre.map((h) => [h.id, h.teile.map((t) => t.punkte)]), [["12.1", v.halbjahre[0].teile.map((t) => t.punkte)], ["12.2", [8]]], "der Seminarkurs steht nicht darin");
+  assert.deepEqual(v.halbjahre.map((h) => [h.id, h.teile.map((t) => t.punkte)]), [["12.1", [9, 12]], ["12.2", [8]]], "der Seminarkurs steht nicht darin");
   assert.ok(await b.aktionen.faecherZusammenlegen(plan(f)));
 
   const z = b.lesen();

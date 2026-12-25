@@ -50,7 +50,7 @@ export default function Zusammenlegen({ fachId = null, notenfachId = null, aufSc
   const offen = v.halbjahre.flatMap((h) => h.fragen).filter((f) => !f.gewaehlt).length, name = plan.name.trim();
   const zwei = eintraege.find((e) => e.id === plan.zwei);
   const los = async () => {
-    const ziel = v.halbjahre.find((h) => h.teile.some((t) => t.id === notenfachId))?.teile[0].id;
+    const ziel = v.halbjahre.find((h) => h.teile.some((t) => t.id === notenfachId))?.ziel;
     const zurueck = await faecherZusammenlegen({ ...ganz, name }).catch(() => null);
     aufSchliessen();
     if (!zurueck) { hinweisen({ titel: "Nicht zusammengelegt", text: "Es ließ sich nicht speichern. Beide Fächer sind, wie sie waren." }); return; }

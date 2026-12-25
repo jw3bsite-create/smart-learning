@@ -20,6 +20,7 @@ import { lernfachZu } from "./punkteseite.js";
 
 const klein = (name) => String(name || "").trim().toLowerCase();
 const nachId = (a, b) => (a.id < b.id ? -1 : 1);
+const nachName = (feld) => (a, b) => a[feld].localeCompare(b[feld], "de");
 
 /**
  * Was sich zusammenlegen lässt: jedes Lernfach mit seinen Punkten und jeder
@@ -89,7 +90,7 @@ function halbjahrZusammen(gruppe, wahl, prozent, jetzt) {
     for (const n of sagen) { const t = f.text(n, streit); antworten.set(t, [...(antworten.get(t) || []), n]); }
     const id = ziel.halbjahr + ":" + f.id, gewaehlt = sagen.find((n) => n.id === wahl[id]);
     if (antworten.size > 1) fragen.push({ id, halbjahr: ziel.halbjahr, frage: f.frage, gewaehlt: gewaehlt?.id || null,
-      wahl: [...antworten].map(([name, [n]]) => ({ wert: n.id, name, von: n.fach })) });
+      wahl: [...antworten].map(([name, [n]]) => ({ wert: n.id, name, von: n.fach })).sort(nachName("von")) });
     const gilt = gewaehlt || (f.id === "gewichte" && sagen.find(hatEigeneGewichte)) || sagen[0];
     if (gilt && (antworten.size > 1 || f.id !== "klammer")) ziel = { ...ziel, ...f.nimm(ziel, gruppe.find((n) => n.id === gilt.id)) };
   }
@@ -118,8 +119,8 @@ export function vorschau(z, { eins, zwei, name = "", wahl = {} }) {
   });
   const halbjahre = jeHalbjahr(noten).map((g) => {
     const { ziel: n, fragen } = halbjahrZusammen(g, wahl, z.einstellungen?.notenVerhaeltnis, 0);
-    return { id: n.halbjahr, fragen, punkte: fragen.some((f) => !f.gewaehlt) ? null : fachPunkte(mitVerhaeltnis(n, z.einstellungen?.notenVerhaeltnis)).punkte,
-      teile: g.map((x) => ({ id: x.id, name: x.fach, leistungen: x.leistungen?.length || 0, punkte: fachPunkte(mitVerhaeltnis(x, z.einstellungen?.notenVerhaeltnis)).punkte })) };
+    return { id: n.halbjahr, ziel: n.id, fragen, punkte: fragen.some((f) => !f.gewaehlt) ? null : fachPunkte(mitVerhaeltnis(n, z.einstellungen?.notenVerhaeltnis)).punkte,
+      teile: g.map((x) => ({ id: x.id, name: x.fach, leistungen: x.leistungen?.length || 0, punkte: fachPunkte(mitVerhaeltnis(x, z.einstellungen?.notenVerhaeltnis)).punkte })).sort(nachName("name")) };
   });
   const klausuren = lernfaecher.reduce((n, f) => n + f.klausuren, 0);
   return { name: namen.sort((x, y) => y.length - x.length)[0], kurz, lernfaecher, halbjahre,
