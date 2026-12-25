@@ -103,3 +103,29 @@ test("die Marke ändert sich mit dem Bestand, nicht mit dem Lernen", () => {
   assert.notEqual(bestandsMarke(s, k.slice(0, 1)), m);
   assert.notEqual(bestandsMarke([{ id: "a", updatedAt: 6 }], k), m);
 });
+
+test("gleiche Vorlage, andere Zahlen oder Zeichen: verwandt, nicht doppelt", () => {
+  /* Ein ganzer Bestand drumherum, sonst sind Wörter der Vorlage zu selten. */
+  const rausch = Array.from({ length: 12 }, (_, i) => ["r" + i, "Blatt " + i, i, Array.from({ length: 15 }, (__, j) => ["Was ist wort" + i + "k" + j + "a bei sache" + i + "k" + j + "b?", "Das ist ein ding" + i + "k" + j + "c mit teil" + i + "k" + j + "d"])]);
+  const doppelt = (eins, zwei) => bestand(...rausch, ["a", "Eins", 1, eins], ["b", "Zwei", 2, zwei]).some(istDoppelt);
+  const blatt = (von, f) => Array.from({ length: 12 }, (_, i) => f((von + i * 7) % 9 + 1, (von * 3 + i * 4) % 9 + 1, (von + i) % 5 + 2, von + i));
+  const vorlagen = {
+    steigung: (p, q, r, n) => ["Berechne die Steigung der Geraden durch A(" + p + "|" + q + ") und B(" + r + "|" + p + ")", "m = " + n],
+    ohm: (p, q, r) => ["Berechne den Widerstand bei U = " + p + " V und I = " + r + " A", "R = U / I = " + (p / r).toFixed(1).replace(".", ",") + " Ω"],
+    ableiten: (p, q, r) => ["Leite ab: $f(x)=" + p + "x^3+" + q + "x^2-" + r + "x$", "$f'(x)=" + 3 * p + "x^2+" + 2 * q + "x-" + r + "$"],
+  };
+  for (const [name, f] of Object.entries(vorlagen)) {
+    const eins = blatt(1, f);
+    assert.equal(doppelt(eins, blatt(5, f)), false, name + ": andere Zahlen");
+    assert.equal(doppelt(eins, eins), true, name + ": genaue Kopie");
+    assert.equal(doppelt(eins, eins.map(([x, y]) => [x.replace("Berechne", "Bestimme").replace("Leite ab", "Bilde die Ableitung"), y])), true, name + ": umformuliert");
+  }
+  const loesen = (z) => blatt(1, (p, q, r) => ["Löse $x^2" + z + p + "x+" + q + "=0$ nach x auf", "$x_1=" + p + "$, $x_2=" + r + "$"]);
+  assert.equal(doppelt(loesen("+"), loesen("-")), false, "nur das Vorzeichen ist anders");
+  const winkel = blatt(1, (p) => ["Leite $" + p + "\\sin(x)$ ab", "$" + p + "\\cos(x)$"]);
+  assert.equal(doppelt(winkel, blatt(1, (p) => ["Leite $" + p + "\\cos(x)$ ab", "$" + p + "\\sin(x)$"])), false, "nur Sinus und Kosinus sind vertauscht");
+  /* Dieselbe Formel, einmal gesetzt und einmal getippt; Bindestriche und Aufzählungen sind keine Zeichen. */
+  assert.equal(doppelt(loesen("-"), loesen("-").map(([x, y]) => [x.replace("$x^2-", "x² - ").replace("$ nach", " nach").replace("+", " + "), y])), true);
+  const text = LOBBY.map(([x, y]) => [x, "- " + y + " z. B. im E-Mail-Verkehr seit 1949"]);
+  assert.equal(doppelt(text, text.map(([x, y]) => [x, y.replace("- ", "• ").replace("z. B.", "etwa")])), true);
+});

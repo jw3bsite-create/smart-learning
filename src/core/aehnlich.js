@@ -22,12 +22,30 @@ const HAEUFIG = 80;         // Wörter in mehr Karten als hier taugen nicht zum 
 
 const klein = (text) => alsKlartext(String(text || "")).toLocaleLowerCase("de").match(/[\p{L}\p{N}]+/gu) || [];
 
+/*
+ * Zahlen und Formeln einer Seite in ihrer Folge. Aufgaben nach einer Vorlage
+ * haben dieselben Wörter und andere Zahlen, manchmal nur ein anderes
+ * Vorzeichen: Das sind zwei Aufgaben. Buchstaben zählen nur neben einem
+ * Rechenzeichen, ein Strich nur zwischen Teilen einer Formel; Aufzählung,
+ * Bindestrich und „z. B.“ ändern nichts.
+ */
+const MATHE = /(?:\d+|(?<!\p{L})(?:arc)?(?:sin|cos|tan|ln|log|lg|exp|lim)(?!\p{L})|(?<!\p{L})\p{L}(?!\p{L})|[\p{Sm}\-*/^·:√∛'′()[\]{}|.,;_\s])+/gu;
+function formelzeichen(text) {
+  const t = alsKlartext(String(text || "")).normalize("NFKC").replace(/[−–]/g, "-").replace(/[·⋅×]/g, "*").replace(/^\s*[-*•]\s+/gm, "");
+  return (t.match(MATHE) || []).map((lauf) => {
+    const eng = lauf.replace(/[\s()[\]{}|.,;:_^]/g, "").replace(/^\*+|[-*/]+$/g, "");
+    return /[\p{Sm}\-*/√∛]|sin|cos|tan|ln|log|lg|exp|lim/u.test(eng) ? eng : eng.replace(/\D/g, "");
+  }).join("");
+}
+
 function zerlegt(karte) {
   const { frage, antwort, frageBild } = seitenFuer(karte, "td");
   const vorn = klein(frage), hinten = klein(antwort);
   const worte = new Set([...vorn, ...hinten]);
   if (frageBild && typeof frageBild === "string") worte.add("bild:" + frageBild);
-  return { karte, vorn: vorn.join(" "), hinten: hinten.join(" "), worte };
+  let zeichen = null;
+  return { karte, vorn: vorn.join(" "), hinten: hinten.join(" "), worte,
+    get zeichen() { return (zeichen ??= formelzeichen(frage) + "¦" + formelzeichen(antwort)); } };
 }
 
 /** „Lobbyismus (2)“, „Lobbyismus 18.12.“ und „Kopie von Lobbyismus“ heißen gleich. */
@@ -36,7 +54,7 @@ const titelKern = (titel) => klein(titel).filter((w) => !/^\d+$/.test(w) && !["k
 /**
  * Alle Paare ähnlicher Stapel, die ähnlichsten zuerst. In jedem Paar steht
  * links der ältere.
- * → [{ a, b, paare: [{ a: Karte, b: Karte, gleich, naehe, antwortGleich }], nurA, nurB, anteil }]
+ * → [{ a, b, paare: [{ a: Karte, b: Karte, gleich, naehe, formel, antwortGleich }], nurA, nurB, anteil }]
  */
 export function aehnlicheStapel(stapel, kartenNachStapel) {
   const suche = aehnlichSuche(stapel, kartenNachStapel);
@@ -78,7 +96,7 @@ export function* aehnlichSuche(stapel, kartenNachStapel) {
     const [p, q, k, l] = x.karte.setId < y.karte.setId ? [i, j, x, y] : [j, i, y, x];
     const name = k.karte.setId + "|" + l.karte.setId;
     if (!treffer.has(name)) treffer.set(name, []);
-    treffer.get(name).push({ i: p, j: q, wert, gleich, naehe });
+    treffer.get(name).push({ i: p, j: q, wert, gleich, naehe, formel: x.zeichen === y.zeichen });
   };
   for (let i = 0; i < alle.length; i += 1) {
     const z = alle[i];
@@ -111,10 +129,10 @@ export function* aehnlichSuche(stapel, kartenNachStapel) {
   for (const [name, liste] of treffer) {
     const [eins, zwei] = name.split("|").map((id) => nachId.get(id));
     const vergeben = new Set(), paare = [];
-    for (const t of liste.sort((x, y) => y.wert - x.wert)) {
+    for (const t of liste.sort((x, y) => y.wert - x.wert || y.formel - x.formel)) {
       if (vergeben.has(t.i) || vergeben.has(t.j)) continue;
       vergeben.add(t.i); vergeben.add(t.j);
-      paare.push({ a: alle[t.i].karte, b: alle[t.j].karte, gleich: t.gleich, naehe: t.naehe, antwortGleich: alle[t.i].hinten === alle[t.j].hinten });
+      paare.push({ a: alle[t.i].karte, b: alle[t.j].karte, gleich: t.gleich, naehe: t.naehe, formel: t.formel, antwortGleich: alle[t.i].hinten === alle[t.j].hinten });
     }
     yield;
     const [ka, kb] = [eins, zwei].map((s) => (kartenNachStapel.get(s.id) || []).filter((k) => !k.deleted));
@@ -139,10 +157,11 @@ const DOPPELT_GROSS = 0.6;     // … und so viel des größeren, sonst ist eine
 /**
  * Ist es dasselbe Blatt, zweimal eingelesen? Hier zählen nur Karten, deren
  * beide Seiten sich gleichen: „Übersetze.“ mit zwei verschiedenen Antworten
- * sind zwei Karten, und der gleiche Name allein sagt nichts.
+ * sind zwei Karten, ebenso dieselbe Aufgabe mit anderen Zahlen (`formel`), und
+ * der gleiche Name allein sagt nichts.
  */
 export function istDoppelt(p) {
-  const gleiche = p.paare.filter((x) => x.naehe >= GLEICH).length;
+  const gleiche = p.paare.filter((x) => x.naehe >= GLEICH && x.formel).length;
   const a = p.paare.length + p.nurA.length, b = p.paare.length + p.nurB.length;
   return gleiche >= MINDESTENS && gleiche >= DOPPELT_KLEIN * Math.min(a, b) && gleiche >= DOPPELT_GROSS * Math.max(a, b);
 }

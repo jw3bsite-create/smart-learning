@@ -113,7 +113,8 @@ Türsteher (daten.md, 219).
   Lernstand, und das entscheidet der Nutzer. Für den Vorschlag auf der Startseite sucht
   `ui/doppelte.js` im Leerlauf, in Stücken von wenigen Millisekunden, höchstens einmal je Änderung
   an Stapeln und Karten (`bestandsMarke`), und merkt sich die Funde im Gerät. Vorgeschlagen wird nur
-  wirklich Doppeltes (`istDoppelt`): Bloß Verwandtes zeigt allein die Seite. Weggetippt ist ein
+  wirklich Doppeltes (`istDoppelt`): Bloß Verwandtes zeigt allein die Seite. Zahlen und Zeichen
+  müssen in Folge stimmen (`formelzeichen`), sonst gälten zwei Übungsblätter nach einer Vorlage als eines. Weggetippt ist ein
   Fund auf allen Geräten (217), ein neuer kommt trotzdem.
 
 ## Papierkorb
