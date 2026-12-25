@@ -119,8 +119,17 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, weg, knopf, t
     soll(await imBlatt("Anlegen").isDisabled(), "ohne Namen lässt sie sich anlegen");
     await blatt().getByLabel("Name der Art").fill("GFS"); await imBlatt("Anlegen").click(); await warte(400);
     soll((await fach("Chemie")).sorten.some((s) => s.name === "GFS" && s.art === "muendlich"), "GFS fehlt");
-    await blatt().getByLabel("Name der Sorte").last().fill(""); await blatt().getByLabel("Name der Sorte").last().blur(); await warte(300);
-    soll((await fach("Chemie")).sorten.every((s) => s.name) && await blatt().getByLabel("Name der Sorte").last().inputValue() === "GFS", "der Name ließ sich leeren");
+    /* Mit echten Tasten: Zeichen für Zeichen wird unterwegs auch „G“ gespeichert, `fill("")` sähe das nicht. */
+    const feld = blatt().getByLabel("Name der Sorte").last(), gespeichert = async () => (await fach("Chemie")).sorten.filter((s) => s.art === "muendlich").map((s) => s.name).join();
+    await feld.click(); await seite.keyboard.press("End");
+    for (let i = 0; i < 3; i += 1) await seite.keyboard.press("Backspace");
+    await warte(300);
+    soll((await feld.inputValue()) === "" && (await gespeichert()) === "GFS", "leer steht da „" + await feld.inputValue() + "“, gespeichert „" + await gespeichert() + "“");
+    await feld.blur(); await warte(300);
+    soll((await gespeichert()) === "GFS" && await feld.inputValue() === "GFS", "nach dem Verlassen steht da „" + await feld.inputValue() + "“, gespeichert „" + await gespeichert() + "“");
+    await feld.click(); await seite.keyboard.press("End"); await seite.keyboard.type(" 1"); await feld.blur(); await warte(300);
+    soll((await gespeichert()) === "GFS 1", "ein neuer Name kommt nicht an: " + await gespeichert());
+    await feld.fill("GFS"); await feld.blur(); await warte(300);
     await imBlatt("Sorte Klassenarbeit entfernen").click(); await warte(300);
     const l = (await fach("Chemie")).leistungen;
     soll(l.some((x) => x.was.startsWith("Klassenarbeit") && x.sorte === null), JSON.stringify(l));

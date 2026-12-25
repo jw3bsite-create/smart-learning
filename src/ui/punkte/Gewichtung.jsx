@@ -125,9 +125,10 @@ export function Sorten({ notenfach, aufSchliessen }) {
   );
 }
 
-/** Der Name einer Sorte. Leer gespeichert wird er nie: Wer das Feld leer verlässt, hat wieder den alten. */
+/** Der Name einer Sorte. Leer gespeichert wird er nie: Ist das Feld leer, gilt wieder der Name von vor dem Tippen. */
 function SortenName({ name, setzen }) {
-  const [text, setText] = useState(name);
-  return <input className="feld" value={text} placeholder="etwa GFS" aria-label="Name der Sorte" onBlur={() => { if (!text.trim()) setText(name); }}
-    onChange={(e) => { setText(e.target.value); if (e.target.value.trim()) setzen(e.target.value); }} />;
+  const [text, setText] = useState(name), vorher = useRef(name);
+  return <input className="feld" value={text} placeholder="etwa GFS" aria-label="Name der Sorte" onFocus={() => { vorher.current = name; }}
+    onBlur={() => { if (!text.trim()) setText(vorher.current); }}
+    onChange={(e) => { setText(e.target.value); setzen(e.target.value.trim() ? e.target.value : vorher.current); }} />;
 }
