@@ -33,8 +33,17 @@ import { FSRSAlgorithm, generatorParameters, default_w, CLAMP_PARAMETERS } from 
 import { lerntagBeginn } from "./util.js";
 
 export const MINDEST_WIEDERHOLUNGEN = 1000;
-/** So viel besser müssen die eigenen Werte an den Prüfabfragen sein. Darunter ist es meist Zufall. */
-const DEUTLICH = 0.01;
+/**
+ * So viele Standardfehler muss der Vorsprung an den Prüfabfragen betragen. Jede noch so
+ * kleine Verbesserung zu empfehlen hieß in vier von zehn Fällen, Zufall zu empfehlen.
+ */
+const DEUTLICH = 2;
+/** Der mittlere Vorsprung je Abfrage, gemessen an seiner Streuung. */
+function vorsprung(alt, neu) {
+  const d = alt.map((x, i) => x - neu[i]), n = d.length, m = d.reduce((a, b) => a + b, 0) / n;
+  const streuung = Math.sqrt(d.reduce((a, b) => a + (b - m) ** 2, 0) / (n - 1) / n);
+  return streuung > 0 ? m / streuung : 0;
+}
 export const VORGABE = [...default_w];
 const GRENZEN = CLAMP_PARAMETERS(2, true);
 const ZUG = 2;
@@ -92,8 +101,9 @@ function algorithmus(w) {
 /**
  * Wie gut Parameter die Folgen vorhersagen.
  * → { verlust, n, rmse } — rmse über zehn Eimer der vorhergesagten R.
+ * `je` sammelt den Verlust jeder einzelnen Vorhersage.
  */
-export function bewerten(w, folgen) {
+export function bewerten(w, folgen, je = null) {
   const alg = algorithmus(w);
   let summe = 0, n = 0;
   const eimer = Array.from({ length: 10 }, () => ({ r: 0, y: 0, n: 0 }));
@@ -104,7 +114,8 @@ export function bewerten(w, folgen) {
       if (zustand && t >= 1) {
         const r = Math.min(1 - 1e-6, Math.max(1e-6, alg.forgetting_curve(t, zustand.stability)));
         const y = note > 1 ? 1 : 0;
-        summe += -(y * Math.log(r) + (1 - y) * Math.log(1 - r));
+        const v = -(y * Math.log(r) + (1 - y) * Math.log(1 - r));
+        summe += v; je?.push(v);
         n += 1;
         const e = eimer[Math.min(9, Math.floor(r * 10))];
         e.r += r; e.y += y; e.n += 1;
@@ -178,11 +189,12 @@ export async function optimieren(reviews, { runden = 40, fortschritt = () => {},
     if (!bewegt) break;
   }
 
-  const vorher = { anpassen: bewerten(VORGABE, anpassen), pruefen: bewerten(VORGABE, pruefen) };
-  const nachher = { anpassen: bewerten(w, anpassen), pruefen: bewerten(w, pruefen) };
-  // Empfohlen nur mit genug Prüfdaten und wenn es *dort* besser wird.
+  const jeVorher = [], jeNachher = [];
+  const vorher = { anpassen: bewerten(VORGABE, anpassen), pruefen: bewerten(VORGABE, pruefen, jeVorher) };
+  const nachher = { anpassen: bewerten(w, anpassen), pruefen: bewerten(w, pruefen, jeNachher) };
+  // Empfohlen nur mit genug Prüfdaten und wenn es *dort* deutlich besser wird.
   const empfohlen = nachher.pruefen.n >= 30 && vorher.pruefen.verlust !== null
-    && nachher.pruefen.verlust < vorher.pruefen.verlust * (1 - DEUTLICH);
+    && vorsprung(jeVorher, jeNachher) >= DEUTLICH;
   return {
     genug: true, wiederholungen: anzahl, w: w.map((x) => Math.round(x * 10000) / 10000),
     vorher, nachher, empfohlen, runden: gelaufen,
@@ -204,5 +216,6 @@ export function ergebnisInWorten(e) {
   if (v === null || e.nachher.pruefen.n < 30) return "Die Prüfmenge ist noch zu klein für ein Urteil.";
   const rel = (v - n) / v;
   if (rel <= 0) return "Die angepassten Parameter sagen deine Antworten nicht besser voraus als die Vorgaben. Bleib bei den Vorgaben.";
+  if (!e.empfohlen) return "Die angepassten Parameter treffen deine Antworten etwas besser, aber das kann Zufall sein. Bleib bei den Vorgaben.";
   return "Die angepassten Parameter sagen deine Antworten um " + String(Math.round(rel * 1000) / 10).replace(".", ",") + " % besser voraus (an Abfragen, die beim Anpassen nicht mitrechneten).";
 }

@@ -14,7 +14,7 @@ const mitKarte = async ({ handy, pc }) => {
   await handy(async () => { const s = await A.stapelAnlegen("S"); await A.karteAnlegen(s.id, "a", "b"); });
   await einig(handy, pc);
 };
-const punkte = () => b.lesen().notenfaecher.map((n) => n.leistungen.map((l) => l.punkte).sort((x, y) => x - y));
+const jeFach = () => b.lesen().notenfaecher.map((n) => n.leistungen.map((l) => l.punkte).sort((x, y) => x - y));
 const fall = (name, fn, wahl) => test(name, { concurrency: true }, () => mitGeraeten(fn, wahl));
 
 fall("Punkte: dasselbe Fach, auf beiden Geräten je eine Leistung", async ({ handy, pc }) => {
@@ -310,3 +310,41 @@ for (const saat of (process.env.SAATEN || "1,2,3,4").split(",").map(Number))
         && d.cardstates.every((k) => s.zustaende[k.id]?.updatedAt === k.updatedAt);
     }));
   });
+
+/* Die folgenden Fälle verloren oder verdoppelten beim Abgleich wirklich etwas. */
+
+const infUndIt = async ({ handy, pc }) => {
+  await handy(async () => {
+    for (const name of ["Inf", "IT"]) {
+      const n = await A.notenfachAnlegen({ fach: name, halbjahr: "J1.1" });
+      await A.leistungAnlegen(n.id, { punkte: name === "IT" ? 11 : 7 });
+    }
+  });
+  await einig(handy, pc);
+};
+/** Die Punkte je Fach; beide Geräte müssen dasselbe zeigen. */
+const fachUndPunkte = () => b.lesen().notenfaecher.map((n) => n.fach + ": " + n.leistungen.map((l) => l.punkte).sort((x, y) => x - y).join()).sort();
+
+const kopieZurueck = async () => {
+  const k = (await db.sicherungen()).filter((s) => s.grund === wert).sort((x, y) => y.zeit - x.zeit)[0];
+  await A.ausSicherung(await db.kopieAlsSicherung(k.id), true);
+};
+
+fall("Eine Kopie zurückgeholt: Es gilt genau ihr Stand, auch was seither eingetragen, geändert oder gelöscht wurde", async ({ handy, pc }) => {
+  await infUndIt({ handy, pc });
+  await handy(async () => {
+    await A.leistungAnlegen(b.lesen().notenfaecher.find((n) => n.fach === "IT").id, { punkte: 12 });
+    await db.sicherungAnlegen("probe");
+  });
+  await einig(handy, pc);
+  await pc(async () => {
+    const inf = b.lesen().notenfaecher.find((n) => n.fach === "Inf"), it = b.lesen().notenfaecher.find((n) => n.fach === "IT");
+    await A.leistungAnlegen(inf.id, { punkte: 3 });
+    await A.leistungAendern(it.id, it.leistungen.find((l) => l.punkte === 11).id, { punkte: 1 });
+    await A.leistungLoeschen(it.id, it.leistungen.find((l) => l.punkte === 12).id);
+  });
+  await einig(pc, handy);
+  await handy(kopieZurueck, "probe");
+  await einig(handy, pc, handy);
+  for (const g of [handy, pc]) assert.deepEqual(await g(fachUndPunkte), ["IT: 11,12", "Inf: 7"]);
+});

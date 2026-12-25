@@ -240,8 +240,8 @@ und `ui/abrufen/*` zeichnen. Prüfungen: `abruflauf`, `ablauf`, `runde`,
   sie im Plan. Aussortiert ist `nichtRelevant`. Fehlt alles, bleibt die Karte im Plan wie
   immer. Entscheidend ist `istRelevant` in `core/model.js`, nie eine eigene Abfrage.
 - **(139)** Eigene Planer-Parameter (`core/optimierer.js`): Mustersuche gegen die eigene
-  Historie mit Zug zu den Vorgaben, ab `MINDEST_WIEDERHOLUNGEN`; jede fünfte Abfrage ist
-  Prüfmenge. Übernommen nur per Knopf, wirksam über `parameterSetzen`, gesetzt nur vom
+  Historie mit Zug zu den Vorgaben, ab `MINDEST_WIEDERHOLUNGEN` (1000); jede fünfte Abfrage ist
+  Prüfmenge, empfohlen nur bei einem Vorsprung über dem Zufall. Übernommen nur per Knopf, wirksam über `parameterSetzen`, gesetzt nur vom
   Datenspeicher. Bestehende Lernstände werden nicht neu gerechnet.
 - **(216)** Der Lernstand folgt aus den Antworten (`core/lernstand.js`): `spur` zählt, aus
   welchen er entstand; passt sie nach dem Abgleich nicht, wird nachgerechnet. FSRS streut
