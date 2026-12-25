@@ -12,7 +12,7 @@ export function modellOrt(zugang, { telefon = false, sicher = false } = {}) {
 
 /** Was vor dem Schreiben dasteht, wenn kein Modell antwortet; `lage` ist "aus" | "nie" | "weg" | "da". */
 export function ohneModell(zugang, lage) {
-  if (lage === "nie") return "Von hier aus ist kein Sprachmodell erreichbar. Schreiben kannst du trotzdem. Läuft eines auf deinem PC, lässt du die Erklärung dort prüfen.";
+  if (lage === "nie") return "Hier ist kein Sprachmodell erreichbar. Schreiben kannst du trotzdem, prüfen geht am PC, wenn dort eines läuft.";
   if (lage !== "weg") return "";
   return (zugang.anbieter === "lmstudio" ? "Das Sprachmodell läuft auf deinem PC und ist gerade nicht erreichbar." : "Das Sprachmodell ist gerade nicht erreichbar.")
     + " Schreiben kannst du trotzdem, prüfen geht, sobald es wieder antwortet.";

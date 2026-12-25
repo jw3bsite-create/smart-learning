@@ -117,7 +117,7 @@ function Schreiben({ erklaerung, aufSchliessen }) {
         {fehler && <p className="fehlt" role="alert">{fehler}</p>}
       </main>
       <footer className="ueben-unten">
-        {modell.satz && <p className="neben" role="status">{modell.satz}</p>}
+        {modell.satz && <p className="neben modell-weg" role="status">{modell.satz}</p>}
         {lage === "fertig" && unveraendert ? <Knopf art="voll breit" onClick={aufSchliessen}>Fertig</Knopf>
           : mitKi === false ? <Knopf art="voll breit" disabled={!n || unveraendert} onClick={nurBehalten}>Fassung behalten</Knopf>
             : <Knopf art="voll breit" disabled={laeuft || zuKurz || mitKi === null} onClick={pruefen}>{laeuft ? "Wird gelesen …" : zuKurz ? "Noch etwas kurz" : erklaerung.runden ? "Noch einmal prüfen" : "Lücken finden"}</Knopf>}

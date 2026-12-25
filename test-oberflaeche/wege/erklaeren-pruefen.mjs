@@ -15,7 +15,7 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, knopf }) {
     soll((await feld().inputValue()).startsWith("Pflanzen machen"), "der Entwurf ist weg");
   });
   await schritt("ohne Sprachmodell wird die Fassung behalten", async () => {
-    await seite.getByText("Von hier aus ist kein Sprachmodell erreichbar.").waitFor();
+    await seite.getByText("Hier ist kein Sprachmodell erreichbar.").waitFor();
     await unten("behalten").click();
     await gehe("/erklaeren");
     await seite.locator(".listenzeile").filter({ hasText: "Photosynthese" }).filter({ hasText: "Nicht geprüft" }).waitFor();
