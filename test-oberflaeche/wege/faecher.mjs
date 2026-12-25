@@ -160,7 +160,8 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, weg, knopf, t
   const zwei = (geloescht) => { const zeit = Date.now() + (geloescht ? 60000 : 0), satz = (x) => ({ createdAt: zeit, updatedAt: zeit, deleted: geloescht, ...x });
     return einspielen(seite, {
       subjects: [["x1", "Inf"], ["x2", "IT"]].map(([id, name], i) => satz({ id, name, farbe: "#5b8bff", neuProTag: 4, zielRetention: 0.9, richtungen: ["td"], reihenfolge: 90 + i })),
-      sets: [["y1", "Netze", "x1"], ["y2", "Java", "x2"]].map(([id, title, subjectId]) => satz({ id, title, subjectId, folderId: null })),
+      folders: [satz({ id: "w1", name: "Protokolle", parentId: null, subjectId: "x1" })],
+      sets: [["y1", "Netze", "x1", "w1"], ["y2", "Java", "x2", null]].map(([id, title, subjectId, folderId]) => satz({ id, title, subjectId, folderId })),
       cards: [["z1", "y1"], ["z2", "y2"]].map(([id, setId]) => satz({ id, setId, term: id, definition: "x", order: 0 })),
       noten: [["n1", "Inf", "x1", 7, 9], ["n2", "IT", "x2", 11, 12]].map(([id, fach, subjectId, punkte, endpunkte]) => satz({ id, fach, subjectId, halbjahr: "12.2", endpunkte,
         leistungen: [{ id: "l" + id, art: "schriftlich", punkte, gewicht: 1, was: "", zeit, geaendert: zeit }], artGewicht: { schriftlich: 1, muendlich: 1, praktisch: 1 } })) }); };
@@ -183,6 +184,10 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, weg, knopf, t
     /* Die Adresse des alten Fachs führt ins neue, die Meldung bleibt dabei stehen. */
     await gehe("/fach/x1", 800);
     soll(await weg() === "/fach/x2", "Weg: " + await weg());
+    /* Eine Runde, die noch mit dem Ordner des alten Fachs begann, geht weiter. */
+    await gehe("/abrufen/x1/ordner/w1", 800);
+    soll(await seite.locator(".abrufen .einschaetzung button").count() === 3, "die Runde des alten Fachs ist leer: " + (await text("main")).slice(0, 120));
+    await seite.evaluate(() => localStorage.removeItem("kk:abrufRunden")); await gehe("/fach/x2", 700);
     await seite.locator(".meldung button").click(); await warte(900);
     soll((await ausDb("subjects")).filter((f) => ["x1", "x2"].includes(f.id) && !f.deleted).map((f) => f.name).sort().join() === "IT,Inf", "nicht zurückgenommen");
     soll((await ausDb("sets")).find((s) => s.id === "y1").subjectId === "x1", "der Stapel blieb drüben");

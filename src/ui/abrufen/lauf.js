@@ -74,7 +74,7 @@ export function useAbruflauf(orte) {
 
   /* ------------------------------- Der Plan ------------------------------ */
   const erlaubt = useMemo(() => (stapelAuswahl && fachId ? new Set(stapelAuswahl)
-    : ordnerAuswahl && fachId ? abrufStapel(stapel, ordner, fachId, ordnerAuswahl) : null), [stapel, ordner]);
+    : ordnerAuswahl && fachId ? abrufStapel(stapel, ordner, fach?.id, ordnerAuswahl) : null), [stapel, ordner]);
   const stapelVon = useCallback((id) => (!erlaubt || erlaubt.has(id) ? alleStapelVon(id) : null), [erlaubt, alleStapelVon]);
   const plan = (mehr = {}) => ({
     karten, zustaende, stapelVon, faecher, fach, faecherIds, stapel, ordner, groesse: vorgabe,
