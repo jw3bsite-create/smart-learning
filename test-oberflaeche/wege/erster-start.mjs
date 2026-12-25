@@ -26,7 +26,9 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, knopf, ausDb,
   await schritt("die Startseite begrüßt und zeigt den nächsten Schritt", async () => {
     await gehe("/start");
     await seite.getByRole("heading").first().waitFor({ timeout: 8000 });
-    soll(await seite.locator(".start-leer .knopf").count(), "kein nächster Schritt");
+    await knopf("Erstes Fach anlegen").click();
+    await seite.locator(".dialog").getByPlaceholder("Name, etwa Physik").waitFor();
+    await seite.keyboard.press("Escape"); await warte(400);
   });
   await schritt("Abrufen ohne Karten führt zum Anlegen", async () => {
     await gehe("/abrufen/alle");

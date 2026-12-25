@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useDaten } from "../../core/store.jsx";
 import {
-  ABI_MAX, HALBJAHR_IDS, PUNKTE_MAX, abiStand, faecherIm, fachPunkte, halbjahrBedarf, punkteAnzeige, punkteText, uebernahmeVorschlaege,
+  ABI_MAX, HALBJAHR_IDS, PUNKTE_MAX, abiStand, ausVorlage, faecherIm, fachPunkte, halbjahrBedarf, punkteAnzeige, punkteText, uebernahmeVorschlaege,
 } from "../../core/noten.js";
 import { abiLage, abiSatz, halbjahrLage, mitKomma, mitProbe, offeneSatz, rotSatz, schnittSatz } from "../../core/punkteseite.js";
 import { aufzaehlung, ausVorigem, fehlendeFaecher, gefragtKennung, ohneKennung, ohneSatz, vorigesHalbjahr } from "../../core/halbjahrwechsel.js";
@@ -16,7 +16,7 @@ import { stellenGelesen } from "../stellen.js";
 import { beantworten, useBeantwortet } from "./beantwortet.js";
 import Saeule from "./Saeule.jsx";
 import Eintragen from "./Eintragen.jsx";
-import { Anzeige, FachAnlegen, FaecherUebernehmen, GewichtungAlle, ZielBlatt, Ziele, ausVorlage } from "./Blaetter.jsx";
+import { Anzeige, FachAnlegen, FaecherUebernehmen, GewichtungAlle, ZielBlatt, Ziele } from "./Blaetter.jsx";
 
 const NAME = (h) => (h === "abi" ? "Abi" : h);
 

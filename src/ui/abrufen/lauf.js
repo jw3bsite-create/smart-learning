@@ -14,8 +14,7 @@ import { rundeBauen, rundeBeginnen, rundeNachziehen, mitAugenblick, endspurtStap
 import { rundeSchnappschuss, rundenOrt, anderswoBeantwortet } from "../../core/runde.js";
 import { erinnerungVorbei, hinweisFrei, HINWEIS_NACH_MS } from "../../core/ablauf.js";
 import { aufgabeTeile, frageText } from "../../core/aufgabenteile.js";
-import { baueWeitere, weitereZaehlung, heuteAnstehend, tageBisPruefung, CRAM_AB_TAGEN,
-  faelligJeTag, zustaendeImPlan } from "../../core/warteschlange.js";
+import { baueWeitere, weitereZaehlung, heuteAnstehend, morgenAnstehend, tageBisPruefung, CRAM_AB_TAGEN } from "../../core/warteschlange.js";
 import { zeitenAusVerlauf, stapelMedian, referenz, kappen, ersterVersuch, werteFuer, istProblemkarte } from "../../core/wiedervorlage.js";
 import { NOTEN, KONFIDENZ, neuerZustand } from "../../core/fsrs.js";
 import { vorschau, standNachAenderung } from "../../core/lernstand.js";
@@ -63,7 +62,7 @@ const neueKennung = () => "r" + Date.now().toString(36) + Math.random().toString
 
 export function useAbruflauf(orte) {
   const { fachId = null, faecherIds = null, ordnerAuswahl = null, stapelAuswahl = null, startSchluessel = null,
-    brueckeSchluessel = null, ganzerStapel = false, aufStart = false } = orte;
+    brueckeSchluessel = null, ganzerStapel = false, endspurt: alsEndspurt = false, aufStart = false } = orte;
   const daten = useDaten();
   const { karten, zustaende, stapelVon: alleStapelVon, faecher, fachVon, einstellungen, stapel, ordner, reviews, verlaufDa, probe, offen,
     abrufVerbuchen, abrufZuruecknehmen, karteAendern, sitzungMerken, erklaerungAnlegen } = daten;
@@ -71,20 +70,22 @@ export function useAbruflauf(orte) {
   const danach = aktiv(einstellungen, "m2");
   const einTipp = aktiv(einstellungen, "f1");
   const [vorgabe] = useMerker("abrufGroesse", VORGABE_MENGE);
-  const ort = useMemo(() => rundenOrt({ fachId, faecherIds, ordnerAuswahl, stapelAuswahl, bruecke: brueckeSchluessel, ganz: ganzerStapel }), []);
+  const ort = useMemo(() => rundenOrt({ fachId, faecherIds, ordnerAuswahl, stapelAuswahl, bruecke: brueckeSchluessel, ganz: ganzerStapel, endspurt: alsEndspurt }), []);
 
   /* ------------------------------- Der Plan ------------------------------ */
   const erlaubt = useMemo(() => (stapelAuswahl && fachId ? new Set(stapelAuswahl)
     : ordnerAuswahl && fachId ? abrufStapel(stapel, ordner, fachId, ordnerAuswahl) : null), [stapel, ordner]);
   const stapelVon = useCallback((id) => (!erlaubt || erlaubt.has(id) ? alleStapelVon(id) : null), [erlaubt, alleStapelVon]);
   const plan = (mehr = {}) => ({
-    karten, zustaende, stapelVon, faecher, fach, faecherIds, stapel, ordner, groesse: vorgabe,
+    karten, zustaende, stapelVon, faecher, fach, faecherIds, stapel, ordner, reviews, groesse: vorgabe,
     gewicht: gewichtNachKlausur(faecher, stapel, ordner, Date.now(), klausurHoechst(einstellungen)),
     sanft: aktiv(einstellungen, "f5"),
     /* Die Tagesportion gilt nur über alle Fächer. Ist sie geschafft, bekommt,
        wer trotzdem weitermacht, eine gewöhnliche Runde. */
     portion: !fachId && !faecherIds && offen?.portion && offen.heute > 0 ? offen.heute : null, ...mehr,
   });
+
+  const imEndspurt = { endspurt: true, stapelVon: endspurtStapel(stapelVon, fach, stapel, ordner) };
 
   const [anfang] = useState(() => {
     const gewuenscht = aufStart ? null : gewuenschteGroesse();
@@ -95,7 +96,7 @@ export function useAbruflauf(orte) {
     const gespeichert = neu ? null : rundeLaden(ort.basis) || (mit && !mit.id && mit.lauf.aufgaben.length
       ? rundeSchnappschuss({ id: null, ...ort, titel: mit.titel, sitzung: mit.lauf, ...mit.lauf, zeit: mit.uhren.beginn }) : null);
     const beginn = rundeBeginnen(plan({ groesse: gewuenscht || vorgabe, bruecke: brueckeSchluessel, ...(gewuenscht ? { portion: null } : {}),
-      ganzerStapel: ganzerStapel && stapelAuswahl?.length === 1 ? alleStapelVon(stapelAuswahl[0]) : null }), {
+      ganzerStapel: ganzerStapel && stapelAuswahl?.length === 1 ? alleStapelVon(stapelAuswahl[0]) : null, ...(alsEndspurt && fach ? imEndspurt : {}) }), {
       gespeichert, start: startSchluessel, danach });
     return { titel: gespeichert?.titel || orte.titel, gesichert: gespeichert?.zeit || 0, ...mitAugenblick(beginn, mit, { gespeichert }) };
   });
@@ -462,12 +463,12 @@ export function useAbruflauf(orte) {
   const tageBis = tageBisPruefung(fach);
   const endspurt = tageBis !== null && tageBis >= 0 && tageBis <= CRAM_AB_TAGEN ? {
     tage: tageBis, name: fach.naechsteKlausur?.name || "",
-    los: () => beginnen(rundeBauen(plan({ endspurt: true, stapelVon: endspurtStapel(stapelVon, fach, stapel, ordner) })), { cram: true }),
+    los: () => beginnen(rundeBauen(plan(imEndspurt)), { cram: true }),
   } : null;
   /** Was nach der Runde noch wartet: heute Fälliges, morgen, Neues und Vorziehbares. */
   const ausblick = useMemo(() => (lauf.fertig || !lauf.aufgaben.length ? {
     offen: heuteAnstehend({ karten, zustaende, stapelVon, faecherVon: () => faecher, fach, faecherIds }).gesamt,
-    morgen: faelligJeTag(zustaendeImPlan(karten, zustaende, stapelVon, fachId), 2).eimer[1] || 0,
+    morgen: morgenAnstehend({ karten, zustaende, stapelVon, faecherVon: () => faecher, fach, faecherIds }).gesamt,
     ...weitereZaehlung(weitere),
   } : null), [lauf.fertig, lauf.aufgaben.length, zustaende]);
 

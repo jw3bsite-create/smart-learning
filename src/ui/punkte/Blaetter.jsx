@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { useDaten } from "../../core/store.jsx";
 import {
-  ABI_MAX, HALBJAHRE, HALBJAHR_IDS, PUNKTE_ANZEIGEN, PUNKTE_MAX, abiNote, abiPunkteFuer, alsNote, gewichteAusVerhaeltnis, halbjahrZiel, punkteFuerNote, punkteText,
+  ABI_MAX, HALBJAHRE, HALBJAHR_IDS, PUNKTE_ANZEIGEN, PUNKTE_MAX, abiNote, abiPunkteFuer, alsNote, ausVorlage, gewichteAusVerhaeltnis, halbjahrZiel, punkteFuerNote, punkteText,
 } from "../../core/noten.js";
 import { Dialog, HakenZeile, Knopf, Regler, Zeile } from "../basis.jsx";
 import ZahlFeld from "../ZahlFeld.jsx";
@@ -83,9 +83,6 @@ export function Anzeige({ aufSchliessen }) {
     </Dialog>
   );
 }
-
-/** Aus einem Vorschlag samt Sorten und Gewichten, aber ohne Punkte. */
-export const ausVorlage = (halbjahr, v) => ({ halbjahr, fach: v.fach, subjectId: v.subjectId, sorten: v.sorten, artGewicht: v.artGewicht, artGewichtEigen: v.artGewichtEigen ?? null, eingeklammert: v.eingeklammert });
 
 export function FachAnlegen({ halbjahr, vorschlaege, aufFertig, aufSchliessen }) {
   const { notenfachAnlegen, faecher } = useDaten();

@@ -11,8 +11,9 @@ import React, { Suspense, useEffect, useMemo, useState } from "react";
 import { spaeter } from "./spaeter.js";
 import { useDaten } from "../core/store.jsx";
 import { chemieFach } from "../core/ordnen.js";
-import { heuteGelernt, tagesLageStart, genugSatz, morgenDran, lernwoche } from "../core/startseite.js";
-import { zustaendeImPlan } from "../core/warteschlange.js";
+import { heuteGelernt, tagesLageStart, genugSatz, lernwoche } from "../core/startseite.js";
+import { morgenAnstehend } from "../core/warteschlange.js";
+import { anzahl } from "../core/util.js";
 import { MINDESTTAG } from "../core/straehne.js";
 import { VORGABE_MENGE } from "../core/rundenwahl.js";
 import { lotLaenge, tageBisTermin } from "../core/lote.js";
@@ -32,6 +33,7 @@ import Tagesfrage, { FehlerKarten, useFehlerVonGestern } from "./start/Tagesfrag
 import RundenBlatt from "./RundenBlatt.jsx";
 import Weitermachen from "./start/Weitermachen.jsx";
 
+const NeuesFach = spaeter(() => import("./faecher/NeuesFach.jsx"));
 const Reaktion = spaeter(() => import("./Reaktion.jsx"));
 
 /* Was heute sank: die Karten der letzten Runden als Linien, je in ihrem Fachton. */
@@ -64,8 +66,8 @@ export default function Startseite() {
   const gelernt = useMemo(() => heuteGelernt(reviews), [reviews, offen]);
   const schon = useMemo(() => new Set(gelernt.map((x) => x.schluessel)), [gelernt]);
   const lage = tagesLageStart({ gelernt: gelernt.length, offen: offen.gesamt, menge });
-  const morgen = useMemo(() => (lage === "frage" ? 0 : morgenDran(zustaendeImPlan(karten, zustaende, stapelVon))),
-    [lage, karten, zustaende, stapelVon]);
+  const morgen = useMemo(() => (lage === "frage" ? 0 : morgenAnstehend({ karten, zustaende, stapelVon, faecherVon: () => faecher }).gesamt),
+    [lage, karten, zustaende, stapelVon, faecher]);
   const woche = useMemo(() => lernwoche(reviews, { mindest: Number(einstellungen.mindesttagAbrufe) || MINDESTTAG }),
     [reviews, einstellungen.mindesttagAbrufe, offen]);
 
@@ -87,6 +89,7 @@ export default function Startseite() {
   const [fehlerAb, setFehlerAb] = useState(null);      // null: Tagesrunde, sonst ab diesem Fehler von gestern
   const [mehr, setMehr] = useState(false);
   const [logbuch, setLogbuch] = useState(false);
+  const [neuesFach, setNeuesFach] = useState(false);
   /* Die Seite bleibt im Speicher (Buehne.jsx); wer wiederkommt, findet die Tagesrunde.
      Nur wer die Fehler groß durchging, ist danach wieder bei ihnen. */
   useEffect(() => () => { if (jetzigerWeg() !== bereitWeg()) setFehlerAb(null); }, []);
@@ -97,10 +100,11 @@ export default function Startseite() {
         <section className="start-leer">
           <h1>Willkommen bei Anchor.</h1>
           <p className="neben oben-12 unten-32">Am Anfang steht ein Fach, darin liegen deine Stapel. Oder sieh dir erst an, wie es mit Beispielen aussieht.</p>
-          <Knopf art="voll breit" onClick={() => gehe("/faecher")}>Erstes Fach anlegen</Knopf>
+          <Knopf art="voll breit" onClick={() => setNeuesFach(true)}>Erstes Fach anlegen</Knopf>
           <Knopf art="breit" className="oben-12" onClick={() => gehe("/einstellungen/erweitert")}>Beispiele ansehen</Knopf>
           <UmzugHinweis />
         </section>
+        {neuesFach && <Suspense fallback={null}><NeuesFach aufSchliessen={() => setNeuesFach(false)} /></Suspense>}
       </div>
     );
   }
@@ -127,7 +131,7 @@ export default function Startseite() {
       <Weitermachen zuletzt={zuletzt} />
       <button type="button" className="start-woche" aria-haspopup="dialog" onClick={() => setLogbuch(true)}>
         <Lerntage woche={woche} />
-        <span className="neben">Heute<br />{heute === 1 ? "1 Abruf" : heute + " Abrufe"}</span>
+        <span className="neben">Heute<br />{anzahl(heute, "Antwort", "Antworten")}</span>
       </button>
 
       {vorschlaege.length > 0 && (

@@ -416,10 +416,16 @@ export function Menue({ knopf, titel = "Mehr", kinder, children, ausrichtung = "
   useEffect(() => {
     if (offen !== "menue") return undefined;
     const zu = (e) => { if (!huelle.current?.contains(e.target)) setOffen(null); };
-    const taste = (e) => { if (e.key === "Escape") setOffen(null); };
+    /* Vor allen anderen: Escape schließt nur das Menü, nicht auch die Seite dahinter (Regel 50). */
+    const taste = (e) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      setOffen(null);
+      huelle.current?.querySelector("button")?.focus();
+    };
     document.addEventListener("mousedown", zu);
-    window.addEventListener("keydown", taste);
-    return () => { document.removeEventListener("mousedown", zu); window.removeEventListener("keydown", taste); };
+    window.addEventListener("keydown", taste, true);
+    return () => { document.removeEventListener("mousedown", zu); window.removeEventListener("keydown", taste, true); };
   }, [offen]);
 
   /* Ein Tipp auf einen Punkt schließt; ohne das Anhalten liefe er weiter an
@@ -684,6 +690,8 @@ export function useTastatur(karte, aktiv = true) {
       if (ziel?.closest?.(".schleier")) return;
       const tippt = ziel && (ziel.tagName === "INPUT" || ziel.tagName === "TEXTAREA" ||
         ziel.isContentEditable);
+      /* Ein mit der Tastatur angesteuerter Knopf bekommt seine Taste selbst. */
+      if ((e.key === "Enter" || e.key === " ") && ziel?.matches?.("button:focus-visible, a[href]:focus-visible, summary:focus-visible, [role=button]:focus-visible")) return;
       const handlung = merker.current[e.key] || merker.current[e.code];
       if (!handlung) return;
       if (tippt && !handlung.auchBeimTippen) return;

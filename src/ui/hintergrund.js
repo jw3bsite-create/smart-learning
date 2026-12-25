@@ -120,6 +120,7 @@ export function useHintergrund() {
           + (ergebnis.zuGross ? ". " + (ergebnis.zuGross === 1 ? "Ein Eintrag ist" : ergebnis.zuGross + " Einträge sind") + " zu groß für die Cloud" : ""),
       });
     } catch (fehler) {
+      if (fehler.betroffen) await neuLaden(fehler.betroffen).catch(() => {});
       setWolkeStand({ zustand: "fehler", zeit: Date.now(), text: fehler.message });
       if (fehler.konto) {
         abgleichLaeuft.current = false;

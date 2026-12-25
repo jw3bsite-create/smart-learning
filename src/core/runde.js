@@ -87,13 +87,13 @@ export function rundeSchnappschuss({
  * Ort einer Runde: `weg` führt zu ihr zurück, `basis` erkennt sie wieder.
  * (Die Basis steht in gespeicherten Runden und behält darum ihre Form.)
  */
-export function rundenOrt({ fachId = null, faecherIds = null, ordnerAuswahl = null, stapelAuswahl = null, bruecke = null, ganz = false }) {
+export function rundenOrt({ fachId = null, faecherIds = null, ordnerAuswahl = null, stapelAuswahl = null, bruecke = null, ganz = false, endspurt = false }) {
   const teil = ordnerAuswahl ? "/ordner/" + ordnerAuswahl.join(",") : stapelAuswahl ? "/stapel/" + stapelAuswahl.join(",") : "";
   return {
     basis: (fachId || "") + "|" + (fachId ? "" : "alle") + "|" + (ordnerAuswahl || []).join(",") + "|" + (stapelAuswahl || []).join(",")
-      + (bruecke ? "|bruecke:" + bruecke.join(",") : "") + (ganz ? "|ganz" : "") + (faecherIds ? "|faecher:" + faecherIds.join(",") : ""),
+      + (bruecke ? "|bruecke:" + bruecke.join(",") : "") + (ganz ? "|ganz" : "") + (endspurt ? "|endspurt" : "") + (faecherIds ? "|faecher:" + faecherIds.join(",") : ""),
     weg: "/abrufen/" + (fachId ? fachId + teil : "alle" + (faecherIds ? "/faecher/" + faecherIds.join(",") : ""))
-      + (bruecke ? "/bruecke/" + bruecke.map(encodeURIComponent).join(",") : "") + (ganz ? "/ganz" : ""),
+      + (bruecke ? "/bruecke/" + bruecke.map(encodeURIComponent).join(",") : "") + (ganz ? "/ganz" : "") + (endspurt ? "/endspurt" : ""),
   };
 }
 

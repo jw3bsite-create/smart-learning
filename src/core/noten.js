@@ -444,6 +444,9 @@ export function faecherIm(alle, halbjahr) {
     .sort((a, b) => (a.fach || "").localeCompare(b.fach || "", "de"));
 }
 
+/** Aus einem Vorschlag samt Sorten und Gewichten, aber ohne Punkte. */
+export const ausVorlage = (halbjahr, v) => ({ halbjahr, fach: v.fach, subjectId: v.subjectId, sorten: v.sorten, artGewicht: v.artGewicht, artGewichtEigen: v.artGewichtEigen ?? null, eingeklammert: v.eingeklammert });
+
 /**
  * Was sich in ein Halbjahr übernehmen lässt: die Fächer der anderen
  * Halbjahre (mit Sorten, Gewichten und Verknüpfung, vom nächstgelegenen

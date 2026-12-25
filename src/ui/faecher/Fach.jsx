@@ -26,6 +26,7 @@ import { Lote } from "../Lote.jsx";
 import FachMenue from "./FachMenue.jsx";
 import Angaben from "./Angaben.jsx";
 import Klausuren from "./Klausuren.jsx";
+import { usePunkteEintragen } from "./stand.js";
 
 const ReaktionDesTages = spaeter(() => import("../Reaktion.jsx"));
 
@@ -77,6 +78,7 @@ const Gleichung = ({ fach }) => chemieFach([fach]) && <section className="oben-4
 
 /** Das offene Fach am PC, rechts neben den Fächern (AmPC.jsx). */
 export function FachAmPC({ angabe, punkte }) {
+  const eintragen = usePunkteEintragen(angabe.fach, punkte.notenfachId);
   const { stapel, stapelVon, karten, zustaende } = useDaten();
   const { fach } = angabe;
   const lote = useMemo(() => {
@@ -107,7 +109,7 @@ export function FachAmPC({ angabe, punkte }) {
         <StapelTeil angabe={angabe} />
         <div>
           <Klausuren fach={fach} />
-          <button type="button" className="listenzeile oben-24" onClick={() => gehe("/punkte" + (punkte.notenfachId ? "/fach/" + punkte.notenfachId : ""))}><span className="dehnen">Punkte eintragen</span></button>
+          <button type="button" className="listenzeile oben-24" onClick={eintragen}><span className="dehnen">Punkte eintragen</span></button>
         </div>
       </div>
       <Gleichung fach={fach} />
@@ -117,6 +119,7 @@ export function FachAmPC({ angabe, punkte }) {
 
 export default function FachInhalt({ angabe, notenfachId = null }) {
   const { fach } = angabe;
+  const eintragen = usePunkteEintragen(fach, notenfachId);
   return (
     <div className="fach-inhalt">
       <div className="stapel-knoepfe">
@@ -124,7 +127,7 @@ export default function FachInhalt({ angabe, notenfachId = null }) {
           ? <AbrufKnopf ort={{ fachId: fach.id }} angabe={angabe} />
           : <Knopf art="voll breit" onClick={erstellenOeffnen}>{angabe.stapel ? "Karten hinzufügen" : "Ersten Stapel anlegen"}</Knopf>}
         <div className="knopf-paar">
-          <Knopf art="gross" onClick={() => gehe("/punkte" + (notenfachId ? "/fach/" + notenfachId : ""))}>Punkte eintragen</Knopf>
+          <Knopf art="gross" onClick={eintragen}>Punkte eintragen</Knopf>
           <Knopf art="gross" onClick={() => gehe("/pruefung/neu/fach/" + fach.id)}>Prüfung üben</Knopf>
         </div>
       </div>

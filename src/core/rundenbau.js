@@ -19,6 +19,16 @@ import { rundeGilt, rundeOffen, rundeWiederherstellen, offeneKarte, anderswoBean
 
 export const ENDSPURT_UMFANG = 40;
 
+/** Wie oft jede Abfrage im Endspurt der letzten zwei Wochen dran war: Schlüssel → Anzahl. */
+export function cramZahl(reviews, zeit = Date.now()) {
+  const n = new Map();
+  for (const r of reviews || []) if (r.flag === "cram" && !r.deleted && r.zeit > zeit - 14 * 86400000) {
+    const s = r.cardId + ":" + (r.richtung || "td");
+    n.set(s, (n.get(s) || 0) + 1);
+  }
+  return n;
+}
+
 /** Die Stapel eines Endspurts: nur die der nächsten Klausur, sonst das ganze Fach. */
 export function endspurtStapel(stapelVon, fach, stapel, ordner) {
   const klausur = fach?.naechsteKlausur;
@@ -32,14 +42,14 @@ export function endspurtStapel(stapelVon, fach, stapel, ordner) {
  */
 export function rundeBauen({
   karten, zustaende, stapelVon, faecher, fach = null, faecherIds = null, gewicht, groesse = "klein",
-  bruecke = null, ganzerStapel = null, endspurt = false, sanft = false, portion = null, zufall,
+  bruecke = null, ganzerStapel = null, endspurt = false, sanft = false, portion = null, zufall, reviews = null,
 }) {
   if (ganzerStapel) return baueStapelGanz({ karten, zustaende, stapel: ganzerStapel });
   if (bruecke) {
     return { faellig: 0, neu: 0, aufgaben: bruecke.map((s) => aufgabeAusSchluessel(s, { karten, zustaende, stapelVon }))
       .filter(Boolean).map((a) => ({ ...a, vorgezogen: vorgezogen(a.zustand) })) };
   }
-  if (endspurt && fach) return baueCramSitzung({ karten, zustaende, stapelVon, fach, umfang: ENDSPURT_UMFANG });
+  if (endspurt && fach) return baueCramSitzung({ karten, zustaende, stapelVon, fach, umfang: ENDSPURT_UMFANG, schon: cramZahl(reviews) });
   const umfang = portion ? Math.min(umfangVon(groesse), portion) : umfangVon(groesse);
   const s = baueSitzung({ karten, zustaende, stapelVon, faecherVon: () => faecher, fach, faecherIds, umfang, gewicht,
     ...(zufall ? { zufall } : {}) });

@@ -32,7 +32,9 @@
 import { FSRSAlgorithm, generatorParameters, default_w, CLAMP_PARAMETERS } from "ts-fsrs";
 import { lerntagBeginn } from "./util.js";
 
-export const MINDEST_WIEDERHOLUNGEN = 300;
+export const MINDEST_WIEDERHOLUNGEN = 1000;
+/** So viel besser müssen die eigenen Werte an den Prüfabfragen sein. Darunter ist es meist Zufall. */
+const DEUTLICH = 0.01;
 export const VORGABE = [...default_w];
 const GRENZEN = CLAMP_PARAMETERS(2, true);
 const ZUG = 2;
@@ -180,7 +182,7 @@ export async function optimieren(reviews, { runden = 40, fortschritt = () => {},
   const nachher = { anpassen: bewerten(w, anpassen), pruefen: bewerten(w, pruefen) };
   // Empfohlen nur mit genug Prüfdaten und wenn es *dort* besser wird.
   const empfohlen = nachher.pruefen.n >= 30 && vorher.pruefen.verlust !== null
-    && nachher.pruefen.verlust < vorher.pruefen.verlust;
+    && nachher.pruefen.verlust < vorher.pruefen.verlust * (1 - DEUTLICH);
   return {
     genug: true, wiederholungen: anzahl, w: w.map((x) => Math.round(x * 10000) / 10000),
     vorher, nachher, empfohlen, runden: gelaufen,

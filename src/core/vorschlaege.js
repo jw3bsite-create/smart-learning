@@ -13,13 +13,14 @@ import { fehlerListe, heftListe, nurVorhandene, sicherVorEinerWoche } from "./fe
 import { kalibrierung } from "./kalibrierung.js";
 import { PAUSE_SATZ } from "./neuedosis.js";
 import { pruefenText } from "./neuekarten.js";
-import { tageBisPruefung } from "./warteschlange.js";
+import { CRAM_AB_TAGEN, tageBisPruefung } from "./warteschlange.js";
+import { rundenOrt } from "./runde.js";
 import { anzahl } from "./util.js";
 
 const TAG = 86400000;
 
 /** Wie viele Tage vor einer Klausur der Endspurt vorgeschlagen wird. */
-export const ENDSPURT_TAGE = 7;
+export const ENDSPURT_TAGE = CRAM_AB_TAGEN;
 /** Ab so vielen Fehlern in sieben Tagen lohnt das Fehlerheft. */
 export const FEHLER_AB = 5;
 /** Ab so vielen „Nochmal“ in 30 Tagen gilt eine Abfrage als Dauerfehler. */
@@ -52,7 +53,7 @@ export function lernvorschlaege({
     liste.push({
       id: "endspurt", titel: "Endspurt " + (nah.f.name || ""),
       text: name + " " + wann + ". Geh den ganzen Stoff einmal durch.",
-      weg: "/abrufen/" + nah.f.id,
+      weg: rundenOrt({ fachId: nah.f.id, endspurt: true }).weg,
     });
   }
 

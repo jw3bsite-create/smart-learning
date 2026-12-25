@@ -80,6 +80,7 @@ function vollbild(teile, stapel) {
       brueckeSchluessel={teile[2] === "bruecke" && teile[3] ? teile[3].split(",").map(decodeURIComponent) : null}
       // …/stapel/<id>/ganz: alle Karten des Stapels (nicht Fälliges als Übung)
       ganzerStapel={teile[2] === "stapel" && teile[4] === "ganz"}
+      endspurt={teile[2] === "endspurt"}
       // …/start/<karte:richtung>: mit dieser Karte beginnen
       startSchluessel={start > 0 && teile[start + 1] ? decodeURIComponent(teile[start + 1]) : null}
       aufSchliessen={() => zurueck(START)} />);

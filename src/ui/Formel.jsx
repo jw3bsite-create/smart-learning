@@ -40,7 +40,7 @@ function setze({ inhalt: formel, block = false }) {
   try {
     /* throwOnError aus: Eine halb getippte Formel (etwa beim Bearbeiten)
        erscheint rot statt die ganze Karte abstürzen zu lassen. */
-    html = katex.renderToString(formel, { throwOnError: false, strict: "ignore", output: "html", displayMode: block });
+    html = katex.renderToString(formel, { throwOnError: false, strict: "ignore", output: "htmlAndMathml", displayMode: block });
   } catch (e) {
     html = formel.replace(/[&<>"]/g, (z) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[z]));
   }

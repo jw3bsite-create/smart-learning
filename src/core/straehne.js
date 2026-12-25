@@ -197,6 +197,6 @@ export function tagesLage(reviews, faellig, pensum = TAGESPENSUM) {
       ? "Heute erledigt."
       : faellig > 0
         ? (faellig === 1 ? "Eine Karte ist fällig." : faellig + " Karten sind fällig.")
-        : s.fehlendHeute + " Abrufe fehlen für heute",
+        : s.fehlendHeute + " Antworten fehlen für heute",
   };
 }

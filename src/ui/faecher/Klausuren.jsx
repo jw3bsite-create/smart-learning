@@ -8,6 +8,7 @@ import { useDaten } from "../../core/store.jsx";
 import { klausurenVon, kommendeKlausuren, neueKlausur, ganzesFach, stapelDerKlausur, tageBis, tageText } from "../../core/klausuren.js";
 import { ordnerImFach, stapelImFach, fachordnerZweig } from "../../core/fachordner.js";
 import { pensumPruefen } from "../../core/warteschlange.js";
+import { endspurtStapel } from "../../core/rundenbau.js";
 import { bestaetigen } from "../Rueckfragen.jsx";
 import { Dialog, HakenZeile, Knopf, SymbolKnopf, Zeile } from "../basis.jsx";
 
@@ -95,7 +96,7 @@ export default function Klausuren({ fach }) {
   const [fruehere, setFruehere] = useState(false);
   const kommend = kommendeKlausuren(fach);
   const vorbei = klausurenVon(fach).filter((k) => k.datum && !kommend.includes(k)).sort((a, b) => b.datum - a.datum);
-  const pensum = useMemo(() => (kommend.length ? pensumPruefen(karten, zustaende, stapelVon, fach) : null), [karten, zustaende, stapelVon, fach]);
+  const pensum = useMemo(() => (kommend.length ? pensumPruefen(karten, zustaende, endspurtStapel(stapelVon, fach, stapel, ordner), fach) : null), [karten, zustaende, stapelVon, fach, stapel, ordner]);
   const loeschen = async (k) => {
     if (!(await bestaetigen({ titel: "Klausur löschen?", ja: "Löschen", text: "Nur der Termin verschwindet. Die Stapel bleiben, wie sie sind." }))) return;
     fachAendern(fach.id, { klausuren: echte(klausurenVon(fach).filter((x) => x.id !== k.id)) });

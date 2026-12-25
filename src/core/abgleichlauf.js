@@ -197,8 +197,19 @@ async function schicken({ k, arten, fehlerZu, melde }) {
  * → { geholt, geschickt, zuGross, bilder, medienFehler, zeit, betroffen }
  */
 export async function abgleichLaufen(umfeld) {
-  const { melde } = umfeld;
   const beruehrt = {};
+  try { return await laufen(umfeld, beruehrt); }
+  catch (e) {
+    /* Was schon eingespielt ist, muss auch zu sehen sein: Wer auf dem alten Bild weiterarbeitet, überschriebe es. */
+    const betroffen = listen(beruehrt);
+    throw Object.keys(betroffen).length && e && typeof e === "object" ? Object.assign(e, { betroffen }) : e;
+  }
+}
+
+const listen = (beruehrt) => Object.fromEntries(Object.entries(beruehrt).map(([a, s]) => [a, [...s]]));
+
+async function laufen(umfeld, beruehrt) {
+  const { melde } = umfeld;
   const zahl = async (name) => Number(await db.getSetting(name, 0)) || 0;
   let marke = await zahl("wolkeMarkeServer");
   let geschickt = 0, zuGross = 0;
@@ -248,7 +259,7 @@ export async function abgleichLaufen(umfeld) {
   const zeit = Date.now();
   await db.setSetting("wolkeGesendet", zeit);
   await db.setSetting("wolkeZuletzt", zeit);
-  const betroffen = Object.fromEntries(Object.entries(beruehrt).map(([a, s]) => [a, [...s]]));
+  const betroffen = listen(beruehrt);
   const geholt = Object.values(betroffen).reduce((n, l) => n + l.length, 0);
   return { geholt, geschickt, zuGross, bilder, medienFehler, zeit, betroffen };
 }

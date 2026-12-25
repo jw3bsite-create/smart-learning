@@ -50,8 +50,8 @@ test("Tageszeile: beginnt am ersten Lerntag, zeigt aber mindestens vier Wochen",
   const jeTag = new Map([[tagesSchluessel(jetzt), 20], [tagesSchluessel(jetzt - 2 * TAG), 6]]);
   const t = tageszeile(jeTag, { pensum: 15, mindest: 5, jetzt });
   assert.equal(t.length, 28);
-  assert.deepEqual([t[27].laenge, t[27].text], [1, "Dienstag, 1. Dezember, 20 Abrufe"]);
-  assert.match(t[25].text, /6 Abrufe, Tag gehalten$/);
+  assert.deepEqual([t[27].laenge, t[27].text], [1, "Dienstag, 1. Dezember, 20 Antworten"]);
+  assert.match(t[25].text, /6 Antworten, Tag gehalten$/);
   assert.match(t[26].text, /, nichts$/);
   jeTag.set(tagesSchluessel(jetzt - 60 * TAG), 3);
   assert.equal(tageszeile(jeTag, { pensum: 15, mindest: 5, jetzt }).length, 61);

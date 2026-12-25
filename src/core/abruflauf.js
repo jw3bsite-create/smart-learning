@@ -29,7 +29,7 @@ export function neuerLauf(sitzung, { danach = false, cram = false, groesse = nul
   const aufgaben = sitzung?.aufgaben || [];
   return {
     aufgaben, wv: sitzung?.wv || null, zusatz: sitzung?.zusatz || null, faellig: sitzung?.faellig ?? 0, neu: sitzung?.neu ?? 0,
-    cram, groesse, stelle: 0, ergebnisse: [], fertig: false,
+    cram: cram || Boolean(sitzung?.cram), groesse, stelle: 0, ergebnisse: [], fertig: false,
     ...leereAntwort, eingabe, phase: startPhase({ danach, wiederholung: aufgaben[0]?.wiederholung }),
   };
 }

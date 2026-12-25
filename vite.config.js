@@ -38,7 +38,9 @@ function dienstArbeiter() {
         // pdf.js (1,8 MB) nur für das Einlesen einer Quizlet-PDF — das geschieht
         // selten und mit Netz. Im Vorrat machte es jede Aktualisierung um die
         // Hälfte größer. Gebraucht, holt der Dienst-Arbeiter es nach.
-        .filter((d) => !/^assets\/pdf[.-]/.test(d) && !d.startsWith("ocr/"));
+        .filter((d) => !/^assets\/pdf[.-]/.test(d) && !d.startsWith("ocr/"))
+        // Die Formelschriften gibt es dreifach; jeder heutige Browser nimmt .woff2.
+        .filter((d) => !/\.(ttf|woff)$/.test(d));
 
       const ziel = join(wurzel, "sw.js");
       const stand = Date.now().toString(36);

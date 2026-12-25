@@ -74,7 +74,7 @@ export function anfangDavon(eintraege, n) {
  * dieses Stapels, bei sehr viel eine große Runde.
  */
 export function abrufKnopf(heute) {
-  if (!heute) return { text: "Noch eine Runde", menge: null };
+  if (!heute) return { text: "Mehr lernen", menge: null };
   if (heute === 1) return { text: "Eine Karte abrufen", menge: "frei" };
   if (heute <= KNOPF_HOECHSTENS) return { text: heute + " Karten abrufen", menge: "frei" };
   return { text: umfangVon("gross") + " von " + heute + " Karten abrufen", menge: "gross" };

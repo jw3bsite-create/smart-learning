@@ -194,7 +194,7 @@ test("nach dem Termin gilt wieder die Grundeinstellung", () => {
 
 test("das Pensum wird ehrlich gerechnet", () => {
   const jetzt = Date.now();
-  const fach = { id: "f1", zielRetention: 0.9, pruefungsdatum: jetzt + 10 * TAG };
+  const fach = { id: "f1", zielRetention: 0.9, neuProTag: 15, pruefungsdatum: jetzt + 10 * TAG };
   const karten = Array.from({ length: 40 }, (_, i) => ({
     ...neueKarte("s1", "F" + i, "A" + i, i), id: "k" + i,
   }));

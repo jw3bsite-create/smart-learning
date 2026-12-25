@@ -1,7 +1,7 @@
 /* Die Rechnung der Startseite (core/startseite.js). */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { tagesfrage, heuteGelernt, tagesLageStart, genugSatz, morgenDran, klausurKarte, weitermachenKarten, lernwoche } from "../src/core/startseite.js";
+import { tagesfrage, heuteGelernt, tagesLageStart, genugSatz, klausurKarte, weitermachenKarten, lernwoche } from "../src/core/startseite.js";
 import { neuerZustand } from "../src/core/fsrs.js";
 import { mitKlausurTermin, neueKlausur } from "../src/core/klausuren.js";
 
@@ -46,11 +46,6 @@ test("„Genug für heute“ nach einer Runde in der eingestellten Größe", () 
 });
 
 const z = (id, due) => ({ ...neuerZustand(id, "td", "s1", "f"), reps: 3, state: 2, due, stability: 10, last_review: jetzt - TAG });
-
-test("morgen zählt, was bis zum Ende des nächsten Lerntags dazukommt", () => {
-  const morgenAbend = new Date(2026, 11, 23, 22).getTime(), nachts = new Date(2026, 11, 24, 3).getTime(), spaeter = new Date(2026, 11, 24, 9).getTime();
-  assert.equal(morgenDran([z("a", morgenAbend), z("b", nachts), z("c", spaeter), z("d", jetzt - 1000)], jetzt), 2);
-});
 
 test("die Klausurkarte zählt, was bis zum Termin hält, und führt zu genau diesem Stoff", () => {
   const datum = jetzt + 20 * TAG;

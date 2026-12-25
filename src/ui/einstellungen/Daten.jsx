@@ -70,7 +70,7 @@ export default function Daten({ aufAbgleich }) {
     const b = await ausSicherung(einlesen.daten, ersetzen);
     setEinlesen(null);
     const kaputt = b.ungueltig + b.medienKaputt;
-    return (ersetzen ? "Ersetzt. Der Stand von vorher liegt im Papierkorb und als Datei in deinen Downloads."
+    return (ersetzen ? "Ersetzt. Der Stand von vorher liegt unter „Kopien auf diesem Gerät“ und als Datei in deinen Downloads."
       : "Dazugelegt: " + b.geschrieben + " Einträge" + (b.medien ? " und " + b.medien + " Bilder und Aufnahmen" : "") + "." + (b.aelter ? " " + b.aelter + " waren hier schon neuer und sind geblieben." : ""))
       + (kaputt ? " " + kaputt + " unbrauchbare Einträge sind übergangen." : "");
   }, "Das Einlesen ist gescheitert, dein Stand ist unverändert: ");
@@ -110,7 +110,7 @@ export default function Daten({ aufAbgleich }) {
           <p>{angabeText(inhaltsangabe(einlesen.daten))}{einlesen.daten.erzeugt ? ", gesichert am " + new Date(einlesen.daten.erzeugt).toLocaleDateString("de-DE") : ""}.</p>
           {!einlesen.pruefung.gut && <Auskunft gut={false}>{einlesen.pruefung.probleme.join(" ")}</Auskunft>}
           <p className="neben oben-16"><strong>Dazulegen</strong> ergänzt, was fehlt, und nimmt nur, was in der Datei neuer ist.</p>
-          <p className="neben oben-12"><strong>Alles ersetzen</strong> macht die Datei zum Stand. Was jetzt da ist, kommt in den Papierkorb und vorher als Datei in deine Downloads.</p>
+          <p className="neben oben-12"><strong>Alles ersetzen</strong> macht die Datei zum Stand. Was jetzt da ist, liegt danach unter „Kopien auf diesem Gerät“ und als Datei in deinen Downloads.</p>
         </Dialog>)}
     </>
   );

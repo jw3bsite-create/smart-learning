@@ -32,7 +32,7 @@ export function ohneFrage(karte, stapel = null, fach = null) {
   if (VERB.test(teile[0]) || SAGT_WAS.test(teile[0])) return false;
   const antwort = woerter(karte.definition);
   if (antwort.length && antwort.length < ANTWORT_AB_WOERTERN) return false;
-  if ((stapel?.richtungen || []).includes("dt")) return false;
+  if ((stapel?.richtungen || []).includes("dt") || stapel?.fachBeide) return false;
   const fremd = (sprache) => Boolean(sprache) && !String(sprache).startsWith("de");
   return !fremd(stapel?.termLang) && !fremd(stapel?.defLang) && ![fach?.name, stapel?.title].some((name) => FREMDSPRACHE.test(name || ""));
 }

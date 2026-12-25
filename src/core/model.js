@@ -314,7 +314,14 @@ export function richtungenFuer(karte, stapel) {
     return Array.from({ length: anzahl }, (_, i) => "c" + (i + 1));
   }
   const eigene = stapel?.richtungen;
-  return Array.isArray(eigene) && eigene.length ? eigene : ["td"];
+  if (Array.isArray(eigene) && eigene.length) return eigene;
+  return stapel?.fachBeide && kartenArt(karte) === "frei" ? ["td", "dt"] : ["td"];
+}
+
+/** Stapel ohne eigene Richtung erben „Beide Richtungen“ vom Fach (`fachBeide`, nur im Datenspeicher, nie gespeichert). */
+export function mitFachRichtungen(stapel, faecher) {
+  const beide = new Set(faecher.filter((f) => (f.richtungen || []).includes("dt")).map((f) => f.id));
+  return beide.size ? stapel.map((s) => (beide.has(s.subjectId) && !s.richtungen?.length ? { ...s, fachBeide: true } : s)) : stapel;
 }
 
 /** Menschenlesbarer Name einer Richtung. */

@@ -7,7 +7,7 @@
  * Stapeln, die zuletzt offen waren.
  */
 
-import { istNeu, istFaellig } from "./fsrs.js";
+import { istNeu } from "./fsrs.js";
 import { istRelevant, richtungenFuer, ruht } from "./model.js";
 import { stapelDerKlausur, ganzesFach, tageBis, tageText, KLAUSUR_VORLAUF_TAGE } from "./klausuren.js";
 import { dranText, heuteAnstehend } from "./warteschlange.js";
@@ -16,7 +16,6 @@ import { abrufeJeTag, tagesArt, MINDESTTAG, TAGESPENSUM } from "./straehne.js";
 import { lerntagBeginn, tagesSchluessel } from "./util.js";
 import { umfangVon } from "./rundenwahl.js";
 
-const TAG = 86400000;
 /** Mehr Karten stehen unter „Weitermachen“ nicht. */
 export const WEITER_HOECHSTENS = 5;
 /** Auf dieser Höhe der Klausurkarte liegt der Termin (Punkte von oben). */
@@ -57,16 +56,6 @@ export function heuteGelernt(reviews, zeit = Date.now()) {
     if (!liste.has(s) || liste.get(s).zeit < r.zeit) liste.set(s, { schluessel: s, cardId: r.cardId, setId: r.setId, zeit: r.zeit });
   }
   return [...liste.values()].sort((a, b) => a.zeit - b.zeit);
-}
-
-/** Wie viele Abfragen am nächsten Lerntag dazukommen. */
-export function morgenDran(zustaende, zeit = Date.now()) {
-  const morgen = lerntagBeginn(lerntagBeginn(zeit) + 1.2 * TAG);
-  const uebermorgen = lerntagBeginn(morgen + 1.2 * TAG);
-  let n = 0;
-  for (const z of zustaende)
-    if (z && !z.gesperrt && !istNeu(z) && !istFaellig(z, zeit) && z.due < uebermorgen) n += 1;
-  return n;
 }
 
 /**

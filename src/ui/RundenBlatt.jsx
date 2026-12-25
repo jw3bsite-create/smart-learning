@@ -37,8 +37,8 @@ export default function RundenBlatt({ aufSchliessen }) {
     <Dialog titel="Wie viele Karten?" aufSchliessen={aufSchliessen}>
       {zahl === 0 ? (
         <>
-          <p className="neben unten-16">Heute ist nichts fällig. Mit einer Runde lernst du neue Karten oder übst voraus.</p>
-          <Knopf art="voll breit" onClick={() => los("mittel")}>Trotzdem anfangen</Knopf>
+          <p className="neben unten-16">Heute ist nichts fällig. Du kannst neue Karten lernen oder voraus üben.</p>
+          <Knopf art="voll breit" onClick={() => los("mittel")}>Auswahl zeigen</Knopf>
         </>
       ) : (
         <>

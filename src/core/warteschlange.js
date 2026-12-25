@@ -158,8 +158,15 @@ export function baueSitzung({
   const schon = eingefuehrtJeFach(zustaende, zeit);
   const frei = (f) => (rueckstauPause && imRueckstau(ueber.get(f.id) || 0) ? 0
     : Math.max(0, (Number(f.neuProTag) || 0) - (schon.jeFach.get(f.id) || 0)));
-  const ziehen = (liste, anzahl) => (gewicht ? gewichtetZiehen(liste, anzahl, gewicht, zufall)
-    : mische(liste).slice(0, anzahl));
+  /* Was zu einer nahen Klausur gehört, zuerst (`gewicht.zuerst`, klausuren.js). */
+  const vorn = (liste) => (gewicht?.zuerst ? [...liste.filter(gewicht.zuerst), ...liste.filter((e) => !gewicht.zuerst(e))] : liste);
+  const ziehen = (liste, anzahl) => {
+    if (!gewicht) return mische(liste).slice(0, anzahl);
+    const eilig = gewicht.zuerst ? liste.filter(gewicht.zuerst) : [];
+    if (!eilig.length) return gewichtetZiehen(liste, anzahl, gewicht, zufall);
+    const erste = gewichtetZiehen(eilig, anzahl, gewicht, zufall);
+    return [...erste, ...gewichtetZiehen(liste.filter((e) => !gewicht.zuerst(e)), anzahl - erste.length, gewicht, zufall)];
+  };
   /* Was das gemeinsame Limit heute noch zulässt (unendlich, wenn aus). */
   const restGesamt = neuGesamt > 0
     ? Math.max(0, neuGesamt - schon.gesamt) : Infinity;
@@ -182,7 +189,7 @@ export function baueSitzung({
         genommenNeu.push(...ziehen(jeFach.get(f.id) || [], erlaubt));
       }
       /* Gemischt, damit beim Auffüllen kleiner Runden kein Fach vorn steht. */
-      genommenNeu = gewicht ? gewichtetReihen(genommenNeu, gewicht, zufall) : mische(genommenNeu);
+      genommenNeu = gewicht ? vorn(gewichtetReihen(genommenNeu, gewicht, zufall)) : mische(genommenNeu);
       if (genommenNeu.length > restGesamt) genommenNeu = genommenNeu.slice(0, restGesamt);
       neuErlaubt = Math.min(neuErlaubt, restGesamt);
     }
@@ -250,6 +257,18 @@ export function heuteAnstehend({
   const gesamt = s.aufgaben.length;
   return { gesamt, faellig: s.faellig, neu: gesamt - s.faellig, ungesehen: s.neu,
     ueberfaellig: s.ueberfaellig, rueckstau: s.rueckstauFaecher.length > 0 };
+}
+
+/**
+ * Was der nächste Lerntag bringt: was bis dahin neu fällig wird und die neuen
+ * Karten, die das Tageslimit dann wieder zulässt. → { faellig, neu, gesamt }
+ */
+export function morgenAnstehend({ karten, zustaende, stapelVon, faecherVon, fach = null, faecherIds = null, zeit = Date.now(), neuGesamt = PLAN_VORGABEN.neuGesamt }) {
+  const morgen = lerntagBeginn(lerntagBeginn(zeit) + 1.2 * 86400000), uebermorgen = lerntagBeginn(morgen + 1.2 * 86400000);
+  const wahl = { karten, zustaende, stapelVon, faecherVon, fach, faecherIds, neuGesamt, umfang: Infinity };
+  const faellig = baueSitzung({ ...wahl, zeit: uebermorgen - 1 }).faellig - baueSitzung({ ...wahl, zeit }).faellig;
+  const neu = heuteAnstehend({ ...wahl, zeit: morgen }).neu;
+  return { faellig, neu, gesamt: faellig + neu };
 }
 
 /**
@@ -379,7 +398,7 @@ export function lastprognose(zustaende, neuProTagGesamt, tage = 180) {
 /** Ab so vielen Tagen vor dem Termin beginnt die Verdichtung. */
 export const VERDICHTUNG_AB_TAGEN = 60;
 /** Ab so vielen Tagen davor ist die Cram-Warteschlange sinnvoll. */
-export const CRAM_AB_TAGEN = 5;
+export const CRAM_AB_TAGEN = 7;
 
 /**
  * Die wirksame Ziel-Retention eines Fachs, innerhalb der Grenzen von FSRS
@@ -426,15 +445,20 @@ export function pensumPruefen(karten, zustaende, stapelVon, fach, zeit = Date.no
 
   const offen = neu + wacklig;
   const jeTag = tage > 0 ? offen / tage : offen;
+  /* Mehr neue, als das Tageslimit gibt, kommen nicht dran, auch wenn man wollte. */
+  const grenze = Number(fach.neuProTag) || 0, kommen = Math.min(neu, grenze * Math.max(0, tage));
 
   return {
     tage, gesamt, neu, faellig, wacklig, offen,
     jeTag: Math.ceil(jeTag),
-    machbar: tage > 0 && jeTag <= 30,
+    machbar: tage > 0 && jeTag <= 30 && kommen >= neu,
     text: tage <= 0
       ? "Der Termin ist da."
       : offen === 0
         ? "Alles steht, es geht nur noch ums Halten."
+        : jeTag <= 30 && kommen < neu
+          ? (grenze ? `Bei ${grenze} neuen am Tag kommen bis dahin ${kommen} von ${neu} neuen Karten dran. Erlaub mehr am Tag oder kürze den Stoff.`
+            : "Dieses Fach bringt keine neuen Karten, " + (neu === 1 ? "eine bleibt" : neu + " bleiben") + " bis dahin ungesehen.")
         : jeTag <= 30
           ? (Math.ceil(jeTag) === 1
             ? "Eine Karte am Tag, dann steht bis dahin alles."
@@ -525,7 +549,7 @@ export function weitereZaehlung(eingaben) {
  * Die Warteschlange für den Endspurt: alles, quer durch, ohne Rücksicht auf
  * Termine. Verändert nichts — die Reviews tragen den Vermerk `cram`.
  */
-export function baueCramSitzung({ karten, zustaende, stapelVon, fach, umfang = 40 }) {
+export function baueCramSitzung({ karten, zustaende, stapelVon, fach, umfang = 40, schon = null }) {
   const alle = [];
   for (const karte of karten) {
     // Abgehaktes zählt nirgends mit — weder in der Warteschlange noch
@@ -540,8 +564,11 @@ export function baueCramSitzung({ karten, zustaende, stapelVon, fach, umfang = 4
         schluessel: karte.id + ":" + richtung });
     }
   }
-  // Das Wackligste zuerst — in den letzten Tagen zählt, was am ehesten fehlt.
-  alle.sort((a, b) => (a.zustand?.stability || 0) - (b.zustand?.stability || 0));
+  /* Was im Endspurt schon dran war (`schon`: Schlüssel → wie oft), kommt nach dem
+     Übrigen: Der Endspurt ändert keine Festigkeit, sonst kämen immer dieselben.
+     Darunter das Wackligste zuerst, denn zuletzt zählt, was am ehesten fehlt. */
+  const oft = (a) => schon?.get(a.schluessel) || 0;
+  alle.sort((a, b) => oft(a) - oft(b) || (a.zustand?.stability || 0) - (b.zustand?.stability || 0));
   return {
     aufgaben: alle.slice(0, umfang),
     gesamt: alle.length,

@@ -169,7 +169,7 @@ test("Der große Knopf hält, was er sagt", () => {
   assert.equal(knopfSatz({ heute: 12, faellig: 8, neu: 4 }), "8 fällig, 4 neu");
   assert.equal(knopfSatz({ heute: 8, faellig: 8, neu: 0 }), "");
   assert.equal(knopfSatz({ heute: 0, faellig: 0, neu: 0, naechste: zeit + TAG }, zeit), "Heute ist hier nichts fällig. Die nächste Karte kommt morgen.");
-  assert.deepEqual(abrufKnopf(0), { text: "Noch eine Runde", menge: null });
+  assert.deepEqual(abrufKnopf(0), { text: "Mehr lernen", menge: null });
   assert.deepEqual(abrufKnopf(1), { text: "Eine Karte abrufen", menge: "frei" });
   assert.deepEqual(abrufKnopf(6), { text: "6 Karten abrufen", menge: "frei" });
   assert.deepEqual(abrufKnopf(64), { text: "20 von 64 Karten abrufen", menge: "gross" });

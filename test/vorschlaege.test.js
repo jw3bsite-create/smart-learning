@@ -19,7 +19,7 @@ test("Vorschläge: Endspurt vor der Klausur, Fehlerheft, Erklären, höchstens d
     { cardId: "k0", zeit: jetzt - 20 * TAG, bewertung: 1, flag: "normal" });
   const v = lernvorschlaege({ reviews, karten, faecher: [fach], stapel: [{ id: "s" }], offen: 0, jetzt });
   assert.deepEqual(v.map((x) => x.id), ["endspurt", "fehlerheft", "erklaeren"]);
-  assert.equal(v[0].weg, "/abrufen/m");
+  assert.equal(v[0].weg, "/abrufen/m/endspurt");
   assert.match(v[0].text, /in 3 Tagen/);
   assert.ok(karten.length >= FEHLER_AB);
   // Vorschläge nennen nie Karten (Regel 7): kein Weg mit Kartenschlüssel

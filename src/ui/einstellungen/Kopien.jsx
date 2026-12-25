@@ -32,7 +32,7 @@ export default function Kopien({ setMeldung }) {
 
   const zurueck = async (wann, holen) => {
     if (!(await bestaetigen({ titel: "Diesen Stand zurückholen?", ja: "Zurückholen",
-      text: "Du bekommst den Stand vom " + wann + ". Der jetzige kommt in den Papierkorb, Bilder und Aufnahmen bleiben." }))) return;
+      text: "Du bekommst den Stand vom " + wann + ". Was seither dazukam, auch Antworten und Punkte, ist dann weg. Der jetzige Stand liegt danach hier unter den Kopien, Bilder und Aufnahmen bleiben." }))) return;
     setOffen(null);
     try {
       const stand = await holen();

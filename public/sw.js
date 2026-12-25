@@ -28,6 +28,9 @@ const CACHE = "anchor-" + STAND;
 const WURZEL = new URL("./", self.registration.scope).pathname;
 const STARTSEITE = WURZEL + "index.html";
 
+/** Ohne diese Dateien steht die App nicht. Bilder und Schriften dürfen fehlen. */
+const NOETIG = /\.(html|js|css)$/;
+
 /** Was beim Einrichten eingelagert wird. */
 function vorrat() {
   const liste = Array.isArray(DATEIEN) ? DATEIEN : [];
@@ -68,11 +71,17 @@ self.addEventListener("notificationclick", (e) => {
 });
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) =>
-    // Einzeln statt addAll: Ein fehlender Baustein soll nicht den ganzen
-    // Vorrat verwerfen, sonst steht man wegen einer Kleinigkeit ohne alles da.
-    Promise.all(vorrat().map((pfad) => c.add(pfad).catch(() => {})))
-  ));
+  e.waitUntil(caches.open(CACHE).then((c) => Promise.all(vorrat().map(async (pfad) => {
+    /* Der Name trägt den Inhalt: Was die alte Fassung schon hat, wird nicht noch einmal geladen. */
+    const da = pfad.startsWith(WURZEL + "assets/") ? await caches.match(pfad, { ignoreVary: true }) : null;
+    try { await (da ? c.put(pfad, da) : c.add(pfad)); }
+    catch (f) { if (NOETIG.test(pfad) || pfad === WURZEL) throw f; }
+  }))).catch(async (f) => {
+    /* Ohne Seite, Skripte oder Stil bliebe die App ohne Netz weiß. Dann gilt
+       die alte Fassung weiter, und der Browser versucht es später wieder. */
+    await caches.delete(CACHE);
+    throw f;
+  }));
 });
 
 self.addEventListener("activate", (e) => {

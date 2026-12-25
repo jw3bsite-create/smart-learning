@@ -187,6 +187,9 @@ export const KLAUSUR_HOECHSTGEWICHT_ALT = 5;
 export const klausurHoechst = (einstellungen) =>
   (aktiv(einstellungen, "m3") ? KLAUSUR_HOECHSTGEWICHT : KLAUSUR_HOECHSTGEWICHT_ALT);
 
+/** So viele Tage vor der Klausur kommen ihre neuen Karten vor allen anderen des Fachs; sonst bliebe ein Teil bis zum Termin ungesehen. */
+export const KLAUSUR_ZUERST_TAGE = 14;
+
 export function klausurGewicht(tage, hoechst = KLAUSUR_HOECHSTGEWICHT) {
   if (tage === null || tage === undefined || !Number.isFinite(tage) || tage < 0) return 1;
   const naehe = Math.max(0, (KLAUSUR_VORLAUF_TAGE - tage) / KLAUSUR_VORLAUF_TAGE);
@@ -201,11 +204,12 @@ export function klausurGewicht(tage, hoechst = KLAUSUR_HOECHSTGEWICHT) {
  */
 export function gewichtNachKlausur(faecher, stapel, ordner, zeit = Date.now(), hoechst = KLAUSUR_HOECHSTGEWICHT) {
   const je = klausurJeStapel(faecher, stapel, ordner, zeit);
-  return (e) => {
-    const k = je.get(e?.stapel?.id);
-    const g = klausurGewicht(k ? tageBis(k.klausur, zeit) : null, hoechst);
+  const tage = (e) => { const k = je.get(e?.stapel?.id); return k ? tageBis(k.klausur, zeit) : null; };
+  const gewicht = (e) => {
     const ueber = e?.zustand?.due ? Math.max(0, (zeit - e.zustand.due) / TAG) : 0;
-    return g * (1 + Math.min(14, ueber) / 14);
+    return klausurGewicht(tage(e), hoechst) * (1 + Math.min(14, ueber) / 14);
   };
+  gewicht.zuerst = (e) => { const t = tage(e); return t !== null && t >= 0 && t <= KLAUSUR_ZUERST_TAGE; };
+  return gewicht;
 }
 

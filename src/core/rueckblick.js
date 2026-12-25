@@ -70,7 +70,7 @@ export function tageszeile(jeTag, { pensum, mindest, jetzt = Date.now() }) {
     const art = tagesArt(zahl, pensum, mindest);
     const tag = d.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" });
     d.setDate(d.getDate() + 1);
-    const was = (zahl ? anzahl(zahl, "Abruf", "Abrufe") : "nichts") + (art === "gehalten" ? ", Tag gehalten" : "");
+    const was = (zahl ? anzahl(zahl, "Antwort", "Antworten") : "nichts") + (art === "gehalten" ? ", Tag gehalten" : "");
     return { id, zahl, art, tag, was, text: tag + ", " + was };
   });
   const erster = tage.findIndex((t) => t.zahl);

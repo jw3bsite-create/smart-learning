@@ -30,6 +30,17 @@ export async function pruefen(w) {
     await seite.locator(".karte-zeile .kz-frage").nth(2).click();
     await seite.getByRole("button", { name: "Kommt nicht dran" }).waitFor();
   });
+  await schritt("Escape schließt nur das Menü, Enter gehört dem Knopf, der den Fokus hat", async () => {
+    await gehe("/abrufen/alle"); await seite.locator(".abruf-frage, .passend").first().waitFor();
+    const vorher = await weg(), menue = seite.locator(".menue > button, .menue-huelle > button, [aria-haspopup=menu]").first();
+    await menue.focus(); await seite.keyboard.press("Enter"); await warte(250);
+    soll(await seite.locator("[role=menu], .menue-liste").first().isVisible(), "Enter öffnet das Menü nicht");
+    await seite.keyboard.press("Escape"); await warte(300);
+    soll(await weg() === vorher, "Escape verließ die Runde: " + await weg());
+    soll(!(await seite.locator("[role=menu], .menue-liste").count()), "das Menü steht noch offen");
+    soll(await menue.evaluate((el) => el === document.activeElement), "der Fokus ist weg");
+    await gehe("/"); await seite.locator(".zwei-liste .stapel-zeile", { hasText: "Vektoren" }).click(); await warte(300);
+  });
   await schritt("F blendet die Liste aus und wieder ein, beim Tippen nicht", async () => {
     await seite.getByPlaceholder("Neue Frage").fill("f"); await seite.keyboard.press("f"); await warte(100);
     soll(await seite.locator(".zwei-links").isVisible(), "beim Tippen ging die Liste weg");

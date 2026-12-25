@@ -12,12 +12,19 @@ import * as db from "./db.js";
 import { FASSUNG } from "./sicherung.js";
 import { herunterladen } from "./datei.js";
 
-export async function notsicherungHerunterladen() {
+/** `lesen(ablage)` → alle Sätze samt Gelöschtem. Was sich nicht lesen lässt, steht unter `fehlt`. */
+export async function notsicherungInhalt(lesen) {
   const daten = { fassung: FASSUNG, erzeugt: Date.now(), notsicherung: true, ohneMedien: true };
   for (const [ablage, feld] of Object.entries(db.SICHERUNG_FELDER)) {
-    try { daten[feld] = await db.all(ablage, { mitGeloeschten: true }); }
-    catch (e) { daten[feld] = []; }
+    try { daten[feld] = await lesen(ablage); }
+    /* Weglassen, nicht leer hinschreiben: Beim Einlesen mit „Alles ersetzen“ hieße leer „alles löschen“. */
+    catch { (daten.fehlt ||= []).push(feld); }
   }
+  return daten;
+}
+
+export async function notsicherungHerunterladen() {
+  const daten = await notsicherungInhalt((ablage) => db.all(ablage, { mitGeloeschten: true }));
   try { daten.einstellungen = await db.getSetting("einstellungen", null); } catch (e) { /* ohne */ }
   const name = "anchor-notsicherung-"
     + new Date().toISOString().slice(0, 16).replace(":", "") + ".json";

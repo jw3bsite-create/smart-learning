@@ -22,7 +22,7 @@ export const FRAGEN = [
     id: "klausurgewicht", gruppe: "lernen",
     frage: "Warum kommen manche Fächer öfter dran?",
     antwort: [
-      "Welche Karten fällig sind, entscheidet der Plan. Aus den fälligen wird für jede Runde gezogen, und zwar gewichtet: Je näher die Klausur eines Fachs rückt, desto öfter kommen seine Karten, höchstens doppelt so oft. Gehören zur Klausur nur bestimmte Stapel, kommen nur diese öfter. Lange Überfälliges bekommt einen kleinen Zuschlag.",
+      "Welche Karten fällig sind, entscheidet der Plan. Aus den fälligen wird für jede Runde gezogen, und zwar gewichtet: Je näher die Klausur eines Fachs rückt, desto öfter kommen seine Karten, höchstens doppelt so oft. Gehören zur Klausur nur bestimmte Stapel, kommen nur diese öfter. Lange Überfälliges kommt bis zu doppelt so oft.",
       "Was in einer Runde nicht gezogen wird, bleibt fällig und kommt beim nächsten Mal.",
       "Auf der Startseite beginnt die Runde mit einer Karte aus den Stapeln, die du zuletzt gelernt hast. Ist dort nichts fällig, mit einer anderen.",
     ],
@@ -315,7 +315,7 @@ export const FRAGEN = [
     frage: "Wie passt sich der Planer an mich an?",
     antwort: [
       "Der Planer schätzt, wann du eine Karte vergisst, und legt sie dir kurz vorher wieder vor. Anfangs rechnet er mit Werten, die aus vielen Millionen Wiederholungen anderer stammen.",
-      "Ab 300 Wiederholungen an späteren Tagen lässt sich aus deinen eigenen ablesen, wie schnell du vergisst. Gerechnet wird an vier von fünf Abfragen, geprüft an der fünften. Nur wenn die neuen Werte dort besser vorhersagen, empfiehlt Anchor sie.",
+      "Ab 1000 Wiederholungen an späteren Tagen lässt sich aus deinen eigenen ablesen, wie schnell du vergisst. Gerechnet wird an vier von fünf Abfragen, geprüft an der fünften. Nur wenn die neuen Werte dort besser vorhersagen, empfiehlt Anchor sie.",
       "Übernommen wird erst, wenn du es sagst. Deine Termine bleiben, bis eine Karte das nächste Mal drankommt, und zurück geht es jederzeit.",
     ],
   },
