@@ -8,18 +8,19 @@ import http from "node:http";
 const vergleiche = (a, b) => a.geaendert - b.geaendert
   || (a.art < b.art ? -1 : a.art > b.art ? 1 : 0) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
 
-export function starteCloud({ hoechstens = 1000 } = {}) {
+/** `konto`: Wer sich hier anmeldet. Zwei Konten sind zwei Clouds; so sieht man, was bei wem ankommt. */
+export function starteCloud({ hoechstens = 1000, konto = { id: "u", email: "a@example.org" } } = {}) {
   const zeilen = new Map(), dateien = new Map(), einladungen = new Map();
   /* `vorAntwort(weg, nummer)`: hier greifen Prüfungen dazwischen. */
   const haken = { nachSeite: null, scheitern: null };
   /* Zweiter Faktor: gilt als eingerichtet, sobald ein Code bestätigt ist. Richtig ist immer 123456. */
   const faktor = { id: null, an: false, stufe: "aal1", fassung: 8 };
   const teil = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
-  const benutzer = () => ({ id: "u", email: "a@example.org", aud: "authenticated",
+  const benutzer = () => ({ id: konto.id, email: konto.email, aud: "authenticated",
     factors: faktor.id ? [{ id: faktor.id, factor_type: "totp", friendly_name: "Anchor", status: faktor.an ? "verified" : "unverified" }] : [] });
   const sitzung = () => {
     const exp = Math.floor(Date.now() / 1000) + 3600 * 24 * 400;
-    return { access_token: teil({ alg: "HS256" }) + "." + teil({ sub: "u", exp, aal: faktor.stufe }) + "." + Buffer.from("probe").toString("base64url"),
+    return { access_token: teil({ alg: "HS256" }) + "." + teil({ sub: konto.id, exp, aal: faktor.stufe }) + "." + Buffer.from("probe").toString("base64url"),
       token_type: "bearer", expires_in: 3600 * 24 * 400, expires_at: exp, refresh_token: "r", user: benutzer() };
   };
   const gesperrt = () => faktor.an && faktor.stufe !== "aal2";
@@ -66,6 +67,8 @@ export function starteCloud({ hoechstens = 1000 } = {}) {
         return json(sitzung());
       }
       if (weg === "/auth/v1/user") return json(benutzer());
+      if (weg === "/auth/v1/signup") return json(benutzer());        // noch ohne Anmeldung: erst der Link aus der Mail
+      if (weg === "/auth/v1/recover") return json({});
       if (weg === "/auth/v1/factors") {
         Object.assign(faktor, { id: "f1", an: false });
         return json({ id: "f1", type: "totp", friendly_name: "Anchor", totp: { qr_code: "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 9'><rect width='9' height='9' fill='white'/><path d='M1 1h3v3H1zM5 1h3v3H5zM1 5h3v3H1z'/></svg>", secret: "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP", uri: "otpauth://totp/Anchor" } });
@@ -121,7 +124,7 @@ export function starteCloud({ hoechstens = 1000 } = {}) {
     } catch (e) { return json({ message: e.message }, 500); }
   });
   return new Promise((fertig) => server.listen(0, () => fertig({
-    port: server.address().port, zeilen, dateien, einladungen, schreibe, haken, faktor,
+    port: server.address().port, zeilen, dateien, einladungen, schreibe, haken, faktor, sitzung,
     zu: () => { server.closeAllConnections?.(); server.close(); },
   })));
 }

@@ -57,7 +57,7 @@ function Geraeteblatt({ zugang, aufSchliessen }) {
   return (
     <Dialog titel="Weiteres Gerät" aufSchliessen={aufSchliessen}
       fuss={<Knopf art="voll" onClick={async () => setKopiert(Boolean(await kopieren(link)))}>{kopiert ? "Kopiert" : "Link kopieren"}</Knopf>}>
-      <p className="neben unten-16">Schick dir diesen Link und öffne ihn auf dem anderen Gerät. Danach musst du dich dort nur noch anmelden. Dein Passwort steht nicht darin.</p>
+      <p className="neben unten-16">Schick dir diesen Link und öffne ihn auf dem anderen Gerät. Dort fragt Anchor einmal, ob die Cloud {wolke.adressName(zugang.url)} gemeint ist, danach meldest du dich an. Dein Passwort steht nicht darin.</p>
       <input className="feld code" readOnly value={link} aria-label="Link" onFocus={(e) => e.target.select()} />
     </Dialog>
   );
@@ -84,6 +84,7 @@ function Anmeldung({ cloud, blatt }) {
         <input id="kennung" className="feld unten-16" type="email" autoComplete="username" value={kennung} onChange={(e) => setKennung(e.target.value)} />
         <label className="beschriftung" htmlFor="passwort">Passwort</label>
         <input id="passwort" className="feld unten-24" type="password" autoComplete={neu ? "new-password" : "current-password"} value={wort} onChange={(e) => setWort(e.target.value)} />
+        {neu && <p className="neben unten-24">Wem diese Cloud gehört, der kann technisch alles lesen, was darin liegt, auch deine Punkte.</p>}
         <div className="knopfbreit"><Knopf art="voll breit" type="submit" disabled={cloud.laeuft || !kennung || !wort}>{neu ? "Konto anlegen" : "Anmelden"}</Knopf></div>
       </form>
       <Zeile name={neu ? "Ich habe schon ein Konto" : "Neues Konto anlegen"} unter={neu ? "" : "geht nur mit einer Einladung"} onClick={() => setNeu(!neu)} />

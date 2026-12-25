@@ -9,8 +9,6 @@ import * as wolke from "../../core/cloud.js";
 import * as konto from "../../core/cloudkonto.js";
 import { bestaetigen, erfragen } from "../Rueckfragen.jsx";
 
-const host = (u) => { try { return new URL(u).host; } catch { return u; } };
-
 export function useCloud(aufAbgleich) {
   const wolkeStand = useWolkeStand();
   const [zugang, setZugang] = useState(null);
@@ -39,18 +37,17 @@ export function useCloud(aufAbgleich) {
     wolke.letzterAbgleich().then(setZuletzt);
   }, [wolkeStand.zeit, wolkeStand.zustand]);
 
-  /* Von einem anderen Gerät eingerichtet (zugangAlsLink). Will ein Link eine
-     schon eingetragene Adresse ersetzen, wird erst gefragt. */
+  /* Von einem anderen Gerät eingerichtet (zugangAlsLink): Ein Zugang aus einem
+     Link gilt erst nach einem Ja. */
   useEffect(() => {
-    if (wolke.zugangUebernahmeAbholen()) gut("Adresse und Schlüssel sind übernommen. Melde dich jetzt an, dann gleicht sich dieses Gerät mit den anderen ab.");
+    if (wolke.zugangUebernahmeAbholen()) gut("Diese Cloud ist hier schon eingetragen. Der Link hat nichts geändert.");
     (async () => {
       const z = await wolke.zugangAusstehend();
       if (!z) return;
-      const ja = await bestaetigen({ titel: "Cloud-Adresse ersetzen?", ja: "Umstellen", nein: "Bisherige behalten", gefahr: true,
-        text: "Ein Link will die Cloud auf " + host(z.url) + " umstellen. Eingetragen ist " + host(z.bisher) + ". Nimm ihn nur an, wenn er von dir selbst kommt oder von jemandem, dem du deine Daten anvertraust." });
+      const ja = await bestaetigen(wolke.zugangFrage(z));
       if (!(await wolke.zugangAusstehendErledigen(ja))) return;
       await zugangLesen(); await sitzLesen();
-      gut("Die neue Adresse ist eingetragen. Melde dich dort an.");
+      gut("Die Cloud ist eingetragen. Melde dich jetzt an, dann gleicht sich dieses Gerät mit den anderen ab.");
     })();
   }, []);
 

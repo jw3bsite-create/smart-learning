@@ -28,6 +28,8 @@ on:
     - cron: "17 4 * * *"
   workflow_dispatch:        # und von Hand, wenn es eilt
 
+permissions: {}
+
 jobs:
   anklopfen:
     runs-on: ubuntu-latest

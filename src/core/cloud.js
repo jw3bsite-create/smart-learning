@@ -281,25 +281,17 @@ export function zugangAusLink(suche) {
 const UEBERNOMMEN = "wolke-zugang-uebernommen";
 
 /**
- * Den Zugang aus dem Link übernehmen und die Adresse wieder aufräumen —
+ * Den Zugang aus dem Link vormerken und die Adresse wieder aufräumen —
  * er soll nicht im Verlauf des Browsers stehen bleiben.
+ *
+ * Eingetragen wird er erst nach einem Ja in den Einstellungen
+ * (`zugangAusstehend`), auch auf einem Gerät ohne Cloud. Nur wenn Adresse
+ * und Schlüssel schon genau so dastehen, gibt es nichts zu fragen.
  */
 export async function zugangUebernehmen(zugang) {
-  /*
-   * Steht schon eine andere Adresse da, wird nicht still umgestellt
-   * (4.12.2026): Ein untergeschobener Link könnte die App sonst auf ein
-   * fremdes Projekt lenken, und was man danach anlegt, läge dort. Die
-   * Einstellungen fragen nach (`zugangAusstehend`).
-   */
   const bisher = await zugangLesen().catch(() => null);
-  const andere = bisher?.url && normalisiereUrl(bisher.url) !== zugang.url;
-  try {
-    if (andere) window.sessionStorage.setItem(AUSSTEHEND, JSON.stringify(zugang));
-    else {
-      await zugangSchreiben(zugang);
-      window.sessionStorage.setItem(UEBERNOMMEN, "1");
-    }
-  } catch (e) { /* egal */ }
+  const gleich = normalisiereUrl(bisher?.url) === zugang.url && saeubereSchluessel(bisher?.key) === zugang.key;
+  try { window.sessionStorage.setItem(gleich ? UEBERNOMMEN : AUSSTEHEND, gleich ? "1" : JSON.stringify(zugang)); } catch (e) { /* egal */ }
   if (typeof window !== "undefined") {
     const ziel = window.location.pathname + "#/einstellungen/cloud";
     window.history.replaceState(window.history.state, "", ziel);
@@ -309,7 +301,7 @@ export async function zugangUebernehmen(zugang) {
 
 const AUSSTEHEND = "wolke-zugang-ausstehend";
 
-/** Ein Zugang aus einem Link, der eine andere Adresse ersetzen würde. → { url, key, bisher } | null */
+/** Ein Zugang aus einem Link, über den noch nicht entschieden ist. → { url, key, bisher } | null */
 export async function zugangAusstehend() {
   try {
     const roh = window.sessionStorage.getItem(AUSSTEHEND);
@@ -322,6 +314,20 @@ export async function zugangAusstehend() {
   }
 }
 
+/** Die Adresse einer Cloud, wie man sie jemandem zeigt. */
+export const adressName = (u) => { try { return new URL(u).host; } catch { return u; } };
+
+/** Die Rückfrage dazu, immer mit der Adresse im Klartext. */
+export function zugangFrage({ url, bisher }) {
+  const NUR = " Nimm ihn nur an, wenn er von dir selbst kommt oder von jemandem, dem du deine Daten anvertraust.";
+  if (!bisher) return { titel: "Cloud eintragen?", ja: "Eintragen", nein: "Nicht eintragen",
+    text: "Dieser Link will Anchor mit der Cloud " + adressName(url) + " verbinden." + NUR };
+  if (normalisiereUrl(bisher) === url) return { titel: "Schlüssel ersetzen?", ja: "Ersetzen", nein: "Bisherigen behalten", gefahr: true,
+    text: "Dieser Link bringt für deine Cloud " + adressName(url) + " einen anderen Schlüssel mit." + NUR };
+  return { titel: "Cloud ersetzen?", ja: "Ersetzen", nein: "Bisherige behalten", gefahr: true,
+    text: "Dieser Link will Anchor mit der Cloud " + adressName(url) + " verbinden. Eingetragen ist " + adressName(bisher) + "." + NUR };
+}
+
 /** Die Rückfrage ist beantwortet: übernehmen oder verwerfen. */
 export async function zugangAusstehendErledigen(annehmen) {
   const z = await zugangAusstehend();
@@ -330,7 +336,7 @@ export async function zugangAusstehendErledigen(annehmen) {
   return Boolean(annehmen && z);
 }
 
-/** Wurde gerade ein Zugang übernommen? Gibt das einmal heraus. */
+/** Kam gerade ein Link, dessen Zugang hier schon steht? Gibt das einmal heraus. */
 export function zugangUebernahmeAbholen() {
   try {
     if (window.sessionStorage.getItem(UEBERNOMMEN) !== "1") return false;
@@ -350,9 +356,26 @@ export async function sitzung() {
   return data?.session || null;
 }
 
+/*
+ * Welche E-Mail hier zuletzt von Hand eingegeben wurde, und für welche Cloud:
+ * beim Anmelden, beim Anlegen des Kontos, bei „Passwort vergessen“. Gehört
+ * die Anmeldung dazu, kommt sie von dem, der am Gerät sitzt. Eine andere kam
+ * aus einem Link; dann fragt der erste Abgleich nach (`abgleichen`).
+ */
+const EINGABE = "wolkeEingabe";
+const klein = (email) => String(email || "").trim().toLowerCase();
+export async function eingabeMerken(email) {
+  await db.setSetting(EINGABE, { url: normalisiereUrl((await zugangLesen()).url), email: klein(email) });
+}
+async function vonHandAngemeldet(email) {
+  const e = await db.getSetting(EINGABE, null);
+  return Boolean(e?.email) && e.email === klein(email) && e.url === normalisiereUrl((await zugangLesen()).url);
+}
+
 export async function anmelden(kennung, passwort) {
   const k = await verbinde();
   if (!k) throw new Error("Keine Zugangsdaten hinterlegt.");
+  await eingabeMerken(kennung);
   const { data, error } = await k.auth.signInWithPassword({ email: kennung, password: passwort });
   if (error) throw new Error(uebersetze(error.message));
   return data.session;
@@ -361,6 +384,7 @@ export async function anmelden(kennung, passwort) {
 export async function registrieren(kennung, passwort) {
   const k = await verbinde();
   if (!k) throw new Error("Keine Zugangsdaten hinterlegt.");
+  await eingabeMerken(kennung);
   const { data, error } = await k.auth.signUp({
     email: kennung,
     password: passwort,
@@ -610,13 +634,14 @@ export async function abgleichen(melde = () => {}) {
   const gebunden = await db.getSetting(KONTO_SCHLUESSEL, null);
   const schonAbgeglichen = (Number(await db.getSetting("wolkeGesendet", 0)) || 0) > 0
     || (Number(await db.getSetting("wolkeMarkeServer", 0)) || 0) > 0;
-  const lage = kontoLage({ gebunden, aktuell, schonAbgeglichen });
+  const ausLink = !gebunden?.id && !schonAbgeglichen && !(await vonHandAngemeldet(aktuell.email));
+  const lage = kontoLage({ gebunden, aktuell, schonAbgeglichen, ausLink });
   if (lage === "binden") await db.setSetting(KONTO_SCHLUESSEL, aktuell);
   else if (lage !== "passt") {
     const f = new Error(lage === "fremd"
       ? "Die Daten auf diesem Gerät gehören zu " + kontoName(gebunden) + ", nicht zu " + kontoName(aktuell) + "."
       : "Unklar, zu welchem Konto die Daten auf diesem Gerät gehören.");
-    f.konto = { lage, gebunden, aktuell };
+    f.konto = { lage, gebunden, aktuell, ausLink };
     throw f;
   }
 

@@ -25,6 +25,20 @@ export const ZEILEN_TRENNER = [
   ["eigen", "Eigenes Zeichen", null],
 ];
 
+/*
+ * Ein Tabellenprogramm hält eine Zelle für eine Formel, die mit = + - oder @
+ * beginnt: Aus „-ung“ würde ein Fehler, aus „=1+1“ eine 2. Davor steht in der
+ * Datei darum ein Apostroph mit geschütztem Leerzeichen; ein Apostroph allein
+ * wäre von einem echten („'-ing' form“) nicht zu unterscheiden. Beim Lesen
+ * fällt genau einer dieser Vorsätze wieder weg (Regel 284).
+ */
+const SCHUTZ = "'\u00A0";
+const alsZelle = (t) => {
+  const s = String(t ?? "");
+  return '"' + (/^\s*[=+\-@＝＋－＠]/.test(s) || s.startsWith(SCHUTZ) ? SCHUTZ + s : s).replace(/"/g, '""') + '"';
+};
+export const ausZelle = (s) => (s.startsWith(SCHUTZ) ? s.slice(SCHUTZ.length) : s);
+
 function zeichenFuer(liste, schluessel, eigen) {
   if (schluessel === "eigen") return eigen || "\t";
   const treffer = liste.find((t) => t[0] === schluessel);
@@ -57,8 +71,8 @@ export function zerlege(text, opt = {}) {
     if (stelle < 0 && spaltenZeichen === " - ") stelle = s.indexOf(" – ");
     if (stelle < 0) { uebrig.push(s); continue; }
     const laenge = s.slice(stelle).startsWith(" – ") ? 3 : spaltenZeichen.length;
-    const vorn = s.slice(0, stelle).trim();
-    const hinten = s.slice(stelle + laenge).trim().replace(/\n/g, " ");
+    const vorn = ausZelle(s.slice(0, stelle).trim());
+    const hinten = ausZelle(s.slice(stelle + laenge).trim()).replace(/\n/g, " ");
     if (!vorn && !hinten) continue;
     paare.push(tauschen ? { term: hinten, definition: vorn } : { term: vorn, definition: hinten });
   }
@@ -82,7 +96,7 @@ export function csvLesen(text) {
     else feld += z;
   }
   if (feld || zeile.length) { zeile.push(feld); zeilen.push(zeile); }
-  return zeilen.filter((z) => z.some((f) => f.trim()));
+  return zeilen.map((z) => z.map(ausZelle)).filter((z) => z.some((f) => f.trim()));
 }
 
 /* Ein Rechenweg trägt seine Antwort in den Schritten; ohne sie ginge er halb verloren. */
@@ -90,8 +104,7 @@ const rueckseite = (k) => (kartenArt(k) === "mehrschritt" ? [seitenFuer(k, "td")
 
 /** Karten als CSV, tauglich für Tabellenkalkulation und für Quizlet selbst. */
 export function alsCsv(karten) {
-  const feld = (t) => '"' + String(t || "").replace(/"/g, '""') + '"';
-  return karten.map((k) => feld(k.term) + "," + feld(rueckseite(k))).join("\n");
+  return karten.map((k) => alsZelle(k.term) + "," + alsZelle(rueckseite(k))).join("\n");
 }
 
 /* ===================================================================== */
@@ -132,7 +145,6 @@ export function alsAnkiText(karten, { stapelName = "Anchor" } = {}) {
  * Diese Datei ist die eigentliche Versicherung gegen das Eingesperrtsein.
  */
 export function alsCsvMitPlan(karten, zustaende = {}, { stapelVon, fachVon } = {}) {
-  const feld = (t) => '"' + String(t ?? "").replace(/"/g, '""') + '"';
   const kopf = ["kennung", "richtung", "vorderseite", "rueckseite", "hinweis",
     "stapel", "fach", "herkunft", "faellig", "stabilitaet", "schwierigkeit",
     "wiederholungen", "rueckfaelle", "zustand"];
@@ -153,10 +165,10 @@ export function alsCsvMitPlan(karten, zustaende = {}, { stapelVon, fachVon } = {
         z?.due ? new Date(z.due).toISOString() : "",
         z?.stability ?? "", z?.difficulty ?? "", z?.reps ?? 0, z?.lapses ?? 0,
         z?.state ?? 0,
-      ].map(feld).join(","));
+      ].map(alsZelle).join(","));
     }
   }
-  return [kopf.map(feld).join(","), ...zeilen].join("\n");
+  return [kopf.map(alsZelle).join(","), ...zeilen].join("\n");
 }
 
 /* Die Felder einer Zeile. In Anführungszeichen steht eines nur, wenn sie das ganze Feld umschließen. */

@@ -12,11 +12,10 @@ on:
     branches: [main, master]
   workflow_dispatch:      # von Hand auslösbar, ohne etwas zu ändern
 
-# Die Rechte, die das Veröffentlichen auf Pages verlangt.
+# Der Bau liest nur. Was das Veröffentlichen auf Pages verlangt, steht an dem
+# Auftrag, der veröffentlicht.
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 # Zwei Läufe gleichzeitig würden einander überschreiben.
 concurrency:
@@ -66,6 +65,9 @@ jobs:
   veroeffentlichen:
     needs: bauen
     runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.pages.outputs.page_url }}

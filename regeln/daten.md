@@ -86,6 +86,18 @@ vollständig; geprüft wird nur mit erfundenen Konten und Beispieldaten.
 - **(134)** Daten gehören einem Konto (`core/konto.js`): Das Gerät trägt `wolkeKonto`.
   Abgeglichen wird nur beim passenden Konto; sonst fragt die App (`kontoKlaeren`), wem sie
   gehören. Vorher gingen nach einem Kontowechsel fremde Daten ins neue Konto.
+- **(282)** Beginnt ein anderes Konto auf dem Gerät neu, bleibt nichts, was zur Person gehört
+  (`datenFuerKontowechselLeeren`): Karten, Punkte, Sprachmodell, Protokoll, angefangene Texte.
+  Ein neuer Merker `kk:…` gilt von selbst als persönlich, Vorlieben der Anzeige stehen in
+  `ANZEIGE_MERKER` (`core/konto.js`). Kopien im Gerät gehören einem Konto und zeigen sich nur
+  ihm (`kopieSichtbar`); beim Wechsel wird keine gelöscht, und keine verdrängt die eines anderen.
+  Kehrt das frühere Konto zurück, kommt sein Stand aus dieser Kopie wieder.
+- **(283)** Schlüssel (Cloud, Sprachmodell, Kurzbefehl) stehen in keiner Kopie. Wer eine
+  zurückholt, behält die heutigen.
+- **(284)** In der Tabelle (CSV) beginnt keine Zelle mit = + - oder @, ein Tabellenprogramm
+  rechnete sonst damit. `alsZelle` in `core/importer.js` stellt einen Vorsatz davor, jeder Leseweg
+  nimmt ihn mit `ausZelle` genau einmal wieder weg. Ein neuer Leseweg braucht das auch
+  (`test/tabelle.test.js`).
 - **(22)** Verweise aus Supabase-Mails landen hinter dem `#`, wo auch die Seitenwege liegen.
   `main.jsx` erkennt eine Rückkehr vor dem ersten Zeichnen (`rueckkehrVerarbeiten`).
   Seitenwege beginnen immer mit `/`, eine Rückkehr nie.
@@ -96,8 +108,12 @@ vollständig; geprüft wird nur mit erfundenen Konten und Beispieldaten.
   jede `rpc("…")` der App in `wolke.sql` steht.
 - **(156)** Konto löschen: erst die Vorprüfung, dann die Dateien über die
   Speicher-Schnittstelle, dann Konto und Zeilen per `on delete cascade`.
-- **(157)** Kein stilles Umstellen der Cloud per Link (`zugangUebernehmen`): Die Einstellungen
-  fragen mit beiden Adressen nach.
+- **(157)** Ein Zugang aus einem Link wird immer bestätigt, mit der Adresse im Klartext
+  (`zugangFrage`), auch wenn noch keiner eingetragen ist. Kam die Anmeldung aus einem Link und
+  gehört das Gerät noch zu keinem Konto, fragt der erste Abgleich, ob es das eigene ist. Nicht
+  gefragt wird, wer die Adresse am Gerät selbst eingegeben hat (`eingabeMerken`: anmelden, Konto
+  anlegen, Passwort vergessen). Vor dieser Klärung geht nichts hinaus.
+  `test/zugang.test.js`, `test-oberflaeche/wege/konto.mjs`.
 - **(240)** Der zweite Faktor (`core/cloudkonto.js`) wird in der Datenbank geprüft: Ab Fassung 8
   gibt `wolke.sql` ohne Code nichts heraus (`anchor_faktor_ok`). Darum bietet die App ihn erst an,
   wenn `anchor_fassung` 8 meldet, und fragt vor jedem Abgleich danach: Die Datenbank meldet sonst

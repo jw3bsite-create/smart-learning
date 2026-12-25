@@ -22,6 +22,7 @@
  * hiesse eine neue, leere Datenbank — und die alte laege unerreichbar daneben.
  */
 import { stempeln, zusammenfuehren, inhaltGleich, gleich } from "./feldzeit.js";
+import { KONTO_SCHLUESSEL, gleichesKonto, kopieSichtbar } from "./konto.js";
 
 const DB_NAME = "karteikasten";
 const SICHERUNG_DB = "karteikasten-sicherung";
@@ -196,6 +197,15 @@ function allesLesen(verbindung, namen, ab = {}) {
   });
 }
 
+/* Schlüssel stehen in keiner Kopie; wer sie ersetzt oder löscht, will sie los sein. */
+const ohneSchluessel = (settings) => settings.filter((s) => !["wolke", "kurzbefehl"].includes(s.key))
+  .map((s) => (s.key === "ki" && s.value?.schluessel ? { ...s, value: { ...s.value, schluessel: "" } } : s));
+const mitSchluessel = (settings) => settings.some((s) => s.key === "wolke" || s.key === "kurzbefehl" || (s.key === "ki" && s.value?.schluessel));
+
+const kontoAus = (settings) => (settings || []).find((s) => s.key === KONTO_SCHLUESSEL)?.value || null;
+/* Jede Kopie trägt mit den Einstellungen auch das Konto, dem das Gerät gehörte. */
+const besitzer = (kopie) => kopie.konto || kontoAus(kopie.daten?.settings);
+
 /**
  * Legt eine vollständige Kopie in eine zweite Datenbank — vor jeder
  * Umstellung, vor dem Einlesen einer Sicherung. Bilder bleiben außen vor,
@@ -205,10 +215,12 @@ function allesLesen(verbindung, namen, ab = {}) {
  * aufräumt, hilft sie nicht (dafür gibt es die Sicherungsdatei), wohl aber
  * gegen eine Umstellung, die schiefgeht.
  */
-async function kopieAblegen(verbindung, grund, vonFassung = VERSION) {
+async function kopieAblegen(verbindung, grund, vonFassung = VERSION, mehr = {}) {
   const namen = [...verbindung.objectStoreNames]
-    .filter((n) => !["media", "ausgang", "ueberholt"].includes(n));
+    .filter((n) => !["media", "ausgang"].includes(n) && (n !== "ueberholt" || grund === "kontowechsel"));
   const daten = await allesLesen(verbindung, namen);
+  const konto = kontoAus(daten.settings);
+  if (daten.settings) daten.settings = ohneSchluessel(daten.settings);
   const sicherung = await oeffneSicherungsDb();
   try {
     await new Promise((fertig, schief) => {
@@ -220,15 +232,21 @@ async function kopieAblegen(verbindung, grund, vonFassung = VERSION) {
         // derselben Sekunde überschrieben sich sonst.
         id: "v" + vonFassung + "-" + new Date(zeit).toISOString().slice(0, 23) + "-" + grund
           + "-" + Math.random().toString(36).slice(2, 6),
-        vonFassung, nachFassung: VERSION, grund, zeit, daten,
+        vonFassung, nachFassung: VERSION, grund, zeit, daten, ...mehr,
       });
       // Nur die jüngsten behalten, sonst wächst die zweite Datenbank mit
       // jeder Umstellung um den ganzen Bestand. Die täglichen Kopien zählen
       // für sich: Sieben Tage davon sollen keine Kopie vor einem Umbau
-      // verdrängen.
+      // verdrängen. Und keine die eines anderen Kontos: Für das ist sie
+      // vielleicht die einzige.
       const alle = ablage.getAll();
       alle.onsuccess = () => {
-        const liste = (alle.result || []).sort((a, b) => (b.zeit || 0) - (a.zeit || 0));
+        for (const k of alle.result || []) if (mitSchluessel(k.daten?.settings || [])) {   // aus der Zeit davor
+          k.daten.settings = ohneSchluessel(k.daten.settings);
+          ablage.put(k);
+        }
+        const liste = (alle.result || []).filter((k) => kopieSichtbar(besitzer(k), konto))
+          .sort((a, b) => (b.zeit || 0) - (a.zeit || 0));
         const taeglich = liste.filter((k) => k.grund === "taeglich");
         const sonst = liste.filter((k) => k.grund !== "taeglich");
         for (const alt of [...taeglich.slice(TAEGLICH_HOECHSTENS), ...sonst.slice(SICHERUNGEN_HOECHSTENS)])
@@ -308,18 +326,49 @@ export async function _zuruecksetzen() {
 
 /* ------------------------- Sicherungen im Browser ----------------------- */
 
-/** Eine Kopie des jetzigen Bestands in die zweite Datenbank legen. */
-export async function sicherungAnlegen(grund = "hand") {
-  await mitVerbindung((d) => kopieAblegen(d, grund));
+/** Eine Kopie des jetzigen Bestands in die zweite Datenbank legen; `mehr` kommt dazu. */
+export async function sicherungAnlegen(grund = "hand", mehr = {}) {
+  await mitVerbindung((d) => kopieAblegen(d, grund, VERSION, mehr));
 }
 
-/** Die abgelegten Sicherungen — für den Notfall und zur Beruhigung. */
+async function kopienLesen() {
+  const d = await oeffneSicherungsDb();
+  try { return (await allesLesen(d, ["stand"])).stand; } finally { d.close(); }
+}
+
+/**
+ * Ein anderes Konto übernimmt das Gerät: Kopien ohne Angabe gehören dem
+ * bisherigen, oder, wenn niemand vermerkt war, jedenfalls nicht dem neuen.
+ */
+export async function kopienZuordnen(bisher, neu) {
+  const konto = bisher?.id ? bisher : { id: null, ausser: neu };
+  const ohne = (await kopienLesen()).filter((k) => !besitzer(k));
+  if (!ohne.length) return;
+  const d = await oeffneSicherungsDb();
+  try {
+    await new Promise((fertig, schief) => {
+      const t = d.transaction("stand", "readwrite");
+      for (const k of ohne) t.objectStore("stand").put({ ...k, konto });
+      t.oncomplete = () => fertig(); t.onerror = () => schief(t.error); t.onabort = () => schief(t.error);
+    });
+  } finally { d.close(); }
+}
+
+/** Was dieses Konto hier zurückließ, als ein anderes das Gerät übernahm; `passt`: noch dieselbe Form. */
+export async function wechselkopie(konto) {
+  const [k] = (await kopienLesen()).filter((x) => x.grund === "kontowechsel" && gleichesKonto(besitzer(x), konto))
+    .sort((a, b) => b.zeit - a.zeit);
+  if (!k) return null;
+  const wert = (s) => k.daten.settings.find((x) => x.key === s)?.value ?? null;
+  return { daten: k.daten, merker: k.merker || {}, wert,
+    passt: k.vonFassung === VERSION && wert("datenFassung") === await getSetting("datenFassung", null) };
+}
+
+/** Die abgelegten Kopien, die zum Konto dieses Geräts gehören (`kopieSichtbar`). */
 export async function sicherungen() {
   try {
-    const d = await oeffneSicherungsDb();
-    const liste = await allesLesen(d, ["stand"]).then((x) => x.stand);
-    d.close();
-    return liste.map(({ id, vonFassung, nachFassung, zeit, grund, daten }) => ({
+    const konto = await getSetting(KONTO_SCHLUESSEL, null);
+    return (await kopienLesen()).filter((k) => kopieSichtbar(besitzer(k), konto)).map(({ id, vonFassung, nachFassung, zeit, grund, daten }) => ({
       id, vonFassung, nachFassung, zeit, grund,
       umfang: Object.fromEntries(Object.entries(daten || {}).map(([k, v]) => [k, v.length])),
     })).sort((a, b) => (b.zeit || 0) - (a.zeit || 0));
@@ -684,9 +733,10 @@ function aufheben(ablageUeberholt, ablage, hier, droben, grund, verworfen, jetzt
 
 /**
  * Leert Ablagen und schreibt neu, in einem Zug. Für das Einlesen einer
- * Sicherung: Bricht es ab, ist nichts gelöscht.
+ * Sicherung: Bricht es ab, ist nichts gelöscht. `ohneAusgang`: Das Geschriebene
+ * geht nicht als Änderung hinaus, die Inventur findet, was in der Cloud fehlt.
  */
-export async function ersetzeUndSchreibe({ leeren = [], schreiben = {} }) {
+export async function ersetzeUndSchreibe({ leeren = [], schreiben = {}, ohneAusgang = false }) {
   const namen = [...new Set([...leeren, ...Object.keys(schreiben)])];
   if (!namen.length) return;
   const vergessen = leeren.includes("ausgang");
@@ -695,7 +745,7 @@ export async function ersetzeUndSchreibe({ leeren = [], schreiben = {} }) {
     if (vergessen) ausgang = new Map();
     for (const [n, recs] of Object.entries(schreiben)) for (const r of recs) {
       ablagen[n].put(r);
-      if (IST_SYNCED.has(n)) vormerken(ablagen.ausgang, n, r.id);
+      if (IST_SYNCED.has(n) && !ohneAusgang) vormerken(ablagen.ausgang, n, r.id);
     }
   });
 }

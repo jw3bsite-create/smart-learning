@@ -37,6 +37,7 @@
  * (oder bei drei Spalten ohne Kopfzeile die erste) ergibt Abschnitte.
  */
 
+import { ausZelle } from "./importer.js";
 import { KARTENARTEN, clozeAnzahl, artBeimEinlesen, nurLueckenLoesungen } from "./model.js";
 import { anzahl } from "./util.js";
 import { FELD_MAX, KARTEN_MAX } from "./grenzen.js";
@@ -167,7 +168,7 @@ function zeilenLesen(inhalt, trenner) {
     else feld += z;
   }
   if (feld || zeile.length) { zeile.push(feld); zeilen.push(zeile); }
-  return zeilen.map((z) => z.map((f) => f.trim())).filter((z) => z.some(Boolean));
+  return zeilen.map((z) => z.map((f) => ausZelle(f).trim())).filter((z) => z.some(Boolean));
 }
 
 /**

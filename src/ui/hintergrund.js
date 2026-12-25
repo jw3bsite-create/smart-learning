@@ -9,7 +9,7 @@ import { useDaten } from "../core/store.jsx";
 import * as wolke from "../core/cloud.js";
 import { sollAbgleichen, neuLadenNoetig } from "../core/abgleichtakt.js";
 import * as erinnerung from "../core/erinnerung.js";
-import { lageSchreiben } from "../core/push.js";
+import { geraetAbmelden, lageSchreiben } from "../core/push.js";
 import * as tagessicherung from "../core/tagessicherung.js";
 import { tagesplan } from "../core/pushplan.js";
 import { zustaendeImPlan } from "../core/warteschlange.js";
@@ -19,6 +19,10 @@ import { herunterladen } from "../core/datei.js";
 import { dateiname } from "../core/sicherung.js";
 import { useDoppelteSuche } from "./doppelte.js";
 import { hinweisen, bestaetigen } from "./Rueckfragen.jsx";
+
+const persoenlicheMerker = () => {
+  try { return Object.fromEntries(Object.keys(localStorage).filter(istPersoenlicherMerker).map((s) => [s, localStorage.getItem(s)])); } catch { return {}; }
+};
 
 /** Hält alles am Laufen und gibt `abgleichen(still)` zurück. */
 export function useHintergrund() {
@@ -47,7 +51,12 @@ export function useHintergrund() {
     kontoFrage.current = true;
     try {
       if (k.lage === "unklar") {
-        const meins = await bestaetigen({
+        const meins = await bestaetigen(k.ausLink ? {
+          titel: "Ist das dein Konto?",
+          text: "Ein Link hat dich angemeldet, als " + kontoName(k.aktuell) + ". Ist das dein Konto, kommt alles von "
+            + "diesem Gerät dorthin. Kennst du es nicht, melde dich ab, dann bleibt alles nur hier.",
+          ja: "Ja, mein Konto", nein: "Nein, abmelden",
+        } : {
           titel: "Wem gehören die Karten auf diesem Gerät?",
           text: "Bisher war nicht vermerkt, zu welchem Konto die Karten hier gehören. Angemeldet bist du als "
             + kontoName(k.aktuell) + ". Gehören sie zu diesem Konto, gleicht Anchor wie gewohnt ab. Gehören sie "
@@ -60,23 +69,30 @@ export function useHintergrund() {
           nochmalAbgleichen.current?.();
           return;
         }
+        if (k.ausLink) {
+          await wolke.abmelden().catch(() => {});
+          setWolkeStand({ zustand: "aus", zeit: Date.now(), text: "Abgemeldet." });
+          return;
+        }
       }
       const neu = await bestaetigen({
         titel: "Daten eines anderen Kontos",
         text: "Auf diesem Gerät liegen die Karten von " + kontoName(k.gebunden) + ". Angemeldet bist du als "
           + kontoName(k.aktuell) + ", darum wird nichts abgeglichen. Neu beginnen: Anchor lädt vorher eine "
-          + "Sicherungsdatei herunter, legt eine Kopie im Browser ab, leert die Karten auf diesem Gerät und holt die von "
-          + kontoName(k.aktuell) + " aus der Cloud. Die des anderen Kontos bleiben in dessen Cloud und kommen zurück, "
-          + "wenn es sich wieder anmeldet.",
+          + "Sicherungsdatei herunter, legt eine Kopie im Browser ab, leert die Karten, angefangene Texte und die Einrichtung des Sprachmodells "
+          + "und holt die Karten von " + kontoName(k.aktuell) + " aus der Cloud. Meldet sich das andere Konto hier wieder an, "
+          + "kommt alles zurück, nur Schlüssel sind neu einzutragen.",
         ja: "Für " + kontoName(k.aktuell) + " neu beginnen", nein: "Abmelden",
       });
       if (neu) {
         const d = aktuell.current;
         herunterladen(dateiname("kontowechsel"), JSON.stringify(await d.alsSicherung()), "application/json");
-        await d.datenFuerKontowechselLeeren();
+        const zurueck = await d.datenFuerKontowechselLeeren({ neu: k.aktuell, merker: persoenlicheMerker() });
         try {
-          for (const s of Object.keys(localStorage)) if (istPersoenlicherMerker(s)) localStorage.removeItem(s);
+          for (const s of Object.keys(persoenlicheMerker())) localStorage.removeItem(s);
+          for (const [s, wert] of Object.entries(zurueck)) localStorage.setItem(s, wert);
         } catch { /* gesperrt: dann eben nicht */ }
+        geraetAbmelden().catch(() => {});      // sonst kämen hier weiter die Erinnerungen des anderen
         await wolke.kontoNeuBeginnen(k.aktuell);
         kontoFrage.current = false;
         nochmalAbgleichen.current?.();
