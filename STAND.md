@@ -18,7 +18,7 @@ Sammelzweig `feinschliff`, begonnen am 24.12.2026, abgeschlossen am 25.12.2026.
 
 **Veröffentlicht** am 25.12.2026 mit Ja des Nutzers: A, B, E, C (ohne C5), Strichliste und die Behebungen aus Teil 2.
 
-Bilder: [Handy](stand/a-handy.webp), [PC](stand/a-pc.webp) für Block A, [Anker vorher und nachher](stand/e-anker.webp), [Logbuch](stand/e-logbuch.webp), [Rundenende](stand/e-rundenende.webp), [Punkte](stand/c-punkte.webp), [Karten](stand/c-karten.webp), [Hinweis und Stapelname](stand/c-hinweis.webp), [Startseite und Fortschritt](stand/c-start.webp).
+Bilder: [Handy](stand/a-handy.webp), [PC](stand/a-pc.webp) für Block A, [Anker vorher und nachher](stand/e-anker.webp), [Logbuch](stand/e-logbuch.webp), [Rundenende](stand/e-rundenende.webp), [Punkte](stand/c-punkte.webp), [Karten](stand/c-karten.webp), [Hinweis und Stapelname](stand/c-hinweis.webp), [Startseite und Fortschritt](stand/c-start.webp), [Strichliste mit Anker](stand/f-strichliste.webp), [am PC](stand/f-strichliste-pc.webp).
 
 ## Entscheidungen, wo der Auftrag offen war
 
