@@ -134,10 +134,11 @@ Regeln, die man dem Aussehen nicht ansieht.
 
 - **(204)** Ab 1200 Punkten mit feinem Zeiger stehen Liste und Offenes nebeneinander
   (`useZweiSpalten`, `ui/stapel/AmPC.jsx`, `ui/faecher/AmPC.jsx`, `.zwei` in `pc.css`).
-- **(265)** Am PC beginnen alle Seiten mit Leiste an derselben Kante (144) und ihre Überschrift in
-  derselben Höhe (80, darüber liegt der Pfeil zurück): `pc.css`, gemessen im Klicktest `pc`. Keine
-  Seite wird für sich zentriert, schmale bleiben schmal. Flächen ohne Leiste (Abrufen, Üben) stehen
-  in der Mitte.
+- **(265)** Am PC stehen alle Seiten mit Leiste mittig in der Fläche rechts neben ihr
+  (`--neben-leiste`), auf einer Achse mit „Fortsetzen“, und ihre Überschrift in derselben Höhe (80,
+  darüber liegt der Pfeil zurück). Gemessen im Klicktest `pc` bei vier Breiten. Vom 24. bis 25.12.2026
+  begannen alle an derselben linken Kante: Am breiten Fenster klebte der Inhalt links, rechts blieb
+  die halbe Breite leer. Verschieden breite Seiten beginnen darum wieder an verschiedenen Kanten.
 - **(214)** Taste F blendet die Liste aus (`useOhneListe`, je Gerät), nicht beim Tippen.
 - Am PC öffnet `/` gleich einen Stapel. Neue Karten entstehen in der Zeile: Frage, Antwort, Enter.
 - **(116)** Als App installieren: `beforeinstallprompt` wird aufgehoben (`ui/installieren.js`).

@@ -68,11 +68,11 @@ export async function pruefen(w) {
     await seite.locator(".fach-material .stapel-zeile").first().click(); await warte(300);
     soll((await weg()).startsWith("/stapel/"), "der Stapel öffnet nicht");
   });
-  /* Alle Seiten mit Leiste beginnen an derselben Kante (20 Punkte neben ihr) und in derselben Höhe.
-     Die Flächen ohne Leiste (Abrufen, Üben, neue Karten) stehen für sich in der Mitte. */
+  /* Alle Seiten mit Leiste stehen mittig in der Fläche rechts neben ihr, auf derselben Achse wie
+     „Fortsetzen“, und ihre Überschrift in derselben Höhe. Die Höhe gilt, wo alle nebeneinander passt. */
   const SEITEN = ["/start", "/stapel/s0_0", "/faecher", "/fach/f0", "/fach/f1/ordner/o1", "/ordner", "/suche", "/mehr", "/einstellungen", "/einstellungen/aussehen",
     "/statistik", "/auswertung", "/fehler", "/punkte", "/kalibrierung", "/pruefung", "/erklaeren", "/tutor", "/papierkorb", "/aehnlich", "/hilfe/klausurgewicht"];
-  for (const breite of [1440, 1200]) {
+  for (const breite of [1920, 1440, 1200, 1024]) {
     await seite.setViewportSize({ width: breite, height: 900 });
     const falsch = [];
     for (const s of SEITEN) {
@@ -83,12 +83,18 @@ export async function pruefen(w) {
         const erste = (wahl) => [...document.querySelectorAll(wahl)].filter(sicht).map((e) => e.getBoundingClientRect());
         const links = erste("main :is(h1, h2, .start-ziele, .punkte-stand > *)"), rechts = erste(".zwei-rechts :is(h1, h2), .punkte .spalte-rechts :is(h1, h2)");
         const oben = (r) => (r.length ? Math.round(Math.min(...r.map((x) => x.top))) : null);
-        return { x: links.length ? Math.round(Math.min(...links.map((r) => r.left))) : null, y: oben(links), rechts: oben(rechts) };
+        const block = [...document.querySelectorAll(".buehne > *")].filter((e) => e.getClientRects().length && !e.closest('[style*="display: none"]')).map((e) => e.getBoundingClientRect()).filter((r) => r.width > 200);
+        const nav = document.querySelector(".hauptleiste").getBoundingClientRect(), balken = document.querySelector(".fortsetzen")?.getBoundingClientRect();
+        const flaeche = parseFloat(getComputedStyle(document.querySelector(".buehne")).paddingLeft), voll = document.documentElement.clientWidth;
+        const mitten = [...block, ...(balken ? [balken] : [])].map((r) => Math.round(r.left + r.width / 2 - (flaeche + voll) / 2));
+        window.scrollTo(500, 0);
+        const quer = window.scrollX || document.documentElement.scrollWidth - voll; window.scrollTo(0, 0);
+        return { bloecke: block.length, mitten, quer, unter: links.some((r) => r.left < nav.right), y: oben(links), rechts: oben(rechts) };
       });
       const hoch = (y) => y === null || (y >= 74 && y <= 90);
-      if (m.x !== 144 || !hoch(m.y) || !hoch(m.rechts)) falsch.push(s + " " + m.x + "," + m.y + (m.rechts === null ? "" : "/" + m.rechts));
+      if (!m.bloecke || m.mitten.some((x) => Math.abs(x) > 1) || m.quer > 0 || m.unter || (breite >= 1200 && (!hoch(m.y) || !hoch(m.rechts)))) falsch.push(s + " " + JSON.stringify(m));
     }
-    await schritt("Bei " + breite + " beginnen alle Seiten an derselben Kante und Höhe", () => soll(!falsch.length, falsch.join(" · ")));
+    await schritt("Bei " + breite + " stehen alle Seiten mittig neben der Leiste und in derselben Höhe", () => soll(!falsch.length, falsch.join(" · ")));
   }
   await seite.setViewportSize({ width: 1440, height: 900 });
 }

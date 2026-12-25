@@ -196,7 +196,7 @@
   .start-zeile .textknopf { min-height: 48px; font-size: var(--s18); }
   .start-fehler { margin-top: 54px; }
   /* Bis an den rechten Rand des Fensters. */
-  .fehler-reihe { --raus: calc(100vw - 144px - 100%); display: flex; gap: 12px; margin: 0 calc(-1 * var(--raus)) -4px -4px; padding: 4px 20px 4px 4px; overflow-x: auto; scrollbar-width: none; }
+  .fehler-reihe { --raus: calc((100vw - var(--neben-leiste) - 100%) / 2); display: flex; gap: 12px; margin: 0 calc(-1 * var(--raus)) -4px -4px; padding: 4px var(--raus) 4px 4px; overflow-x: auto; scrollbar-width: none; }
   .fehler-reihe::-webkit-scrollbar { display: none; }
   .fehler-karte { flex: none; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; width: 292px; height: 148px; padding: 20px 22px; border-radius: 28px;
     background: var(--flaeche); color: var(--text); text-align: left; transition: background var(--kurz); }

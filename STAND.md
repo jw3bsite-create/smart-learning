@@ -44,7 +44,8 @@ Bilder: [Handy](stand/a-handy.webp), [PC](stand/a-pc.webp) für Block A, [Anker 
 - **„Leicht“ (B18)** steht immer an seinem Platz, blass, solange es nicht geht, auch in „Diese Runde“.
 - **„Doch zählen“ (B12)** gibt es an der Meldung und danach in „Diese Runde“.
 - **Fortsetzen (C13)** schrumpft zu einem runden Knopf rechts über der Leiste: Daneben ist kein Platz.
-- **Seiten am PC (B16)** beginnen links an derselben Kante, auch die Startseite.
+- **Seiten am PC (B16)** begannen links an derselben Kante. Auf Wunsch vom 25.12. stehen sie wieder mittig
+  neben der Leiste, die gemeinsame Höhe bleibt.
 - **Offene Runde auf zwei Geräten.** Was am anderen Gerät beantwortet ist, fällt nach dem Abgleich aus
   der Runde. Beantworten beide dieselbe Karte vor dem Abgleich, zählen beide Antworten.
 - **Licht (E3)** wird auch an einem Ruhetag kleiner, die Reihe reißt dabei nicht. **Rekord** ist nur der

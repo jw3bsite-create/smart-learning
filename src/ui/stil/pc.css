@@ -5,15 +5,14 @@
  * `.spalten` ist eine Seite in zwei Spalten (Punkte, Mehr), die am Telefon
  * untereinander stehen.
  *
- * Alle Seiten mit Leiste beginnen an derselben Kante (20 Punkte neben ihr, bei
- * 144) und ihre erste Überschrift in derselben Höhe (80, unter dem Kopf mit
- * dem Pfeil). Schmale Seiten bleiben schmal, nur nicht mittig.
+ * Alle Seiten mit Leiste stehen mittig in der Fläche rechts neben ihr
+ * (`--neben-leiste`), auf einer Achse mit „Fortsetzen“, und ihre erste
+ * Überschrift in derselben Höhe (80, unter dem Kopf mit dem Pfeil).
  */
 @media (min-width: 861px) {
-  .buehne > .mitte { margin-left: calc(20px - var(--seite)); margin-right: auto; }
   .buehne > .hilfe-frage > .kopf { margin-bottom: 0; }
 }
-.zwei { display: grid; grid-template-columns: 372px minmax(0, 1fr); gap: 32px; max-width: 1540px; margin: 0; padding: 0 20px; }
+.zwei { display: grid; grid-template-columns: 372px minmax(0, 1fr); gap: 32px; max-width: 1540px; margin: 0 auto; padding: 0 20px; }
 .ohne-liste .zwei { grid-template-columns: minmax(0, 1fr); max-width: 1080px; }
 .ohne-liste .zwei-links { display: none; }
 .zwei-links { position: sticky; top: 0; display: flex; flex-direction: column; height: 100dvh; padding-top: 80px; }
