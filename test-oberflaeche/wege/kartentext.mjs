@@ -7,6 +7,7 @@ const KARTEN = {
   reich: ["Warum endet 1806 das Reich?", "Grund sind die Kriege Napoleons und der Druck auf die Fürsten: Viele schließen sich dem Rheinbund an, und der Kaiser legt die Krone nieder."],
   striche: ["Welche Eigenschaften hat Regenwasser?", "Im Labor zeigt sich:\n- Salzarm\n- Leicht sauer\nDarum taugt es für Bügeleisen."],
   zeilen: ["Welche Eigenschaften hat Trinkwasser?", "Salzarm\nLeitfähigkeit bis 2500 µS\nKeimfrei"],
+  frage: ["In welcher Reihenfolge führt man eine Kurvendiskussion durch, wenn die Funktion von einem Parameter abhängt, und warum gerade so?", "Erst die Definitionsmenge, dann alles Weitere."],
   hinweis: ["Wie heißt die Hauptstadt von Australien?", "Canberra", { hint: "Nicht die größte Stadt." }],
 };
 
@@ -122,5 +123,15 @@ export async function pruefen(w) {
     soll(!(await hinweis.count()), "steht noch unter der Frage");
     await gehe("/stapel/gk2", 800);
     soll((await ausDb("cards")).find((k) => k.id === "gk_osmose").term === "Was passiert bei der Osmose?", "nicht gespeichert");
+  });
+
+  await schritt("Sehr lange Frage: Beim Aufdecken bleibt nichts hängen", async () => {
+    await rundeStellen(w, "frage", "kurz");
+    for (const weg of [null, "/abrufen/alle"]) {
+      if (weg) { await rundeStellen(w, "frage", "kurz"); await gehe(weg, 1200); }
+      await seite.locator((weg ? GROSS : KLEIN) + " .einschaetzung button").nth(1).click();
+      await seite.locator((weg ? GROSS : KLEIN) + " .bewertung").waitFor();
+      soll((await seite.evaluate(() => 1)) === 1, "die Seite antwortet nicht");
+    }
   });
 }

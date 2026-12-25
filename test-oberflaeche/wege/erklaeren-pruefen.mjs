@@ -24,10 +24,14 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, knopf }) {
     const zugang = (adresse) => seite.evaluate((a) => new Promise((f) => { const q = indexedDB.open("karteikasten"); q.onsuccess = () => {
       const t = q.result.transaction("settings", "readwrite"); t.objectStore("settings")[a ? "put" : "delete"](a ? { key: "ki", value: { anbieter: "lmstudio", adresse: a, angeschaltet: true, tagesbudget: 100 } } : "ki");
       t.oncomplete = () => { q.result.close(); f(); }; }; }), adresse);
-    let an = false;
-    const antwort = (r, koerper) => (an ? r.fulfill({ json: koerper, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" } }) : r.abort());
-    await seite.route("**/modell-probe/**", (r) => antwort(r, r.request().url().endsWith("/models") ? { data: [{ id: "probe" }] }
-      : { choices: [{ message: { content: JSON.stringify([{ art: "luecke", stelle: "", frage: "Woher kommt die Energie?" }]) } }] }));
+    /* Statt des Netzes: Ein echter Fehlschlag stünde als Fehler in der Konsole. */
+    await seite.evaluate(() => { const echt = window.fetch; window.modellAn = false;
+      window.fetch = (ziel, ...rest) => { const url = String(ziel?.url || ziel);
+        if (!url.includes("/modell-probe/")) return echt(ziel, ...rest);
+        if (!window.modellAn) return Promise.reject(new TypeError("Load failed"));
+        const luecke = [{ art: "luecke", stelle: "", frage: "Woher kommt die Energie?" }];
+        return Promise.resolve(new Response(JSON.stringify(url.endsWith("/models") ? { data: [{ id: "probe" }] } : { choices: [{ message: { content: JSON.stringify(luecke) } }] }))); }; });
+    const schalte = (an) => seite.evaluate((x) => { window.modellAn = x; }, an);
     await zugang("https://modell.beispiel.test/modell-probe");
     const oeffnen = async () => { await gehe("/erklaeren"); await seite.locator(".listenzeile").filter({ hasText: "Photosynthese" }).click(); await feld().waitFor(); };
     await oeffnen();
@@ -35,11 +39,11 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, knopf }) {
     const lang = "Pflanzen machen aus Licht, Wasser und Kohlendioxid Zucker und Sauerstoff, und das geschieht in den grünen Teilen der Blätter.";
     await feld().fill(lang);
     await unten("Fassung behalten").click();
-    an = true;
+    await schalte(true);
     await oeffnen();
     await unten("Lücken finden").click();
     await seite.getByText("Woher kommt die Energie?").waitFor();
-    an = false;
+    await schalte(false);
     await feld().fill(lang + " Die Energie kommt aus dem Licht.");
     await unten("Noch einmal prüfen").click();
     await seite.getByText("Deine Fassung ist behalten.").waitFor();
@@ -48,7 +52,6 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, knopf }) {
     await seite.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("kk:erklaerung:")).forEach((k) => localStorage.removeItem(k)));
     await oeffnen();
     soll((await feld().inputValue()).endsWith("kommt aus dem Licht."), "die Fassung ist nicht im Bestand");
-    await seite.unroute("**/modell-probe/**");
   });
   await schritt("Prüfung: anlegen, beginnen, abgeben, selbst beurteilen", async () => {
     await gehe("/pruefung");
