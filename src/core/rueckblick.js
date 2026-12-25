@@ -165,8 +165,8 @@ export const behalten = (reviews) => behaltenskurve(reviews.filter((r) => !r.del
 
 /**
  * Was an der Kurve zu sehen ist, vom kürzesten zum längsten Abstand: `keine`,
- * `eine`, `faellt`, `steigt`, `gleich` oder `schwankt` (gleiche Enden, aber
- * dazwischen nicht). `ausgelesen` heißt: Es steigt, und unter den lange nicht
+ * `eine`, `faellt`, `steigt`, `gleich` oder `schwankt` (dazwischen geht es
+ * deutlich gegen die Richtung, die die Enden zeigen). `ausgelesen` heißt: Es steigt, und unter den lange nicht
  * gefragten Karten saßen die meisten schon davor, deutlich mehr als unter den bald
  * wieder gefragten.
  */
@@ -174,8 +174,11 @@ export function behaltenVerlauf(kurve) {
   if (kurve.length < 2) return { art: kurve.length ? "eine" : "keine", ausgelesen: false };
   const erste = kurve[0], letzte = kurve[kurve.length - 1], werte = kurve.map((k) => punkteVon(k.quote));
   const mehr = werte[werte.length - 1] - werte[0];
-  const art = mehr <= -MERKLICH ? "faellt" : mehr >= MERKLICH ? "steigt"
-    : Math.max(...werte) - Math.min(...werte) >= 2 * MERKLICH ? "schwankt" : "gleich";
+  /* Der größte Sprung nach oben und nach unten, von einer Linie zu irgendeiner späteren. */
+  const hinauf = Math.max(...werte.map((w, i) => Math.max(...werte.slice(i)) - w));
+  const hinab = Math.max(...werte.map((w, i) => w - Math.min(...werte.slice(i))));
+  const dagegen = mehr <= -MERKLICH ? hinauf : mehr >= MERKLICH ? hinab : Math.max(hinauf, hinab);
+  const art = dagegen >= 2 * MERKLICH ? "schwankt" : mehr <= -MERKLICH ? "faellt" : mehr >= MERKLICH ? "steigt" : "gleich";
   const sass = [erste, letzte].map((k) => punkteVon(k.sass / k.gesamt));
   return { art, ausgelesen: art === "steigt" && sass[1] > 50 && sass[1] - sass[0] >= MERKLICH };
 }

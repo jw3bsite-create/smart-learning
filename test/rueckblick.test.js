@@ -107,6 +107,9 @@ test("Was du behältst: Der Satz sagt, was die Linien zeigen", () => {
   assert.match(satzGleich, /noch: 86 %\. Nach einem Tag waren es 84 %\. Es bleibt also etwa gleich\.$/);
 
   assert.match(lage([1, 100, 84], [6, 50, 25], [25, 50, 43])[1], /Dazwischen schwankt es\.$/, "gleiche Enden, aber nicht gleich");
+  for (const [a, b, c] of [[70, 98, 64], [90, 30, 70], [60, 98, 66]])
+    assert.match(lage([1, 100, a], [6, 100, b], [25, 100, c])[1], /Dazwischen schwankt es\.$/, [a, b, c] + ": die Enden allein täuschen");
+  assert.equal(lage([1, 100, 90], [6, 100, 70], [14, 100, 76], [25, 100, 60])[0].art, "faellt", "ein kleiner Ausreißer ändert die Richtung nicht");
 
   /* Es steigt, weil nach einem Tag vor allem kommt, was davor danebenging. */
   const [steigt, satzSteigt] = lage([1, 100, 61, 30], [25, 50, 43, 48]);
