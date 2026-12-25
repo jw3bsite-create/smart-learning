@@ -132,10 +132,11 @@ export const ohneNamen = (sorte) => !String(sorte?.name || "").trim();
 /**
  * Eine namenlose Sorte benennen. „Für alle Fächer“ und das Übernehmen kopieren
  * Sorten samt Kennung; ein Name gilt darum für jede namenlose Kopie.
- * → [{ id, sorten }] je Fach, in dem sich etwas ändert
+ * → [{ id, sorten }] nur je Fach, in dem sich ein Name ändert: Beim Abgleich gilt die Liste als
+ * Ganzes, und eine unnötig geschriebene nähme dem anderen Gerät sein Gewicht.
  */
 export function sorteBenannt(notenfaecher, sorteId, name) {
-  const passt = (s) => s.id === sorteId && ohneNamen(s);
+  const passt = (s) => s.id === sorteId && ohneNamen(s) && Boolean(name.trim());
   return (notenfaecher || []).filter((n) => !n.deleted && sortenVon(n).some(passt))
     .map((n) => ({ id: n.id, sorten: sortenVon(n).map((s) => (passt(s) ? { ...s, name: name.trim() } : s)) }));
 }

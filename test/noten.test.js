@@ -518,4 +518,7 @@ test("Eine namenlose Sorte bekommt ihren Namen in jeder Kopie, Punkte und Gewich
   assert.deepEqual(neu, ["a", "b"].map((id) => ({ id, sorten: [{ ...namenlos, name: "Referat" }] })));
   assert.equal(fachPunkte({ ...alle[0], ...neu[0] }).genau, fachPunkte(alle[0]).genau);
   assert.equal(leistungsName({ ...alle[0], ...neu[0] }, alle[0].leistungen[0]), "Referat 1");
+  /* Jede geschriebene Sortenliste gilt beim Abgleich als Ganzes: ohne neuen Namen keine. */
+  assert.deepEqual(sorteBenannt(alle, "s1", "  "), []);
+  assert.deepEqual(sorteBenannt(alle.map((n, i) => ({ ...n, ...neu[i] })), "s1", "Vortrag"), []);
 });
