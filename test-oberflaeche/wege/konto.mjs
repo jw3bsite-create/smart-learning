@@ -62,6 +62,7 @@ export async function pruefen({ adresse, schritt, soll, warte }) {
     await geraet(cloud, KARTEN, async (g) => {
       await g.eintragen();
       await g.zeile("Neues Konto anlegen").click();
+      await g.seite.getByText("kann technisch alles lesen").waitFor();
       await g.anmelden(ICH.email, "Konto anlegen");
       await g.seite.getByText("Bestätige es noch").waitFor();
       await g.oeffne(ausMail(cloud, "signup")); await g.fertig();
