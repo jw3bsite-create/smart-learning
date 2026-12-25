@@ -162,6 +162,7 @@ export const FRAGEN = [
     frage: "Habe ich einen Stapel doppelt?",
     antwort: [
       "Ganz unten im Reiter „Stapel“ steht „Ähnliche Stapel“, am PC im Menü über der Liste. Anchor vergleicht dort die Wörter der Karten und zeigt Paare, die sich gleichen, auch wenn sie anders formuliert sind.",
+      "Steht fast jede Karte zweimal da, sagt es dir auch die Startseite unter „Vorschläge“. Mit dem Kreuz ist der Hinweis weg, auf allen Geräten.",
       "Ein Tipp auf ein Paar stellt beide nebeneinander: wann sie angelegt wurden, wie oft du sie abgerufen hast, welche Karten es nur in einem gibt.",
       "Gelöscht wird dort nichts. Bleiben sollte meist der Stapel mit den Abrufen, denn an ihm hängt dein Lernstand. „Andere Stapel hierher holen“ in seinem Menü holt die Karten des anderen dazu.",
     ],

@@ -1,10 +1,55 @@
-/* Vorschläge der Startseite, die etwas ändern könnten: neue Karten verteilen. */
-export const lage = { bestand: { ungesehen: 300 } };
+/* Vorschläge der Startseite, die nach einer Entscheidung fragen: neue Karten verteilen, doppelte Stapel. */
+export const lage = { bestand: { ungesehen: 300, kopien: 2 } };
 
 export async function pruefen({ seite, schritt, soll, warte, gehe, weg, neuLaden, ausDb, knopf }) {
   const eintrag = (text) => seite.locator(".vorschlag", { hasText: text });
   const limit = async () => (await ausDb("settings")).find((s) => s.key === "einstellungen").value.neuGesamtProTag || 0;
   const feld = seite.getByLabel("Neue Karten am Tag");
+
+  const gibtEs = seite.locator(".vorschlag", { hasText: /gibt es zweimal/ });
+
+  await schritt("Doppelte Stapel: im Leerlauf gefunden, ein Eintrag für beide, der Weg führt zum Vergleich", async () => {
+    await gehe("/start", 300);
+    await gibtEs.waitFor({ timeout: 12000 });
+    soll(await gibtEs.count() === 1 && /^Zwei Stapel/.test(await gibtEs.innerText()), await gibtEs.innerText());
+    await gibtEs.locator(".vorschlag-zeile").click(); await warte(700);
+    soll((await weg()) === "/aehnlich" && await seite.locator(".aehnliche .listenzeile").count() === 2, await weg());
+    await seite.goBack(); await warte(600);
+  });
+
+  await schritt("Ohne Änderung wird nach dem Neuladen nicht noch einmal gesucht", async () => {
+    await seite.evaluate(() => { const d = JSON.parse(localStorage.getItem("kk:doppelte")); d.probe = 1; localStorage.setItem("kk:doppelte", JSON.stringify(d)); });
+    await neuLaden(); await warte(6000);
+    soll(await seite.evaluate(() => JSON.parse(localStorage.getItem("kk:doppelte")).probe === 1), "es wurde neu gerechnet");
+    soll(await gibtEs.count() === 1, "der gemerkte Fund steht nicht da");
+  });
+
+  await schritt("Weggetippt kommt derselbe Fund nicht wieder, ein neuer schon", async () => {
+    await gibtEs.getByRole("button", { name: /nicht mehr vorschlagen/ }).click(); await warte(2700);
+    soll(!await gibtEs.count(), "steht noch da");
+    soll((await ausDb("stellen")).find((s) => s.id === "vorschlag:doppelt")?.inhalt.namen.length === 2, "nicht im Bestand");
+    await neuLaden(); await warte(500);
+    soll(!await gibtEs.count(), "kommt wieder");
+    /* Ein dritter Stapel wird verdoppelt, wie nach einem Abgleich. */
+    await seite.evaluate(() => new Promise((fertig) => {
+      const q = indexedDB.open("karteikasten");
+      q.onsuccess = () => {
+        const d = q.result, t = d.transaction(["sets", "cards"], "readwrite");
+        const g = t.objectStore("cards").getAll();
+        g.onsuccess = () => {
+          const h = t.objectStore("sets").get("su");
+          h.onsuccess = () => {
+            t.objectStore("sets").put({ ...h.result, id: "sunoch", updatedAt: Date.now() });
+            for (const k of g.result.filter((x) => x.setId === "su").slice(0, 299)) t.objectStore("cards").put({ ...k, id: "noch" + k.id, setId: "sunoch", updatedAt: Date.now() });
+          };
+        };
+        t.oncomplete = () => { d.close(); fertig(); };
+      };
+    }));
+    await neuLaden();
+    await gibtEs.waitFor({ timeout: 15000 });
+    soll(/^Einen Stapel/.test(await gibtEs.innerText()) && /Wortschatz/.test(await gibtEs.innerText()), await gibtEs.innerText());
+  });
 
   await schritt("Neue Karten am Tag: Darunter steht die Folge, schon beim Tippen, ohne dass etwas gilt", async () => {
     await gehe("/einstellungen/lernen", 900);

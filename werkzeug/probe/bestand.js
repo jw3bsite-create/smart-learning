@@ -128,8 +128,9 @@ function ungeprueftes(fach, jetzt) {
 }
 
 /** `heute`: so viele fällige Karten sind heute schon abgerufen (Ende der Tagesrunde).
-    `ungesehen`: so viele Vokabeln warten zusätzlich, die noch nie dran waren. */
-export function probebestand({ jetzt = Math.floor(Date.now() / 300000) * 300000, vielfach = 1, heute = 0, schwierig = false, gross = false, neue = false, doppelt = false, ungesehen = 0, einstellungen = {} } = {}) {
+    `ungesehen`: so viele Vokabeln warten zusätzlich, die noch nie dran waren.
+    `kopien`: so viele Stapel gibt es noch einmal, fünf Tage früher eingelesen. */
+export function probebestand({ jetzt = Math.floor(Date.now() / 300000) * 300000, vielfach = 1, heute = 0, schwierig = false, gross = false, neue = false, doppelt = false, ungesehen = 0, kopien = 0, einstellungen = {} } = {}) {
   const w = zufall(7), vorabend = lerntagBeginn(jetzt) - 12 * 3600000;      // heute ist noch nichts gelernt
   const subjects = FAECHER.map(([n, f], i) => ({ ...model.neuesFach(n, f), id: "f" + i, reihenfolge: i, neuProTag: 4 }));
   const fachVon = (n) => subjects.find((f) => f.name === n);
@@ -251,6 +252,10 @@ export function probebestand({ jetzt = Math.floor(Date.now() / 300000) * 300000,
     const set = { ...model.neuerStapel("Wortschatz"), id: "su", subjectId: fachVon("Spanisch").id };
     sets.push(set);
     for (let i = 0; i < ungesehen; i += 1) cards.push({ ...model.neueKarte(set.id, "la palabra " + (i + 1), "das Wort " + (i + 1), i), id: "suk" + i });
+  }
+  for (const von of sets.filter((s) => cards.filter((k) => k.setId === s.id).length > 3).slice(0, kopien)) {
+    sets.push({ ...von, id: "k" + von.id, createdAt: von.createdAt - 5 * TAG });
+    for (const k of cards.filter((x) => x.setId === von.id)) cards.push({ ...k, id: "k" + k.id, setId: "k" + von.id });
   }
   let drafts = [];
   if (neue) {

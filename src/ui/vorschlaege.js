@@ -1,6 +1,7 @@
 /* Lernvorschläge (core/vorschlaege.js): welcher Weg lohnt, nie welche Karten. */
 
 import { useMemo } from "react";
+import { doppeltVorschlag } from "../core/aehnlich.js";
 import { heuteEingefuehrt } from "../core/warteschlange.js";
 import { VORSCHLAG_AB, dosisVorschlag, neueJeFach } from "../core/neuedosis.js";
 import { neueKarten } from "../core/neuekarten.js";
@@ -8,6 +9,7 @@ import { VORSCHLAG } from "../core/stellen.js";
 import { lernvorschlaege } from "../core/vorschlaege.js";
 import { aktiv } from "../core/massnahmen.js";
 import { useDaten } from "../core/store.jsx";
+import { doppelteFunde } from "./doppelte.js";
 import { STELLEN_EREIGNIS, stelleMerken, useStellenStand } from "./stellen.js";
 
 /** Was über einen weggetippten Vorschlag gemerkt ist, oder null. */
@@ -38,13 +40,19 @@ export function useNeueDosis(an = true) {
 }
 
 export function useLernvorschlaege() {
-  const { reviews, karten, entwuerfe, faecher, stapel, offen, einstellungen } = useDaten();
+  const { reviews, karten, entwuerfe, faecher, stapel, offen, einstellungen, fachVon } = useDaten();
   const stand = useStellenStand();
   /* Einmal gefragt genügt; gerechnet wird nur, wenn es etwas vorzuschlagen gibt. */
   const fragen = useMemo(() => !einstellungen.neuGesamtProTag && offen.ungesehen > VORSCHLAG_AB && !vorschlagWeg("neuedosis"),
     [einstellungen.neuGesamtProTag, offen, stand]);
   const angaben = useNeueDosis(fragen);
   const dosis = useMemo(() => (angaben ? dosisVorschlag(angaben) : null), [angaben]);
-  return useMemo(() => lernvorschlaege({ reviews, karten, faecher, stapel, dosis, offen: offen.gesamt, neu: neueKarten({ karten, entwuerfe, stapel }).length, heftWeg: einstellungen.heftWeg, nachpruefung: aktiv(einstellungen, "m2") }),
-    [reviews, karten, entwuerfe, faecher, stapel, dosis, offen, einstellungen]);
+  /* Ein neuer Fund kommt zu den weggetippten dazu, sonst stünden die alten wieder da. */
+  const doppelt = useMemo(() => {
+    const weg = vorschlagWeg("doppelt")?.namen;
+    const v = doppeltVorschlag(doppelteFunde(), { stapel, fachVon, weg: Array.isArray(weg) ? weg : [] });
+    return v && { ...v, merken: { namen: [...(Array.isArray(weg) ? weg : []), ...v.namen].slice(-500) } };
+  }, [stapel, fachVon, stand]);
+  return useMemo(() => lernvorschlaege({ reviews, karten, faecher, stapel, dosis, doppelt, offen: offen.gesamt, neu: neueKarten({ karten, entwuerfe, stapel }).length, heftWeg: einstellungen.heftWeg, nachpruefung: aktiv(einstellungen, "m2") }),
+    [reviews, karten, entwuerfe, faecher, stapel, dosis, doppelt, offen, einstellungen]);
 }

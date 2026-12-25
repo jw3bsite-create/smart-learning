@@ -110,7 +110,11 @@ Türsteher (daten.md, 219).
 
 - **(255)** `core/aehnlich.js` vergleicht Karten nach ihren Wörtern, seltene wiegen mehr. Die Seite
   zeigt Paare und Vorderseiten, sie löscht und verschiebt nichts: Welcher Stapel bleibt, hängt am
-  Lernstand, und das entscheidet der Nutzer. Gerechnet wird erst, wenn man sie öffnet.
+  Lernstand, und das entscheidet der Nutzer. Für den Vorschlag auf der Startseite sucht
+  `ui/doppelte.js` im Leerlauf, in Stücken von wenigen Millisekunden, höchstens einmal je Änderung
+  an Stapeln und Karten (`bestandsMarke`), und merkt sich die Funde im Gerät. Vorgeschlagen wird nur
+  wirklich Doppeltes (`istDoppelt`): Bloß Verwandtes zeigt allein die Seite. Weggetippt ist ein
+  Fund auf allen Geräten (217), ein neuer kommt trotzdem.
 
 ## Papierkorb
 

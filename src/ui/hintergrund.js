@@ -17,11 +17,13 @@ import { tagesLage } from "../core/straehne.js";
 import { kontoName, istPersoenlicherMerker } from "../core/konto.js";
 import { herunterladen } from "../core/datei.js";
 import { dateiname } from "../core/sicherung.js";
+import { useDoppelteSuche } from "./doppelte.js";
 import { hinweisen, bestaetigen } from "./Rueckfragen.jsx";
 
 /** Hält alles am Laufen und gibt `abgleichen(still)` zurück. */
 export function useHintergrund() {
   const daten = useDaten();
+  useDoppelteSuche();
   const { bereit, verlaufDa, setWolkeStand, setAenderungsMelder, neuLaden } = daten;
   const abgleichLaeuft = useRef(false);
   const abgleichZuletzt = useRef(0);      // Beginn des letzten Abgleichs (core/abgleichtakt.js)

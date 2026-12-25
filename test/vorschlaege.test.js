@@ -50,3 +50,10 @@ test("Vorschläge: Überschätzung, Stapel ohne Fach, alles erledigt", () => {
   assert.match(v[0].text, /30 %/);
   assert.match(v[1].text, /Einer hat noch kein Fach und kommt/);
 });
+
+test("wegtippbar sind nur die beiden, die nach einer Entscheidung fragen, und sie drängen die Klausur nicht weg", () => {
+  const faecher = [{ id: "m", name: "Mathe", pruefungsdatum: Date.now() + 2 * 86400000 }];
+  const v = lernvorschlaege({ faecher, dosis: { wert: 10, satz: "Satz." }, doppelt: { titel: "Zwei Stapel gibt es zweimal", text: "T", weg: "/aehnlich", merken: { namen: ["a|b"] } } });
+  assert.deepEqual(v.map((x) => [x.id, Boolean(x.wegtippen)]), [["endspurt", false], ["neuedosis", true], ["doppelt", true]]);
+  assert.deepEqual([v[1].weg, v[1].text, v[2].merken.namen], ["/einstellungen/lernen/neu", "Satz.", ["a|b"]]);
+});
