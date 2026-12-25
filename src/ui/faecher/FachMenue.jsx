@@ -28,7 +28,7 @@ export default function FachMenue({ angabe }) {
     <>
       <Menue titel={fach.name} knopf={<SymbolKnopf symbol="mehr" titel="Mehr zum Fach" groesse={26} />}>
         {angabe.stapel > 1 && <MenuePunkt symbol="haken" onClick={auf("wahl")}>Nur bestimmte Stapel abrufen</MenuePunkt>}
-        {angabe.zahl > 0 && <MenuePunkt symbol="sprechblase" onClick={() => gehe("/fragen/" + fach.id)}>Fragen aus dem Fach</MenuePunkt>}
+        {angabe.zahl > 0 && <MenuePunkt symbol="sprechblase" onClick={() => gehe("/fragen/" + fach.id)}>Schnellrunde aus dem Fach</MenuePunkt>}
         {angabe.zahl > 0 && <MenuePunkt symbol="buch" onClick={() => gehe("/fehler/" + fach.id)}>Fehler in diesem Fach</MenuePunkt>}
         {angabe.zahl > 0 && <hr />}
         <MenuePunkt symbol="regler" onClick={auf("abrufen")}>Abrufen einstellen</MenuePunkt>

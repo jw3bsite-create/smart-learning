@@ -52,10 +52,10 @@ export function AbrufenEinstellen({ fach, aufSchliessen }) {
       <Regler name="Neue Karten am Tag" wert={neu} von={0} bis={60} setzen={setzen("neuProTag")} />
       <p className="neben">{neu === 0 ? "Du wiederholst nur, Neues kommt nicht dazu." : "Jede kommt über die Monate mehrmals wieder. Auf Dauer sind das hier etwa " + last + " Abfragen am Tag."}</p>
 
-      <div className="wahl-kopf"><h3>Beim Fragen</h3></div>
-      <Pillen label="Dringlichkeit beim Fragen" wert={prioritaetVon(fach)} setzen={setzen("prioritaet")}
+      <div className="wahl-kopf"><h3>In der Schnellrunde</h3></div>
+      <Pillen label="Dringlichkeit in der Schnellrunde" wert={prioritaetVon(fach)} setzen={setzen("prioritaet")}
         wahl={[1, 2, 3].map((p) => ({ wert: p, name: PRIORITAETEN[p].name }))} />
-      <p className="neben oben-12">Wie oft das Fach drankommt, wenn du unter „Fragen“ frei übst. Deine Termine ändern sich dadurch nicht.</p>
+      <p className="neben oben-12">Wie oft das Fach drankommt, wenn du in der Schnellrunde frei übst. Deine Termine ändern sich dadurch nicht.</p>
 
       <label className="schalter oben-24"><input type="checkbox" checked={beide} onChange={(e) => setzen("richtungen")(e.target.checked ? ["td", "dt"] : ["td"])} />
         <span>Beide Richtungen abfragen<span className="zeile-unter">Gut für Vokabeln. Stapel mit eigener Einstellung behalten sie.</span></span></label>
