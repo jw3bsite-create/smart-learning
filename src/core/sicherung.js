@@ -200,6 +200,16 @@ export function planDazulegen(vorhanden, ausDatei) {
   return { schreiben, aelter, ungueltig };
 }
 
+/* Listen, die der Abgleich Stück für Stück mischt, mit dem Feld, in dem Gelöschtes
+   mit seiner Zeit steht. Der Stempel des ganzen Satzes entscheidet dort nichts. */
+const STUECKWEISE = [["leistungen", "entfernt"]];
+const genauDieseListen = (r, da, jetzt) => Object.assign({}, ...STUECKWEISE.map(([feld, weg]) => {
+  if (!r[feld]?.length && !da?.[feld]?.length) return {};
+  const ids = new Set((r[feld] || []).map((x) => x.id)), fehlt = (da?.[feld] || []).filter((x) => !ids.has(x.id));
+  return { ...(r[feld] ? { [feld]: r[feld].map((x) => ({ ...x, geaendert: jetzt })) } : {}),
+    ...(fehlt.length || da?.[weg] ? { [weg]: { ...da?.[weg], ...r[weg], ...Object.fromEntries(fehlt.map((x) => [x.id, jetzt])) } } : {}) };
+}));
+
 /**
  * Ersetzen: Der Stand aus der Datei gilt, und zwar überall.
  *
@@ -212,8 +222,8 @@ export function planDazulegen(vorhanden, ausDatei) {
  */
 export function planErsetzen(vorhanden, ausDatei, jetzt = Date.now()) {
   const gueltige = (ausDatei || []).filter(istEintrag);
-  const ids = new Set(gueltige.map((r) => r.id));
-  const schreiben = gueltige.map((r) => ({ ...r, updatedAt: jetzt,
+  const ids = new Set(gueltige.map((r) => r.id)), nach = new Map((vorhanden || []).map((r) => [r.id, r]));
+  const schreiben = gueltige.map((r) => ({ ...r, ...genauDieseListen(r, nach.get(r.id), jetzt), updatedAt: jetzt,
     // Was zusammen gelöscht wurde, kommt nur zusammen zurück — das bleibt.
     ...(r.deleted ? { geloescht: r.geloescht ?? r.updatedAt } : {}) }));
   for (const r of vorhanden || [])
