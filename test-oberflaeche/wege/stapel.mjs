@@ -8,19 +8,23 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, weg, knopf, t
   const menue = async (punkt) => { await knopf("Mehr zum Stapel").click(); await warte(300); await imBlatt(punkt).click(); await warte(400); };
 
   await schritt("Weitermachen: ohne Stelle steht da, was heute wartet, und der Tipp ruft es ab", async () => {
-    const vektoren = (await ausDb("sets")).find((x) => x.title === "Vektoren");
-    await gehe("/stapel/" + vektoren.id, 900);
+    /* Was heute wartet, hängt beim erfundenen Bestand an der Uhrzeit: Genommen wird einer, bei dem es so ist. */
+    await gehe("/", 900);
+    const mitStelle = new Set((await ausDb("stellen")).map((x) => x.inhalt?.setId)), namen = await seite.locator(".heute-karte .heute-text strong").allInnerTexts();
+    const dieser = (await ausDb("sets")).find((x) => !x.deleted && !mitStelle.has(x.id) && namen.some((n) => n.replaceAll("\u00ad", "") === x.title));
+    soll(dieser, "kein Stapel ohne Stelle wartet: " + namen);
+    await gehe("/stapel/" + dieser.id, 900);
     await gehe("/start", 900);
-    const feld = seite.locator(".weiter-karte", { hasText: "Vektoren" }).first();
+    const feld = seite.locator(".weiter-karte", { hasText: dieser.title }).first();
     const zeile = await feld.locator(".weiter-stelle").innerText();
     soll(!/Karte 1 von/.test(zeile), "behauptet eine Stelle: " + zeile);
     soll(await feld.locator(".weiter-frage-text").count() === 0, "zeigt eine Frage, die so nicht kommen muss");
     await gehe("/", 900);
-    const dort = await seite.locator(".heute-karte", { hasText: "Vektoren" }).locator(".heute-text span").innerText();
+    const dort = await seite.locator(".heute-karte", { hasText: dieser.title }).locator(".heute-text span").innerText();
     soll(zeile.endsWith(dort), "Start sagt „" + zeile + "“, die Seite Stapel „" + dort + "“");
     await gehe("/start", 900);
     await feld.click(); await warte(1200);
-    soll((await weg()).startsWith("/abrufen/") && (await weg()).includes(vektoren.id), "öffnet " + await weg());
+    soll((await weg()).startsWith("/abrufen/") && (await weg()).includes(dieser.id), "öffnet " + await weg());
     /* Jetzt liegt die Runde offen: Was die Karte zeigt, wird auch gefragt. */
     const gefragt = (await seite.locator(".abruf-frage .frage").first().innerText()).trim();
     await knopf("Runde verlassen").click(); await warte(700);
@@ -32,10 +36,10 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, weg, knopf, t
       await gehe(ort, 900);
       soll((await text(wahl)) !== "Runde fortsetzen", ort + " bietet eine Runde an, in der nichts beantwortet ist");
     };
-    await nurGeoeffnet("/stapel/" + vektoren.id, ".stapel-knoepfe .knopf.voll");
-    await gehe("/abrufen/" + vektoren.subjectId, 1700);
+    await nurGeoeffnet("/stapel/" + dieser.id, ".stapel-knoepfe .knopf.voll");
+    await gehe("/abrufen/" + dieser.subjectId, 1700);
     await knopf("Runde verlassen").click(); await warte(700);
-    await nurGeoeffnet("/fach/" + vektoren.subjectId, ".fach-inhalt .knopf.voll");
+    await nurGeoeffnet("/fach/" + dieser.subjectId, ".fach-inhalt .knopf.voll");
   });
   await schritt("Übersicht: heute dran, nach Fach gegliedert", async () => {
     await gehe("/", 900);

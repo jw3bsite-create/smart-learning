@@ -15,7 +15,7 @@ export async function pruefen(w) {
       await seite.locator(".abrufen .einschaetzung").waitFor();
       await warte(pause);
       await seite.keyboard.press("2");
-      await seite.locator(".abrufen .bewertung").waitFor();
+      await seite.locator(".abrufen .bewertung").waitFor(); await warte(150);      // auf langsamen Rechnern hört die Taste sonst noch nicht
       await seite.keyboard.press(noten[k] || "3");
     }
     await seite.locator(".tauch-welt text").first().waitFor();
