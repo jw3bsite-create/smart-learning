@@ -16,6 +16,7 @@
 import { VORSATZ } from "./ton.js";
 import { gleich, zusammenfuehren, inhaltGleich, hochstempeln } from "./feldzeit.js";
 import { klausurenMischen } from "./klausuren.js";
+import { STUECKE, fortSeit, spaeteste, standVon, stueckeOrdnen, wiederIn } from "./stuecke.js";
 import { ende, fachWohin, verweiseRichten, zuUnrechtTot } from "./fachverweis.js";
 import { sortenVon } from "./noten.js";
 
@@ -33,10 +34,9 @@ export function neueMarke(alt, zeilen) {
  */
 export function mischen(ablage, hier, droben) {
   const z = zusammenfuehren(ablage, hier, droben);
-  const felder = { noten: ["leistungen", "entfernt"], subjects: ["klausuren", "klausurenWeg"] }[ablage];
-  if (!felder || !hier) return z;
-  const { leistungen, entfernt } = ablage === "noten" ? notenMischen(hier, droben) : {};
-  const stuecke = ablage === "noten" ? { leistungen, ...(entfernt ? { entfernt } : {}) }
+  if (!STUECKE[ablage] || !hier) return z;
+  const felder = [...STUECKE[ablage], "heimgekehrt"], n = ablage === "noten" && notenMischen(hier, droben);
+  const stuecke = n ? Object.fromEntries(felder.filter((f) => n[f]).map((f) => [f, n[f]]))
     : gleich(z.satz.klausuren, droben.klausuren) ? klausurenMischen(droben, hier) : klausurenMischen(hier, droben);
   let satz = { ...z.satz, ...stuecke };
   const wieDroben = inhaltGleich(satz, droben);
@@ -87,6 +87,7 @@ export function notenVereinen(alle, jetzt = Date.now()) {
       neu.set(q.id, { ...q, deleted: true, vereintMit: ziel.id, updatedAt: jetzt });
     }
   }
+  for (const n of stueckeOrdnen(alle.map((x) => jetziger(x.id)), "noten", jetzt)) neu.set(n.id, n);
   return [...neu.values()];
 }
 
@@ -94,13 +95,13 @@ export function notenVereinen(alle, jetzt = Date.now()) {
  * Was aus `quelle` in `ziel` noch fehlt oder dort jünger ist, dazu, was in
  * `quelle` seither gelöscht wurde. → { leistungen, sorten?, entfernt? } oder null
  * Gleich heißende Sorten werden eine; `alles` bringt auch unbenutzte mit und
- * holt Leistungen zurück, die im Ziel schon einmal entfernt waren.
+ * holt zurück, was in einem der beiden schon einmal entfernt war.
  */
 export function leistungenVereinen(ziel, quelle, { alles = false, jetzt = 0 } = {}) {
-  const dort = new Map((ziel.leistungen || []).map((l) => [l.id, l]));
-  const weg = Object.fromEntries([...dort.values()].filter((l) => quelle.entfernt?.[l.id] >= leistungsStand(l)).map((l) => [l.id, quelle.entfernt[l.id]]));
-  const kommt = (quelle.leistungen || []).filter((l) => l?.id && (alles || !ziel.entfernt?.[l.id])
-    && (!dort.has(l.id) || leistungsStand(l) > leistungsStand(dort.get(l.id))));
+  const dort = new Map((ziel.leistungen || []).map((l) => [l.id, alles ? wiederIn({ entfernt: quelle.entfernt }, "entfernt", l, jetzt) : l]));
+  const weg = Object.fromEntries([...dort.values()].filter((l) => quelle.entfernt?.[l.id] >= standVon(l)).map((l) => [l.id, quelle.entfernt[l.id]]));
+  const kommt = (quelle.leistungen || []).filter((l) => l?.id && (alles || !(ziel.entfernt?.[l.id] >= standVon(l)))
+    && (!dort.has(l.id) || standVon(l) > standVon(dort.get(l.id))));
   if (!alles && !kommt.length && !Object.keys(weg).length) return null;
   const sorten = sortenVon(ziel).map((s) => ({ ...s })), wohin = new Map(), vorher = sorten.length;
   for (const s of sortenVon(quelle)) {
@@ -110,7 +111,7 @@ export function leistungenVereinen(ziel, quelle, { alles = false, jetzt = 0 } = 
     if (!sorten.some((x) => x.id === id)) sorten.push({ ...s, id });
     wohin.set(s.id, id);
   }
-  for (const l of kommt) dort.set(l.id, { ...l, ...(l.sorte ? { sorte: wohin.get(l.sorte) || l.sorte } : {}), ...(ziel.entfernt?.[l.id] ? { geaendert: jetzt } : {}) });
+  for (const l of kommt) dort.set(l.id, { ...wiederIn(ziel, "entfernt", l, jetzt), ...(l.sorte ? { sorte: wohin.get(l.sorte) || l.sorte } : {}) });
   return { leistungen: [...dort.values()].filter((l) => !weg[l.id]).sort((a, b) => (Number(a.zeit) || 0) - (Number(b.zeit) || 0) || (a.id < b.id ? -1 : 1)),
     ...(Object.keys(weg).length ? { entfernt: { ...ziel.entfernt, ...weg } } : {}), ...(alles || sorten.length > vorher ? { sorten } : {}) };
 }
@@ -254,8 +255,6 @@ export function medienPlan({ lokal, droben, gebraucht }) {
  * Felder (Gewichte, Sorten, Zeugnispunkte …) kommen vom jüngeren Datensatz.
  */
 
-const leistungsStand = (l) => Number(l?.geaendert ?? l?.zeit ?? 0) || 0;
-
 /** Schlüssel sortiert — damit gleicher Inhalt gleichen Text ergibt. */
 function geordnet(wert) {
   if (Array.isArray(wert)) return wert.map(geordnet);
@@ -281,23 +280,22 @@ export function notenMischen(hier, droben, jetzt = Date.now()) {
   const neuer = (droben.updatedAt || 0) >= (hier.updatedAt || 0) ? droben : hier;
   const aelter = neuer === droben ? hier : droben;
 
-  const entfernt = { ...(aelter.entfernt || {}) };
-  for (const [id, t] of Object.entries(neuer.entfernt || {})) entfernt[id] = Math.max(entfernt[id] || 0, t);
+  const fort = { entfernt: spaeteste(aelter.entfernt, neuer.entfernt), heimgekehrt: spaeteste(aelter.heimgekehrt, neuer.heimgekehrt) };
 
   const je = new Map();
   for (const l of [...(aelter.leistungen || []), ...(neuer.leistungen || [])]) {
     if (!l?.id) continue;
     const alt = je.get(l.id);
-    if (!alt || leistungsStand(l) >= leistungsStand(alt)) je.set(l.id, l);
+    if (!alt || standVon(l) >= standVon(alt)) je.set(l.id, l);
   }
   const leistungen = [...je.values()]
-    .filter((l) => !(entfernt[l.id] >= leistungsStand(l)))
+    .filter((l) => fortSeit(fort, "entfernt", l.id) < standVon(l))
     .sort((a, b) => (Number(a.zeit) || 0) - (Number(b.zeit) || 0) || String(a.id).localeCompare(String(b.id)));
 
   const ergebnis = {
     ...neuer,
     leistungen,
-    ...(Object.keys(entfernt).length ? { entfernt } : {}),
+    ...Object.fromEntries(Object.entries(fort).filter(([, w]) => Object.keys(w).length)),
   };
   if (inhalt(ergebnis) === inhalt(droben)) return { ...ergebnis, updatedAt: droben.updatedAt };
   return {

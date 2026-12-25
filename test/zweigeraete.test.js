@@ -325,9 +325,10 @@ const infUndIt = async ({ handy, pc }) => {
   });
   await einig(handy, pc);
 };
+/** wert: [eins, zwei, neuer Name] */
 const legZusammen = async () => {
   const id = (name) => "fach:" + b.lesen().faecher.find((f) => f.name === name).id;
-  const zurueck = await A.faecherZusammenlegen({ eins: id(wert[0]), zwei: id(wert[1]), name: "Informatik", kurz: "IT" });
+  const zurueck = await A.faecherZusammenlegen({ eins: id(wert[0]), zwei: id(wert[1]), name: wert[2] || "Informatik", kurz: "IT" });
   globalThis.zurueck = zurueck;
   return Boolean(zurueck);
 };
@@ -535,4 +536,28 @@ for (const [erst, dann] of [["Inf", "IT"], ["IT", "Inf"]])
     await pc(loesche, ["punkte", "Informatik"]);
     const t = await beideGleich(handy, pc);
     assert.deepEqual([t.faecher, t.punkte, t.stapel.length], [[], [], 2]);
+  });
+
+const mitTI = async ({ handy, pc }) => {
+  await infUndIt({ handy, pc });
+  await handy(async () => {
+    const f = await A.fachAnlegen("TI"), n = await A.notenfachAnlegen({ fach: "TI", halbjahr: "J1.1", subjectId: f.id });
+    await A.leistungAnlegen(n.id, { punkte: 4 });
+  });
+  await einig(handy, pc);
+};
+const trageEin = async () => { await A.leistungAnlegen(b.lesen().notenfaecher.find((n) => n.fach === wert[0]).id, { punkte: wert[1] }); };
+
+for (const folge of [["Inf", "IT", "TI"], ["IT", "Inf", "TI"], ["TI", "IT", "Inf"], ["TI", "Inf", "IT"]])
+  fall("Zusammengelegt, zurückgenommen und anders zusammengelegt (" + folge + "): Jede Leistung bleibt", async ({ handy, pc }) => {
+    await mitTI({ handy, pc });
+    const [x, y, w] = folge;
+    await handy(legZusammen, [x, y, "B"]);
+    await handy(() => globalThis.zurueck());
+    await warte(3);
+    await handy(legZusammen, [w, y, "B"]);
+    await warte(3);
+    await handy(legZusammen, ["B", x, "C"]);
+    assert.deepEqual((await handy(stand)).punkte, ["C: 4,7,11"]);
+    assert.deepEqual((await beideGleich(handy, pc)).punkte, ["C: 4,7,11"]);
   });

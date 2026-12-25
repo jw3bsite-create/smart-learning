@@ -123,9 +123,9 @@ test("Zurücknehmen stellt jedes Feld wieder her, auch in der Datenbank", async 
   const pruefen = (jetzt) => {
     assert.equal(jetzt.size, vorher.size);
     for (const [k, r] of vorher) {
-      /* Was in `entfernt` steht, ist Buchführung für den Abgleich, kein Inhalt. */
-      const ohne = (x) => { const { entfernt, ...rest } = x; return { ...rest, deleted: Boolean(x.deleted), entfernt: entfernt && null }; };
-      assert.ok(inhaltGleich({ ...ohne(jetzt.get(k)), entfernt: null }, { ...ohne(r), entfernt: null }), k);
+      /* Was heimkehrte und wann eine Klausur geändert wurde, ist Buchführung für den Abgleich, kein Inhalt. */
+      const ohne = (x) => { const { heimgekehrt, ...rest } = x; return { ...rest, deleted: Boolean(x.deleted), klausuren: x.klausuren?.map((k) => ({ ...k, geaendert: undefined })), heimgekehrt: heimgekehrt && null }; };
+      assert.ok(inhaltGleich({ ...ohne(jetzt.get(k)), heimgekehrt: null }, { ...ohne(r), heimgekehrt: null }), k);
     }
   };
   pruefen(await alleSaetze());

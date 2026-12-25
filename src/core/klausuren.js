@@ -19,6 +19,7 @@
  */
 
 import { gleich } from "./feldzeit.js";
+import { fortSeit, spaeteste, standVon } from "./stuecke.js";
 import { aktiv } from "./massnahmen.js";
 import { id, jetzt } from "./model.js";
 import { abrufStapel } from "./fachordner.js";
@@ -49,19 +50,12 @@ export function klausurenVon(fach) {
 
 /* ------------------------------- Abgleich ------------------------------- */
 
-/*
- * Klausuren stehen als Liste am Fach. Gälte beim Abgleich die jüngere Liste
- * als Ganzes, verlöre eine, die das andere Gerät ohne Netz eintrug. Darum wie
- * bei den Leistungen: Jede geänderte trägt `geaendert`, gelöschte stehen mit
- * ihrer Zeit in `klausurenWeg` am Fach.
- */
-export const klausurStand = (k) => Number(k?.geaendert) || 0;
 const alsKlausur = (k) => { const rest = { ...k }; delete rest.geaendert; return rest; };
 
 /** Die neue Liste eines Fachs mit Zeiten und dem, was gegenüber `fach` fehlt. */
 export function klausurenGestempelt(fach, liste, zeit) {
   const alte = new Map(klausurenVon(fach).map((k) => [k.id, k])), ids = new Set(liste.map((k) => k.id));
-  const klausuren = liste.map((k) => { const alt = alte.get(k.id); return alt && gleich(alsKlausur(alt), alsKlausur(k)) ? alt : { ...k, geaendert: Math.max(zeit, klausurStand(alt) + 1, (fach.klausurenWeg?.[k.id] || 0) + 1) }; });
+  const klausuren = liste.map((k) => { const alt = alte.get(k.id); return alt && gleich(alsKlausur(alt), alsKlausur(k)) ? alt : { ...k, geaendert: Math.max(zeit, standVon(alt) + 1, fortSeit(fach, "klausurenWeg", k.id) + 1) }; });
   /* In einer können andere aufgegangen sein (`mit`): Sie gehen mit ihr. */
   const weg = [...alte.values()].filter((k) => !ids.has(k.id)).flatMap((k) => [k.id, ...Object.keys(k.mit || {})]).filter((id) => !ids.has(id));
   return { klausuren, ...(weg.length ? { klausurenWeg: { ...fach.klausurenWeg, ...Object.fromEntries(weg.map((id) => [id, zeit])) } } : {}) };
@@ -74,13 +68,13 @@ export function klausurenGestempelt(fach, liste, zeit) {
  */
 export function klausurenMischen(sieger, andere) {
   if (!sieger.klausuren && !andere.klausuren) return {};
-  const liste = sieger.klausuren || andere.klausuren, je = new Map(liste.map((k) => [k.id, k])), weg = { ...andere.klausurenWeg };
-  for (const [id, t] of Object.entries(sieger.klausurenWeg || {})) weg[id] = Math.max(weg[id] || 0, t);
-  for (const k of andere.klausuren || []) if (klausurStand(k) > klausurStand(je.get(k.id))) je.set(k.id, k);
-  const raus = [...je.values()].filter((k) => !(weg[k.id] >= klausurStand(k)));
+  const liste = sieger.klausuren || andere.klausuren, je = new Map(liste.map((k) => [k.id, k]));
+  const fort = { klausurenWeg: spaeteste(andere.klausurenWeg, sieger.klausurenWeg), heimgekehrt: spaeteste(andere.heimgekehrt, sieger.heimgekehrt) };
+  for (const k of andere.klausuren || []) if (standVon(k) > standVon(je.get(k.id))) je.set(k.id, k);
+  const raus = [...je.values()].filter((k) => fortSeit(fort, "klausurenWeg", k.id) < standVon(k));
   return { klausuren: raus.length === liste.length && raus.every((k, i) => k === liste[i]) ? liste
     : raus.sort((a, b) => (a.datum || 0) - (b.datum || 0) || (a.id < b.id ? -1 : 1)),
-  ...(Object.keys(weg).length ? { klausurenWeg: weg } : {}) };
+  ...Object.fromEntries(Object.entries(fort).filter(([, w]) => Object.keys(w).length)) };
 }
 
 /* Am Tag der Klausur zählt sie noch, ab dem Tag danach nicht mehr. */

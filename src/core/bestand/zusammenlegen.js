@@ -3,6 +3,7 @@
  */
 
 import { zurueckgenommen, zusammenlegen } from "../faecherzusammen.js";
+import { STUECKE, stueckeOrdnen } from "../stuecke.js";
 import { LADEN } from "./vorgaben.js";
 
 const jeAblage = (saetze, fn) => Object.fromEntries(Object.entries(saetze).map(([a, liste]) => [a, fn(liste, a)]));
@@ -25,8 +26,12 @@ export function zusammenlegenBefehl(kern) {
       /* Was gelöscht ist, steht nur noch in der Datenbank. */
       const tote = await db.holen(jeAblage(nachher, (liste) => liste.filter((r) => r.deleted).map((r) => r.id)));
       const zeit = jetzt(), heute = jeAblage(nachher, (liste, a) => liste.map((r) => da(a, r.id) || tote[a].find((t) => t.id === r.id)));
-      return uebergehen(jeAblage(nachher, (liste, a) => liste.map((r, i) => heute[a][i]
-        && zurueckgenommen(a, vorher[a][i], r, heute[a][i], zeit)).filter(Boolean)), jeAblage(heute, (l) => l.filter(Boolean)));
+      const nach = jeAblage(nachher, (liste, a) => liste.map((r, i) => heute[a][i] && zurueckgenommen(a, vorher[a][i], r, heute[a][i], zeit)).filter(Boolean));
+      for (const a of Object.keys(STUECKE)) {
+        const neu = new Map(stueckeOrdnen(nach[a] || [], a, zeit).map((r) => [r.id, r]));
+        if (neu.size) nach[a] = nach[a].map((r) => neu.get(r.id) || r);
+      }
+      return uebergehen(nach, jeAblage(heute, (l) => l.filter(Boolean)));
     };
   }
 

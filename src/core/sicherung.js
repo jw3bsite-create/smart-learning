@@ -17,6 +17,7 @@
  */
 
 import { aufgegangenIn } from "./fachverweis.js";
+import { STUECKE } from "./stuecke.js";
 import { VORSATZ } from "./ton.js";
 
 /**
@@ -201,15 +202,17 @@ export function planDazulegen(vorhanden, ausDatei) {
   return { schreiben, aelter, ungueltig };
 }
 
-/* Listen, die der Abgleich Stück für Stück mischt, mit dem Feld, in dem Gelöschtes
-   mit seiner Zeit steht. Der Stempel des ganzen Satzes entscheidet dort nichts. */
-const STUECKWEISE = [["leistungen", "entfernt"], ["klausuren", "klausurenWeg"]];
-const genauDieseListen = (r, da, jetzt) => Object.assign({}, ...STUECKWEISE.map(([feld, weg]) => {
+/* Leistungen und Klausuren mischt der Abgleich einzeln (stuecke.js): Der Stempel
+   des ganzen Satzes entscheidet dort nichts. Was laut Datei in einem anderen Fach
+   steht (sie ist von vor dem Zusammenlegen), ist nicht gelöscht, sondern dort. */
+function stueckeErsetzen(r, da, [feld, weg], inDatei, jetzt) {
   if (!r[feld]?.length && !da?.[feld]?.length) return {};
   const ids = new Set((r[feld] || []).map((x) => x.id)), fehlt = (da?.[feld] || []).filter((x) => !ids.has(x.id));
+  const zeiten = (liste) => Object.fromEntries(liste.map((x) => [x.id, jetzt]));
   return { ...(r[feld] ? { [feld]: r[feld].map((x) => ({ ...x, geaendert: jetzt })) } : {}),
-    ...(fehlt.length || da?.[weg] ? { [weg]: { ...da?.[weg], ...r[weg], ...Object.fromEntries(fehlt.map((x) => [x.id, jetzt])) } } : {}) };
-}));
+    [weg]: { ...da?.[weg], ...r[weg], ...zeiten(fehlt.filter((x) => !inDatei.has(x.id))) },
+    heimgekehrt: { ...da?.heimgekehrt, ...r.heimgekehrt, ...zeiten(fehlt.filter((x) => inDatei.has(x.id))) } };
+}
 
 /**
  * Ersetzen: Der Stand aus der Datei gilt, und zwar überall.
@@ -224,12 +227,13 @@ const genauDieseListen = (r, da, jetzt) => Object.assign({}, ...STUECKWEISE.map(
 export function planErsetzen(vorhanden, ausDatei, jetzt = Date.now(), ablage = "") {
   const gueltige = (ausDatei || []).filter(istEintrag);
   const ids = new Set(gueltige.map((r) => r.id)), nach = new Map((vorhanden || []).map((r) => [r.id, r]));
-  const schreiben = gueltige.map((r) => ({ ...r, ...genauDieseListen(r, nach.get(r.id), jetzt), updatedAt: jetzt,
+  const stuecke = STUECKE[ablage], inDatei = new Set(stuecke ? gueltige.flatMap((r) => (r.deleted ? [] : r[stuecke[0]] || []).map((x) => x.id)) : []);
+  const schreiben = gueltige.map((r) => ({ ...r, ...(stuecke ? stueckeErsetzen(r, nach.get(r.id), stuecke, inDatei, jetzt) : {}), updatedAt: jetzt,
     // Was zusammen gelöscht wurde, kommt nur zusammen zurück — das bleibt.
     ...(r.deleted ? { geloescht: r.geloescht ?? r.updatedAt } : {}) }));
   for (const r of vorhanden || [])
     if (!ids.has(r.id) && !r.deleted) schreiben.push({ ...r, deleted: true, updatedAt: jetzt,
-      ...(ablage === "subjects" || ablage === "noten" ? { geloeschtMit: aufgegangenIn(vorhanden, r) } : {}) });
+      ...(stuecke ? { geloeschtMit: aufgegangenIn(vorhanden, r) } : {}) });
   return { schreiben, ungueltig: (ausDatei || []).length - gueltige.length };
 }
 

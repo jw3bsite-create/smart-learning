@@ -17,6 +17,7 @@ import { klausurenVereinen } from "./fachverweis.js";
 import { klausurenVon } from "./klausuren.js";
 import { HALBJAHR_IDS, ausstehendVon, fachPunkte, hatEigeneGewichte, mitVerhaeltnis, punkteText, sortenVon, verhaeltnisAus, verhaeltnisText, zahlZeigen } from "./noten.js";
 import { lernfachZu } from "./punkteseite.js";
+import { STUECKE, standVon } from "./stuecke.js";
 
 const klein = (name) => String(name || "").trim().toLowerCase();
 const nachId = (a, b) => (a.id < b.id ? -1 : 1);
@@ -161,19 +162,29 @@ export function zusammenlegen(z, { eins, zwei, name, kurz = "", wahl = {} }, jet
 
 /**
  * Doch nicht: ein Satz, wie er vorher war. Was seither daran geändert wurde,
- * bleibt. `heute` ist der jetzige Stand; Leistungen, die herüberkamen, gelten
- * als entfernt, sonst brächte sie der Abgleich in dieses Fach zurück.
+ * bleibt. `heute` ist der jetzige Stand. Leistungen und Klausuren gehen einzeln:
+ * Was herüberkam, ist `heimgekehrt`, sonst brächte es der Abgleich in dieses
+ * Fach zurück; hat es inzwischen jemand geändert, zieht `stueckeOrdnen` es um.
  */
 export function zurueckgenommen(ablage, vorher, nachher, heute, jetzt = Date.now()) {
-  const satz = { ...heute, updatedAt: jetzt };
+  const satz = { ...heute, updatedAt: jetzt }, [feld] = STUECKE[ablage] || [];
   for (const f of geaenderteFelder(vorher, nachher)) {
-    if (!gleich(heute[f], nachher[f])) continue;
+    if (!gleich(heute[f], nachher[f]) || (f === feld && heute[f] && nachher[f])) continue;
     if (vorher[f] === undefined) delete satz[f]; else satz[f] = vorher[f];
   }
-  if (ablage !== "noten") return satz;
-  const alte = new Map((vorher.leistungen || []).map((l) => [l.id, l])), kamen = (nachher.leistungen || []).filter((l) => !alte.has(l.id)).map((l) => l.id);
-  if (!kamen.length) return satz;
-  satz.leistungen = (satz.leistungen || []).filter((l) => !kamen.includes(l.id));
-  satz.entfernt = { ...satz.entfernt, ...Object.fromEntries(kamen.map((id) => [id, jetzt])) };
+  if (!nachher[feld] || nachher.deleted) return satz;
+  const je = (s) => new Map((s[feld] || []).map((x) => [x.id, x])), alte = je(vorher), damals = je(nachher), kamen = [...damals.values()].filter((x) => !alte.has(x.id));
+  satz[feld] = (satz[feld] || []).flatMap((x) => {
+    const da = damals.get(x.id), alt = alte.get(x.id);
+    if (!da || standVon(x) > standVon(da)) return [x];
+    if (!alt) return [];
+    return [gleich(alt, da) ? x : { ...alt, geaendert: standVon(da) + 1 }];
+  });
+  const platz = new Map([...alte.keys()].map((id, i) => [id, i]));
+  satz[feld].sort((a, b) => (platz.get(a.id) ?? platz.size) - (platz.get(b.id) ?? platz.size));
+  if (!satz[feld].length && !vorher[feld]) delete satz[feld];
+  if (kamen.length) satz.heimgekehrt = { ...satz.heimgekehrt, ...Object.fromEntries(kamen.map((x) => [x.id, standVon(x)])) };
+  /* Eine Leistung von seither kann eine Sorte nennen, die erst herüberkam. */
+  if (ablage === "noten") for (const s of sortenVon(heute)) if (!sortenVon(satz).some((x) => x.id === s.id) && satz.leistungen.some((l) => l.sorte === s.id)) satz.sorten = [...sortenVon(satz), s];
   return satz;
 }

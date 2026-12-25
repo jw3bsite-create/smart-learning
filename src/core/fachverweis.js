@@ -7,7 +7,8 @@
  */
 
 import { gleich } from "./feldzeit.js";
-import { klausurenVon, klausurStand } from "./klausuren.js";
+import { klausurenVon } from "./klausuren.js";
+import { standVon, stueckeOrdnen, wiederIn } from "./stuecke.js";
 
 /** Alte Kennung → das Fach, das heute gilt. `faecher` mit oder ohne Grabsteine. */
 export function fachWohin(faecher) {
@@ -66,19 +67,18 @@ const tag = (k) => (Number.isFinite(k.datum) ? new Date(k.datum).toDateString() 
  * → { klausuren, ersetzt: alte → neue Kennung }
  */
 export function klausurenVereinen(ziel, quelle, jetzt = 0) {
-  /* War sie hier schon einmal fort (zusammengelegt und zurückgenommen), gilt sie wieder. */
-  const wieder = (k, weg) => (weg?.[k.id] >= klausurStand(k) ? { ...k, geaendert: Math.max(jetzt, weg[k.id] + 1) } : { ...k });
-  const klausuren = klausurenVon(ziel).map((k) => wieder(k, quelle.klausurenWeg)), ersetzt = new Map();
+  const weg = "klausurenWeg", dort = { [weg]: quelle[weg] };
+  const klausuren = klausurenVon(ziel).map((k) => ({ ...wiederIn(dort, weg, k, jetzt) })), ersetzt = new Map();
   for (const k of klausurenVon(quelle)) {
     const da = klausuren.find((x) => x.id === k.id || (tag(x) && tag(x) === tag(k)));
-    if (!da) { klausuren.push(wieder(k, ziel.klausurenWeg)); continue; }
-    if (da.id === k.id) { if (klausurStand(k) > klausurStand(da)) Object.assign(da, k); continue; }
+    if (!da) { klausuren.push({ ...wiederIn(ziel, weg, k, jetzt) }); continue; }
+    if (da.id === k.id) { if (standVon(k) > standVon(da)) Object.assign(da, k); continue; }
     ersetzt.set(k.id, da.id);
     Object.assign(da, { ordnerIds: stoffZusammen(da, k, "ordnerIds"), stapelIds: stoffZusammen(da, k, "stapelIds"),
       name: da.name.trim().toLowerCase() === k.name.trim().toLowerCase() || !k.name.trim() ? da.name : [da.name, k.name].filter((x) => x.trim()).join(", "),
-      mit: { ...da.mit, ...k.mit, [k.id]: klausurStand(k) },
+      mit: { ...da.mit, ...k.mit, [k.id]: standVon(k) },
       /* Jünger als beide, aber älter als jede Änderung von Hand. */
-      geaendert: Math.max(klausurStand(da), klausurStand(k)) + 1 });
+      geaendert: Math.max(standVon(da), standVon(k)) + 1 });
   }
   return { klausuren, ersetzt };
 }
@@ -86,14 +86,14 @@ export function klausurenVereinen(ziel, quelle, jetzt = 0) {
 /** Was am alten Fach neu oder jünger ist, und was dort gelöscht wurde. → Änderungen am neuen, leer wenn keine */
 function klausurenNachziehen(ziel, quelle) {
   const liste = klausurenVon(ziel), weg = {};
-  const bleibt = liste.filter((k) => { const t = quelle.klausurenWeg?.[k.id]; if (!(t >= klausurStand(k))) return true; weg[k.id] = t; return false; });
+  const bleibt = liste.filter((k) => { const t = quelle.klausurenWeg?.[k.id]; if (!(t >= standVon(k))) return true; weg[k.id] = t; return false; });
   const kommt = klausurenVon(quelle).filter((k) => {
     const da = liste.find((x) => x.id === k.id);
-    if (da) return klausurStand(k) > klausurStand(da);
-    return klausurStand(k) > (ziel.klausurenWeg?.[k.id] ?? -1) && !liste.some((x) => x.mit?.[k.id] >= klausurStand(k));
+    if (da) return standVon(k) > standVon(da);
+    return !(ziel.klausurenWeg?.[k.id] >= standVon(k)) && !liste.some((x) => x.mit?.[k.id] >= standVon(k));
   });
   if (!kommt.length && !Object.keys(weg).length) return {};
-  return { klausuren: [...bleibt.filter((k) => !kommt.some((x) => x.id === k.id)), ...kommt],
+  return { klausuren: [...bleibt.filter((k) => !kommt.some((x) => x.id === k.id)), ...kommt.map((k) => wiederIn(ziel, "klausurenWeg", k))],
     ...(Object.keys(weg).length ? { klausurenWeg: { ...ziel.klausurenWeg, ...weg } } : {}) };
 }
 
@@ -131,5 +131,6 @@ export function verweiseRichten(faecher, jetzt = Date.now()) {
     else if (dazu.klausuren || !gleich(frueher, ziel.frueher)) aendern(ziel, { frueher, ...dazu });
     if (!f.deleted) aendern(f, { deleted: true });
   }
+  for (const f of stueckeOrdnen([...jetzige.values()], "subjects", jetzt)) aendern(f, f);
   return [...neu].map(von);
 }
