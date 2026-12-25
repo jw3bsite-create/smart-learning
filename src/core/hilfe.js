@@ -269,7 +269,7 @@ export const FRAGEN = [
       "Im besten Fall hängt „Sicher“ tief und „Keine Ahnung“ kurz. Sind alle drei Linien etwa gleich lang, sagt dein Gefühl noch wenig aus. Horch dann genauer hin, ehe du aufdeckst.",
       "Wer nach dem Antworten einschätzt, hat es leichter als davor. Beides steht darum getrennt.",
       "Was zu schnell beantwortet ist, um gelesen zu sein, wird festgehalten, zählt aber weder für den Plan noch für die Tage in Folge, außer du sagst „Doch zählen“.",
-      "Wie die Lerntage auf der Startseite aussehen, wählst du unter Einstellungen, Aussehen: als Woche, als Strichliste über alle Tage am Stück oder als hängende Strichliste. Gezählt wird dasselbe.",
+      "Wie die Lerntage auf der Startseite aussehen, wählst du unter Einstellungen, Aussehen: als Woche, als Strichliste über alle Tage am Stück oder als Strichliste mit Anker. Dort ist der Anker aus, solange heute noch offen ist, und leuchtet, sobald der Tag zählt. Gezählt wird dasselbe.",
     ],
   },
   {
@@ -277,7 +277,7 @@ export const FRAGEN = [
     frage: "Was zählt als Tag am Stück, und was macht der Fisch?",
     antwort: [
       "Ein Tag zählt ab fünf Karten, gelernt oder geübt. Die Zahl stellst du unter Einstellungen, Lernen ein. Zwei Ruhetage im Monat halten deine Reihe. Tippst du auf der Startseite oder am Ende einer Runde auf die Lerntage, geht das Logbuch auf, mit deiner längsten Reihe und den Ruhetagen, die du noch hast.",
-      "Das Licht am Anker wächst mit jedem Tag am Stück. Ein Tag ohne Lernen macht es um ein Drittel kleiner, auch ein Ruhetag. Ganz aus geht es nie.",
+      "Das Licht des Fisches wächst mit jedem Tag am Stück. Ein Tag ohne Lernen macht es um ein Drittel kleiner, auch ein Ruhetag. Ganz aus geht es nie.",
       "Morgens ist der Fisch neugierig, tagsüber froh, abends wird er müde, und nachts schläft er, auch wenn für heute nichts mehr wartet. Lernst du, weckt ihn jede Karte ein Stück, nach fünf ist er wach. Am 7. und am 30. Tag und wenn du deine längste Reihe überholst, strahlt er.",
     ],
   },

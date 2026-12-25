@@ -16,12 +16,12 @@
 import React, { Activity, Suspense, useEffect, useInsertionEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useDaten, DatenVon } from "../core/store.jsx";
-import { tagesSchluessel } from "../core/util.js";
 import { jetzigerWeg, reiterVonVorn, rolleSetzen, stelleFest } from "./wege.js";
 import { uebergehen, umkehren, wunschNehmen } from "./uebergang.js";
 import { geraeteStand, Geraetestand } from "./stellen.js";
 import { anzahlOffen } from "./dialogstapel.js";
 import { inRuhe, vorladen } from "./spaeter.js";
+import { useLerntag } from "./lerntag.js";
 import { useListenTaste, useZweiSpalten } from "./bedienung.js";
 import { Inhalt, istVollbild, kommtOhneAus, listenWeg, ortVon, teileVon } from "./Wegweiser.jsx";
 import Auffanglinie from "./Auffanglinie.jsx";
@@ -67,18 +67,6 @@ const Platz = React.memo(function Platz({ ort, weg, sichtbar, bild, zwei, melden
     </Activity>
   );
 });
-
-/** Der Lerntag; wechselt auch in einer App, die über Nacht offen blieb. */
-function useLerntag() {
-  const [tag, setTag] = useState(() => tagesSchluessel());
-  useEffect(() => {
-    const sehen = () => { if (document.visibilityState === "visible") setTag(tagesSchluessel()); };
-    const takt = setInterval(sehen, 60000);
-    document.addEventListener("visibilitychange", sehen);
-    return () => { clearInterval(takt); document.removeEventListener("visibilitychange", sehen); };
-  }, []);
-  return tag;
-}
 
 /** `{ weg, kommt }`: was zu sehen ist und was gerade vorbereitet wird. */
 export function useBuehnenweg() {

@@ -30,7 +30,7 @@ export function kontoLage({ gebunden = null, aktuell = null, schonAbgeglichen = 
 }
 
 /** Was beim Neubeginn im Gerät aufgeräumt wird: Stände, die zur Person gehören. */
-export const PERSOENLICHE_MERKER = ["kk:abrufRunde", "kk:abrufRunden", "kk:schrittNotizen", "kk:snack", "kk:zuletztStapel", "kk:abitur", "kk:halbjahre", "kk:reaktion", "kk:punkteProbe", "kk:doppelte"];
+export const PERSOENLICHE_MERKER = ["kk:abrufRunde", "kk:abrufRunden", "kk:schrittNotizen", "kk:snack", "kk:zuletztStapel", "kk:abitur", "kk:halbjahre", "kk:reaktion", "kk:punkteProbe", "kk:doppelte", "kk:strichTag"];
 export const PERSOENLICHE_VORSAETZE = ["kk:karteikarten:", "kk:lernen:", "kk:vorschlagWeg:"];
 
 export function istPersoenlicherMerker(schluessel) {

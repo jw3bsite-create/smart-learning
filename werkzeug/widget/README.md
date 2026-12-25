@@ -7,7 +7,7 @@ App gehören sie nicht.
 | Größe | Bild |
 |---|---|
 | klein mit Fisch | `<situation>-klein.png` |
-| klein mit Strichliste | zeichnet das Widget selbst, Striche und Anker wie `core/strichliste.js` und `core/ankerbild.js` |
+| klein mit Strichliste | zeichnet das Widget selbst mit `ankerlisteBild` aus `core/strichliste.js`, ohne Bewegung. Zwei Beispiele: `strichliste-offen.png` (heute noch offen, Anker aus) und `strichliste-gelernt.png` |
 | mittel, groß | `<situation>.png` |
 | Sperrbildschirm | `sperrbildschirm.png`, einfarbig |
 

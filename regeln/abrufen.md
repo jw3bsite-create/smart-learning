@@ -200,6 +200,14 @@ und `ui/abrufen/*` zeichnen. Prüfungen: `abruflauf`, `ablauf`, `runde`,
   bedienbar: Ein Tipp ins Wasser überspringt sie, ein Knopf nicht, er bleibt nur unter dem Finger
   stehen. Solange ältere Antworten laden (`verlaufDa`), schaut der Fisch froh und strahlt nie, danach
   wird sein Licht langsam heller. Am Ende der Übungen kommt er nicht vor, dort ändert sich kein Termin.
+- **281** Die Strichliste mit Anker (`core/strichliste.js`, `ui/Ankerliste.jsx`): Wie ein Strich
+  aussieht, hängt an der Nummer des Kalendertags, nicht an seiner Stelle in der Reihe. Die Stelle
+  verschiebt sich, wenn ein dritter Ruhetag im Monat die Reihe kürzt oder ein anderes Gerät Antworten
+  nachreicht. Nur ob er quer steht, hängt an der Stelle, sonst ergäben die Bündel nicht die Zahl.
+  Ruhetage bekommen keinen Strich. Die Bewegung läuft einmal je Lerntag und Gerät (`kk:strichTag`)
+  und gilt erst als gezeigt, wenn die Liste frei im Bild steht: Die Startseite steht auch verborgen
+  im Speicher. Bis `verlaufDa` bleibt die Liste leer; aus einem Teil der Antworten gerechnet sprang
+  sie von 35 auf 58 Tage.
 - **(211)** Das Kreuz verlässt ohne Nachfrage, die Runde bleibt offen. Erst das Kreuz an
   „Fortsetzen“ fragt nach.
 

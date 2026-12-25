@@ -129,8 +129,9 @@ function ungeprueftes(fach, jetzt) {
 
 /** `heute`: so viele fällige Karten sind heute schon abgerufen (Ende der Tagesrunde).
     `ungesehen`: so viele Vokabeln warten zusätzlich, die noch nie dran waren.
-    `kopien`: so viele Stapel gibt es noch einmal, fünf Tage früher eingelesen. */
-export function probebestand({ jetzt = Math.floor(Date.now() / 300000) * 300000, vielfach = 1, heute = 0, schwierig = false, gross = false, neue = false, doppelt = false, ungesehen = 0, kopien = 0, einstellungen = {} } = {}) {
+    `kopien`: so viele Stapel gibt es noch einmal, fünf Tage früher eingelesen.
+    `reihe`: genau so viele Tage am Stück bis gestern, davor vier Tage nichts. `frueher`: so viele Antworten liegen Monate zurück. */
+export function probebestand({ jetzt = Math.floor(Date.now() / 300000) * 300000, vielfach = 1, heute = 0, schwierig = false, gross = false, neue = false, doppelt = false, ungesehen = 0, kopien = 0, reihe = null, frueher = 0, einstellungen = {} } = {}) {
   const w = zufall(7), vorabend = lerntagBeginn(jetzt) - 12 * 3600000;      // heute ist noch nichts gelernt
   const subjects = FAECHER.map(([n, f], i) => ({ ...model.neuesFach(n, f), id: "f" + i, reihenfolge: i, neuProTag: 4 }));
   const fachVon = (n) => subjects.find((f) => f.name === n);
@@ -184,6 +185,13 @@ export function probebestand({ jetzt = Math.floor(Date.now() / 300000) * 300000,
     const historie = [...reviews.filter((x) => x.cardId === alt.cardId), r];
     reviews.push(r);
     cardstates[cardstates.indexOf(alt)] = standNachAntwort({ basis: alt, review: r, historie, fach: subjects.find((f) => f.id === alt.subjectId) });
+  }
+  if (reihe !== null) {
+    const uebung = (id, zeit) => ({ ...model.neuesReview({ cardId: cards[0].id, richtung: "td", setId: cards[0].setId, subjectId: "f0", bewertung: 3, antwortzeit: 5000, konfidenz: 1, zeit, flag: "practice" }), id });
+    const bleibt = reviews.filter((r) => r.zeit >= lerntagBeginn(jetzt) || r.zeit < vorabend - (reihe + 4) * TAG);
+    for (let t = 0; t < reihe; t += 1) for (let i = 0; i < 6; i += 1) bleibt.push(uebung("rt" + t + "_" + i, vorabend - t * TAG + i * 60000));
+    for (let i = 0; i < frueher; i += 1) bleibt.push(uebung("alt" + i, vorabend - 200 * TAG - i * 60000));
+    reviews.splice(0, reviews.length, ...bleibt);
   }
   /* Was zuletzt offen war, mit der Stelle darin. */
   const stellen = [["s0_0", 5, 1], ["s11_0", 2, 20], ["s4_0", 2, 26], ["s5_0", 1, 30], ["s7_0", 3, 50]].map(([setId, i, stunden]) => {
