@@ -13,6 +13,7 @@ import { schritteAlsText, textAlsSchritte } from "../core/schritte.js";
 import { echteAenderung, feldTexte, hatFreieAntwort } from "../core/bearbeiten.js";
 import { Dialog, Knopf } from "./basis.jsx";
 import { karteMitRueckfrageLoeschen } from "./Rueckfragen.jsx";
+import FrageFehlt from "./FrageFehlt.jsx";
 import WachsFeld from "./WachsFeld.jsx";
 
 function Feld({ name, wert, setzen, ...rest }) {
@@ -45,6 +46,7 @@ export default function KarteBearbeiten({ karte, aufSchliessen, aufGespeichert, 
     <Dialog titel="Karte bearbeiten" aufSchliessen={aufSchliessen}
       fuss={<><Knopf art="gefahr" onClick={loeschen}>Löschen</Knopf><Knopf art="voll" onClick={speichern}>{aenderung ? "Speichern" : "Fertig"}</Knopf></>}>
       <Feld name={art === "cloze" ? "Text, Lücken in {{doppelten Klammern}}" : "Frage"} wert={term} setzen={setTerm} autoFocus />
+      <FrageFehlt karte={{ ...karte, term, definition }} />
       {wege ? <Feld name="Rechenweg, ein Schritt je Zeile" wert={schritte} setzen={setSchritte} placeholder={platz.hinten} />
         : <Feld name={art === "cloze" ? "Zusatz nach dem Aufdecken" : "Antwort"} wert={definition} setzen={setDefinition} />}
       <Feld name="Hinweis, erscheint nur auf Wunsch" wert={hint} setzen={setHint} placeholder="Eine Eselsbrücke, ein Zusammenhang" />

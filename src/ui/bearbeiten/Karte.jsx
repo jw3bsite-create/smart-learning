@@ -15,6 +15,7 @@ import { maskenFuer } from "../../core/masken.js";
 import { dateiAusEreignis } from "../../core/media.js";
 import { Bild, Menue, MenuePunkt, Symbol, SymbolKnopf } from "../basis.jsx";
 import Formel from "../Formel.jsx";
+import FrageFehlt from "../FrageFehlt.jsx";
 import FormelEditor from "../FormelEditor.jsx";
 import WachsFeld from "../WachsFeld.jsx";
 import Zeichenleiste from "../Zeichenleiste.jsx";
@@ -71,6 +72,8 @@ function Karte({ karte, nummer, aktiv, zeichen, aendern, tun }) {
         {hatFormel(text) && <div className="bk-vorschau"><Formel text={text} aufFormel={(index) => setFormel({ feld, index })} /></div>}
         {welche === "vorn" && art === "cloze" && aktiv && <Luecken text={text} feld={vorn} setzen={(neu) => tippe("term", neu, true)} />}
         <KartenBild karte={karte} seite={welche} tun={tun} />
+        {/* Erst wenn eine Antwort dasteht: Beim Tippen der Frage ist jedes erste Wort noch ohne Frage. */}
+        {welche === "vorn" && aktiv && texte.definition.trim() && <FrageFehlt karte={{ ...karte, term: text, definition: texte.definition }} />}
       </div>
     );
   };

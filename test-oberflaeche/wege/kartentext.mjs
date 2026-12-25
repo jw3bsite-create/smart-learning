@@ -15,7 +15,8 @@ export const lage = { roh: () => {
   Object.entries(KARTEN).forEach(([id, [term, definition, mehr]], i) => b.cards.push({ ...model.neueKarte("gk", term, definition, 20 + i), id: "gk_" + id, ...mehr }));
   const fach = b.sets.find((s) => s.id === "gk").subjectId;
   b.sets.push({ ...model.neuerStapel("Australien und seine Tiere, Wüsten, Städte und Küsten im Überblick"), id: "gk2", subjectId: fach });
-  b.cards.push({ ...model.neueKarte("gk2", "Wo lebt der Koala?", "In Australien", 40), id: "gk_koala" }, { ...model.neueKarte("gk2", "Wie heißt das Beuteltier mit den langen Beinen?", "Känguru", 41), id: "gk_sprung" });
+  b.cards.push({ ...model.neueKarte("gk2", "Wo lebt der Koala?", "In Australien", 40), id: "gk_koala" }, { ...model.neueKarte("gk2", "Wie heißt das Beuteltier mit den langen Beinen?", "Känguru", 41), id: "gk_sprung" },
+    { ...model.neueKarte("gk2", "Osmose", "Wasser wandert durch eine Membran zur höheren Konzentration", 42), id: "gk_osmose" });
   return b;
 } };
 
@@ -109,5 +110,17 @@ export async function pruefen(w) {
     soll((await steht(KLEIN))?.text === "Groß und klein", "Startseite, ein Stapel: " + JSON.stringify(await steht(KLEIN)));
     await gehe("/abrufen/alle", 1200);
     soll(!(await steht(GROSS)), "eine Runde aus nur einem Stapel nennt ihn: " + JSON.stringify(await steht(GROSS)));
+  });
+
+  await schritt("Bearbeiten: Fehlt die Frage, steht es blass unter dem Feld, und mit der Frage verschwindet es", async () => {
+    await gehe("/stapel/gk2/bearbeiten/gk_osmose", 1200);
+    const feld = seite.locator('textarea[data-karte="gk_osmose"][data-seite="vorn"]'), hinweis = seite.getByText("Was genau sollst du dazu wissen?");
+    await feld.click();
+    await hinweis.waitFor();
+    soll((await hinweis.count()) === 1, "steht unter mehr als einer Karte");
+    await feld.fill("Was passiert bei der Osmose?"); await warte(200);
+    soll(!(await hinweis.count()), "steht noch unter der Frage");
+    await gehe("/stapel/gk2", 800);
+    soll((await ausDb("cards")).find((k) => k.id === "gk_osmose").term === "Was passiert bei der Osmose?", "nicht gespeichert");
   });
 }

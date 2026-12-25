@@ -126,6 +126,8 @@
 .ueben-ganz { display: grid; gap: 3px; width: 100%; margin-top: 8px; padding: 16px 0 12px; border-top: 1px solid var(--linie); text-align: left; font-size: var(--s19); font-weight: 500; }
 .ueben-ganz .neben { font-size: var(--s16); font-weight: 400; }
 .beschriftet { display: grid; gap: 8px; margin-bottom: 18px; font-size: var(--s16); color: var(--neben); }
+/* Gehört zum Feld darüber (ui/FrageFehlt.jsx). */
+.frage-fehlt { font-size: var(--s16); line-height: 1.35; } .beschriftet + .frage-fehlt { margin: -10px 0 18px; } .bk-seite > .frage-fehlt { margin-top: 6px; }
 .beschriftet .feld { font-size: var(--s18); }
 .blatt-zeilen .eingerueckt { padding-left: 24px; font-weight: 400; }
 

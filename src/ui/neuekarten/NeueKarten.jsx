@@ -18,6 +18,7 @@ import { Bild, Dialog, Knopf, SymbolKnopf, useTastatur } from "../basis.jsx";
 import Antworten from "../Antworten.jsx";
 import Formel, { Vorderseite } from "../Formel.jsx";
 import { AntwortText } from "../Frage.jsx";
+import FrageFehlt from "../FrageFehlt.jsx";
 import KarteBearbeiten from "../KarteBearbeiten.jsx";
 import { useStehtKurz } from "../Kurzmeldung.jsx";
 import WachsFeld from "../WachsFeld.jsx";
@@ -33,6 +34,7 @@ function Karte({ karte }) {
   return (
     <>
       <h1 className={"frage" + lang(karte.term)}><Vorderseite karte={karte} ersatz={karte.termImage ? "" : "Ohne Frage"} /></h1>
+      <FrageFehlt karte={karte} />
       {karte.termImage && <Bild kennung={karte.termImage} aufgedeckt vergroessern />}
       <hr />
       {schritte.length > 0 && <ol className="frage">{schritte.map((s, i) => <li key={i}>{s.frage && <span className="neben"><Formel text={s.frage} /></span>}<Formel text={s.antwort} /></li>)}</ol>}
@@ -53,6 +55,7 @@ function Entwurf({ entwurf, antwort, setAntwort }) {
   return (
     <>
       <h1 className={"frage" + lang(entwurf.term)}><Formel text={entwurf.term} /></h1>
+      <FrageFehlt karte={{ ...entwurf, definition: "" }} />
       {entwurf.termImage && <Bild kennung={entwurf.termImage} vergroessern />}
       <hr />
       <WachsFeld className="neue-antwort" rows={2} value={antwort} placeholder="Deine Antwort" aria-label="Deine Antwort"
@@ -77,6 +80,7 @@ function FrageAendern({ entwurf, aufSchliessen }) {
   return (
     <Dialog titel="Frage umschreiben" aufSchliessen={aufSchliessen} fuss={<Knopf art="voll" onClick={fertig}>Speichern</Knopf>}>
       <WachsFeld rows={2} autoFocus value={term} aria-label="Frage" onChange={(e) => setTerm(e.target.value)} />
+      <FrageFehlt karte={{ ...entwurf, term, definition: "" }} />
     </Dialog>
   );
 }
