@@ -23,7 +23,7 @@ heißt es „Cloud“.
 
 Diese Datei trägt nur, was immer gilt. **Lies vor einer Änderung die Datei ihres
 Bereichs.** Jede Regel hat eine feste Nummer, der Code nennt sie (`Regel 7`,
-`Fallstrick 8`; Fallstricke 1 bis 9 stehen als F1 bis F9). Neue Regeln ab 287.
+`Fallstrick 8`; Fallstricke 1 bis 9 stehen als F1 bis F9). Neue Regeln ab 288.
 
 | Datei | Wann |
 |---|---|

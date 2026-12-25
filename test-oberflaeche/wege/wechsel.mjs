@@ -47,4 +47,24 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, weg }) {
     }
     soll(!klemmt.length, klemmt.join("; "));
   });
+  /* Zurück genau in dem Augenblick, in dem die neue Seite fertig ist, aber noch nicht steht. */
+  await schritt("Wer im letzten Augenblick umkehrt, sieht die Seite, die in der Adresse steht", async () => {
+    const falsch = [];
+    for (const wie of ["ohne Bewegung", "mit Bewegung"]) {
+      await gehe("/einstellungen", 900);
+      const lief = await seite.evaluate((bewegt) => new Promise((fertig) => {
+        const um = () => { window.history.replaceState(window.history.state, "", "#/einstellungen"); window.dispatchEvent(new HashChangeEvent("hashchange")); };
+        const uhr = window.setTimeout, foto = document.startViewTransition;
+        let da = false;
+        if (bewegt) document.startViewTransition = function (...a) { const u = foto.apply(document, a); document.startViewTransition = foto; da = true; um(); return u; };
+        else window.setTimeout = (f, ms, ...r) => { if (ms === 0) { window.setTimeout = uhr; da = true; uhr(um, 0); } return uhr(f, ms, ...r); };
+        if (bewegt) [...document.querySelectorAll(".listenzeile")].find((z) => z.getClientRects().length && z.innerText.startsWith("Aussehen")).click();
+        else window.location.hash = "/hilfe";
+        uhr(() => { window.setTimeout = uhr; document.startViewTransition = foto; fertig(da); }, 1500);
+      }), wie === "mit Bewegung");
+      const titel = await seite.locator("main h1").first().innerText();
+      if (!lief || await weg() !== "/einstellungen" || titel !== "Einstellungen") falsch.push(wie + ": " + (lief ? "" : "nicht ausgelöst, ") + await weg() + " zeigt „" + titel + "“");
+    }
+    soll(!falsch.length, falsch.join("; "));
+  });
 }

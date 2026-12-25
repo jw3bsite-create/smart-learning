@@ -117,6 +117,9 @@ Regeln, die man dem Aussehen nicht ansieht.
   verliert aber ihre Effekte und führt sie beim Wiederkommen erneut aus. Sie liegt weiter im
   Dokument: Wer dort sucht (Klicktest, `querySelector`), grenzt auf die sichtbare Seite ein.
   Was die Seite aus `localStorage` liest, meldet eine Änderung mit `geraetGeaendert`.
+- **(287)** Ein Wechsel, den ein neuerer überholt hat, setzt keine Seite mehr (`nummer` in `Buehne.jsx`).
+  Zwischen „fertig gezeichnet“ und „zu sehen“ liegt ein Augenblick. Kehrte die Adresse gerade dann um,
+  stand nach dem Link aus einer Mail die Startseite da, in der Adresse aber die Cloud.
 - **(244)** `useMerker` hat je Schlüssel einen Wert für die ganze App. Zwei Seiten im Speicher
   zeigten sonst zwei Stände.
 - **(28)** In der Oberfläche heißt es „Cloud“, im Code weiter `wolke`.

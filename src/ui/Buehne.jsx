@@ -127,17 +127,20 @@ export default function Buehne({ lage, setLage, wechsel, abgleichen }) {
     const q = p.current;
     clearTimeout(q.wartet?.uhr);
     q.wartet = null;
+    /* Getauscht wird einen Augenblick später. Kam bis dahin ein anderer Weg, gilt dieser nicht mehr (287). */
+    const nummer = q.nummer = (q.nummer || 0) + 1, gilt = () => q.nummer === nummer;
     const art = wunschNehmen();
     const ort = ortVon(teileVon(neu), zwei);
     /* Dieselbe Seite mit anderem Inhalt, etwa ein Fach in der Fächerliste: Sie bewegt sich selbst. */
     if (ort === vorn) { setLage({ weg: neu, kommt: null }); return; }
     const landen = art?.zugehend ? umkehren(neu) : null;
     const tauschen = () => {
+      if (!gilt()) return;
       clearTimeout(q.wartet?.uhr);
       q.wartet = null;
       /* Ein offenes Blatt oder ein Absturz soll beim Wiederkommen nicht mehr da sein. */
       if (anzahlOffen() || kaputt.has(vorn)) vonVorn(vorn);
-      const setzen = () => flushSync(() => setLage({ weg: neu, kommt: null }));
+      const setzen = () => { if (gilt()) flushSync(() => setLage({ weg: neu, kommt: null })); };
       if (landen) landen(setzen); else uebergehen(art, setzen, lage.weg);
     };
     if (kaputt.has(ort)) vonVorn(ort);             // im Verborgenen abgestürzt: ein neuer Versuch
