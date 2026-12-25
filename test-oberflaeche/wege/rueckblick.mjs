@@ -182,7 +182,8 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, knopf, ausDb,
     await einspielen(seite, { reviews: Array.from({ length: 12 }, (_, k) => da.map((r) => ({ ...r, id: r.id + "m" + k, cardId: r.cardId + "m" + k }))).flat() });
     await seite.reload();
     await gehe("/auswertung");
-    await knopf("Planer anpassen").click();
+    /* Frei wird er erst, wenn auch die älteren der neuntausend Antworten geladen sind. */
+    await knopf("Planer anpassen").click({ timeout: 20000 });
     await knopf("Noch einmal rechnen").waitFor({ timeout: 45000 });
   });
 }

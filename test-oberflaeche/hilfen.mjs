@@ -93,11 +93,16 @@ export async function oeffnen({ pc = false, dsf = 1, breite = null, hoehe = null
   return { seite, kontext, browser, fehler, adresse: wo, schliessen: async () => { await browser.close(); s?.schliessen(); } };
 }
 
-/** Ein echter Finger: aufsetzen, in Schritten bewegen, loslassen. Koordinaten im Fenster. */
-export async function finger(kontext, seite) {
+/**
+ * Ein echter Finger: aufsetzen, in Schritten bewegen, loslassen. Koordinaten im Fenster.
+ * `takt`: So viele Millisekunden liegen für den Browser zwischen zwei Schritten, gleich wie
+ * langsam die Maschine ist. Ohne ihn wird aus einem heftigen Wisch unter Last ein zaghafter.
+ */
+export async function finger(kontext, seite, takt = 0) {
   const cdp = await kontext.newCDPSession(seite);
-  let wo = null;
-  const sende = (type, p) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: p ? [{ x: p.x, y: p.y, radiusX: 8, radiusY: 8 }] : [] });
+  let wo = null, zeit = 0;
+  const stempel = (type) => { zeit = type === "touchStart" ? Date.now() : zeit + takt; return { timestamp: zeit / 1000 }; };
+  const sende = (type, p) => cdp.send("Input.dispatchTouchEvent", { type, ...(takt ? stempel(type) : {}), touchPoints: p ? [{ x: p.x, y: p.y, radiusX: 8, radiusY: 8 }] : [] });
   const auf = async (p) => { wo = p; await sende("touchStart", p); };
   const zu = async (p, schritte = 8, pause = 16) => {
     const von = wo;
@@ -130,7 +135,7 @@ export const rundeSpielen = (seite, falsch = 0) => seite.evaluate(async (jede) =
  * Mitte, sonst links am Seitenrand. Je Reihe ein eigener Bereich, sonst dauert es über eine Minute.
  */
 export async function reihePruefen({ seite, kontext, schritt, soll, warte, gehe }, { name, weg, reiheWahl, karteWahl, mittig }) {
-  const f = await finger(kontext, seite);
+  const f = await finger(kontext, seite), heftig = await finger(kontext, seite, 16);
   const sichtbar = (wahl) => seite.locator(wahl).first();
 
   /* Wartet, bis die Reihe steht, und sagt, wie weit sie neben dem nächsten Halt liegt.
@@ -156,12 +161,12 @@ export async function reihePruefen({ seite, kontext, schritt, soll, warte, gehe 
   };
 
   /* Mit echtem Finger: Je kürzer die Pause zwischen den Schritten, desto mehr Schwung. */
-  const wischen = async (reihe, weit, pause) => {
+  const wischen = async (reihe, weit, pause, hand = f) => {
     await reihe.evaluate((el) => el.scrollIntoView({ block: "center" }));
     const r = await reihe.boundingBox(), y = r.y + r.height / 2, x = weit < 0 ? r.x + r.width - 30 : r.x + 30;
-    await f.auf({ x, y });
-    await f.zu({ x: x + weit, y }, 6, pause);
-    await f.los();
+    await hand.auf({ x, y });
+    await hand.zu({ x: x + weit, y }, 6, pause);
+    await hand.los();
   };
 
   /* Dreißig Wische, von zaghaft bis heftig, hin und zurück. */
@@ -186,7 +191,7 @@ export async function reihePruefen({ seite, kontext, schritt, soll, warte, gehe 
     await reihe.evaluate((el) => { el.scrollLeft = 0; });
     let l = await lage(reihe, mittig);
     for (let i = 1; i <= 3 && l.x < l.max - 2; i += 1) {
-      await wischen(reihe, -110, 0);
+      await wischen(reihe, -110, 0, heftig);
       l = await lage(reihe, mittig);
       soll(l.karte === i || l.x >= l.max - 2, "Wisch " + i + " landet auf Karte " + (l.karte + 1) + " statt " + (i + 1));
       soll(l.ab < 1.5, "Wisch " + i + ": " + l.ab.toFixed(0) + " Punkte daneben");
@@ -194,7 +199,7 @@ export async function reihePruefen({ seite, kontext, schritt, soll, warte, gehe 
     /* Ans Ende: kurz davor hinstellen, der Rest mit dem Finger. */
     await reihe.evaluate((el) => { el.scrollLeft = el.scrollWidth - el.clientWidth - 320; });
     for (let i = 0; i < 4 && l.karte < l.zahl - 1; i += 1) {
-      await wischen(reihe, -220, 0);
+      await wischen(reihe, -220, 0, heftig);
       l = await lage(reihe, mittig);
       if (l.x >= l.max - 2) break;
     }
