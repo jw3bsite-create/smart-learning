@@ -16,7 +16,7 @@ import { useBreit } from "../ui/bedienung.js";
 import { Dialog, Knopf, MenuePunkt, titelKlasse, useMerker } from "../ui/basis.jsx";
 import { useKurzmeldung } from "../ui/Kurzmeldung.jsx";
 import { bestaetigen } from "../ui/Rueckfragen.jsx";
-import { useSprachmodell } from "../ui/sprachmodell.js";
+import { useModellDa } from "../ui/sprachmodell.js";
 import Uebung, { NichtsZuUeben } from "../ui/ueben/Rahmen.jsx";
 import WachsFeld from "../ui/WachsFeld.jsx";
 import { gehe } from "../ui/wege.js";
@@ -38,7 +38,8 @@ export default function Feynman({ erklaerungId, aufSchliessen }) {
 function Schreiben({ erklaerung, aufSchliessen }) {
   const { erklaerungFortschreiben, erklaerungLoeschen } = useDaten();
   const breit = useBreit();
-  const mitKi = useSprachmodell();
+  const modell = useModellDa();
+  const mitKi = modell.lage === null ? null : modell.lage === "da";
   const [melden, meldung] = useKurzmeldung();
   const letzte = erklaerung.fassungen[erklaerung.fassungen.length - 1]?.text || "";
   /* Was noch in keiner Fassung steht, bleibt im Gerät, auch wenn man geht. */
@@ -70,7 +71,9 @@ function Schreiben({ erklaerung, aufSchliessen }) {
       await behalten(Array.isArray(gefunden) ? gefunden.slice(0, 5) : []);
       if (da.current) window.scrollTo({ top: 0 });
     } catch (e) {
-      if (da.current) setFehler(String(e?.message || e));
+      /* Die Fassung geht trotzdem mit: Nur im Entwurf bliebe sie auf diesem Gerät, und geprüft wird vielleicht am anderen. */
+      await behalten(null);
+      if (da.current) { setFehler((e instanceof TypeError ? "Das Sprachmodell hat nicht geantwortet." : String(e?.message || e)) + " Deine Fassung ist behalten."); modell.nachsehen(); }
     }
     if (da.current) setLaeuft(false);
   };
@@ -89,7 +92,7 @@ function Schreiben({ erklaerung, aufSchliessen }) {
     <Uebung titel={NAME} aufSchliessen={aufSchliessen} art="blatt" rechts={<span className="ueben-stand">{n === 1 ? "1 Wort" : n + " Wörter"}</span>}
       menue={<>
         {erklaerung.fassungen.length > 0 && <MenuePunkt symbol="uhr" onClick={() => setFassungen(true)}>Frühere Fassungen</MenuePunkt>}
-        {mitKi === false && <MenuePunkt symbol="sprechblase" onClick={() => gehe("/einstellungen/erweitert")}>Sprachmodell einrichten</MenuePunkt>}
+        {["aus", "nie"].includes(modell.lage) && <MenuePunkt symbol="sprechblase" onClick={() => gehe("/einstellungen/erweitert")}>Sprachmodell einrichten</MenuePunkt>}
         <MenuePunkt symbol="muell" gefahr onClick={loeschen}>Löschen</MenuePunkt>
       </>}>
       <main className="ueben-seite">
@@ -114,10 +117,11 @@ function Schreiben({ erklaerung, aufSchliessen }) {
         {fehler && <p className="fehlt" role="alert">{fehler}</p>}
       </main>
       <footer className="ueben-unten">
+        {modell.satz && <p className="neben" role="status">{modell.satz}</p>}
         {lage === "fertig" && unveraendert ? <Knopf art="voll breit" onClick={aufSchliessen}>Fertig</Knopf>
           : mitKi === false ? <Knopf art="voll breit" disabled={!n || unveraendert} onClick={nurBehalten}>Fassung behalten</Knopf>
-            : <Knopf art="voll breit" disabled={laeuft || zuKurz} onClick={pruefen}>{laeuft ? "Wird gelesen …" : zuKurz ? "Noch etwas kurz" : erklaerung.runden ? "Noch einmal prüfen" : "Lücken finden"}</Knopf>}
-        {mitKi && n > 0 && !unveraendert && !laeuft && <button type="button" className="abruf-leise" onClick={nurBehalten}>Ohne Prüfung behalten</button>}
+            : <Knopf art="voll breit" disabled={laeuft || zuKurz || mitKi === null} onClick={pruefen}>{laeuft ? "Wird gelesen …" : zuKurz ? "Noch etwas kurz" : erklaerung.runden ? "Noch einmal prüfen" : "Lücken finden"}</Knopf>}
+        {mitKi && n > 0 && !unveraendert && <button type="button" className="abruf-leise" onClick={nurBehalten}>Ohne Prüfung behalten</button>}
         {genugRunden(erklaerung) && unveraendert && <button type="button" className="abruf-leise" onClick={genug}>Für heute genug</button>}
       </footer>
       {meldung}

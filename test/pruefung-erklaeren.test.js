@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { abgabe, endeVon, kriterienAus, kriterienVon, phaseVon, restText } from "../src/core/pruefung.js";
 import { fassungText, genugRunden, lageText, lageVon } from "../src/core/erklaeren.js";
+import { modellOrt, ohneModell } from "../src/core/modellort.js";
 import { mitFassung, neueErklaerung, neuePruefung } from "../src/core/model.js";
 
 test("Prüfung: nach Ablauf zählt das Ende der Zeit, nicht das Wiederöffnen", () => {
@@ -40,4 +41,28 @@ test("Erklären: nicht geprüft ist etwas anderes als nichts offen", () => {
   assert.equal(lageText(mitFassung(offen, "Alles", [])), "Nichts offen");
   assert.equal(genugRunden({ ...offen, runden: 5 }), true);
   assert.equal(genugRunden(offen), false);
+});
+
+test("Erklären: ohne Prüfung behalten verliert die offenen Fragen nicht und zählt nicht als Runde", () => {
+  const luecke = { art: "luecke", stelle: "", frage: "Warum?" };
+  const geprueft = mitFassung(neueErklaerung({ thema: "Kettenregel" }), "Erste", [luecke]);
+  const ohne = mitFassung(geprueft, "Zweite", null);
+  assert.deepEqual(ohne.offeneLuecken, [luecke]);
+  assert.deepEqual([ohne.runden, ohne.fassungen.length, ohne.fassungen[1].lueckenZahl], [1, 2, null]);
+  /* Dieselbe Fassung später doch geprüft: Sie steht danach einmal da, geprüft. */
+  const danach = mitFassung(ohne, "Zweite", []);
+  assert.deepEqual([danach.fassungen.length, danach.fassungen[1].lueckenZahl, danach.runden, lageVon(danach)], [2, 0, 2, "fertig"]);
+  assert.equal(mitFassung(danach, "Zweite", null).fassungen[1].lueckenZahl, 0, "ein Urteil verschwindet nicht wieder");
+});
+
+test("Sprachmodell: Wo es nie antworten kann, wird nicht erst gefragt", () => {
+  const lm = (adresse) => ({ angeschaltet: true, anbieter: "lmstudio", adresse });
+  assert.equal(modellOrt(lm("http://localhost:1234/v1"), { telefon: false, sicher: true }), "fragen");
+  assert.equal(modellOrt(lm("http://localhost:1234/v1"), { telefon: true, sicher: true }), "nie");
+  assert.equal(modellOrt(lm("http://192.168.0.20:1234/v1"), { telefon: true, sicher: true }), "nie", "gemischter Inhalt");
+  assert.equal(modellOrt(lm("http://192.168.0.20:1234/v1"), { telefon: true, sicher: false }), "fragen");
+  assert.equal(modellOrt(lm("https://modell.beispiel.de/v1"), { telefon: true, sicher: true }), "fragen");
+  assert.equal(ohneModell(lm("x"), "aus"), "");
+  assert.match(ohneModell(lm("x"), "weg"), /läuft auf deinem PC und ist gerade nicht erreichbar/);
+  assert.doesNotMatch(ohneModell({ anbieter: "openai" }, "weg"), /PC/);
 });

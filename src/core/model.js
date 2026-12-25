@@ -396,14 +396,20 @@ export function neueErklaerung({ thema, subjectId = null, setId = null }) {
   };
 }
 
-/** Hängt eine überarbeitete Fassung an; `luecken` null heißt: nicht geprüft. */
+/**
+ * Hängt eine überarbeitete Fassung an; `luecken` null heißt: nicht geprüft.
+ * Dann gilt die letzte Rückmeldung weiter. Wird die letzte Fassung später doch
+ * geprüft, bekommt sie das Ergebnis, statt ein zweites Mal dazustehen.
+ */
 export function mitFassung(erklaerung, text, luecken) {
+  const letzte = erklaerung.fassungen.at(-1), dieselbe = letzte?.text === text;
+  if (dieselbe && !luecken) return erklaerung;
   return {
     ...erklaerung,
-    fassungen: [...erklaerung.fassungen,
+    fassungen: [...(dieselbe && letzte.lueckenZahl === null ? erklaerung.fassungen.slice(0, -1) : erklaerung.fassungen),
       { text, zeit: jetzt(), lueckenZahl: luecken ? luecken.length : null }],
-    offeneLuecken: luecken || [],
-    runden: erklaerung.runden + 1,
+    offeneLuecken: luecken || erklaerung.offeneLuecken || [],
+    runden: erklaerung.runden + (luecken ? 1 : 0),
     erledigt: Array.isArray(luecken) && luecken.length === 0,
     updatedAt: jetzt(),
   };

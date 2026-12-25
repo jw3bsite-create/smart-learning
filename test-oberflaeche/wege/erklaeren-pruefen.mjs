@@ -15,9 +15,40 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, knopf }) {
     soll((await feld().inputValue()).startsWith("Pflanzen machen"), "der Entwurf ist weg");
   });
   await schritt("ohne Sprachmodell wird die Fassung behalten", async () => {
+    await seite.getByText("Von hier aus ist kein Sprachmodell erreichbar.").waitFor();
     await unten("behalten").click();
     await gehe("/erklaeren");
     await seite.locator(".listenzeile").filter({ hasText: "Photosynthese" }).filter({ hasText: "Nicht geprüft" }).waitFor();
+  });
+  await schritt("Modell auf dem PC: Antwortet es nicht, steht es da, und nichts geht verloren; läuft es wieder, wird geprüft", async () => {
+    const zugang = (adresse) => seite.evaluate((a) => new Promise((f) => { const q = indexedDB.open("karteikasten"); q.onsuccess = () => {
+      const t = q.result.transaction("settings", "readwrite"); t.objectStore("settings")[a ? "put" : "delete"](a ? { key: "ki", value: { anbieter: "lmstudio", adresse: a, angeschaltet: true, tagesbudget: 100 } } : "ki");
+      t.oncomplete = () => { q.result.close(); f(); }; }; }), adresse);
+    let an = false;
+    const antwort = (r, koerper) => (an ? r.fulfill({ json: koerper, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" } }) : r.abort());
+    await seite.route("**/modell-probe/**", (r) => antwort(r, r.request().url().endsWith("/models") ? { data: [{ id: "probe" }] }
+      : { choices: [{ message: { content: JSON.stringify([{ art: "luecke", stelle: "", frage: "Woher kommt die Energie?" }]) } }] }));
+    await zugang("https://modell.beispiel.test/modell-probe");
+    const oeffnen = async () => { await gehe("/erklaeren"); await seite.locator(".listenzeile").filter({ hasText: "Photosynthese" }).click(); await feld().waitFor(); };
+    await oeffnen();
+    await seite.getByText("Das Sprachmodell läuft auf deinem PC und ist gerade nicht erreichbar.").waitFor();
+    const lang = "Pflanzen machen aus Licht, Wasser und Kohlendioxid Zucker und Sauerstoff, und das geschieht in den grünen Teilen der Blätter.";
+    await feld().fill(lang);
+    await unten("Fassung behalten").click();
+    an = true;
+    await oeffnen();
+    await unten("Lücken finden").click();
+    await seite.getByText("Woher kommt die Energie?").waitFor();
+    an = false;
+    await feld().fill(lang + " Die Energie kommt aus dem Licht.");
+    await unten("Noch einmal prüfen").click();
+    await seite.getByText("Deine Fassung ist behalten.").waitFor();
+    soll(await seite.getByText("Woher kommt die Energie?").count(), "die offene Rückfrage ist weg");
+    await zugang(null);
+    await seite.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("kk:erklaerung:")).forEach((k) => localStorage.removeItem(k)));
+    await oeffnen();
+    soll((await feld().inputValue()).endsWith("kommt aus dem Licht."), "die Fassung ist nicht im Bestand");
+    await seite.unroute("**/modell-probe/**");
   });
   await schritt("Prüfung: anlegen, beginnen, abgeben, selbst beurteilen", async () => {
     await gehe("/pruefung");
