@@ -89,7 +89,7 @@ const MEHRZAHL = "eigenschaften|merkmale|kennzeichen|vorteile|nachteile|vor- und
   + "bedingungen|voraussetzungen|maßnahmen|kriterien|grundsätze|prinzipien|faktoren|gewalten|organe|länder|staaten|argumente|unterschiede|gemeinsamkeiten|stilmittel|motive|themen|werke|epochen|vertreter|"
   + "phasen|stufen|schritte|stationen|ebenen|bereiche|rechte|pflichten|mittel|methoden|möglichkeiten|gefahren|risiken|chancen|probleme|lösungen|regeln|gesetze|begriffe|punkte|aspekte";
 const NACH_MEHREREM = new RegExp("(^|[^\\p{L}])(welche|nenn(e|en)?|zähle?|liste|woraus|was (sind|waren|gehört|gehören|zählt|zählen|spricht|umfasst|beeinflusst)|zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn)(?!\\p{L})|(" + MEHRZAHL + ")(?!\\p{L})", "iu");
-const NACH_WORTLAUT = new RegExp("(^|[^\\p{L}])(vers(e|en|es)?|strophen?|\\p{L}*gedichts?|lied(er|es|text)?|(zitat|zitier|reim|konjug|dekli|zeitform|beug|übersetz|programm|befehl|struktogramm|monoton)\\p{L}*|wortlaut|heißt|bedeutet|code|pseudocode|\\p{L}*gleichung(en)?)(?!\\p{L})", "iu");
+const NACH_WORTLAUT = new RegExp("(^|[^\\p{L}])(vers(e|en|es)?|strophen?|\\p{L}*gedichts?|(vers)?zeilen?|haikus?|sonette?|balladen?|lied(er|es|text)?|(zitat|zitier|reim|konjug|dekli|zeitform|beug|übersetz|programm|befehl|struktogramm|monoton)\\p{L}*|wortlaut|heißt|bedeutet|code|pseudocode|\\p{L}*gleichung(en)?)(?!\\p{L})", "iu");
 const fragtNachMehrerem = (text) => { const t = String(text || "").slice(0, 400); return NACH_MEHREREM.test(t) && !NACH_WORTLAUT.test(t); };
 
 /*

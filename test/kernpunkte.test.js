@@ -146,7 +146,7 @@ test("Kurze Zeilen werden nur zur Liste, wenn die Frage nach Mehrerem fragt", ()
   const text = "Haus\nWohnung\nHeim";
   for (const frage of ["Welche Eigenschaften hat Wasser?", "Nenne die Wahlgrundsätze", "Was sind die Folgen?", "Drei Gewalten", "Was gehört zu einer Analyse?", "Vorteile der Kohle", "Woraus besteht Luft?", "Folgen des Vertrags von Versailles"])
     assert.equal(kernpunkte(text, "frei", frage).length, 3, frage);
-  for (const frage of [undefined, null, "la casa", "casa", "Wie beginnt das Gedicht?", "Wie heißt die Konjugation von hablar?", "Osmose", "Welche Verse folgen?", "Was heißt casa?", "Übersetze drei Wörter"])
+  for (const frage of [undefined, null, "la casa", "casa", "Wie beginnt das Gedicht?", "Wie heißt die Konjugation von hablar?", "Osmose", "Welche Verse folgen?", "Welche vier Zeilen eröffnen das Nachtlied?", "Nenne ein Haiku von Bashō", "Was heißt casa?", "Übersetze drei Wörter"])
     assert.deepEqual(gliederung(text, "frei", frage), [{ absatz: text }], String(frage));
   assert.equal(kernpunkte("- Haus\n- Wohnung", "frei", "la casa").length, 2, "mit Zeichen gilt die Frage nicht");
 });
