@@ -94,6 +94,10 @@ vollständig; geprüft wird nur mit erfundenen Konten und Beispieldaten.
   Kehrt das frühere Konto zurück, kommt sein Stand aus dieser Kopie wieder.
 - **(283)** Schlüssel (Cloud, Sprachmodell, Kurzbefehl) stehen in keiner Kopie. Wer eine
   zurückholt, behält die heutigen.
+- **(284)** In der Tabelle (CSV) beginnt keine Zelle mit = + - oder @, ein Tabellenprogramm
+  rechnete sonst damit. `alsZelle` in `core/importer.js` stellt einen Vorsatz davor, jeder Leseweg
+  nimmt ihn mit `ausZelle` genau einmal wieder weg. Ein neuer Leseweg braucht das auch
+  (`test/tabelle.test.js`).
 - **(22)** Verweise aus Supabase-Mails landen hinter dem `#`, wo auch die Seitenwege liegen.
   `main.jsx` erkennt eine Rückkehr vor dem ersten Zeichnen (`rueckkehrVerarbeiten`).
   Seitenwege beginnen immer mit `/`, eine Rückkehr nie.
