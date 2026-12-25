@@ -34,6 +34,8 @@ export const FRAGEN = [
       "Abrufen ist der Weg, der den Lernplan bewegt: Hier entscheidet sich, wann eine Karte wiederkommt.",
       "Frage lesen, Antwort im Kopf bilden oder tippen, dann sagen, wie sicher du bist. Damit deckst du auf. Danach bewertest du dich selbst. „Lieber tippen“ gilt für die eine Karte.",
       "Das geht gleich auf der Startseite, Frage für Frage an derselben Stelle. Ein Tipp auf die Frage, die Antwort oder den Anker zeigt dieselbe Runde groß. Schließt du sie, geht es auf der Startseite genau dort weiter.",
+      "Steht in der Lösung eine Liste, hakst du nach dem Aufdecken ab, was du hattest. Eine Liste sind Zeilen mit Punkt oder Strich am Anfang und mindestens drei kurze Zeilen untereinander.",
+      "Hat die Karte einen Hinweis, kannst du ihn dir nach zehn Sekunden zeigen lassen. Nach dem Aufdecken steht er nicht mehr da.",
       "Mit der Zeit zeigt deine Sicherheit, ob dein Gefühl stimmt: Wie oft war „sicher“ wirklich richtig? Das steht unter Mehr, Einschätzung.",
       "Die Bewertung gibst du immer selbst, auch wenn das Getippte Zeichen für Zeichen stimmt. Ehrlich bewerten ist Teil des Lernens.",
     ],

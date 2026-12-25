@@ -18,6 +18,7 @@ import { flushSync } from "react-dom";
 import { rundenOrt } from "../core/runde.js";
 import { useAbruflauf } from "../ui/abrufen/lauf.js";
 import Kopf from "../ui/abrufen/Kopf.jsx";
+import Hinweis from "../ui/abrufen/Hinweis.jsx";
 import Loesung from "../ui/abrufen/Loesung.jsx";
 import { WegBisher } from "../ui/abrufen/Rechenweg.jsx";
 import Unten from "../ui/abrufen/Unten.jsx";
@@ -26,7 +27,6 @@ import Ende from "../ui/abrufen/Ende.jsx";
 import NichtsFaellig from "../ui/abrufen/NichtsFaellig.jsx";
 import KarteBearbeiten from "../ui/KarteBearbeiten.jsx";
 import { Passend, FrageInhalt, langeFrage } from "../ui/Frage.jsx";
-import Formel from "../ui/Formel.jsx";
 import { useBreit } from "../ui/bedienung.js";
 import { useWandern, KLEINSTE } from "../ui/abrufen/wandern.js";
 import { useTastatur } from "../ui/basis.jsx";
@@ -131,9 +131,7 @@ function Karte({ r, aufSchliessen }) {
         {rechenweg && !auf && <WegBisher r={r} />}
         {auf && <Loesung r={r} breit={breit} />}
         <div className="abruf-rand">
-          {r.hinweisDa && (lauf.mitHinweis
-            ? <p className="abruf-hinweis"><Formel text={r.hinweis} /></p>
-            : <button type="button" className="textknopf" onClick={r.hinweisZeigen}>Hinweis zeigen</button>)}
+          <Hinweis r={r} />
           <Meldung r={r} umbauen={setBearbeitet} />
         </div>
       </main>

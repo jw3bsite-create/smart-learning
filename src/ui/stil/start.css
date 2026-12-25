@@ -34,6 +34,8 @@
 .tagesfrage-stelle { display: block; margin-bottom: 14px; font-family: var(--schriftart); font-size: var(--s16); }
 .tagesfrage.auf .tagesfrage-frage { flex: 0 1 auto; min-height: 56px; max-height: 45%; padding: 22px 8px 6px; }
 .tagesfrage.auf .tagesfrage-frage .passend-text { width: var(--frage-breite, 100%); opacity: 0.8; }
+.tagesfrage-hinweis { flex: none; display: flex; justify-content: center; align-items: center; min-height: 48px; }
+.tagesfrage-hinweis .abruf-hinweis { max-height: 76px; }
 .tagesfrage-frage.wandert { overflow: visible; }
 .tagesfrage .abruf-loesung { padding: 8px 8px 24px; }
 .tagesfrage .abruf-unten { max-width: none; min-height: 126px; padding: 0; }

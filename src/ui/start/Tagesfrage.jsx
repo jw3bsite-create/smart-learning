@@ -31,6 +31,7 @@ import KarteBearbeiten from "../KarteBearbeiten.jsx";
 import { useAbruflauf } from "../abrufen/lauf.js";
 import { bereitlegen, zurueckNehmen } from "../abrufen/bereit.js";
 import { useWandern, KLEINSTE } from "../abrufen/wandern.js";
+import Hinweis from "../abrufen/Hinweis.jsx";
 import Loesung from "../abrufen/Loesung.jsx";
 import Meldung from "../abrufen/Meldung.jsx";
 import Unten from "../abrufen/Unten.jsx";
@@ -262,6 +263,8 @@ function Platz({ r, oben = null, geschafft, fehler, setAb, zurueck = null }) {
           {lage && !auf && <span className="neben tagesfrage-stelle">{lage}</span>}
           <FrageInhalt ganz teile={teile} aufgedeckt={auf} eingabe={lauf.eingabe} />
         </Passend>
+        {/* Der Platz ist von Anfang an da, sonst rückte die Frage nach zehn Sekunden hoch. */}
+        {!auf && r.hinweis && <div className="tagesfrage-hinweis"><Hinweis r={r} /></div>}
         {auf && <Loesung r={r} breit={breit} gross={breit ? 30 : 26} />}
       </div>
       {rechenweg

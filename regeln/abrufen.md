@@ -68,7 +68,8 @@ und `ui/abrufen/*` zeichnen. Prüfungen: `abruflauf`, `ablauf`, `runde`,
   (`eingabeWiederOffen`), die Erinnerungszeit läuft weiter. Nie beim Rechenweg.
 - **(172)** „Hinweis zeigen“ erst nach zehn Sekunden sichtbarer Zeit (`HINWEIS_NACH_MS`),
   je Erscheinen neu; genutzt heißt `reviews.mitHinweis`, und „Leicht“ bleibt blass, auch wenn
-  alle Punkte sitzen („Nicht mit Hinweis“). In den Karteikarten kommt der Hinweis sofort
+  alle Punkte sitzen („Nicht mit Hinweis“). Angeboten wird er groß und auf der Startseite, unter
+  der Lösung steht er nicht: Dort hilft er nicht mehr. In den Karteikarten kommt der Hinweis sofort
   (so gewünscht).
 - **(120)** Kernpunkte: Die Listenzeilen der Rückseite werden nach dem Aufdecken
   abgehakt. Was eine Liste ist, sagt allein `gliederung` (`core/kernpunkte.js`), für Anzeige,

@@ -7,15 +7,16 @@ const KARTEN = {
   reich: ["Warum endet 1806 das Reich?", "Grund sind die Kriege Napoleons und der Druck auf die Fürsten: Viele schließen sich dem Rheinbund an, und der Kaiser legt die Krone nieder."],
   striche: ["Welche Eigenschaften hat Regenwasser?", "Im Labor zeigt sich:\n- Salzarm\n- Leicht sauer\nDarum taugt es für Bügeleisen."],
   zeilen: ["Welche Eigenschaften hat Trinkwasser?", "Salzarm\nLeitfähigkeit bis 2500 µS\nKeimfrei"],
+  hinweis: ["Wie heißt die Hauptstadt von Australien?", "Canberra", { hint: "Nicht die größte Stadt." }],
 };
 
 export const lage = { roh: () => {
   const b = mitEigenen();
-  Object.entries(KARTEN).forEach(([id, [term, definition]], i) => b.cards.push({ ...model.neueKarte("gk", term, definition, 20 + i), id: "gk_" + id }));
+  Object.entries(KARTEN).forEach(([id, [term, definition, mehr]], i) => b.cards.push({ ...model.neueKarte("gk", term, definition, 20 + i), id: "gk_" + id, ...mehr }));
   return b;
 } };
 
-const GROSS = ".abrufen";
+const KLEIN = ".tagesfrage", GROSS = ".abrufen";
 
 export async function pruefen(w) {
   const { seite, schritt, soll, warte, schutzVorbei, ausDb, gehe } = w;
@@ -64,5 +65,25 @@ export async function pruefen(w) {
     const r = (await ausDb("reviews")).find((x) => x.cardId === "gk_zeilen");
     soll(r?.bewertung === 4 && r.kernpunkte?.anzahl === 3 && r.kernpunkte.abgehakt === 3, JSON.stringify(r));
     soll((await ausDb("cards")).find((k) => k.id === "gk_zeilen").definition === KARTEN.zeilen[1], "der Kartentext wurde verändert");
+  });
+
+  await schritt("Hinweis: auf der Startseite und groß vor dem Aufdecken, danach nirgends, und die Frage rückt dabei nicht", async () => {
+    await rundeStellen(w, "hinweis", "kurz");
+    const lageDerFrage = async () => Math.round((await seite.locator(KLEIN + " .tagesfrage-frage .frage").boundingBox()).y);
+    const steht = await lageDerFrage(), zeigen = seite.locator(KLEIN).getByRole("button", { name: "Hinweis zeigen" });
+    soll(!(await zeigen.count()), "der Hinweis steht sofort da");
+    await zeigen.waitFor({ timeout: 13000 });
+    soll((await lageDerFrage()) === steht, "die Frage rückt");
+    await zeigen.click();
+    await seite.locator(KLEIN).getByText("Nicht die größte Stadt.").waitFor();
+    soll((await lageDerFrage()) === steht, "die Frage rückt mit dem Hinweis");
+    await seite.locator(".tagesfrage-frage").click();
+    await seite.locator(GROSS).getByText("Nicht die größte Stadt.").waitFor({ timeout: 13000 });
+    await seite.locator(GROSS + " .einschaetzung button").nth(1).click();
+    await seite.locator(GROSS + " .bewertung").waitFor(); await schutzVorbei();
+    soll(!(await seite.locator(GROSS).getByText("Nicht die größte Stadt.").count()), "der Hinweis steht unter der Lösung");
+    soll((await seite.locator(GROSS + " .bewertung button").nth(3).getAttribute("aria-disabled")) === "true", "„Leicht“ geht trotz Hinweis");
+    await seite.locator(GROSS + " .bewertung button").nth(2).click(); await warte(500);
+    soll((await ausDb("reviews")).some((r) => r.cardId === "gk_hinweis" && r.mitHinweis), "nicht als „mit Hinweis“ gespeichert");
   });
 }

@@ -25,7 +25,6 @@ export default function Loesung({ r, breit, gross = breit ? 32 : 30 }) {
       <AntwortText text={teile.loesung} art={teile.art} liste={punkte.length ? abhaken : null} />
       {teile.loesungBild && <Bild kennung={teile.loesungBild} aufgedeckt vergroessern />}
       {teile.zusatz && <p className="abruf-zusatz neben"><Formel text={teile.zusatz} /></p>}
-      {aufgabe.karte.hint && <p className="abruf-zusatz neben">Hinweis: <Formel text={aufgabe.karte.hint} /></p>}
       <Tonaufnahme nurWennDa cardId={aufgabe.karte.id} seite={seitenFuerRichtung(aufgabe.richtung).loesung}
         autoAbspielen={einstellungen.eigeneStimmeAutomatisch} />
     </Passend>
