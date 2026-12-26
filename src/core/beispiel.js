@@ -592,8 +592,8 @@ export function baueBeispieldaten({ jetzt = Date.now(), vorhandene = [] } = {}) 
  */
 export async function beispieldatenAnlegen({ jetzt = Date.now() } = {}) {
   const bestand = baueBeispieldaten({ jetzt, vorhandene: await db.all("subjects") });
-  for (const [ablage, saetze] of Object.entries(bestand))
-    await db.putMany(ablage, saetze);
+  /* In einem Zug: Scheitert etwas, bleibt nichts Halbes stehen. */
+  await db.schreibeMehrere(bestand);
 
   return {
     faecher: bestand.subjects.length, ordner: bestand.folders.length,

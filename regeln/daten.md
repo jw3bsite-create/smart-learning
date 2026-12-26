@@ -26,6 +26,10 @@ vollständig; geprüft wird nur mit erfundenen Konten und Beispieldaten.
 - **(260)** Safari am iPhone kappt die Verbindung zur Datenbank, wenn die App länger im
   Hintergrund war. `db.js` öffnet sie dann neu und wiederholt den Vorgang einmal. Wer an `tx`
   arbeitet, lässt das bestehen: Ohne es ging jede Antwort bis zum Neuladen verloren.
+- **(306)** Safari legt im privaten Fenster keine Dateien (`Blob`) in die Datenbank. „Beispieldaten anlegen“
+  scheiterte dort an den Flaggen, mit „null“ als Grund (26.12.2026). Lehnt ein Browser sie ab, stehen in `media`
+  die Bytes (`roh`), und `db.js` macht beim Lesen wieder `blob` daraus. Wer `media` an `all`, `get` und
+  `lesenMehrere` vorbei liest, muss das selbst tun. Beispiele kommen in **einem** Zug, ganz oder gar nicht.
 
 ## Sicherung und Eingelesenes
 

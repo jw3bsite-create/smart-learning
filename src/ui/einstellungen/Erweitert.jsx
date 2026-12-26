@@ -112,7 +112,7 @@ function Beispieldaten({ zeigen, bereit }) {
     try { setMeldung({ gut: true, text: await arbeit() }); await neuLaden(); }
     catch (e) { setMeldung({ gut: false, text: "Das ist schiefgegangen: " + (e?.message || e) }); } finally { setLaeuft(false); }
   };
-  const anlegen = () => tun(async () => { const z = await beispiel.beispieldatenAnlegen(); setDa(true); return z.stapel + " Stapel mit " + z.karten + " Karten und zwölf Wochen Verlauf angelegt."; });
+  const anlegen = () => tun(async () => { const z = await beispiel.beispieldatenAnlegen(); setDa(true); return z.stapel + " Stapel mit " + z.karten + " Karten und zwölf Wochen Verlauf angelegt. Entfernen kannst du sie jederzeit hier: Einstellungen, Erweitert, „Beispieldaten entfernen“."; });
   const entfernen = async () => {
     const vorab = await beispiel.beispieldatenEntfernen({ trocken: true });
     if (!vorab.anzahl) { setDa(false); return; }

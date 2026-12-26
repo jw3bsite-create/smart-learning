@@ -114,6 +114,7 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, knopf, ausDb,
     const namen = (await ausDb("subjects")).filter((f) => !f.deleted).map((f) => f.name);
     soll(new Set(namen).size === namen.length, "Fach doppelt: " + namen.join(", "));
     await seite.locator(".beispiele").getByText("zwölf Wochen Verlauf angelegt").waitFor();
+    await seite.locator(".beispiele").getByText("Entfernen kannst du sie jederzeit hier").waitFor();
     await kurz("Zur Startseite");
     await seite.locator(".tagesfrage").waitFor({ timeout: 5000 });
   });

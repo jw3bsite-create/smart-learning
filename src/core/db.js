@@ -435,15 +435,40 @@ function tx(ablagen, mode, fn, { abwarten = false, nochmal = mode === "readonly"
       try { t.commit(); } catch (e) { /* ältere Browser: schließt von selbst */ }
     }
     t.oncomplete = () => resolve(zurueck && "result" in zurueck ? zurueck.result : undefined);
-    t.onerror = () => reject(t.error);
+    /* Oft ist `t.error` hier noch leer, dann steht der Grund am Auftrag, der scheiterte. */
+    t.onerror = (e) => reject(t.error || e.target?.error || new Error("Das Speichern ist gescheitert."));
     t.onabort = () => reject(t.error || new Error("Der Speichervorgang wurde abgebrochen."));
   }), () => !begonnen || nochmal);
+}
+
+/* ------------------------------ Bild und Ton ------------------------------ */
+
+/*
+ * Safari legt im privaten Fenster keine Dateien (Blob) in die Datenbank. Lehnt
+ * ein Browser sie ab, stehen dort ihre Bytes, und beim Lesen wird wieder eine
+ * Datei daraus: Alle übrigen Stellen kennen nur `blob`.
+ */
+let dateienGehen = true;
+const alsDatei = (r) => { if (!r?.roh) return r; const { roh, ...rest } = r; return { ...rest, blob: new Blob([roh], { type: r.type || "" }) }; };
+const ausAblage = (store, liste) => (store === "media" ? liste.map(alsDatei) : liste);
+const alsBytes = async (r) => { if (!r?.blob) return r; const { blob, ...rest } = r; return { ...rest, type: r.type || blob.type, roh: await blob.arrayBuffer() }; };
+
+/** Schreibt über `schreiben(eintraege)`, nötigenfalls ein zweites Mal ohne Dateien. */
+async function mitDateien(eintraege, schreiben) {
+  if (!eintraege.media?.some((r) => r?.blob)) return schreiben(eintraege);
+  if (dateienGehen) {
+    try { return await schreiben(eintraege); }
+    catch (e) { if (e?.name === "QuotaExceededError") throw e; }
+  }
+  const ergebnis = await schreiben({ ...eintraege, media: await Promise.all(eintraege.media.map(alsBytes)) });
+  dateienGehen = false;                          // erst jetzt ist sicher, dass es an ihnen lag
+  return ergebnis;
 }
 
 /** Alles aus einer Ablage; Grabsteine bleiben standardmäßig außen vor. */
 export async function all(store, { mitGeloeschten = false } = {}) {
   const liste = await tx(store, "readonly", (s) => s.getAll());
-  const daten = liste || [];
+  const daten = ausAblage(store, liste || []);
   return mitGeloeschten ? daten : daten.filter((d) => !d.deleted);
 }
 
@@ -456,17 +481,18 @@ export const anzahl = (store) => tx(store, "readonly", (s) => s.count());
  */
 export async function lesenMehrere(ablagen, { mitGeloeschten = false, ab = {} } = {}) {
   const roh = await mitVerbindung((d) => allesLesen(d, ablagen, ab));
+  if (roh.media) roh.media = ausAblage("media", roh.media);
   if (mitGeloeschten) return roh;
   return Object.fromEntries(Object.entries(roh).map(([k, v]) => [k, v.filter((x) => !x.deleted)]));
 }
 
 export async function get(store, id) {
   const rec = await tx(store, "readonly", (s) => s.get(id));
-  return rec === undefined ? null : rec;
+  return rec === undefined ? null : ausAblage(store, [rec])[0];
 }
 
 export async function put(store, rec) {
-  if (IST_SYNCED.has(store)) await schreibeMehrere({ [store]: [rec] });
+  if (IST_SYNCED.has(store) || store === "media") await schreibeMehrere({ [store]: [rec] });
   else await tx(store, "readwrite", (s) => { s.put(rec); });
   return rec;
 }
@@ -598,7 +624,9 @@ export async function ausgangFuellen(fehlt) {
  * trotzdem zuerst und sofort: Schließt sich das Fenster im selben Moment, ist
  * das Getippte gesichert. → { ablage: [berichtigte Sätze] }
  */
-export async function schreibeMehrere(eintraege, { vorher = null } = {}) {
+export const schreibeMehrere = (eintraege, wahl) => mitDateien(eintraege, (e) => schreibeAlle(e, wahl));
+
+async function schreibeAlle(eintraege, { vorher = null } = {}) {
   const namen = Object.keys(eintraege).filter((n) => eintraege[n]?.length);
   if (!namen.length) return {};
   const abzugleichen = namen.some((n) => IST_SYNCED.has(n));
