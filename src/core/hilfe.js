@@ -285,6 +285,7 @@ export const FRAGEN = [
     antwort: [
       "Vor dem Aufdecken sagst du, wie sicher du dir bist. Hier steht, wie oft du es dann wirklich wusstest.",
       "Im besten Fall hängt „Sicher“ tief und „Keine Ahnung“ kurz. Sind alle drei Linien etwa gleich lang, sagt dein Gefühl noch wenig aus. Horch dann genauer hin, ehe du aufdeckst.",
+      "Am PC steht je Fach, wie oft „sicher“ falsch war. Ein Fach mit weniger als 20 sicheren Antworten bleibt blass, da wäre ein Urteil Zufall.",
       "Wer nach dem Antworten einschätzt, hat es leichter als davor. Beides steht darum getrennt.",
       "Was zu schnell beantwortet ist, um gelesen zu sein, wird festgehalten, zählt aber weder für den Plan noch für die Tage in Folge, außer du sagst „Doch zählen“.",
       "Die Striche auf der Startseite sind deine Tage am Stück. Der Anker daneben ist aus, solange heute noch offen ist, und leuchtet, sobald der Tag zählt.",

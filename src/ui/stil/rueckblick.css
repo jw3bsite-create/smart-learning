@@ -62,3 +62,33 @@
   .faeden { max-width: 620px; margin-left: 0; }
   .tiefen { margin-inline: 0; border-radius: 28px; }
 }
+
+/* Am PC (Regel 292): Fortschritt mit Kacheln, Einschätzung mit einem Satz und Balken je Fach. */
+.mitte.rueck-pc { max-width: 1080px; }
+.rueck-paar { display: grid; gap: 0 72px; align-items: start; }
+.rueck-pc .tiefen li { min-height: 84px; padding-block: 8px; }
+.rueck-kacheln { display: grid; grid-template-columns: repeat(auto-fit, minmax(168px, 1fr)); gap: 10px; margin: 18px 0 20px; }
+.rueck-kachel { display: flex; flex-direction: column; justify-content: flex-start; gap: 4px; min-height: 0; padding: 20px; }
+.rueck-wert { font-family: var(--titelschrift); font-size: var(--s25); line-height: 1.25; font-variant-numeric: tabular-nums; }
+.rueck-blatt section > h2:first-child { display: none; }
+.rueck-satz { max-width: 24em; margin: 0 0 18px; font-family: var(--titelschrift); font-size: var(--s32); line-height: 1.25; text-wrap: balance; }
+.rueck-satz b { font-weight: 400; color: var(--akzent-text); }
+.rueck-pc > .neben + .pillen { max-width: 440px; margin-top: 26px; }
+.gefuehl-fach { display: grid; grid-template-columns: 170px minmax(0, 1fr) 64px 130px; align-items: center; gap: 20px; width: 100%; min-height: 56px; border-top: 1px solid var(--linie); text-align: left; font-size: var(--s18); }
+.gefuehl-fach b { font-weight: 600; text-align: right; }
+.gefuehl-fach > .neben { font-size: var(--s16); }
+.gefuehl-name { display: flex; align-items: center; gap: 12px; min-width: 0; overflow-wrap: anywhere; }
+.gefuehl-balken { display: flex; gap: 3px; height: 10px; border-radius: 5px; overflow: hidden; }
+.gefuehl-balken i { flex: 0 1 0; background: var(--gewaehlt); }
+.gefuehl-balken .falsch { background: var(--rot); }
+.gefuehl-fach.blass, .gefuehl-fach.blass b { color: var(--neben); font-weight: 400; }
+.gefuehl-fach.blass .gefuehl-balken { opacity: 0.6; }
+.gefuehl-wenig { margin: 22px 0 8px; }
+@media (min-width: 1000px) {
+  .rueck-paar { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  /* Überschrift, Text, Linien und Fußnote beider Spalten teilen sich die Zeilen: Die Linien beginnen gleich hoch. */
+  .rueck-paar.gleichauf > section { display: grid; grid-template-rows: subgrid; grid-row: span 4; }
+  .rueck-pc > .rueck-paar:first-of-type > section > h2 { margin-top: 0; }
+  .rueck-zeilen { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 72px; }
+}
+@media (hover: hover) and (pointer: fine) { .rueck-kachel:hover { background: var(--leiste); } .gefuehl-fach:hover .gefuehl-name { text-decoration: underline; text-underline-offset: 4px; } }

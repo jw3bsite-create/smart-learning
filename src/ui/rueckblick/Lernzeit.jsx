@@ -21,9 +21,9 @@ const ZEITRAEUME = [
   { wert: "jahr", name: "Jahr", von: jahresBeginn }, { wert: "gesamt", name: "Alles", von: () => -Infinity },
 ];
 
-export function Lernzeit({ bloecke }) {
+export function Lernzeit({ bloecke, vorgabe = "tag" }) {
   const { reviews } = useDaten();
-  const [einheit, setEinheit] = useMerker("lernzeitEinheit", "tag");
+  const [einheit, setEinheit] = useMerker("lernzeitEinheit", vorgabe);
   const stelle = useStelle();
   const [tabelle, setTabelle] = useState(false);
   const amPC = useBreit();

@@ -207,6 +207,33 @@ export function gefuehlText(treffer) {
   return "Du hältst dich für sicherer, als du bist. Horch genauer hin, ehe du aufdeckst.";
 }
 
+/** Ab so vielen „Sicher“ sagt ein Fach etwas über das Gefühl, darunter wäre es Zufall. */
+export const GEFUEHL_AB = 20;
+
+/**
+ * Wo das Gefühl täuscht: je Fach `{ fach, treffer, sicher, falsch }`, das
+ * schwächste zuerst, getrennt in `genug` und `wenig`. `taeuscht` ist das
+ * schwächste mit genug Antworten, wenn es merklich unter dem Schnitt liegt.
+ */
+export function gefuehlJeFach(e, faecher) {
+  const alle = e.jeFach.map((k) => ({ ...k, fach: faecher.find((f) => f.id === k.id), falsch: k.sicher - Math.round(k.treffer * k.sicher) }))
+    .filter((k) => k.fach).sort((a, b) => a.treffer - b.treffer || b.sicher - a.sicher);
+  const genug = alle.filter((k) => k.sicher >= GEFUEHL_AB), erstes = genug[0];
+  return {
+    genug, wenig: alle.filter((k) => k.sicher < GEFUEHL_AB),
+    taeuscht: erstes && punkteVon(e.treffer) - punkteVon(erstes.treffer) >= MERKLICH ? erstes : null,
+  };
+}
+
+/** Die Antwort in einem Satz, als [davor, Fach, danach]; dieselben Grenzen wie `gefuehlText`. */
+export function gefuehlSatz(e, taeuscht) {
+  if (e.treffer === null) return [gefuehlText(null), "", ""];
+  if (e.stufen[1].anzahl < GEFUEHL_AB) return ["Ob du deinem Gefühl trauen kannst, zeigt sich ab " + GEFUEHL_AB + " sicheren Antworten.", "", ""];
+  const kopf = e.treffer >= 0.9 ? "Auf dein Gefühl ist Verlass" : e.treffer >= 0.75 ? "Meist kannst du deinem Gefühl trauen" : "Du hältst dich für sicherer, als du bist";
+  if (!taeuscht) return [kopf + ".", "", ""];
+  return e.treffer >= 0.75 ? [kopf + ", in ", taeuscht.fach.name, " täuscht es dich am ehesten."] : [kopf + ", am ehesten in ", taeuscht.fach.name, "."];
+}
+
 /**
  * Zuletzt Geübtes, das Jüngste zuerst. Gleiche Runden eines Kalendertags
  * stehen in einer Zeile, sonst hinge viermal dasselbe untereinander. Eine

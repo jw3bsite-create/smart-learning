@@ -1,7 +1,7 @@
 /* Fortschritt und Einschätzung (core/rueckblick.js). */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { abstandName, behalten, behaltenText, behaltenVerlauf, einschaetzung, gefuehlText, jahrText, raumText, raumZeit, reiheText, rueckblick, standText, stapelStaende, tageszeile, uebungText, wasSitzt, zuletztGeuebt } from "../src/core/rueckblick.js";
+import { abstandName, behalten, behaltenText, behaltenVerlauf, einschaetzung, gefuehlJeFach, gefuehlSatz, gefuehlText, jahrText, raumText, raumZeit, reiheText, rueckblick, standText, stapelStaende, tageszeile, uebungText, wasSitzt, zuletztGeuebt } from "../src/core/rueckblick.js";
 import { aufteilen, lerntagBeginn, tagesSchluessel } from "../src/core/util.js";
 
 const TAG = 86400000;
@@ -80,6 +80,20 @@ test("Einschätzung: vor und nach dem Antworten werden nie gemischt", () => {
   assert.deepEqual(einschaetzung(viele, { jetzt }).entwicklung, { frueher: 0.5, jetzt: 1 - 1 / 6 });
   assert.match(gefuehlText(0.95), /Verlass/);
   assert.match(gefuehlText(0.5), /sicherer, als du bist/);
+});
+
+test("Wo das Gefühl täuscht: nur ein Fach mit genug sicheren Antworten, das merklich unter dem Schnitt liegt", () => {
+  const faecher = ["a", "b", "c"].map((id) => ({ id, name: id.toUpperCase() }));
+  const e = (treffer, ...jeFach) => ({ treffer, stufen: { 1: { anzahl: jeFach.reduce((n, k) => n + k[2], 0) } }, jeFach: jeFach.map(([id, t, sicher]) => ({ id, treffer: t, sicher })) });
+  const satz = (x) => gefuehlSatz(x, gefuehlJeFach(x, faecher).taeuscht).join("");
+  const klar = e(0.86, ["a", 0.9, 30], ["b", 47 / 60, 60], ["c", 0.5, 4], ["weg", 0.1, 50]);
+  const g = gefuehlJeFach(klar, faecher);
+  assert.deepEqual([g.genug.map((k) => k.id), g.wenig.map((k) => k.id), g.taeuscht.id, g.taeuscht.falsch], [["b", "a"], ["c"], "b", 13]);
+  assert.equal(satz(klar), "Meist kannst du deinem Gefühl trauen, in B täuscht es dich am ehesten.");
+  assert.equal(satz(e(0.92, ["a", 0.9, 30], ["b", 0.94, 30])), "Auf dein Gefühl ist Verlass.");
+  assert.equal(satz(e(0.6, ["a", 0.5, 30], ["b", 0.7, 30])), "Du hältst dich für sicherer, als du bist, am ehesten in A.");
+  assert.match(satz(e(1, ["a", 1, 3])), /ab 20 sicheren Antworten/);
+  assert.match(satz(e(null)), /noch nie sicher/);
 });
 
 /* `zahl` Abfragen im Abstand von `tage`: `gewusst` davon richtig, bei `sass` saß die Karte schon davor. */
