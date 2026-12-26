@@ -30,7 +30,13 @@ Regeln, die man dem Aussehen nicht ansieht.
 - **(50)** Escape und Tabulator gelten nur dem obersten (`ui/dialogstapel.js`). Nicht selbst auf
   Escape hören.
 - Beim Schließen geht der Fokus dorthin zurück, wo er war. Wer ihn danach woanders haben
-  will, setzt ihn per `setTimeout`.
+  will, setzt ihn per `setTimeout` oder noch im Tipp: Steht er beim Schließen schon außerhalb,
+  bleibt er dort (iPhone: Nur im Tipp geht die Tastatur auf).
+- **(289)** Auch das kleine Menü am PC (`MenueListe` in `ui/basis.jsx`) hängt an `document.body`,
+  seine Lage rechnet `core/menuelage.js`. In der Kartenzeile schnitten `overflow: hidden` und
+  `content-visibility` es ab, übrig blieb nur „Löschen“. Es zählt im Dialogstapel mit. Die rechte
+  Maustaste (`useRechtsklick`) öffnet dieselben Punkte, nie eine zweite Liste; Textfelder behalten
+  das Menü des Browsers.
 - **(227)** Hinweise (neue Fassung, Speicherfehler) stehen als Karte über der Leiste, in einer
   Runde oben, damit sie nicht auf den Antworten liegen (`ui/Meldungen.jsx`). „Neue Fassung“
   erscheint nicht in Runden. Die kurze Meldung mit „Rückgängig“ ist `ui/Kurzmeldung.jsx`.
@@ -142,6 +148,11 @@ Regeln, die man dem Aussehen nicht ansieht.
   darüber liegt der Pfeil zurück). Gemessen im Klicktest `pc` bei vier Breiten. Vom 24. bis 25.12.2026
   begannen alle an derselben linken Kante: Am breiten Fenster klebte der Inhalt links, rechts blieb
   die halbe Breite leer. Verschieden breite Seiten beginnen darum wieder an verschiedenen Kanten.
+- **(290)** Oben links führt ein runder Anker (`Heimanker` in `ui/Leiste.jsx`) auf jeder Seite zur
+  Startseite, auch in Runden. Er ist neutral und ohne Linie, Mint gehört dem Abrufen. In Runden
+  rückt das Kreuz neben ihn, der Balken bleibt mittig.
+- **(291)** Was die Maus in der Leiste hervorhebt, steht unter `hover: hover` und `pointer: fine`:
+  Am Handy bliebe es nach dem Tippen stehen.
 - **(214)** Taste F blendet die Liste aus (`useOhneListe`, je Gerät), nicht beim Tippen.
 - Am PC öffnet `/` gleich einen Stapel. Neue Karten entstehen in der Zeile: Frage, Antwort, Enter.
 - **(116)** Als App installieren: `beforeinstallprompt` wird aufgehoben (`ui/installieren.js`).

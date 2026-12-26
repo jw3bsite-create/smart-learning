@@ -12,7 +12,7 @@ import { bewegt } from "./ui/uebergang.js";
 import { useHintergrund } from "./ui/hintergrund.js";
 import { istVollbild, teileVon } from "./ui/Wegweiser.jsx";
 import Buehne, { Startbild, useBuehnenweg } from "./ui/Buehne.jsx";
-import Leiste, { Fortsetzen } from "./ui/Leiste.jsx";
+import Leiste, { Fortsetzen, Heimanker } from "./ui/Leiste.jsx";
 import { AbiFrage } from "./ui/Abitur.jsx";
 import { useAbiFrage } from "./ui/abitur.js";
 import ErstellenBlatt from "./ui/Erstellen.jsx";
@@ -94,6 +94,7 @@ export default function App() {
       <RueckfragenWurzel />
       <Hinweise inRunde={ohneLeiste} />
       <Buehne lage={lage} setLage={setLage} wechsel={wechsel} abgleichen={abgleichen} />
+      <Heimanker />
       {/* Die Marke gleitet schon beim Tipp, nicht erst, wenn die Seite steht. */}
       {leisteDa && <Leiste weg={teileVon(kommt ?? weg)} geht={ohneLeiste} />}
       {!ohneLeiste && <><Fortsetzen weg={weg} /><Erstellen teile={teile} weg={weg} /></>}

@@ -16,6 +16,7 @@ import { useMaskenVerzeichnis } from "../core/store.jsx";
 import Pillen from "./Pillen.jsx";
 import { useZuziehen, zugAn } from "./zuziehen.js";
 import { auflegen, obenauf, anzahlOffen, fokusZiele, naechstesZiel } from "./dialogstapel.js";
+import { menueLage } from "../core/menuelage.js";
 
 export { Pillen };
 
@@ -279,6 +280,12 @@ export function Dialog({ titel, rechts = null, kinder, children, fuss, aufSchlie
       window.removeEventListener("keydown", taste, true);
       abnehmen();
       if (anzahlOffen() === 0) wurzel.classList.remove("dialog-offen");
+      /* Hat der Tipp im Blatt schon weitergeführt, etwa in eine neue Karte, bleiben Fokus und Stelle dort. */
+      const jetzt = document.activeElement;
+      if (jetzt && jetzt !== document.body && jetzt !== vorher && !jetzt.closest(".schleier")) {
+        if (anzahlOffen() === 0) { gemerkt = null; jetzt.scrollIntoView({ block: "nearest" }); }
+        return;
+      }
       if (vorher?.focus && document.contains(vorher)) vorher.focus({ preventScroll: true });
       if (anzahlOffen() === 0) stelleZurueck();
     };
@@ -387,70 +394,103 @@ export function Rueckfrage({ titel, text, bestaetigung = "Löschen", aufJa, aufN
 /** Am Telefon öffnet sich ein Menü als Blatt von unten, am PC an der Taste. */
 export const schmal = () => typeof window !== "undefined" && window.matchMedia("(max-width: 860px)").matches;
 
-export function Menue({ knopf, titel = "Mehr", kinder, children, ausrichtung = "rechts" }) {
-  const [offen, setOffen] = useState(null);      // null | "blatt" | "menue"
-  /* Nach oben aufklappen, wenn unten kein Platz ist — sonst schnitt der Rand
-     eines Dialogs oder Scrollbereichs das Menü ab. */
-  const [nachOben, setNachOben] = useState(false);
-  const huelle = useRef(null);
-  const liste = useRef(null);
-  /* Nie über den Bildschirmrand: nach dem Öffnen messen und an den Rand rücken. */
-  const [versatz, setVersatz] = useState(0);
+/**
+ * Ein offenes Menü am PC. `anker` sagt, woran es hängt: an einer Taste oder an
+ * der Stelle der Maus. Es hängt an der Seite, nicht an seiner Taste (Regel 289):
+ * Eine Zeile oder ein Dialog, der seinen Inhalt beschneidet, schnitt es sonst ab.
+ */
+export function MenueListe({ anker, rechts = true, aufSchliessen, children }) {
+  const liste = useRef(null), ich = useRef({}).current;
+  const zu = useRef(aufSchliessen), wo = useRef(anker);
+  zu.current = aufSchliessen; wo.current = anker;
   useLayoutEffect(() => {
-    if (offen !== "menue") { setVersatz(0); return; }
-    const r = liste.current?.getBoundingClientRect();
-    if (!r) return;
-    const breite = document.documentElement.clientWidth;
-    if (r.left < 8) setVersatz(8 - r.left);
-    else if (r.right > breite - 8) setVersatz(breite - 8 - r.right);
-  }, [offen]);
-  const umschalten = () => {
-    if (offen) { setOffen(null); return; }
-    if (schmal()) { setOffen("blatt"); return; }
-    const r = huelle.current?.getBoundingClientRect();
-    const unten = window.innerHeight - (r ? r.bottom : 0);
-    setNachOben(Boolean(r) && unten < 240 && r.top > unten);
-    setOffen("menue");
-  };
-
-  useEffect(() => {
-    if (offen !== "menue") return undefined;
-    const zu = (e) => { if (!huelle.current?.contains(e.target)) setOffen(null); };
-    /* Vor allen anderen: Escape schließt nur das Menü, nicht auch die Seite dahinter (Regel 50). */
-    const taste = (e) => {
-      if (e.key !== "Escape") return;
-      e.preventDefault(); e.stopImmediatePropagation();
-      setOffen(null);
-      huelle.current?.querySelector("button")?.focus();
+    const el = liste.current;
+    const legen = () => {
+      const a = wo.current(), fenster = { width: document.documentElement.clientWidth, height: window.innerHeight };
+      if (!a || a.bottom < 0 || a.top > fenster.height) { zu.current(); return; }
+      const { left, top } = menueLage({ anker: a, menue: { width: el.offsetWidth, height: el.offsetHeight }, fenster, rechts });
+      Object.assign(el.style, { left: left + "px", top: top + "px" });
     };
-    document.addEventListener("mousedown", zu);
+    legen();
+    /* Es geht mit, wenn darunter gescrollt wird. */
+    const rollen = (e) => { if (!el.contains(e.target)) legen(); };
+    window.addEventListener("scroll", rollen, true);
+    window.addEventListener("resize", legen);
+    return () => { window.removeEventListener("scroll", rollen, true); window.removeEventListener("resize", legen); };
+  }, [rechts]);
+  useEffect(() => {
+    /* Es liegt oben: Escape und Tabulator gelten ihm, nicht der Seite oder dem Dialog dahinter (Regel 50). */
+    const abnehmen = auflegen(ich);
+    const daneben = (e) => { if (!liste.current?.contains(e.target)) zu.current(e); };
+    const taste = (e) => {
+      if (!obenauf(ich)) return;
+      const schritt = e.key === "Tab" ? (e.shiftKey ? -1 : 1) : { ArrowDown: 1, ArrowUp: -1 }[e.key];
+      if (e.key !== "Escape" && !schritt) return;
+      e.preventDefault(); e.stopImmediatePropagation();
+      if (e.key === "Escape") { zu.current(e); return; }
+      const ziele = fokusZiele(liste.current), i = ziele.indexOf(document.activeElement);
+      ziele[i < 0 ? (schritt > 0 ? 0 : ziele.length - 1) : (i + schritt + ziele.length) % ziele.length]?.focus();
+    };
+    document.addEventListener("mousedown", daneben, true);
     window.addEventListener("keydown", taste, true);
-    return () => { document.removeEventListener("mousedown", zu); window.removeEventListener("keydown", taste, true); };
-  }, [offen]);
-
+    return () => { abnehmen(); document.removeEventListener("mousedown", daneben, true); window.removeEventListener("keydown", taste, true); };
+  }, []);
   /* Ein Tipp auf einen Punkt schließt; ohne das Anhalten liefe er weiter an
      die Zeile darunter und öffnete sie. */
-  const nachTipp = (e) => { e.stopPropagation(); if (e.target.closest?.("button, a")) setOffen(null); };
+  return createPortal(
+    <div ref={liste} className="menue" onClick={(e) => { e.stopPropagation(); if (e.target.closest?.("button, a")) aufSchliessen(); }}
+      onContextMenu={(e) => e.stopPropagation()}>
+      {children}
+    </div>, document.body);
+}
+
+export function Menue({ knopf, titel = "Mehr", kinder, children, ausrichtung = "rechts", klasse }) {
+  const [offen, setOffen] = useState(null);      // null | "blatt" | "menue"
+  const huelle = useRef(null);
+  /* Der Druck auf die eigene Taste schließt nicht, das tut gleich ihr Klick. Nach Escape hat sie wieder den Fokus. */
+  const zu = (e) => {
+    if (e?.type === "mousedown" && huelle.current?.contains(e.target)) return;
+    setOffen(null);
+    if (e?.type === "keydown") huelle.current?.querySelector("button")?.focus();
+  };
   return (
-    <span ref={huelle} style={{ position: "relative", display: "inline-flex" }}>
-      <span onClick={(e) => { e.stopPropagation(); umschalten(); }}>{knopf}</span>
+    <span ref={huelle} className={klasse} style={klasse ? undefined : { display: "inline-flex" }}>
+      <span onClick={(e) => { e.stopPropagation(); setOffen(offen ? null : schmal() ? "blatt" : "menue"); }}>{knopf}</span>
       {offen === "menue" && (
-        <div ref={liste} className="menue" style={{ [nachOben ? "bottom" : "top"]: "calc(100% + 6px)",
-          [ausrichtung === "rechts" ? "right" : "left"]: 0,
-          transform: versatz ? `translateX(${versatz}px)` : undefined }}
-          onClick={nachTipp}>
+        <MenueListe anker={() => (huelle.current?.isConnected ? huelle.current.getBoundingClientRect() : null)} rechts={ausrichtung === "rechts"} aufSchliessen={zu}>
           {children || kinder}
-        </div>
-      )}
+        </MenueListe>)}
       {offen === "blatt" && (
         <span onClick={(e) => e.stopPropagation()}>
           <Dialog titel={titel} aufSchliessen={() => setOffen(null)}>
-            <div className="blatt-zeilen" onClick={nachTipp}>{children || kinder}</div>
+            <div className="blatt-zeilen" onClick={(e) => { e.stopPropagation(); if (e.target.closest?.("button, a")) setOffen(null); }}>{children || kinder}</div>
           </Dialog>
         </span>
       )}
     </span>
   );
+}
+
+/**
+ * Rechtsklick mit der Maus öffnet ein Menü an ihrer Stelle, statt das des
+ * Browsers. Nicht in Textfeldern, und nicht beim Halten mit dem Finger.
+ * → [Eigenschaften für die Fläche, Menü]; `inhalt` sind die Punkte.
+ */
+const EIGENES_MENUE = "input, textarea, select, math-field, [contenteditable='true'], a[href], .menue";
+export function useRechtsklick(inhalt) {
+  const [stelle, setStelle] = useState(null);     // { el, x, y }, gemessen von der Ecke der Fläche
+  const oeffnen = (e) => {
+    if (!inhalt || e.nativeEvent.pointerType === "touch" || !window.matchMedia("(pointer: fine)").matches || e.target.closest?.(EIGENES_MENUE)) return;
+    e.preventDefault();
+    const el = e.currentTarget, r = el.getBoundingClientRect();
+    setStelle({ el, x: e.clientX - r.left, y: e.clientY - r.top });
+  };
+  const anker = () => {
+    if (!stelle.el.isConnected) return null;
+    const r = stelle.el.getBoundingClientRect(), x = r.left + stelle.x, y = r.top + stelle.y;
+    return { left: x, right: x, top: y, bottom: y };
+  };
+  return [{ onContextMenu: oeffnen }, stelle && <MenueListe key={stelle.x + ":" + stelle.y} anker={anker} rechts={false} aufSchliessen={() => setStelle(null)}>{inhalt}</MenueListe>];
 }
 
 export function MenuePunkt({ symbol, children, gefahr = false, ...rest }) {
