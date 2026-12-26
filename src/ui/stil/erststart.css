@@ -1,6 +1,9 @@
 /* Der erste Start (ui/erststart/), die Hinweise an der Leiste und die Erklärung zur Cloud. */
 .erststart { position: relative; min-height: 100dvh; overflow: clip; }
-.erst-seite { position: relative; display: flex; flex-direction: column; width: 100%; max-width: 560px; min-height: 100dvh; margin: 0 auto; padding: 0 var(--seite); animation: rein calc(0.3s * var(--wechsel)) ease-out; }
+.erst-seite { position: relative; display: flex; flex-direction: column; width: 100%; max-width: 560px; min-height: 100dvh; margin: 0 auto; padding: 0 var(--seite); }
+/* Am PC sind die Blätter nur Hülle. Am Telefon liegt das alte über dem neuen, bis es vergangen ist (ui/erststart/blaetter.js). */
+.erst-blatt { position: relative; } .erst-blatt.alt { position: absolute; inset: 0 0 auto; }
+.erst-blatt:focus, .erst-blatt h1:focus { outline: none; }
 .erst-kopf { flex: none; display: flex; align-items: center; gap: 4px; height: calc(var(--kopf) + 4px); margin: 0 -18px; padding: var(--kopf-oben) 4px 0; font-size: var(--s16); }
 .erst-kopf > span.dehnen { text-align: center; }
 .erst-kopf > .textknopf { padding: 0 12px; font-size: var(--s16); }
@@ -13,9 +16,9 @@
 .abi .abi-wahl { margin-top: 28px; } .abi .abi-tage { margin: 34px 0 22px; }
 .abi .abi-tage strong { font-size: calc(92px * var(--gr)); }
 
-/* Das Wasser: am Telefon nur beim Willkommen, am PC links neben jedem Schritt. Seine Farben kommen aus core/ankerfeld.js, dunkel ist es immer. */
-.ankerfeld { position: absolute; inset: 0 0 auto; height: 52dvh; overflow: hidden; contain: strict; color: var(--anker-wasser); pointer-events: none; }
-.ankerfeld i { display: block; }
+/* Das Wasser am PC, links neben jedem Schritt. Seine Farben kommen aus core/ankerfeld.js, dunkel ist es immer. */
+.ankerfeld, .tauchfeld { overflow: hidden; contain: strict; color: var(--anker-wasser); pointer-events: none; }
+:is(.ankerfeld, .tauchfeld) i { display: block; }
 .af-wasser, .af-licht, .af-welt, .af-lot { position: absolute; will-change: transform; }
 .af-wasser { inset: 0 0 auto; }
 .af-licht { left: -20%; top: -10%; width: 140%; height: 70%; background: radial-gradient(50% 72% at 50% 8%, color-mix(in srgb, var(--linie-wasser) 20%, transparent), color-mix(in srgb, var(--linie-wasser) 7%, transparent) 45%, transparent); }
@@ -35,20 +38,40 @@
   :root:not([data-ruhig="ja"]) .af-tier.treibt { animation-play-state: running; }
 }
 @keyframes af-treibt { to { transform: translate(var(--dx), -9px); } }
-.erststart.willkommen .erst-inhalt { margin-top: auto; }
-.erststart.willkommen .erst-inhalt > p { margin-bottom: 0; }
-.erststart.willkommen .erst-fuss { margin-top: 0; }
-.erststart.willkommen .erst-kopf { position: absolute; inset: 0 var(--seite) auto; }
-/* Nach „Loslegen“ steht der nächste Schritt sofort da, das Wasser liegt aber noch davor. Erst wenn der Anker
-   hinausgefallen ist, vergeht es: Sonst fiele er quer durch die Überschrift. Fest und mit eigener Farbe,
-   damit Safari seine Leiste oben im Ton des Wassers färbt statt mit harter Kante (303). */
+.erst-blatt.willkommen .erst-inhalt { margin-top: auto; }
+.erst-blatt.willkommen .erst-inhalt > p { margin-bottom: 0; }
+.erst-blatt.willkommen .erst-fuss { margin-top: 0; }
+.erst-blatt.willkommen .erst-kopf { position: absolute; inset: 0 var(--seite) auto; }
+/* Das Wasser am Telefon, nur hinter dem Willkommen (core/abtauchen.js). Oben läuft es weich aus dem Grund heraus,
+   damit Safaris Leiste immer in dessen Farbe steht; fest ist hier darum nichts (303). */
+.tauchfeld { position: absolute; inset: 0 0 auto; height: 100dvh; }
+.tf-welt { position: absolute; inset: 0; }
+.tf-wasser, .tf-nebel { position: absolute; inset: 0 0 auto; height: 200%; }
+.tf-licht { position: absolute; left: -20%; top: -8%; width: 140%; height: 50%; background: radial-gradient(50% 72% at 50% 8%, color-mix(in srgb, var(--linie-wasser) 20%, transparent), color-mix(in srgb, var(--linie-wasser) 7%, transparent) 45%, transparent); }
+.tf-nebel { background: linear-gradient(transparent 14%, var(--grund) 27%); }
+.tf-oben { position: absolute; inset: 0 0 auto; height: 15%; background: linear-gradient(var(--grund) 4%, color-mix(in srgb, var(--grund) 69%, transparent) 38%, transparent); }
+.tf-fisch { position: absolute; left: 62%; top: 32%; overflow: visible; }
+.tf-lot { position: absolute; left: 50%; top: 20%; width: 0; height: 0; --gross: clamp(54px, 14vmin, 80px); }
+/* Aufgehängt am oberen Bildrand. */
+.tf-pendel { position: absolute; width: 0; height: 0; transform-origin: 0 -20dvh; }
+.tf-pendel > i { position: absolute; left: -0.75px; bottom: 6px; width: 1.5px; height: 150vh; background: currentColor; }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-ruhig="ja"]) .tf-pendel { animation: tf-schwingt 3.2s ease-in-out infinite alternate; }
+  /* Fast eine ganze Runde voraus heißt eine Spur hinterher: Der Anker folgt der Schnur. */
+  :root:not([data-ruhig="ja"]) .tf-pendel > .af-anker { animation: tf-folgt 3.2s ease-in-out -6.05s infinite alternate; }
+  :root:not([data-ruhig="ja"]) .tf-fisch { animation: tf-treibt 5.5s ease-in-out infinite alternate; }
+}
+@keyframes tf-schwingt { from { transform: rotate(-0.8deg); } to { transform: rotate(0.8deg); } }
+@keyframes tf-folgt { from { transform: rotate(-0.7deg); } to { transform: rotate(0.7deg); } }
+@keyframes tf-treibt { from { transform: translate(5px, 2px); } to { transform: translate(-9px, -4px); } }
 @media (max-width: 860px) {
-  .ankerfeld { position: fixed; background-color: var(--wasser-oben); transition: opacity calc(0.25s * var(--wechsel)) ease-out; }
-  .ankerfeld::after { content: ""; position: absolute; inset: 60% 0 0; background: linear-gradient(transparent, var(--grund)); }
-  :root[data-hell="ja"] .ankerfeld::after { content: none; }
-  .af-welt, .af-lot > i { transition: opacity calc(0.25s * var(--wechsel)) ease-out; } .erststart:not(.willkommen) :is(.af-welt, .af-lot > i) { opacity: 0; transition-duration: calc(0.18s * var(--wechsel)); }
-  .erststart:not(.willkommen) > .ankerfeld { z-index: 2; opacity: 0; visibility: hidden; transition: opacity calc(0.2s * var(--wechsel)) calc(0.22s * var(--wechsel)) ease-out, visibility 0s calc(0.42s * var(--wechsel)); }
-  .erststart:not(.willkommen) .af-tier.treibt { animation-play-state: paused; }
+  /* Hier passt immer alles auf den Schirm. Klebte der Fuß, läge sein Kasten sichtbar im Wasser. */
+  .willkommen .erst-fuss { position: relative; background: none; }
+  /* Auch beim Jahr kein Verlauf über dem Fuß, dort rollt nichts darunter: Ihn zum ersten Mal zu malen kostete
+     die Grafikkarte fast 0,2 Sekunden, mitten im Abtauchen. */
+  :is(.willkommen, .abi) .erst-fuss::before { content: none; }
+  /* Beim Wechsel blendet nur die ganze Seite, nichts in ihr rückt nach. */
+  .erst-probe :is(.abruf-mitte, .erst-blase) { animation: none; }
 }
 
 /* Hier gibt es kein Zurück, also keinen Kopf, der oben Platz hielte. */
@@ -138,13 +161,14 @@
 @media (min-width: 861px) {
   .erststart { display: grid; grid-template-columns: minmax(300px, 40%) minmax(0, 1fr); }
   .ankerfeld { position: sticky; top: 0; height: 100dvh; }
+  .erst-blatt { display: contents; } .erst-seite { animation: rein calc(0.3s * var(--wechsel)) ease-out; }
   /* Die Karte zur Probe füllt den Schirm. */
   .erststart.probe { display: block; } .erststart.probe > .ankerfeld { display: none; }
   .erst-seite { max-width: 640px; justify-content: center; padding: 104px 40px 48px; }
-  .erst-kopf, .erststart.willkommen .erst-kopf { position: absolute; top: 24px; left: 40px; right: 40px; margin: 0; padding: 0; height: 56px; }
+  .erst-kopf, .erst-blatt.willkommen .erst-kopf { position: absolute; top: 24px; left: 40px; right: 40px; margin: 0; padding: 0; height: 56px; }
   .erst-kopf .abruf-balken { max-width: 260px; margin-inline: auto; }
   .erst-inhalt { padding: 0; } .erst-inhalt > h1 { font-size: calc(48px * var(--gr)); }
-  .erststart.willkommen .erst-inhalt, .erst-fuss { margin-top: 0; }
+  .erst-blatt.willkommen .erst-inhalt, .erst-fuss { margin-top: 0; }
   .erst-fuss { position: static; padding: 32px var(--seite) 0; } .erst-fuss::before { content: none; } .erst-fuss .knopf { max-width: 420px; } .erst-fuss .abruf-leise { max-width: 420px; }
   .faecher .erst-seite { max-width: 780px; } .erst-faecher { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
   .erst-eigenes, .faecher .erst-inhalt > .knopf { max-width: 420px; }

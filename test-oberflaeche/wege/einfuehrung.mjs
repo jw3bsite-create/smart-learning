@@ -56,7 +56,7 @@ export async function pruefen({ adresse, schritt, soll, warte }) {
 
   /* Je Bild: wie hoch der Anker hängt, wie weit die Ansicht gefahren ist, wie die Schnur steht. */
   const mitschreiben = (seite, namen, abstand, dauer) => seite.evaluate(async ([liste, alle, ms]) => {
-    const lage = () => { const m = (w) => new DOMMatrix(getComputedStyle(document.querySelector(w)).transform), l = m(".af-lot"); const f = document.querySelector(".ankerfeld"); return { dicht: Number(getComputedStyle(f).opacity), schnur: Number(getComputedStyle(document.querySelector(".af-lot > i")).opacity), hoch: f.clientHeight, y: Math.hypot(l.e, l.f), k: -m(".af-welt").f, w: Math.atan2(l.b, l.a) * 180 / Math.PI }; };
+    const lage = () => { const m = (w) => new DOMMatrix(getComputedStyle(document.querySelector(w)).transform), l = m(".af-lot"); return { y: Math.hypot(l.e, l.f), k: -m(".af-welt").f, w: Math.atan2(l.b, l.a) * 180 / Math.PI }; };
     const bilder = [lage()], anfang = performance.now(); let i = 0;
     while (performance.now() - anfang < ms) {
       if (i < liste.length && performance.now() - anfang >= i * alle) { const n = liste[i]; i += 1; [...document.querySelectorAll("button")].find((b) => b.innerText.trim() === n || b.getAttribute("aria-label") === n || b.title === n).click(); }
@@ -93,17 +93,53 @@ export async function pruefen({ adresse, schritt, soll, warte }) {
     soll(!(await seite.evaluate(() => document.querySelector(".ankerfeld").getAnimations({ subtree: true }).length)), "ein Tier treibt");
   }));
 
-  await schritt("Am Handy sinkt der Anker nach „Loslegen“ weg, der nächste Schritt wartet nicht darauf", () => geraet({}, async (g) => {
-    const { seite } = g;
-    await warte(300);
-    const b = await mitschreiben(seite, ["Loslegen"], 0, 400);
-    /* Nie Anker und Schrift durcheinander: Das Wasser ist dicht, solange er zu sehen ist. */
-    const durch = b.filter((x) => x.dicht < 0.95 && (x.y < x.hoch || x.schnur > 0.05)); soll(!durch.length, "fällt durch die Schrift: " + JSON.stringify(durch[0]));
-    soll(b.at(-1).y > b[0].y + 40, "sinkt nicht: " + b[0].y + " → " + b.at(-1).y);
-    soll(await seite.getByRole("heading", { name: "Wann machst du Abitur?" }).count() === 1, "der Schritt wartet");
-    await warte(500); soll(await seite.evaluate(() => getComputedStyle(document.querySelector(".ankerfeld")).visibility) === "hidden", "das Feld bleibt");
-    await g.kurz("Zurück"); await warte(1800);
-    const y = await seite.evaluate(() => new DOMMatrix(getComputedStyle(document.querySelector(".af-lot")).transform).f); soll(Math.abs(y - b[0].y) < 1, "hängt nicht wieder an seinem Platz: " + y);
+  /* Am Handy, je Bild: welche Seiten wie weit zu sehen sind, wo sie stehen und wo die Kamera ist. */
+  const zusehen = (seite, plan, dauer) => seite.evaluate(async ([liste, ms]) => {
+    const deckt = (e) => Number(getComputedStyle(e).opacity), bilder = [], anfang = performance.now(); let i = 0;
+    while (performance.now() - anfang < ms) {
+      if (i < liste.length && performance.now() - anfang >= liste[i][0]) { const n = liste[i][1]; i += 1; [...document.querySelectorAll(".erst-blatt:not(.alt) button")].find((b) => b.innerText.trim().startsWith(n) || b.title === n || b.getAttribute("aria-label") === n).click(); }
+      await new Promise(requestAnimationFrame);
+      bilder.push({ blaetter: [...document.querySelectorAll(".erst-blatt")].map((b) => ({ name: b.dataset.bild, deckt: deckt(b) * deckt(b.firstElementChild), oben: Math.round(b.getBoundingClientRect().top), still: b.inert })),
+        wasser: getComputedStyle(document.querySelector(".tauchfeld")).display !== "none", kamera: new DOMMatrix(getComputedStyle(document.querySelector(".tf-welt")).transform).f });
+    }
+    return bilder;
+  }, [plan, dauer]);
+  const sauber = (b, ziel) => {
+    const doppelt = b.find((x) => x.blaetter.filter((y) => y.deckt > 0.02).length > 1); soll(!doppelt, "zwei Seiten zugleich: " + JSON.stringify(doppelt));
+    const laut = b.find((x) => x.blaetter.length > 1 && x.blaetter.filter((y) => !y.still).length !== 1); soll(!laut, "alte Seite nicht stillgelegt: " + JSON.stringify(laut));
+    const e = b.at(-1); soll(e.blaetter.length === 1 && e.blaetter[0].name === ziel && e.blaetter[0].deckt === 1 && e.blaetter[0].oben === 0 && e.wasser === (ziel === "willkommen"), "steht nicht richtig: " + JSON.stringify(e));
+  };
+
+  for (const [breite, hoehe] of [[390, 844], [360, 640]]) await schritt(`Am Handy taucht die Kamera einmal ab, sonst wechseln die Seiten ruhig (${breite} × ${hoehe})`, () => geraet({ breite, hoehe }, async (g) => {
+    const { seite } = g, geht = async (plan, ziel, dauer = 1100) => { const b = await zusehen(seite, plan, dauer); sauber(b, ziel); return b; };
+    const tief = -1.4 * hoehe;
+    const hin = await geht([[0, "Loslegen"]], "abi"); soll(Math.min(...hin.map((x) => x.kamera)) < tief * 0.8, "fährt nicht");
+    soll(await seite.evaluate(() => document.activeElement.tagName + document.activeElement.innerText) === "H1Wann machst du Abitur?", "Fokus nicht in der neuen Seite");
+    await geht([[0, "Zurück"]], "willkommen");
+    /* Unterwegs umgelenkt geht es weiter, wo die Kamera ist. */
+    await geht([[0, "Loslegen"], [280, "Zurück"]], "willkommen", 1500);
+    await geht([[0, "Loslegen"], [150, "Zurück"], [300, "Loslegen"], [600, "Zurück"], [750, "Loslegen"]], "abi", 2000);
+    await seite.getByRole("button", { name: "2028", exact: true }).click();
+    const ruhig = await geht([[0, "Weiter"]], "faecher", 700); soll(ruhig.every((x) => !x.wasser && x.blaetter.every((y) => !y.oben)), "beim ruhigen Wechsel bewegt sich etwas");
+    await geht([[0, "Zurück"], [60, "Weiter"], [130, "Zurück"], [450, "Weiter"]], "faecher", 1300);
+    await seite.evaluate(() => scrollTo(0, 400)); const rollte = await seite.evaluate(() => scrollY);
+    const b = await geht([[0, "Weiter"]], "karten", 700); soll(b.filter((x) => x.blaetter.some((y) => y.name === "faecher" && y.deckt > 0.1)).every((x) => x.blaetter.find((y) => y.name === "faecher").oben === -rollte), "die alte Seite springt an den Anfang");
+    soll(await seite.evaluate(() => scrollY) === 0, "die neue beginnt nicht oben");
+    await geht([[0, "Zurück"], [40, "Zurück"], [420, "Zurück"]], "willkommen", 1700);
+    await geht([[0, "Ich habe"]], "konto"); await geht([[0, "Zurück"]], "willkommen");
+    /* Mittendrin neu geladen steht der nächste Schritt gleich da. */
+    await seite.evaluate(() => { [...document.querySelectorAll("button")].find((x) => x.innerText === "Loslegen").click(); }); await warte(250); await seite.reload(); await g.titel("Wann machst du Abitur?");
+    sauber(await zusehen(seite, [], 100), "abi");
+  }));
+
+  await schritt("Am Handy schwingt nur das Willkommen, ohne Rechnung im Skript; mit weniger Bewegung steht alles", () => geraet({}, async (g) => {
+    const { seite } = g, regt = () => seite.evaluate(() => document.querySelector(".erststart").getAnimations({ subtree: true }).filter((a) => a.playState === "running").length);
+    soll(await regt() === 3, "bewegt sich: " + await regt());
+    soll(await seite.evaluate(() => new Promise((f) => { let x = 0; const h = new MutationObserver((l) => { x += l.length; }); h.observe(document.querySelector(".erststart"), { subtree: true, attributes: true, childList: true }); setTimeout(() => { h.disconnect(); f(x); }, 400); })) === 0, "rechnet in Ruhe");
+    soll(await seite.evaluate(() => ![...document.querySelectorAll(".erststart, .erststart *")].some((x) => getComputedStyle(x).position === "fixed")), "etwas steht fest");
+    await zusehen(seite, [[0, "Loslegen"]], 1100); soll(await regt() === 0, "unten bewegt sich noch etwas");
+    await seite.emulateMedia({ reducedMotion: "reduce" }); await warte(100);
+    const b = await zusehen(seite, [[0, "Zurück"]], 250); sauber(b, "willkommen"); soll(b.slice(1).every((x) => x.blaetter.length === 1) && await regt() === 0, "bewegt sich trotzdem");
   }));
 
   await schritt("Mitbringen bis zum Ende: Der Stapel liegt im Fach, auf der Startseite warten die Hinweise", () => geraet({}, async (g) => {

@@ -19,8 +19,10 @@ import HomeAnleitung, { HOME_TITEL } from "../HomeBildschirm.jsx";
 import { amHandy } from "../installieren.js";
 import { gehe, jetzigerWeg, START } from "../wege.js";
 import Ankerfeld from "./Ankerfeld.jsx";
+import { useBlaetter, useSchmal } from "./blaetter.js";
 import Probe from "./Probe.jsx";
-import Rahmen from "./Rahmen.jsx";
+import Rahmen, { Dran } from "./Rahmen.jsx";
+import Tauchfeld from "./Tauchfeld.jsx";
 
 function Willkommen({ setzen, nurAnsehen, aufSchliessen }) {
   const los = () => setzen({ schritt: "abi" });
@@ -146,9 +148,18 @@ function Home({ setzen, aufSchliessen }) {
 const bildVon = ({ schritt, probe }) => (schritt !== "probe" ? schritt : probe?.note ? "gesunken" : "probe");
 
 /** Das Wasser steht außen und bleibt über alle Schritte dasselbe Element: Nur so geht seine Bewegung weiter, statt neu zu beginnen. */
-export default function Erststart(p) {
-  const bild = bildVon(p.stand);
-  return <div className={"erststart " + bild}><Ankerfeld schritt={bild} /><Schritt {...p} /></div>;
+export default function Erststart({ stand, ...p }) {
+  const bild = bildVon(stand), schmal = useSchmal();
+  const { huelle, liste } = useBlaetter(bild, stand, schmal);
+  return (
+    <div ref={huelle} className={"erststart" + (schmal ? "" : " " + bild)}>
+      {schmal ? <Tauchfeld /> : <Ankerfeld schritt={bild} />}
+      {liste.map((b) => (
+        <div key={b.bild} data-bild={b.bild} className={"erst-blatt " + b.bild + (b.bild === bild ? "" : " alt")} inert={b.bild !== bild}>
+          <Dran value={b.bild === bild}><Schritt {...p} stand={b.stand} /></Dran>
+        </div>))}
+    </div>
+  );
 }
 
 function Schritt({ stand, setzen, nurAnsehen, abgleichen }) {
@@ -190,7 +201,6 @@ function Schritt({ stand, setzen, nurAnsehen, abgleichen }) {
 
   const davor = schrittDavor(stand.schritt);
   const rest = { setzen, stand, zurueck: davor && (() => setzen({ schritt: davor })), aufSchliessen: nurAnsehen ? () => setzen({ schritt: "fertig" }) : null };
-  useEffect(() => { window.scrollTo(0, 0); }, [stand.schritt]);
 
   if (stand.schritt === "konto") {
     /* Angemeldet ist man nicht neu: Der Rest entfällt, die Karten kommen mit dem Abgleich. */

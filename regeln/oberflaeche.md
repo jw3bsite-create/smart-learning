@@ -178,13 +178,11 @@ Regeln, die man dem Aussehen nicht ansieht.
 - **(298)** Beispiele (`core/beispiel.js`) kommen in die Fächer, die es schon gibt; ein zweites „Englisch“
   entsteht nicht. Geographie, Englisch und Deutsch hat jeder, Spanisch und Chemie nur, wer das Fach hat
   (Wunsch vom 26.12.2026). Beim Entfernen bleibt, worin inzwischen Eigenes liegt.
-- **(300)** Das Wasser neben dem ersten Start (`core/ankerfeld.js`, `ui/erststart/Ankerfeld.jsx`) liegt außen um
+- **(300)** Das Wasser neben dem ersten Start am PC (`core/ankerfeld.js`, `ui/erststart/Ankerfeld.jsx`) liegt außen um
   alle Schritte und bleibt dasselbe Element. Entstünde es mit jedem Schritt neu, spränge der Anker. Ein neues
   Ziel lenkt die laufende Bewegung um. Schnur und Anker sind **ein** Pendel, aufgehängt am oberen Rand; der
   Anker richtet sich nach der Schnur, sonst wackelt er für sich. Um ihn bleibt eine Gasse von 13 % frei.
-  Steht alles, läuft keine Rechnung weiter. Am Telefon gibt es das Feld nur beim Willkommen.
-  Danach bleibt das Wasser vor dem neuen Schritt, bis der Anker hinausgefallen ist: Einmal fiel er quer durch
-  die Überschrift (Aufnahme vom 26.12.2026).
+  Steht alles, läuft keine Rechnung weiter.
 - **(301)** „Beispiele ansehen“ führt auf `/einstellungen/erweitert/beispiele`. Nur dieser Weg hebt den Abschnitt
   hervor, rollt hin und bietet danach die Startseite an. Ohne ihn stand die Zeile ganz unten, und man suchte sie.
 - **(302)** Der Home-Bildschirm (`ui/HomeBildschirm.jsx`, ein Baustein für alle Stellen) kommt nach der Einrichtung
@@ -194,7 +192,17 @@ Regeln, die man dem Aussehen nicht ansieht.
 - **(303)** Ein Fuß, der unten klebt, hat eine deckende Hintergrundfarbe in `--grund`; der weiche Übergang liegt
   als `::before` davor. Safari ab iOS 26 färbt den Streifen hinter seiner Leiste nach dieser Farbe. Hat der
   Fuß nur einen Verlauf, tastet es das Bild ab und nahm den mintgrünen Knopf (26.12.2026, nachgelesen in
-  WebKit, `LocalFrameView::fixedContainerEdges`).
+  WebKit, `LocalFrameView::fixedContainerEdges`). Oben gilt dasselbe: Im ersten Start ist nichts
+  `position: fixed`, und das Wasser läuft am oberen Rand auf 15 % der Höhe weich aus `--grund` heraus. So steht
+  Safaris Leiste oben immer in `--grund` und springt nie um.
+- **(304)** Am Telefon taucht der erste Start **einmal** ab, zwischen Willkommen und dem Schritt danach
+  (`core/abtauchen.js`, `ui/erststart/blaetter.js`). Beide Seiten liegen im selben Wasser, 40 % der Höhe
+  auseinander, und alles hängt am Ort der Kamera: Darum lässt sich die Fahrt unterwegs umlenken. Alle anderen
+  Schritte blenden erst aus, dann ein, nichts verschiebt sich. Alte und neue Seite sind **nie zugleich** zu
+  sehen. Vorher fiel der Anker allein, das Wasser verging, und die neue Seite erschien in zwei Hälften
+  (26.12.2026, vom Nutzer verworfen).
+- **(305)** In Ruhe bewegt sich am Telefon nur das Willkommen: Schnur und Anker schwingen 0,8 Grad, das Fischlein
+  treibt, beides als `animation` im Stilblatt. Das Wasser ist sonst `display: none`, so ruht auch sie.
 - Ein anderer Abschluss als das Abitur käme als eigenes Feld neben `jahr` und `tag` in `abiInForm`
   (`core/abitur.js`): Sätze ohne das Feld blieben Abitur, umzustellen wäre nichts.
 - **(214)** Taste F blendet die Liste aus (`useOhneListe`, je Gerät), nicht beim Tippen.

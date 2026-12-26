@@ -4,7 +4,7 @@
  * Lernstand. Danach sinkt sie in die Schicht, in der sie wirklich läge.
  */
 
-import React, { useMemo, useRef } from "react";
+import React, { useContext, useMemo, useRef } from "react";
 import { PROBEKARTE, probeNachfrage, probeSatz } from "../../core/erststart.js";
 import { NOTEN, NOTEN_NAMEN, neuerZustand } from "../../core/fsrs.js";
 import { vorschau } from "../../core/lernstand.js";
@@ -18,7 +18,7 @@ import { KLEINSTE, useWandern } from "../abrufen/wandern.js";
 import { Knopf, SymbolKnopf, ZurueckKnopf, useTastatur } from "../basis.jsx";
 import { useBreit, useTippSchutz } from "../bedienung.js";
 import Tiefen from "../rueckblick/Tiefen.jsx";
-import Rahmen from "./Rahmen.jsx";
+import Rahmen, { Dran } from "./Rahmen.jsx";
 
 const WERTE = [NOTEN.NOCHMAL, NOTEN.SCHWER, NOTEN.GUT, NOTEN.LEICHT];
 
@@ -49,7 +49,7 @@ function Gesunken({ probe, zurueck, aufSchliessen, fertig }) {
 }
 
 export default function Probe({ stand, setzen, zurueck, aufSchliessen, fertig }) {
-  const probe = stand.probe || {}, auf = Boolean(probe.konfidenz), breit = useBreit();
+  const probe = stand.probe || {}, auf = Boolean(probe.konfidenz), breit = useBreit(), dran = useContext(Dran);
   const mitte = useRef(null), wann = useMemo(wannJeNote, []);
   const schutz = useTippSchutz("probe:" + auf);
   const { aufdecken, klein, stil } = useWandern(mitte, { wo: "probe", auf, gross: breit ? 46 : 40, fest: breit });
@@ -58,7 +58,7 @@ export default function Probe({ stand, setzen, zurueck, aufSchliessen, fertig })
   useTastatur({
     Escape: zurueck,
     ...Object.fromEntries((auf ? WERTE : GEFUEHL.map(([w]) => w)).map((w, i) => [String(i + 1), { wenn: (e) => !e.repeat, fn: () => (auf ? bewerten : sagen)(w) }])),
-  }, !probe.note);
+  }, dran && !probe.note);
   if (probe.note) return <Gesunken probe={probe} zurueck={zurueck} aufSchliessen={aufSchliessen} fertig={fertig} />;
   const kleiner = !breit && auf;
   return (

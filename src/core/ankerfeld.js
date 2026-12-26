@@ -7,6 +7,8 @@
  *
  * Höhen zählen in Feldhöhen, waagerecht in Prozent der Breite, Winkel in Grad.
  * So stimmt alles auch, wenn sich das Fenster mitten in der Fahrt ändert.
+ *
+ * Am Telefon gibt es nur das Willkommen und eine einzige Fahrt (core/abtauchen.js).
  */
 
 import { KALMAR, KALMAR_FELD, QUALLE, QUALLE_FELD, SCHWARM, SCHWARM_FELD, FISCH_FELD, fisch, fischlein } from "./fischbild.js";
@@ -20,8 +22,6 @@ export const stufeVon = (schritt) => STUFE[schritt] ?? 0;
 
 /** Verlauf des Wassers über `WASSER_HOCH` Feldhöhen. */
 export const WASSER_HOCH = 3.6;
-/** So hell ist es an der Oberfläche unter dem Licht. */
-export const WASSER_OBEN = "#1a6469";
 export const WASSER_VERLAUF = `linear-gradient(${[[WASSER.tag[0], 0], [SCHICHTEN[0], 14], [SCHICHTEN[1], 32], [SCHICHTEN[2], 58], [SCHICHTEN[3], 82], [WASSER.grund, 100]].map(([f, bei]) => f + " " + bei + "%").join(", ")})`;
 
 /** Links und rechts vom Anker bleibt so viel frei. */
@@ -51,8 +51,8 @@ export const treibt = (i, stufe) => i === stufe || i === stufe - 1;
 
 /* ------------------------------ Bewegung ------------------------------ */
 
-/** Wohin es geht. `fort`: Am Telefon fällt der Anker nach „Loslegen“ aus dem Bild, statt an einer Feder auszulaufen. */
-export const zielVon = (stufe, fort = false) => (fort ? { y: 1.3, k: 0, faellt: true } : { y: HAENGT[stufe], k: stufe * FAHRT });
+/** Wohin es geht. */
+export const zielVon = (stufe) => ({ y: HAENGT[stufe], k: stufe * FAHRT });
 /** `y` Höhe des Ankers, `k` Fahrt der Ansicht, `w` Neigung der Schnur, `a` Neigung des Ankers, jeweils mit Tempo. */
 export const steht = ({ y, k }) => ({ y, vy: 0, k, vk: 0, w: 0, vw: 0, a: 0, va: 0 });
 
@@ -62,15 +62,13 @@ export function ruck(z) {
   return { ...z, vy: Math.min(z.vy, -0.16), vw: seite * 5.4 };
 }
 
-/** Feldhöhen je Sekunde im Quadrat: Nach einer Viertelsekunde ist er weg. */
-const FALL = 24;
 const TEIL = 1 / 240, HOECHSTENS = 0.05;
 /** Ein Stück weiter. Rechnet in festen kleinen Teilen, damit es bei jeder Bildrate gleich aussieht. */
 export function weiter(z, ziel, sekunden) {
   let { y, vy, k, vk, w, vw, a, va } = z;
   const n = Math.max(1, Math.round(Math.min(sekunden, HOECHSTENS) / TEIL)), h = Math.min(sekunden, HOECHSTENS) / n;
   for (let i = 0; i < n; i += 1) {
-    vy += (ziel.faellt ? FALL : (ziel.y - y) * 26 - vy * 7.2) * h; y += vy * h;
+    vy += ((ziel.y - y) * 26 - vy * 7.2) * h; y += vy * h;
     vk += ((ziel.k - k) * 13 - vk * 7) * h; k += vk * h;
     vw += (-w * 13 - vw * 2.1) * h; w += vw * h;
     /* Der Anker richtet sich nach der Schnur, nicht nach der Senkrechten: So sind beide ein Pendel. */

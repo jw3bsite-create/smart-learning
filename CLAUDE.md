@@ -23,7 +23,7 @@ heißt es „Cloud“.
 
 Diese Datei trägt nur, was immer gilt. **Lies vor einer Änderung die Datei ihres
 Bereichs.** Jede Regel hat eine feste Nummer, der Code nennt sie (`Regel 7`,
-`Fallstrick 8`; Fallstricke 1 bis 9 stehen als F1 bis F9). Neue Regeln ab 304.
+`Fallstrick 8`; Fallstricke 1 bis 9 stehen als F1 bis F9). Neue Regeln ab 306.
 
 | Datei | Wann |
 |---|---|
@@ -46,7 +46,7 @@ es so ist. Was der Code selbst sagt, gehört nicht hinein.
 npm install
 npm run dev      # http://localhost:5180
 npm run lint     # maßgeblich; ohne `--ext .js,.jsx` bliebe die Oberfläche ungeprüft
-npm test         # 1296 Prüfungen, ohne Browser
+npm test         # 1300 Prüfungen, ohne Browser
 npm run test:cloud                     # wolke.sql an einem echten Postgres
 npm run test:oberflaeche               # baut und klickt alle Wege durch
 node test-oberflaeche/lauf.mjs stapel punkte    # nur einzelne Bereiche, am fertigen Bau
@@ -131,7 +131,7 @@ src/core/
   abgleichlauf.js, abgleich.js, feldzeit.js, stellen.js, cloud.js, cloudkonto.js, konto.js   Abgleich und Konto
   sicherung.js, tagessicherung.js, notsicherung.js, unterlegen.js   Kopien und Überschriebenes
   aussehen.js, farben.js, schriften.js, lote.js, strichliste.js   Farben und Kontrast; Linien und Lerntage
-  erststart.js, ankerfeld.js                     der erste Start, die Hinweise, wann das Konto kommt; das Wasser daneben
+  erststart.js, ankerfeld.js, abtauchen.js       der erste Start, die Hinweise, wann das Konto kommt; das Wasser am PC und am Telefon
   abitur.js, aehnlich.js, halbjahrwechsel.js     Tage bis zum Abitur; ähnliche und doppelte Stapel; Fächer ins nächste Halbjahr
   vorschlaege.js, neuedosis.js                   Vorschläge der Startseite; was ein Limit für neue Karten heißt
   ki.js, drift.js, generator.js                  der einzige Weg zu einem Sprachmodell

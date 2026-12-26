@@ -4,13 +4,16 @@
  * alle Schritte dasselbe.
  */
 
-import React from "react";
+import React, { createContext, useContext } from "react";
 import { GEZAEHLT } from "../../core/erststart.js";
 import { SymbolKnopf, ZurueckKnopf, useTastatur } from "../basis.jsx";
 
+/** Ob diese Seite gerade dran ist. Eine, die noch vergeht, hört nicht mehr auf Tasten. */
+export const Dran = createContext(true);
+
 export default function Rahmen({ schritt, zurueck, aufSchliessen, weiter = null, fuss, children }) {
   const nr = GEZAEHLT.indexOf(schritt);
-  useTastatur({ ...(zurueck ? { Escape: zurueck } : {}), ...(weiter ? { Enter: { auchBeimTippen: true, wenn: (e) => !e.repeat && e.target?.tagName !== "INPUT", fn: weiter } } : {}) });
+  useTastatur({ ...(zurueck ? { Escape: zurueck } : {}), ...(weiter ? { Enter: { auchBeimTippen: true, wenn: (e) => !e.repeat && e.target?.tagName !== "INPUT", fn: weiter } } : {}) }, useContext(Dran));
   return (
     <main className="erst-seite" key={schritt}>
       {(zurueck || aufSchliessen) && (

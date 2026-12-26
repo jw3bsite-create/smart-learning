@@ -1,17 +1,16 @@
 /*
- * Das Wasser neben dem ersten Start (Maße und Bewegung: core/ankerfeld.js).
+ * Das Wasser neben dem ersten Start am PC (am Telefon: Tauchfeld.jsx; Maße und Bewegung: core/ankerfeld.js).
  * Schnur und Anker hängen als ein Pendel am oberen Rand; die Welt dahinter
  * fährt vorbei. Bewegt werden nur Ebenen, und nur, solange etwas unterwegs ist.
  */
 
 import React, { useLayoutEffect, useRef } from "react";
-import { BLASEN, LINIEN, TIERE, WASSER_HOCH, WASSER_OBEN, WASSER_VERLAUF, ruck, ruht, steht, stufeVon, treibt, weiter, zielVon } from "../../core/ankerfeld.js";
+import { BLASEN, LINIEN, TIERE, WASSER_HOCH, WASSER_VERLAUF, ruck, ruht, steht, stufeVon, treibt, weiter, zielVon } from "../../core/ankerfeld.js";
 import { WASSER } from "../../core/tauchgang.js";
 import { AnkerForm } from "../Lote.jsx";
 import { bewegt } from "../uebergang.js";
 
-const HANDY = "(max-width: 860px)";
-const FARBEN = { "--linie-wasser": WASSER.linie, "--anker-wasser": WASSER.anker, "--wasser-oben": WASSER_OBEN };
+const FARBEN = { "--linie-wasser": WASSER.linie, "--anker-wasser": WASSER.anker };
 
 /** Führt die Bewegung. Ein neues Ziel lenkt sie um, von wo sie gerade ist. */
 function lenker(feld) {
@@ -33,7 +32,7 @@ function lenker(feld) {
   const schritt = (t) => {
     z = weiter(z, ziel, Math.max(0.001, (t - zuletzt) / 1000));
     zuletzt = t;
-    if (ruht(z, ziel) || (ziel.faellt && z.y > ziel.y)) { stellen(); return; }
+    if (ruht(z, ziel)) { stellen(); return; }
     malen();
     bild = requestAnimationFrame(schritt);
   };
@@ -77,17 +76,10 @@ export default React.memo(function Ankerfeld({ schritt }) {
   const stufe = stufeVon(schritt);
   useLayoutEffect(() => { fahrt.current = lenker(feld.current); return () => { fahrt.current.ende(); fahrt.current = null; vorher.current = null; }; }, []);
   useLayoutEffect(() => {
-    const setzen = () => {
-      const fort = window.matchMedia(HANDY).matches && schritt !== "willkommen", alt = vorher.current;
-      vorher.current = { stufe, fort };
-      if (alt?.stufe === stufe && alt.fort === fort) return;
-      fahrt.current.hin(zielVon(stufe, fort), { sinkt: Boolean(alt) && !fort && !alt.fort && stufe > alt.stufe });
-    };
-    setzen();
-    const breite = window.matchMedia(HANDY);
-    breite.addEventListener("change", setzen);
-    return () => breite.removeEventListener("change", setzen);
-  }, [stufe, schritt]);
+    const alt = vorher.current;
+    vorher.current = stufe;
+    if (alt !== stufe) fahrt.current.hin(zielVon(stufe), { sinkt: alt !== null && stufe > alt });
+  }, [stufe]);
   return (
     <div ref={feld} className="ankerfeld" aria-hidden="true" style={FARBEN}>
       <i className="af-wasser" style={{ height: WASSER_HOCH * 100 + "%", background: WASSER_VERLAUF }} />
