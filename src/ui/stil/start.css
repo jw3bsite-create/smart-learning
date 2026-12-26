@@ -200,11 +200,12 @@
   /* Bis an den rechten Rand des Fensters. */
   .fehler-reihe { --raus: calc((100vw - var(--neben-leiste) - 100%) / 2); display: flex; gap: 12px; margin: 0 calc(-1 * var(--raus)) -4px -4px; padding: 4px var(--raus) 4px 4px; overflow-x: auto; scrollbar-width: none; }
   .fehler-reihe::-webkit-scrollbar { display: none; }
-  .fehler-karte { flex: none; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; width: 292px; height: 148px; padding: 20px 22px; border-radius: 28px;
+  .fehler-karte { flex: none; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; width: 292px; min-height: 148px; padding: 20px 22px; border-radius: 28px;
     background: var(--flaeche); color: var(--text); text-align: left; transition: background var(--kurz); }
   .fehler-karte[aria-pressed="true"] { background: var(--gewaehlt); }
   .fehler-karte .neben { font-size: var(--s16); line-height: 1.3; }
-  .fehler-karte-frage { font-size: calc(23px * var(--fr)); line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  /* Drei ganze Zeilen: Die Karte wächst mit, sonst schnitte ihre feste Höhe die letzte an. */
+  .fehler-karte-frage { flex: none; font-size: calc(23px * var(--fr)); line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
   .fehler-karte-frage .frage { display: inline; line-height: 1.2; }
 
   .start-h2 { margin: 64px 0 18px; }
