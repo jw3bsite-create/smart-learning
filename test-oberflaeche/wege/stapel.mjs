@@ -142,6 +142,14 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, weg, knopf, t
     await knopf("Rückgängig").click(); await warte(400);
     soll(await karte(id), "Rückgängig holte sie nicht zurück");
   });
+  await schritt("Ein Tipp auf den Stern markiert die Karte, der nächste nimmt ihn weg", async () => {
+    const zeile = seite.locator(".karte-zeile").nth(1), id = (await zeile.getAttribute("id")).slice(6), stern = zeile.getByRole("button", { name: "Markieren", exact: true });
+    for (const soLange of [true, false]) {
+      await stern.click(); await warte(300);
+      soll(Boolean((await karte(id)).starred) === soLange && await stern.getAttribute("aria-pressed") === String(soLange), "der Stern steht falsch");
+    }
+    soll(!await zeile.locator(".kz-auf.offen").count(), "der Tipp klappte die Karte auf");
+  });
   await schritt("Karten umordnen: mit der Maus an eine andere Stelle ziehen", async () => {
     const ids = () => seite.locator(".karte-zeile").evaluateAll((x) => x.map((e) => e.id));
     const vorher = await ids();

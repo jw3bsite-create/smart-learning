@@ -89,8 +89,8 @@
 /* Auf und zu klappt es sofort, das Übrige gleitet an seinen Platz (ui/gleiten.js). */
 .karte-zeile { background: var(--grund); content-visibility: auto; contain-intrinsic-size: auto 86px; }
 .karte-zeile.geht { height: 0; overflow: hidden; }
-.kz-huelle { min-width: 0; min-height: 0; overflow: hidden; }
-.kz-frage { position: relative; display: flex; align-items: flex-start; gap: 12px; width: 100%; min-height: 62px; padding: 19px 0 17px 36px;
+.kz-huelle { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
+.kz-frage { position: relative; display: flex; align-items: flex-start; gap: 12px; width: 100%; min-height: 62px; padding: 19px 40px 17px 36px;
   font-size: var(--s18); font-weight: 400; line-height: 1.38; text-align: left; color: var(--text); }
 .kz-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .kz-lot { position: absolute; left: 6px; top: -40px; width: 1.5px; height: 40px; color: var(--f-seite); background: currentColor; opacity: 0.8;
@@ -98,6 +98,8 @@
 .kz-lot::after { content: ""; position: absolute; left: -2.75px; top: 100%; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 .kz-lot.heute { color: var(--text); }
 .kz-stern { flex: none; margin-top: 5px; color: var(--neben); }
+/* Der Stern liegt neben dem Knopf der Zeile, nicht darin. Mit der Maus zeigt ihn erst die Zeile, gesetzt steht er immer da. */
+.kz-markieren { position: absolute; right: -14px; top: 7px; color: color-mix(in srgb, var(--neben) 55%, transparent); }
 .kz-kleinbild { flex: none; max-width: 72px; max-height: 54px; margin: -4px 0; border-radius: 10px; object-fit: cover; }
 .kz-auf { display: none; }
 .kz-auf.offen { display: block; animation: einblenden calc(0.25s * var(--wechsel)); }
@@ -190,11 +192,14 @@
 
 .zwei-rechts .karte-zeile { background: none; border-bottom: 1px solid var(--linie); transition: background calc(0.3s * var(--wechsel)); contain-intrinsic-size: auto 58px; }
 .zwei-rechts .karte-zeile[data-gezeigt] { background: var(--flaeche); }
-.zwei-rechts .kz-frage { display: grid; grid-template-columns: minmax(0, 1fr) auto auto minmax(0, 1fr); gap: 0; min-height: 58px; padding: 17px 10px 15px 40px; line-height: 1.35; }
+.zwei-rechts .kz-frage { display: grid; grid-template-columns: minmax(0, 1fr) auto auto minmax(0, 1fr); gap: 0; min-height: 58px; padding: 17px 58px 15px 40px; line-height: 1.35; }
 .zwei-rechts .kz-text { grid-column: 1; padding-right: 10px; }
 .zwei-rechts .kz-kleinbild { grid-column: 2; } .zwei-rechts .kz-stern { grid-column: 3; margin: 3px 0 0 8px; }
 .kz-daneben { grid-column: 4; min-width: 0; padding-left: 22px; color: var(--neben); overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
 .kz-frage.offen .kz-daneben { -webkit-line-clamp: none; }
+.zwei-rechts .kz-markieren { right: 4px; top: 5px; color: var(--neben); }
+.zwei-rechts .kz-markieren.an { color: var(--akzent-text); }
+.zwei-rechts .karte-zeile:not(:hover) .kz-markieren:not(.an, :focus-visible) { opacity: 0; }
 .zwei-rechts .kz-lot { left: 12px; }
 .zwei-rechts .kz-auf > div { margin: 0; padding: 0 10px 0 40px; }
 .zwei-rechts .kz-tun { justify-content: flex-start; gap: 28px; padding: 0 0 8px; }

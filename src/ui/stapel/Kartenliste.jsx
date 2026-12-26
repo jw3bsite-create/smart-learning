@@ -1,10 +1,11 @@
 /*
  * Die Karten eines Stapels als Liste: Tippen klappt die Antwort auf, links
  * hängt die eigene Linie der Karte. In der eigenen Reihenfolge lassen sich
- * Karten und Überschriften ziehen (gedrückt halten, mit der Maus sofort).
+ * Karten und Sektionen ziehen (gedrückt halten, mit der Maus sofort).
  *
  * `zeigen` gibt es nur am PC: Dort steht die Antwort gleich daneben, und die
- * Maus auf einer Zeile zeigt die Karte oben in den Linien.
+ * Maus auf einer Zeile zeigt die Karte oben in den Linien. Der Stern rechts
+ * markiert; die rechte Maustaste öffnet dasselbe Menü wie die drei Punkte.
  */
 
 import React, { useMemo, useRef, useState } from "react";
@@ -19,7 +20,7 @@ import { useGleiten } from "../gleiten.js";
 import { useDaten } from "../../core/store.jsx";
 import Formel, { Vorderseite } from "../Formel.jsx";
 import { AntwortText } from "../Frage.jsx";
-import { Bild, Menue, MenuePunkt, Symbol, SymbolKnopf } from "../basis.jsx";
+import { Bild, Menue, MenuePunkt, Symbol, SymbolKnopf, useRechtsklick } from "../basis.jsx";
 
 /** Was hinter der Frage steht: Antwort, Schritte, Bild, Hinweis. */
 export function Antwort({ karte, ohneText = false }) {
@@ -41,8 +42,17 @@ const Karte = React.memo(function Karte({ karte, lot, offen, geht, bis, zieh, gr
   if (offen && !war) setWar(true);
   const schritte = zeigen && !karte.definition ? schritteVon(karte).length : 0;
   const hoehe = lot ? 6 + Math.round(lot.laenge * 34) : null;
+  const punkte = (
+    <>
+      <MenuePunkt symbol="stern" onClick={() => tun("stern", karte)}>{karte.starred ? "Markierung entfernen" : "Markieren"}</MenuePunkt>
+      {karte.zweck === "klausur" ? <MenuePunkt symbol="ziel" onClick={() => tun("abi", karte)}>Fürs Abi behalten</MenuePunkt>
+        : <MenuePunkt symbol="kalender" onClick={() => tun("kurz", karte)}>Nur bis zur Klausur</MenuePunkt>}
+      <MenuePunkt symbol="laut" onClick={() => tun("vorlesen", karte)}>Vorlesen</MenuePunkt>
+      <MenuePunkt symbol="muell" gefahr onClick={() => tun("loeschen", karte)}>Löschen</MenuePunkt>
+    </>);
+  const [rechtsklick, menue] = useRechtsklick(waehlt ? null : punkte);
   return (
-    <div {...zieh} className={"karte-zeile" + (geht ? " geht" : "") + (zieh?.className ? " " + zieh.className : "")} onMouseEnter={zeigen ? () => zeigen(karte.id) : undefined} id={"karte-" + karte.id}>
+    <div {...zieh} {...rechtsklick} className={"karte-zeile" + (geht ? " geht" : "") + (zieh?.className ? " " + zieh.className : "")} onMouseEnter={zeigen ? () => zeigen(karte.id) : undefined} id={"karte-" + karte.id}>
       <div className="kz-huelle">
         <button type="button" className={"kz-frage" + (offen ? " offen" : "")} onClick={aufTipp}
           {...(waehlt ? { role: "checkbox", "aria-checked": gewaehlt } : { "aria-expanded": offen })} {...griff}>
@@ -50,10 +60,13 @@ const Karte = React.memo(function Karte({ karte, lot, offen, geht, bis, zieh, gr
             : hoehe !== null && <span className={"kz-lot" + (lot.tage === 0 ? " heute" : "")} style={{ transform: `translateY(${hoehe}px)` }} aria-hidden="true" />}
           <span className="kz-text"><Vorderseite karte={karte} ersatz={karte.termImage ? "" : "Ohne Frage"} /></span>
           {karte.termImage && !offen && <Bild kennung={karte.termImage} klasse="kz-kleinbild" />}
-          {karte.starred && <Symbol name="stern" groesse={16} fuell className="kz-stern" />}
+          {waehlt && karte.starred && <Symbol name="stern" groesse={16} fuell className="kz-stern" />}
           {zeigen && <span className="kz-daneben">{karte.definition ? <Formel text={karte.definition} />
             : schritte ? (schritte === 1 ? "Ein Schritt" : schritte + " Schritte") : karte.defImage ? <Bild kennung={karte.defImage} klasse="kz-kleinbild" /> : null}</span>}
         </button>
+        {!waehlt && (
+          <button type="button" className={"symbolknopf kz-markieren" + (karte.starred ? " an" : "")} aria-pressed={Boolean(karte.starred)} aria-label="Markieren"
+            title={karte.starred ? "Markierung entfernen" : "Markieren"} onClick={() => tun("stern", karte)}><Symbol name="stern" groesse={20} fuell={Boolean(karte.starred)} /></button>)}
         {!waehlt && (
           <div className={"kz-auf" + (offen ? " offen" : "")} inert={!offen}>
             <div>{(offen || war) && (
@@ -63,17 +76,12 @@ const Karte = React.memo(function Karte({ karte, lot, offen, geht, bis, zieh, gr
                 <div className="kz-tun">
                   <button type="button" onClick={() => tun("bearbeiten", karte)}>Bearbeiten</button>
                   <button type="button" onClick={() => tun("heraus", karte)}>Kommt nicht dran</button>
-                  <Menue titel="Karte" knopf={<SymbolKnopf symbol="mehr" titel="Mehr zur Karte" />}>
-                    <MenuePunkt symbol="stern" onClick={() => tun("stern", karte)}>{karte.starred ? "Markierung entfernen" : "Markieren"}</MenuePunkt>
-                    {karte.zweck === "klausur" ? <MenuePunkt symbol="ziel" onClick={() => tun("abi", karte)}>Fürs Abi behalten</MenuePunkt>
-                      : <MenuePunkt symbol="kalender" onClick={() => tun("kurz", karte)}>Nur bis zur Klausur</MenuePunkt>}
-                    <MenuePunkt symbol="laut" onClick={() => tun("vorlesen", karte)}>Vorlesen</MenuePunkt>
-                    <MenuePunkt symbol="muell" gefahr onClick={() => tun("loeschen", karte)}>Löschen</MenuePunkt>
-                  </Menue>
+                  <Menue titel="Karte" knopf={<SymbolKnopf symbol="mehr" titel="Mehr zur Karte" />}>{punkte}</Menue>
                 </div>
               </>)}</div>
           </div>)}
       </div>
+      {menue}
     </div>
   );
 });
@@ -101,7 +109,7 @@ function Kartenliste({ stapel, folge, lote, fach, offen, setOffen, geht, auswahl
           return (
             <div key={kennung} {...zug} {...(ziehbar ? anfassen(kennung) : {})} className={"karten-abschnitt" + (zug.className ? " " + zug.className : "")}>
               <h3>{e.abschnitt.titel || "Ohne Titel"}</h3>
-              {zahl > 0 && !waehlt && <button type="button" className="textknopf" aria-label={"„" + (e.abschnitt.titel || "Abschnitt") + "“ üben"} onClick={() => abschnittUeben(e.abschnitt)}>Üben</button>}
+              {zahl > 0 && !waehlt && <button type="button" className="textknopf" aria-label={"„" + (e.abschnitt.titel || "Sektion") + "“ üben"} onClick={() => abschnittUeben(e.abschnitt)}>Üben</button>}
             </div>);
         }
         const k = e.karte;
