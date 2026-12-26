@@ -59,12 +59,10 @@
 /* Nie ganz ohne `transform`: Zwischen „keins“ und „eins“ setzte der Browser die Leiste neu. */
 .reiter-bild { display: grid; flex: none; transform: translateY(0); transition: transform calc(0.2s * var(--wechsel)) cubic-bezier(0.3, 0, 0.1, 1); }
 .reiter[data-unter] > .reiter-bild { transform: translateY(-2px) scale(1.1); }
-/* Unter der Maus schon wie gedrückt; am Finger bliebe es nach dem Tippen hängen. Die Fläche hat nur der offene. */
+/* Unter der Maus schon wie gedrückt; am Finger bliebe es nach dem Tippen hängen. Die Fläche hat nur der offene, der Anker schwingt aus Leiste.jsx. */
 @media (hover: hover) and (pointer: fine) {
   .reiter:hover { color: var(--text); }
   .reiter:hover > .reiter-bild { transform: translateY(-2px) scale(1.1); }
-  .abruf:hover .anker-senken { transform: translateY(3px); }
-  .abruf:hover .anker-schwung { animation: schwingen calc(1.1s * var(--wechsel)) ease-out; }
 }
 /* Die Markierung ist eine Form in einer Farbe; Umriss und Farbe setzt leistenzug.js. Darunter der ruhende Kreis um den Anker. */
 .hauptleiste { --ankerkreis: color-mix(in srgb, var(--akzent) 17%, var(--leiste)); }

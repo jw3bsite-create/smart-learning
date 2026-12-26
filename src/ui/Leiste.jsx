@@ -64,6 +64,19 @@ export function Heimanker() {
   );
 }
 
+/*
+ * Unter der Maus schwingt der Anker einmal klein und immer zu Ende, auch wenn
+ * sie schon weg ist, danach ruht er eine Sekunde (Regel 291).
+ */
+const SCHWUNG_MS = 1000, RUHE_MS = 1000;
+const SCHWUNG = [0, 3, -2, 1, 0].map((grad) => ({ transform: `rotate(${grad}deg)`, easing: "ease-in-out" }));
+let wiederAb = 0;
+function anstupsen(e) {
+  if (e.pointerType !== "mouse" || e.buttons || Date.now() < wiederAb || !bewegt()) return;
+  wiederAb = Date.now() + SCHWUNG_MS + RUHE_MS;
+  e.currentTarget.querySelector(".anker-schwung")?.animate(SCHWUNG, SCHWUNG_MS);
+}
+
 export default function Leiste({ weg, geht = false }) {
   const { einstellungen, offen } = useDaten();
   const [wahl, setWahl] = useState(false);
@@ -90,6 +103,7 @@ export default function Leiste({ weg, geht = false }) {
         {REITER.map((r, i) => (
           <button key={r.name} type="button" data-i={i} style={{ "--i": i }}
             className={"reiter" + (i === ort ? " an" : "") + (i === 2 ? " abruf" : "") + (i === 2 && (ort === 2 || wahl) ? " sinkt" : "")}
+            onPointerEnter={i === 2 ? anstupsen : undefined}
             aria-current={i === gewaehlt ? "page" : undefined}
             aria-label={i === 2 ? "Abrufen, " + (faellig ? (offen.rest ? faellig + " heute" : dranText(offen)) : "nichts fällig") + ". Gedrückt halten: auswählen" : undefined}>
             {i === 2 ? <Zeichen i={i} blitz={einstellungen.abrufzeichen === "blitz"} /> : <span className="reiter-bild"><Zeichen i={i} /></span>}

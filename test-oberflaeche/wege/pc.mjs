@@ -73,6 +73,23 @@ export async function pruefen(w) {
     await seite.locator(".reiter").nth(1).hover(); await warte(400);
     soll(await stand() !== ruhig, "nichts hebt sich"); soll(await seite.locator(".reiter.an").count() === 1, "mehr als ein offener");
   });
+  await schritt("Der Anker schwingt unter der Maus einmal klein zu Ende und ruht dann", async () => {
+    const anker = seite.locator(".reiter.abruf"), laeufe = () => anker.locator(".anker-schwung").evaluate((e) => e.getAnimations().filter((a) => a.effect.getTiming().duration === 1000).length);
+    await seite.mouse.move(700, 500); await warte(2200);
+    await anker.hover(); await seite.mouse.move(700, 500); await warte(200);
+    soll(await laeufe() === 1, "er bricht ab, sobald die Maus weg ist");
+    for (let i = 0; i < 4; i += 1) { await anker.hover(); await seite.mouse.move(700, 500); }
+    soll(await laeufe() === 1, "er schwingt mehrmals zugleich");
+    await warte(1100); await anker.hover(); soll(await laeufe() === 0, "keine Ruhe nach dem Schwung");
+    await seite.mouse.move(700, 500); await warte(1300); await anker.hover(); soll(await laeufe() === 1, "danach schwingt er nicht wieder");
+    await seite.mouse.move(700, 500);
+  });
+  await schritt("Startseite: höchstens drei Fehler von gestern, nichts ragt über die Seite hinaus", async () => {
+    const vorher = await weg(); await gehe("/start", 900);
+    const m = await seite.evaluate(() => { const r = (w) => document.querySelector(w).getBoundingClientRect(), k = [...document.querySelectorAll(".fehler-karte")]; return { n: k.length, rechts: Math.round(k.at(-1).getBoundingClientRect().right - r(".start-fehler").right), knopf: document.querySelector(".start-fehler .textknopf").innerText }; });
+    soll(m.n === 3 && Math.abs(m.rechts) <= 1 && /^Alle [4-9]/.test(m.knopf), JSON.stringify(m));
+    await gehe(vorher, 900);
+  });
   await schritt("Escape schließt nur das Menü, Enter gehört dem Knopf, der den Fokus hat", async () => {
     await gehe("/abrufen/alle"); await seite.locator(".abruf-frage, .passend").first().waitFor();
     const vorher = await weg(), menue = seite.getByRole("button", { name: /^Mehr/ }).first();

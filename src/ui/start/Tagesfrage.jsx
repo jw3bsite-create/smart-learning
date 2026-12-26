@@ -51,7 +51,10 @@ export function useFehlerVonGestern() {
     .map((s) => aufgabeAusSchluessel(s, { karten, zustaende, stapelVon })).filter(Boolean), [reviews, karten, zustaende, stapelVon, heftWeg]);
 }
 
-/** Am PC: die Fehler nebeneinander. Ein Klick macht einen zur Frage oben. */
+/** So viele stehen am PC nebeneinander, genau in der Breite der Seite; „Alle durchgehen“ nimmt jeden. */
+const FEHLER_VORN = 3;
+
+/** Am PC: die ersten Fehler nebeneinander. Ein Klick macht einen zur Frage oben. */
 export function FehlerKarten({ fehler, ab, setAb }) {
   const { fachVon } = useDaten();
   if (!fehler.length) return null;
@@ -64,7 +67,7 @@ export function FehlerKarten({ fehler, ab, setAb }) {
       <div className="start-zeile"><h2>Fehler von gestern</h2>
         <button type="button" className="textknopf" onClick={() => gehe(rundenOrt({ bruecke: fehler.map((a) => a.schluessel) }).weg)}>{fehler.length === 1 ? "Durchgehen" : "Alle " + fehler.length + " durchgehen"}</button></div>
       <div className="fehler-reihe">
-        {fehler.map((a) => {
+        {fehler.slice(0, FEHLER_VORN).map((a) => {
           const teile = aufgabeTeile(a.karte, a.richtung);
           return (
             <button key={a.schluessel} type="button" className="fehler-karte" aria-pressed={a.schluessel === ab} onClick={() => zeigen(a.schluessel)}>

@@ -152,7 +152,14 @@ Regeln, die man dem Aussehen nicht ansieht.
   Startseite, auch in Runden. Er ist neutral und ohne Linie, Mint gehört dem Abrufen. In Runden
   rückt das Kreuz neben ihn, der Balken bleibt mittig.
 - **(291)** Was die Maus in der Leiste hervorhebt, steht unter `hover: hover` und `pointer: fine`:
-  Am Handy bliebe es nach dem Tippen stehen.
+  Am Handy bliebe es nach dem Tippen stehen. Der Anker schwingt dabei nur einmal klein, immer zu Ende,
+  und ruht dann eine Sekunde (`anstupsen`): Als er der Maus folgte, zappelte er beim Darüberfahren
+  und brach mitten im Schwung ab (26.12.2026).
+- **(292)** Fortschritt und Einschätzung haben am PC eine eigene Anordnung (`rueckblick/…AmPC.jsx`), vom
+  Nutzer am 26.12.2026 aus je zwei Entwürfen gewählt. Groß steht nur, was die Seite beantwortet, der
+  Rest liegt einen Klick entfernt. Die Abschnitte sind dieselben wie am Telefon (`Abschnitte.jsx`,
+  `Gefuehl.jsx`): Was neu dazukommt, muss an beiden Stellen auftauchen. Ein Fach mit weniger als 20
+  sicheren Antworten nennt der Satz nie (`gefuehlJeFach`).
 - **(214)** Taste F blendet die Liste aus (`useOhneListe`, je Gerät), nicht beim Tippen.
 - Am PC öffnet `/` gleich einen Stapel. Neue Karten entstehen in der Zeile: Frage, Antwort, Enter.
 - **(116)** Als App installieren: `beforeinstallprompt` wird aufgehoben (`ui/installieren.js`).
