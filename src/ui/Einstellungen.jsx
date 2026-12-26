@@ -12,9 +12,10 @@ import { zeitplanKurz, zeitplanOrdnen } from "../core/pushplan.js";
 import * as erinnerung from "../core/erinnerung.js";
 import * as kurzbefehl from "../core/kurzbefehl.js";
 import * as wolke from "../core/cloud.js";
-import { Zeile, ZurueckKnopf, useMerker } from "./basis.jsx";
+import { Dialog, Knopf, Zeile, ZurueckKnopf, useMerker } from "./basis.jsx";
 import { useZweiSpalten } from "./bedienung.js";
-import { useInstallLage, installieren } from "./installieren.js";
+import HomeAnleitung, { HOME_TITEL } from "./HomeBildschirm.jsx";
+import { amHandy, useInstallLage, installieren } from "./installieren.js";
 import { hinweisen } from "./Rueckfragen.jsx";
 import { abiDatum } from "../core/abitur.js";
 import { useAbitur } from "./abitur.js";
@@ -69,18 +70,21 @@ function useStand() {
   };
 }
 
-/* Anchor auf den Home-Bildschirm oder ins Startmenü; als App läuft es schon. */
+/* Am Telefon der Home-Bildschirm, am PC das Startmenü und der Weg aufs Telefon. Als App läuft es schon. */
 function AlsApp() {
-  const lage = useInstallLage();
-  if (lage === "app") return null;
+  const lage = useInstallLage(), handy = amHandy();
+  const [offen, setOffen] = useState(false);
   const los = async () => {
     if (lage === "frage") { await installieren(); return; }
-    await hinweisen(lage === "apple" ? { titel: "Auf den Home-Bildschirm",
-      text: "Tippe in Safari auf Teilen, das Quadrat mit dem Pfeil. Dann nach unten zu „Zum Home-Bildschirm“ und „Hinzufügen“. Anchor öffnet sich danach wie eine App." }
-      : { titel: "Als App installieren",
-        text: "In Edge oben rechts auf die drei Punkte, dann „Apps“ und „Diese Seite als App installieren“. In Chrome: drei Punkte, „Streamen, speichern und teilen“, „Seite als App installieren“. Anchor steht dann im Startmenü und geht auch ohne Netz." });
+    await hinweisen({ titel: "Als App installieren",
+      text: "In Edge oben rechts auf die drei Punkte, dann „Apps“ und „Diese Seite als App installieren“. In Chrome: drei Punkte, „Streamen, speichern und teilen“, „Seite als App installieren“. Anchor steht dann im Startmenü und geht auch ohne Netz." });
   };
-  return <Zeile name={lage === "apple" ? "Auf den Home-Bildschirm" : "Als App installieren"} onClick={los} />;
+  return (
+    <>
+      {!handy && lage !== "app" && <Zeile name="Als App installieren" onClick={los} />}
+      {(!handy || lage !== "app") && <Zeile name={handy ? "Auf den Home-Bildschirm" : "Auch aufs Handy"} onClick={() => setOffen(true)} />}
+      {offen && <Dialog titel={HOME_TITEL} aufSchliessen={() => setOffen(false)} fuss={<Knopf onClick={() => setOffen(false)}>Schließen</Knopf>}><HomeAnleitung amPC={!handy} /></Dialog>}
+    </>);
 }
 
 export default function Einstellungen({ aufAbgleich, teil = null, stelle = null }) {

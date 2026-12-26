@@ -6,7 +6,8 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { fachStil } from "../../core/aussehen.js";
-import { FACHVORSCHLAEGE, fachDazu, fehlendeFaecher, gleichesFach, schrittDavor } from "../../core/erststart.js";
+import { alsAppGeoeffnet } from "../../core/erinnerung.js";
+import { FACHVORSCHLAEGE, fachDazu, fehlendeFaecher, gleichesFach, nachEinrichtung, schrittDavor } from "../../core/erststart.js";
 import { useDaten } from "../../core/store.jsx";
 import { abiturSetzen, useAbitur } from "../abitur.js";
 import { Wahl } from "../Abitur.jsx";
@@ -14,7 +15,10 @@ import { HakenZeile, Knopf, Symbol, SymbolKnopf } from "../basis.jsx";
 import Cloud from "../einstellungen/Cloud.jsx";
 import ErstellenBlatt from "../Erstellen.jsx";
 import { freieFarbe } from "../Farbwahl.jsx";
+import HomeAnleitung, { HOME_TITEL } from "../HomeBildschirm.jsx";
+import { amHandy } from "../installieren.js";
 import { gehe, jetzigerWeg, START } from "../wege.js";
+import Ankerfeld from "./Ankerfeld.jsx";
 import Probe from "./Probe.jsx";
 import Rahmen from "./Rahmen.jsx";
 
@@ -127,7 +131,27 @@ function Karten({ setzen, fertig, vorher, nurAnsehen, ...rest }) {
   );
 }
 
-export default function Erststart({ stand, setzen, nurAnsehen, abgleichen }) {
+/** Nach der Einrichtung, vor den Hinweisen und den Beispielen: Auf dem iPhone legte man die sonst zweimal an. */
+function Home({ setzen, aufSchliessen }) {
+  const spaeter = () => setzen({ schritt: "hinweise", hinweis: 0 });
+  return (
+    <Rahmen schritt="home" zurueck={null} aufSchliessen={aufSchliessen} fuss={<button type="button" className="abruf-leise" onClick={spaeter}>Später, im Browser weiter</button>}>
+      <h1>{HOME_TITEL}</h1>
+      <HomeAnleitung />
+    </Rahmen>
+  );
+}
+
+/** Was gerade zu sehen ist. Die Karte zur Probe liegt über dem Wasser, danach kommt es wieder. */
+const bildVon = ({ schritt, probe }) => (schritt !== "probe" ? schritt : probe?.note ? "gesunken" : "probe");
+
+/** Das Wasser steht außen und bleibt über alle Schritte dasselbe Element: Nur so geht seine Bewegung weiter, statt neu zu beginnen. */
+export default function Erststart(p) {
+  const bild = bildVon(p.stand);
+  return <div className={"erststart " + bild}><Ankerfeld schritt={bild} /><Schritt {...p} /></div>;
+}
+
+function Schritt({ stand, setzen, nurAnsehen, abgleichen }) {
   const { faecher, fachAnlegen } = useDaten();
   const abi = useAbitur();
   const vorhanden = useRef(faecher);
@@ -161,7 +185,7 @@ export default function Erststart({ stand, setzen, nurAnsehen, abgleichen }) {
   const fertig = async (hin = true) => {
     await einrichten();
     if (hin && jetzigerWeg() !== START) gehe(START);
-    setzen({ schritt: "hinweise", hinweis: 0 });
+    setzen({ schritt: nachEinrichtung({ amHandy: amHandy(), alsApp: alsAppGeoeffnet() }), hinweis: 0 });
   };
 
   const davor = schrittDavor(stand.schritt);
@@ -173,6 +197,7 @@ export default function Erststart({ stand, setzen, nurAnsehen, abgleichen }) {
     const da = () => { if (jetzigerWeg() !== START) gehe(START); setzen({ schritt: "fertig" }); };
     return <Rahmen schritt="konto" zurueck={rest.zurueck}><h1>Anmelden</h1><Cloud aufAbgleich={abgleichen} aufAngemeldet={da} /></Rahmen>;
   }
+  if (stand.schritt === "home") return <Home {...rest} />;
   if (stand.schritt === "abi") return <Abi {...rest} />;
   if (stand.schritt === "faecher") return <Faecher {...rest} />;
   if (stand.schritt === "karten") return <Karten {...rest} nurAnsehen={nurAnsehen} fertig={fertig} vorher={einrichten} />;

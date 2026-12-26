@@ -228,6 +228,14 @@ export const FRAGEN = [
     antwort: ["Unter Einstellungen, „Einführung noch einmal ansehen“. Sie zeigt nur und ändert nichts an deinen Fächern, Karten und Einstellungen."],
   },
   {
+    id: "beispiele", gruppe: "karten",
+    frage: "Was sind die Beispieldaten?",
+    antwort: [
+      "Erfundene Karten passend zu deinen Fächern, mit zwölf Wochen Verlauf. So kannst du jede Seite ansehen, bevor du eigene Karten hast.",
+      "Du findest sie unter Einstellungen, Erweitert. Entferne sie dort vor dem ersten Abgleich, sonst wandern sie auf deine anderen Geräte. Was du selbst angelegt hast, bleibt.",
+    ],
+  },
+  {
     id: "lueckentext", gruppe: "karten",
     frage: "Wie lege ich einen Lückentext an?",
     antwort: [
@@ -435,6 +443,14 @@ export const FRAGEN = [
     antwort: [
       "Am zuverlässigsten über die App Kurzbefehle: Unter Einstellungen, Erinnerung steht Schritt für Schritt, wie du die Automation anlegst. Sie fragt zu deinen Zeiten, ob etwas fällig ist, und meldet sich nur dann.",
       "Zeiten stellst du je Wochentag ein, auch mehrmals am Tag.",
+    ],
+  },
+  {
+    id: "home-bildschirm", gruppe: "geraete",
+    frage: "Wie kommt Anchor auf den Home-Bildschirm?",
+    antwort: [
+      "Am Handy unter Einstellungen, „Auf den Home-Bildschirm“, am PC unter „Auch aufs Handy“. Dort steht der Weg für iPhone und Android.",
+      "Auf dem iPhone hat die App auf dem Home-Bildschirm einen eigenen Speicher und fängt leer an. Deine Karten nimmst du über die Cloud oder eine Sicherung mit. Auf Android ist alles schon da.",
     ],
   },
   {

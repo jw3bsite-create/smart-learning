@@ -12,8 +12,7 @@
 .ueben-leer { display: flex; flex-direction: column; justify-content: flex-end; }
 .ueben-leer h1 { margin: 0 0 12px; }
 .ueben-leer p { margin: 0; }
-.ueben-unten { position: sticky; bottom: 0; z-index: 10; width: 100%; max-width: 612px; margin: 0 auto; padding: 20px var(--seite) max(24px, calc(var(--unten) + 8px)); text-align: center;
-  background: linear-gradient(transparent, var(--grund) 20px); }
+.ueben-unten { position: sticky; bottom: 0; z-index: 10; width: 100%; max-width: 612px; margin: 0 auto; padding: 0 var(--seite) max(24px, calc(var(--unten) + 8px)); text-align: center; background: var(--grund); }
 .ueben-frage-dazu { margin: 0 0 12px; font-size: var(--s17); }
 
 /* Urteil über der Lösung. */

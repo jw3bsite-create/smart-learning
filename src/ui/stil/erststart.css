@@ -5,25 +5,53 @@
 .erst-kopf > span.dehnen { text-align: center; }
 .erst-kopf > .textknopf { padding: 0 12px; font-size: var(--s16); }
 .erst-gegen { flex: none; width: 48px; }
-.erst-inhalt { padding-top: 28px; }
+.erst-inhalt { padding: 28px 0 24px; }
 .erst-inhalt > h1 { margin-bottom: 12px; font-size: calc(40px * var(--gr)); line-height: 1.06; text-wrap: balance; }
 .erst-inhalt > h1 + p { margin: 0 0 26px; font-size: var(--s18); line-height: 1.4; }
 /* Passt nicht alles auf den Schirm, bleibt der große Knopf trotzdem stehen. */
-.erst-fuss { position: sticky; bottom: 0; z-index: 1; margin: auto calc(-1 * var(--seite)) 0; padding: 24px var(--seite) max(34px, calc(var(--unten) + 8px)); background: linear-gradient(transparent, var(--grund) 24px); }
+.erst-fuss { position: sticky; bottom: 0; z-index: 1; margin: auto calc(-1 * var(--seite)) 0; padding: 0 var(--seite) max(34px, calc(var(--unten) + 8px)); background: var(--grund); }
 .abi .abi-wahl { margin-top: 28px; } .abi .abi-tage { margin: 34px 0 22px; }
 .abi .abi-tage strong { font-size: calc(92px * var(--gr)); }
 
-/* Die Linien: am Telefon nur beim Willkommen, am PC links neben jedem Schritt. */
-.erst-linien { position: absolute; inset: 0 0 auto; height: 52dvh; overflow: hidden; color: var(--neben); }
-.erst-linien .lote { position: absolute; inset: 0; opacity: 0.6; }
-.erst-anker { position: absolute; left: 50%; top: 0; height: 100%; width: 44px; margin-left: -22px; color: var(--akzent-text); transform: translateY(var(--tief)); transition: transform calc(0.9s * var(--wechsel)) cubic-bezier(0.2, 0, 0.1, 1); }
-.erst-anker > i { position: absolute; left: 50%; bottom: 40px; width: 1.5px; height: 200%; margin-left: -0.75px; background: currentColor; }
-.erst-anker > svg { position: absolute; left: 0; bottom: 0; overflow: visible; }
+/* Das Wasser: am Telefon nur beim Willkommen, am PC links neben jedem Schritt. Seine Farben kommen aus core/ankerfeld.js, dunkel ist es immer. */
+.ankerfeld { position: absolute; inset: 0 0 auto; height: 52dvh; overflow: hidden; contain: strict; color: var(--anker-wasser); pointer-events: none; }
+.ankerfeld i { display: block; }
+.af-wasser, .af-licht, .af-welt, .af-lot { position: absolute; will-change: transform; }
+.af-wasser { inset: 0 0 auto; }
+.af-licht { left: -20%; top: -10%; width: 140%; height: 70%; background: radial-gradient(50% 72% at 50% 8%, color-mix(in srgb, var(--linie-wasser) 20%, transparent), color-mix(in srgb, var(--linie-wasser) 7%, transparent) 45%, transparent); }
+.af-welt { inset: 0; }
+.af-linie { position: absolute; top: 0; width: 1.4px; margin-left: -0.7px; transform-origin: 50% 0; color: color-mix(in srgb, var(--linie-wasser) 72%, var(--anker-wasser)); background: linear-gradient(transparent, currentColor); opacity: 0.66; }
+.af-linie.neigt { will-change: transform; }
+.af-linie::after { content: ""; position: absolute; left: 50%; bottom: -3px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: currentColor; }
+.af-linie.fern { width: 1px; margin-left: -0.5px; opacity: 0.26; } .af-linie.fern::after { width: 4px; height: 4px; margin-left: -2px; bottom: -2px; }
+.af-tier { position: absolute; } .af-tier svg { display: block; overflow: visible; }
+.af-blase { position: absolute; left: 50%; top: 0; border: 1px solid var(--linie-wasser); border-radius: 50%; opacity: 0; }
+/* Schnur und Anker sind ein Pendel, aufgehängt am oberen Rand des Feldes. Der Anker dreht sich um seinen Ring. */
+.af-lot { left: 50%; top: 0; width: 0; height: 0; --gross: clamp(54px, 14vmin, 80px); }
+.af-lot > i { position: absolute; left: -0.75px; bottom: 6px; width: 1.5px; height: 150vh; background: currentColor; }
+.af-anker { position: absolute; width: var(--gross); height: var(--gross); left: calc(var(--gross) / -2); top: calc(var(--gross) * -0.0708); transform-origin: 50% 7.08%; overflow: visible; }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-ruhig="ja"]) .af-tier { animation: af-treibt var(--d) ease-in-out infinite alternate paused; }
+  :root:not([data-ruhig="ja"]) .af-tier.treibt { animation-play-state: running; }
+}
+@keyframes af-treibt { to { transform: translate(var(--dx), -9px); } }
 .erststart.willkommen .erst-inhalt { margin-top: auto; }
 .erststart.willkommen .erst-inhalt > p { margin-bottom: 0; }
 .erststart.willkommen .erst-fuss { margin-top: 0; }
 .erststart.willkommen .erst-kopf { position: absolute; inset: 0 var(--seite) auto; }
-@media (max-width: 860px) { .erststart:not(.willkommen) > .erst-linien { display: none; } }
+/* Nach „Loslegen“ steht der nächste Schritt sofort da, dahinter sinkt der Anker weg und das Wasser vergeht. */
+@media (max-width: 860px) {
+  .ankerfeld { transition: opacity calc(0.25s * var(--wechsel)) ease-out; }
+  .ankerfeld::after { content: ""; position: absolute; inset: 60% 0 0; background: linear-gradient(transparent, var(--grund)); }
+  :root[data-hell="ja"] .ankerfeld::after { content: none; }
+  .af-welt { transition: opacity calc(0.25s * var(--wechsel)) ease-out; } .erststart:not(.willkommen) .af-welt { opacity: 0; transition-duration: calc(0.12s * var(--wechsel)); }
+  .erststart:not(.willkommen) > .ankerfeld { opacity: 0; visibility: hidden; transition: opacity calc(0.4s * var(--wechsel)) ease-in, visibility 0s calc(0.4s * var(--wechsel)); }
+  .erststart:not(.willkommen) .af-tier.treibt { animation-play-state: paused; }
+}
+
+/* Hier gibt es kein Zurück, also keinen Kopf, der oben Platz hielte. */
+.home .erst-inhalt { padding-top: calc(var(--kopf-oben) + 26px); } .home .erst-inhalt > h1 { font-size: calc(34px * var(--gr)); text-wrap: balance; }
+.home .erst-kopf + .erst-inhalt { padding-top: 0; }
 
 .erst-faecher { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 10px; }
 .erst-fach { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; min-height: 52px; padding: 6px 12px 6px 15px; border-radius: 20px; background: var(--flaeche); color: var(--text); font-size: var(--s17); font-weight: 500; line-height: 1.2; text-align: left; transition: background var(--kurz); }
@@ -87,9 +115,10 @@
 
 /* Kurze Telefone: Alles rückt zusammen, damit nichts ungesehen unter dem Knopf liegt. */
 @media (max-width: 860px) and (max-height: 740px) {
-  .erst-inhalt { padding-top: 6px; } .erst-inhalt > h1 { margin-bottom: 8px; font-size: calc(32px * var(--gr)); } .erst-inhalt > h1 + p { margin-bottom: 14px; font-size: var(--s17); line-height: 1.3; }
-  .erst-fuss { padding: 16px var(--seite) max(16px, var(--unten)); }
+  .erst-inhalt { padding: 6px 0 16px; } .erst-inhalt > h1 { margin-bottom: 8px; font-size: calc(32px * var(--gr)); } .erst-inhalt > h1 + p { margin-bottom: 14px; font-size: var(--s17); line-height: 1.3; }
+  .erst-fuss { padding-bottom: max(16px, var(--unten)); }
   .abi .abi-wahl { margin-top: 14px; } .abi .abi-tage { margin: 16px 0 8px; } .abi .abi-tage strong { font-size: calc(60px * var(--gr)); } .abi .abi-tage .neben { margin-top: 2px; } .abi .abi-termin { min-height: 52px; }
+  .home .erst-inhalt { padding-top: calc(var(--kopf-oben) + 8px); } .home .erst-inhalt > h1 { font-size: calc(28px * var(--gr)); } .home .home-schritte li { min-height: 54px; padding-block: 7px; font-size: var(--s17); } .home .home-schritte { margin-top: 10px; } .home .home-anleitung > p { margin-bottom: 14px; font-size: var(--s17); } .home .home-anleitung > .home-danach { margin: 8px 0 0; font-size: var(--s16); }
   .erst-weg { min-height: 78px; padding-block: 8px; }
   .gesunken .erst-inhalt { padding-top: 0; } .gesunken .erst-inhalt > h1 { margin: 14px 0 6px; font-size: calc(26px * var(--gr)); } .gesunken .erst-inhalt > p { margin-bottom: 4px; font-size: var(--s16); line-height: 1.3; }
   .erst-wasser .tiefen li { grid-template-columns: 84px minmax(0, 1fr) 40px; gap: 12px; min-height: 58px; padding-block: 3px; } .erst-wasser .tiefen svg { max-width: 84px; max-height: 50px; }
@@ -106,15 +135,18 @@
 /* Am PC: links die Linien, rechts der Schritt, der Knopf gleich darunter. */
 @media (min-width: 861px) {
   .erststart { display: grid; grid-template-columns: minmax(300px, 40%) minmax(0, 1fr); }
-  .erst-linien { position: relative; height: 100dvh; background: var(--flaeche); }
+  .ankerfeld { position: sticky; top: 0; height: 100dvh; }
+  /* Die Karte zur Probe füllt den Schirm. */
+  .erststart.probe { display: block; } .erststart.probe > .ankerfeld { display: none; }
   .erst-seite { max-width: 640px; justify-content: center; padding: 104px 40px 48px; }
   .erst-kopf, .erststart.willkommen .erst-kopf { position: absolute; top: 24px; left: 40px; right: 40px; margin: 0; padding: 0; height: 56px; }
   .erst-kopf .abruf-balken { max-width: 260px; margin-inline: auto; }
-  .erst-inhalt { padding-top: 0; } .erst-inhalt > h1 { font-size: calc(48px * var(--gr)); }
+  .erst-inhalt { padding: 0; } .erst-inhalt > h1 { font-size: calc(48px * var(--gr)); }
   .erststart.willkommen .erst-inhalt, .erst-fuss { margin-top: 0; }
-  .erst-fuss { position: static; padding: 32px var(--seite) 0; background: none; } .erst-fuss .knopf { max-width: 420px; } .erst-fuss .abruf-leise { max-width: 420px; }
+  .erst-fuss { position: static; padding: 32px var(--seite) 0; } .erst-fuss::before { content: none; } .erst-fuss .knopf { max-width: 420px; } .erst-fuss .abruf-leise { max-width: 420px; }
   .faecher .erst-seite { max-width: 780px; } .erst-faecher { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
   .erst-eigenes, .faecher .erst-inhalt > .knopf { max-width: 420px; }
+  .home .erst-inhalt { padding-top: 0; }
   .gesunken .erst-inhalt { padding-top: 0; } .erst-wasser { margin: 0; border-radius: 28px; } .erst-wasser .tiefen { border-radius: 0; } .erst-wasser .tiefen li { min-height: clamp(62px, 9.5dvh, 90px); }
   .erst-probe > .erst-kopf { position: relative; inset: auto; height: 88px; padding: 24px 40px 0; }
   .erst-probe .erst-blase { width: min(652px, 100%); margin-inline: auto; }

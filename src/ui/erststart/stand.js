@@ -6,6 +6,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useDaten } from "../../core/store.jsx";
+import { alsAppGeoeffnet } from "../../core/erinnerung.js";
 import { erststartLage } from "../../core/erststart.js";
 import { useAbiFrage } from "../abitur.js";
 import { useMerker } from "../basis.jsx";
@@ -28,7 +29,7 @@ export function useErststart() {
   const laeuft = useRef(false);
   const nurAnsehen = Boolean(probe);
   const lage = !bereit ? null : erststartLage(nurAnsehen ? { stand: probe }
-    : { stand, abi, leer: ![faecher, ordner, stapel, karten, sitzungen].some(da), stapelDa: da(stapel), laeuft: laeuft.current });
+    : { stand, abi, leer: ![faecher, ordner, stapel, karten, sitzungen].some(da), stapelDa: da(stapel), laeuft: laeuft.current, alsApp: alsAppGeoeffnet() });
   laeuft.current = lage === "einrichten";
   const setzen = useCallback((teil) => {
     const neu = (alt) => ({ ...(alt || { schritt: "willkommen" }), ...teil });

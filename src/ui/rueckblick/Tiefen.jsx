@@ -1,11 +1,12 @@
 /*
  * Die vier Stufen von „Was sitzt“ als Schichten Wasser. Wer darin wohnt und
- * die Farbe der Schicht gehören zur Zeichnung (core/fischbild.js), nicht zum
+ * die Farbe der Schicht (core/tauchgang.js) gehören zur Zeichnung, nicht zum
  * gewählten Erscheinungsbild.
  */
 
 import React from "react";
 import { QUALLE, QUALLE_FELD, SCHWARM, SCHWARM_FELD, fischlein } from "../../core/fischbild.js";
+import { SCHICHTEN } from "../../core/tauchgang.js";
 import { Fisch } from "../Fisch.jsx";
 
 const Nachbar = ({ feld, breite, farbe, bild }) => (
@@ -14,18 +15,18 @@ const Nachbar = ({ feld, breite, farbe, bild }) => (
 
 /* In der Reihenfolge der Stufen, von oben nach unten. */
 const BEWOHNER = [
-  ["#0f4a57", "noch an der Oberfläche", <Nachbar feld="0 0 34 18" breite={34} farbe="#5fb3a6" bild={fischlein(0, 2, 1.4)} />],
-  ["#0b3743", "der Schwarm", <Nachbar feld={SCHWARM_FELD} breite={88} farbe="#4fa79c" bild={SCHWARM} />],
-  ["#072632", "die Qualle", <Nachbar feld={QUALLE_FELD} breite={48} farbe="#3d8f8c" bild={QUALLE} />],
-  ["#03141b", "der Anglerfisch", <Fisch licht={0.9} miene="froh" breite={112} />],
+  ["noch an der Oberfläche", <Nachbar feld="0 0 34 18" breite={34} farbe="#5fb3a6" bild={fischlein(0, 2, 1.4)} />],
+  ["der Schwarm", <Nachbar feld={SCHWARM_FELD} breite={88} farbe="#4fa79c" bild={SCHWARM} />],
+  ["die Qualle", <Nachbar feld={QUALLE_FELD} breite={48} farbe="#3d8f8c" bild={QUALLE} />],
+  ["der Anglerfisch", <Fisch licht={0.9} miene="froh" breite={112} />],
 ];
 
 export default function Tiefen({ stufen }) {
   return (
     <ul className="tiefen">
       {stufen.map((s, i) => {
-        const [tiefe, wer, bild] = BEWOHNER[i];
-        return <li key={s.name} style={{ "--tiefe": tiefe }}>{bild}<div><strong>{s.name}</strong><span>{wer}</span></div>{s.anzahl !== undefined && <b>{s.anzahl}</b>}</li>;
+        const [wer, bild] = BEWOHNER[i];
+        return <li key={s.name} style={{ "--tiefe": SCHICHTEN[i] }}>{bild}<div><strong>{s.name}</strong><span>{wer}</span></div>{s.anzahl !== undefined && <b>{s.anzahl}</b>}</li>;
       })}
     </ul>
   );

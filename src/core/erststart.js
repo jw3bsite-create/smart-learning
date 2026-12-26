@@ -1,6 +1,6 @@
 /*
  * Der erste Start: Willkommen, Abiturjahr, Fächer, erste Karten, eine Karte zur
- * Probe, fünf Hinweise. Hier steht, wann er erscheint, was angelegt wird und
+ * Probe, am Telefon der Home-Bildschirm, fünf Hinweise. Hier steht, wann er erscheint, was angelegt wird und
  * wann später ein Konto angeboten wird. Gezeichnet wird in ui/erststart/.
  *
  * Der Stand `{ schritt, abi, faecher, eigene, probe, hinweis }` liegt im Gerät
@@ -10,7 +10,7 @@
 
 import { KONFIDENZ, NOTEN } from "./fsrs.js";
 
-/** Die Schritte der Einrichtung. Danach kommen "hinweise" und "fertig". */
+/** Die Schritte der Einrichtung. Danach kommen "home", "hinweise" und "fertig". */
 const EINRICHTUNG = ["willkommen", "konto", "abi", "faecher", "karten", "probe"];
 /** Die drei, die der Balken oben zählt. */
 export const GEZAEHLT = ["abi", "faecher", "karten"];
@@ -18,20 +18,26 @@ const DAVOR = { konto: "willkommen", abi: "willkommen", faecher: "abi", karten: 
 export const schrittDavor = (schritt) => DAVOR[schritt] || null;
 
 /**
- * Was beim Öffnen zu zeigen ist: null | "warten" | "einrichten" | "hinweise".
+ * Was beim Öffnen zu zeigen ist: null | "warten" | "einrichten" | "home" | "hinweise".
  * `stand`     der gemerkte Stand oder null
  * `abi`       ob nach dem Abitur schon gefragt wurde: null (ja) | "fragen" | "warten"
  * `leer`      nichts angelegt und nie gelernt
  * `stapelDa`  es gibt einen Stapel, etwa nach dem Anmelden über einen Link
  * `laeuft`    die Einrichtung ist gerade zu sehen und legt vielleicht selbst einen an
+ * `alsApp`    Anchor läuft schon vom Home-Bildschirm
  */
-export function erststartLage({ stand, abi, leer, stapelDa, laeuft = false }) {
+export function erststartLage({ stand, abi, leer, stapelDa, laeuft = false, alsApp = false }) {
   if (stand?.schritt === "fertig") return null;
+  /* Auf Android teilen sich Browser und App den Speicher: Wer sie von hier aus öffnet, hat es getan. */
+  if (stand?.schritt === "home") return alsApp ? "hinweise" : "home";
   if (stand?.schritt === "hinweise") return "hinweise";
   if (EINRICHTUNG.includes(stand?.schritt)) return stapelDa && !laeuft ? null : "einrichten";
   if (!abi || !leer) return null;
   return abi === "warten" ? "warten" : "einrichten";
 }
+
+/** Was nach der Einrichtung kommt: am Telefon und Tablet einmal der Home-Bildschirm, solange Anchor im Browser läuft. */
+export const nachEinrichtung = ({ amHandy, alsApp }) => (amHandy && !alsApp ? "home" : "hinweise");
 
 /** Zum Antippen, mit den Farben, die sie auch sonst haben. */
 export const FACHVORSCHLAEGE = [

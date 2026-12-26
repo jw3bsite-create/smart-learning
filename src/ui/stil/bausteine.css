@@ -42,6 +42,10 @@
 .symbolknopf.an { color: var(--akzent-text); }
 @media (hover: hover) { .symbolknopf:not(:disabled):hover { background: color-mix(in srgb, currentColor 10%, transparent); } }
 
+/* Ein Fuß, der unten klebt, ist deckend, der weiche Übergang liegt davor: Safari färbt den Streifen hinter
+   seiner Leiste nach der Hintergrundfarbe des Fußes. Hat er keine, nimmt es, was dort gerade liegt, etwa den Knopf. */
+.erst-fuss::before, .ueben-unten::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 24px; background: linear-gradient(transparent, var(--grund)); pointer-events: none; }
+
 /* ----------------------------- Hauptleiste ----------------------------- */
 .leiste-verlauf { position: fixed; left: 0; right: 0; bottom: 0; z-index: 38; pointer-events: none;
   height: calc(var(--leiste-unten) + var(--leiste-hoehe) + 46px);

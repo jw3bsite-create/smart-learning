@@ -24,7 +24,7 @@ export async function pruefen({ adresse, schritt, soll, warte }) {
   await schritt("Alles überspringen: kein Fach, kein Jahr, keine Hinweise", () => geraet({ breite: 360, hoehe: 640 }, async (g) => {
     await g.kurz("Loslegen"); await g.kurz("Ich lerne für etwas anderes"); await g.kurz("Weiter"); await g.kurz("Weiter ohne Fach");
     soll(await g.seite.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "ragt hinaus");
-    await g.kurz("Überspringen"); await g.seite.locator(".hinweis-karte").waitFor(); await g.kurz("Überspringen");
+    await g.kurz("Überspringen"); await g.kurz("Später, im Browser weiter"); await g.seite.locator(".hinweis-karte").waitFor(); await g.kurz("Überspringen");
     await g.seite.locator(".start-leer").waitFor(); await warte(300);
     soll(!(await g.alles()).subjects.length && (await g.merker("abitur")).jahr === null && !(await g.seite.locator(".hinweisrunde").count()), "etwas blieb");
   }));
@@ -54,22 +54,54 @@ export async function pruefen({ adresse, schritt, soll, warte }) {
     soll(!(await seite.locator(".hinweisrunde").count()) && (await seite.evaluate(() => location.hash)) === "#/start", "nicht zu Ende");
   }));
 
-  await schritt("Am PC sinkt der Anker mit jedem Schritt sanft, statt zu springen", () => geraet({ pc: true }, async (g) => {
+  /* Je Bild: wie hoch der Anker hängt, wie weit die Ansicht gefahren ist, wie die Schnur steht. */
+  const mitschreiben = (seite, namen, abstand, dauer) => seite.evaluate(async ([liste, alle, ms]) => {
+    const lage = () => { const m = (w) => new DOMMatrix(getComputedStyle(document.querySelector(w)).transform), l = m(".af-lot"); return { y: Math.hypot(l.e, l.f), k: -m(".af-welt").f, w: Math.atan2(l.b, l.a) * 180 / Math.PI }; };
+    const bilder = [lage()], anfang = performance.now(); let i = 0;
+    while (performance.now() - anfang < ms) {
+      if (i < liste.length && performance.now() - anfang >= i * alle) { const n = liste[i]; i += 1; [...document.querySelectorAll("button")].find((b) => b.innerText.trim() === n || b.getAttribute("aria-label") === n || b.title === n).click(); }
+      await new Promise(requestAnimationFrame); bilder.push(lage());
+    }
+    return bilder;
+  }, [namen, abstand, dauer]);
+  const groesster = (b, k) => Math.max(...b.slice(1).map((x, i) => Math.abs(x[k] - b[i][k])));
+
+  await schritt("Am PC fährt das Wasser mit jedem Schritt tiefer: ein Element, ein Ruck, kleines Schwingen, danach Ruhe", () => geraet({ pc: true }, async (g) => {
+    const { seite } = g;
+    await warte(300); await seite.evaluate(() => { document.querySelector(".ankerfeld").dataset.selbes = "ja"; });
+    const b = await mitschreiben(seite, ["Loslegen"], 0, 1500), von = b[0], bis = b.at(-1);
+    soll(bis.k > von.k + 400, "fährt nicht: " + von.k + " → " + bis.k);
+    soll(Math.min(...b.map((x) => x.y)) < von.y - 3, "kein Ruck nach oben");
+    const neigt = Math.max(...b.map((x) => Math.abs(x.w))); soll(neigt > 0.4 && neigt < 1.5, "neigt sich um " + neigt);
+    await g.kurz("Ich lerne für etwas anderes");
+    /* Schnell vor und zurück: Es lenkt um, statt zu springen. */
+    const s = await mitschreiben(seite, ["Weiter", "Weiter ohne Fach", "Zurück", "Weiter ohne Fach", "Zurück", "Zurück"], 160, 2200);
+    soll(groesster(s, "k") < 330 && groesster(s, "w") < 1, "springt: " + groesster(s, "k") + ", " + groesster(s, "w"));
+    soll(await seite.evaluate(() => document.querySelector(".ankerfeld").dataset.selbes === "ja"), "das Feld ist neu entstanden");
+    /* Steht alles, wird auch nichts mehr geschrieben. */
+    await warte(4200);
+    const n = await seite.evaluate(() => new Promise((f) => { let x = 0; const h = new MutationObserver((l) => { x += l.length; }); h.observe(document.querySelector(".ankerfeld"), { subtree: true, attributes: true }); setTimeout(() => { h.disconnect(); f(x); }, 400); }));
+    soll(n === 0, "rechnet weiter: " + n);
+    soll((await seite.evaluate(() => new DOMMatrix(getComputedStyle(document.querySelector(".af-lot")).transform).b)) === 0, "hängt schief");
+  }));
+
+  await schritt("Mit weniger Bewegung steht das Wasser sofort am Ziel, und kein Tier treibt", () => geraet({ pc: true }, async (g) => {
+    const { seite } = g;
+    await seite.emulateMedia({ reducedMotion: "reduce" }); await warte(200);
+    const b = await mitschreiben(seite, ["Loslegen"], 0, 300);
+    soll(new Set(b.map((x) => Math.round(x.k))).size === 2 && b.every((x) => x.w === 0), "bewegt sich");
+    soll(!(await seite.evaluate(() => document.querySelector(".ankerfeld").getAnimations({ subtree: true }).length)), "ein Tier treibt");
+  }));
+
+  await schritt("Am Handy sinkt der Anker nach „Loslegen“ weg, der nächste Schritt wartet nicht darauf", () => geraet({}, async (g) => {
     const { seite } = g;
     await warte(300);
-    const verlauf = (name) => seite.evaluate(async (n) => {
-      const y = () => Math.round(document.querySelector(".erst-anker").getBoundingClientRect().bottom);
-      const orte = [y()];
-      [...document.querySelectorAll("button")].find((b) => b.innerText.trim() === n).click();
-      for (const ende = performance.now() + 1300; performance.now() < ende;) { await new Promise(requestAnimationFrame); orte.push(y()); }
-      return orte;
-    }, name);
-    for (const name of ["Loslegen", "Ich lerne für etwas anderes", "Weiter", "Weiter ohne Fach"]) {
-      if (name.startsWith("Ich")) { await g.kurz(name); continue; }
-      const o = await verlauf(name), von = o[0], bis = o.at(-1);
-      soll(bis > von + 20, name + ": sinkt nicht, " + von + " → " + bis);
-      soll(new Set(o.filter((y) => y > von + 2 && y < bis - 2)).size >= 3, name + ": springt, " + [...new Set(o)].join(" "));
-    }
+    const b = await mitschreiben(seite, ["Loslegen"], 0, 250);
+    soll(b.at(-1).y > b[0].y + 40, "sinkt nicht: " + b[0].y + " → " + b.at(-1).y);
+    soll(await seite.getByRole("heading", { name: "Wann machst du Abitur?" }).count() === 1, "der Schritt wartet");
+    await warte(500); soll(await seite.evaluate(() => getComputedStyle(document.querySelector(".ankerfeld")).visibility) === "hidden", "das Feld bleibt");
+    await g.kurz("Zurück"); await warte(1800);
+    const y = await seite.evaluate(() => new DOMMatrix(getComputedStyle(document.querySelector(".af-lot")).transform).f); soll(Math.abs(y - b[0].y) < 1, "hängt nicht wieder an seinem Platz: " + y);
   }));
 
   await schritt("Mitbringen bis zum Ende: Der Stapel liegt im Fach, auf der Startseite warten die Hinweise", () => geraet({}, async (g) => {
@@ -82,7 +114,11 @@ export async function pruefen({ adresse, schritt, soll, warte }) {
     await seite.waitForFunction(() => location.hash.startsWith("#/stapel/")); await warte(600);
     const { subjects, sets, cards } = await g.alles();
     soll(subjects.length === 1 && sets[0].subjectId === subjects[0].id && cards.length === 2, [subjects.length, sets.length, cards.length].join());
-    await g.kurz("Zurück"); await seite.locator(".hinweis-karte").waitFor();
+    await g.kurz("Zurück"); await g.titel("Hol dir Anchor auf den Home-Bildschirm.");
+    /* Mit eigenen Karten steht beim iPhone, wie sie mitkommen. */
+    soll(!(await seite.locator(".home-mitnehmen").count()), "auf Android sind sie schon da");
+    await g.kurz("iPhone"); await g.kurz("Cloud einrichten"); await seite.waitForFunction(() => location.hash === "#/einstellungen/cloud"); await seite.locator(".hauptleiste").waitFor();
+    await seite.evaluate(() => { location.hash = "/start"; }); await g.kurz("Später, im Browser weiter"); await seite.locator(".hinweis-karte").waitFor();
   }));
 
   await schritt("Ich habe schon ein Konto: anmelden, die Karten kommen, der Rest entfällt", async () => {
@@ -126,7 +162,7 @@ export async function pruefen({ adresse, schritt, soll, warte }) {
     await g.kurz("Loslegen"); await seite.locator(".abi-jahre .pille").nth(2).click(); await g.kurz("Weiter");
     soll(await seite.locator(".erst-fach[aria-pressed=true]").count() > 0, "eigene Fächer nicht gezeigt");
     await seite.locator(".erst-fach[aria-pressed=false]").first().click(); await seite.locator(".erst-fuss .knopf").click();
-    await seite.getByText("Selbst schreiben").click(); await seite.locator(".hinweis-karte").waitFor();
+    await seite.getByText("Selbst schreiben").click(); await g.kurz("Später, im Browser weiter"); await seite.locator(".hinweis-karte").waitFor();
     for (let i = 0; i < 5; i += 1) { await seite.locator(".hinweis-fuss .knopf").click(); await warte(150); }
     await warte(2500);
     soll(await merker() === vorherMerker, "Merker geändert: " + await merker()); soll(await bild() === vorher, "Bestand geändert");

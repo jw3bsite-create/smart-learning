@@ -35,7 +35,7 @@ const Erklaerung = ({ titel, text }) => <div className="erst-blase" role="note">
 function Gesunken({ probe, zurueck, aufSchliessen, fertig }) {
   const los = () => fertig();
   return (
-    <Rahmen schritt="probe" klasse="gesunken" zurueck={zurueck} aufSchliessen={aufSchliessen} weiter={los} fuss={<Knopf art="voll breit" onClick={los}>Zur Startseite</Knopf>}>
+    <Rahmen schritt="gesunken" zurueck={zurueck} aufSchliessen={aufSchliessen} weiter={los} fuss={<Knopf art="voll breit" onClick={los}>Zur Startseite</Knopf>}>
       <div className="erst-wasser">
         <Tiefen stufen={STUFEN.map((name) => ({ name }))} />
         <div className="erst-lot" aria-hidden="true"><span><i />

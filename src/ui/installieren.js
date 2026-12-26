@@ -5,7 +5,7 @@
  * installieren lässt — und zwar früh, oft bevor React steht. Darum hört
  * diese Datei schon beim Laden zu (aus main.jsx eingebunden) und hebt das
  * Ereignis auf. Safari kennt es nicht: Dort bleibt nur der Weg über
- * Teilen → Zum Home-Bildschirm, und die Einstellungen sagen ihn an.
+ * Teilen → Zum Home-Bildschirm, und ui/HomeBildschirm.jsx sagt ihn an.
  */
 
 import { useSyncExternalStore } from "react";
@@ -35,6 +35,9 @@ export function installLage() {
   if (istApple()) return "apple";
   return "menue";
 }
+
+/** Telefon oder Tablet, auch das iPad, das sich als Mac ausgibt. */
+export const amHandy = () => istApple() || Boolean(window.matchMedia?.("(pointer: coarse)").matches);
 
 function abonnieren(f) { hoerer.add(f); return () => hoerer.delete(f); }
 export function useInstallLage() {

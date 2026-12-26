@@ -95,7 +95,8 @@ export default function App() {
   if (ladefehler) return <Ladefehler text={ladefehler} />;
   if (!bereit) return <Startbild />;
   const ohneLeiste = istVollbild(teile, stapel);
-  if ((erst.lage === "einrichten" || erst.lage === "warten") && !ohneLeiste && !gehtVor(teile)) {
+  const einrichten = erst.lage === "einrichten" || erst.lage === "warten" || (erst.lage === "home" && weg === START);
+  if (einrichten && !ohneLeiste && !gehtVor(teile)) {
     if (erst.lage === "warten") return <Startbild />;
     return <><RueckfragenWurzel /><Suspense fallback={<Startbild />}><Erststart {...erst} abgleichen={abgleichen} /></Suspense></>;
   }

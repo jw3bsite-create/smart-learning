@@ -35,6 +35,8 @@ export const WASSER = {
   tag: ["#11505d", "#0a2e39"], nacht: ["#0b3140", "#061e28"], grund: "#020d12", tiefe: 700,
   linie: "#6ff5c5", anker: "#f7fbfa", schrift: "#b9d6d0", tiere: "#17505b",
 };
+/** Die vier Schichten von „Was sitzt“, von oben nach unten (ui/rueckblick/Tiefen.jsx). */
+export const SCHICHTEN = ["#0f4a57", "#0b3743", "#072632", "#03141b"];
 const WASSER_ROLLEN = {
   "--grund": WASSER.grund, "--flaeche": "#0f2c36", "--leiste": "#17404a", "--gewaehlt": "#2b5a65", "--linie": "#1e4149",
   "--text": "#f7fbfa", "--neben": "#a9c9c3",

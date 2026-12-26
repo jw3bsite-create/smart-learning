@@ -103,7 +103,7 @@ export default function Startseite() {
           <p className="neben oben-12 unten-32">{kommt ? "Anchor holt sie gerade aus der Cloud." : "Leg deinen ersten Stapel an, dann beginnt hier das Abrufen."}</p>
           {faecher.some((f) => !f.deleted) ? <Knopf art="voll breit" onClick={() => erstellenOeffnen()}>Stapel anlegen</Knopf>
             : <Knopf art="voll breit" onClick={() => setNeuesFach(true)}>Erstes Fach anlegen</Knopf>}
-          <Knopf art="breit" className="oben-12" onClick={() => gehe("/einstellungen/erweitert")}>Beispiele ansehen</Knopf>
+          <Knopf art="breit" className="oben-12" onClick={() => gehe("/einstellungen/erweitert/beispiele")}>Beispiele ansehen</Knopf>
           <UmzugHinweis />
         </section>
         {neuesFach && <Suspense fallback={null}><NeuesFach aufSchliessen={() => setNeuesFach(false)} /></Suspense>}

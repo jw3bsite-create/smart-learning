@@ -1,7 +1,7 @@
 /* Der erste Start (core/erststart.js): wann er erscheint und was er anlegt. */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { FACHVORSCHLAEGE, HINWEISE, erststartLage, fachDazu, fehlendeFaecher, kontoAnbieten, probeSatz, schrittDavor } from "../src/core/erststart.js";
+import { FACHVORSCHLAEGE, HINWEISE, erststartLage, fachDazu, fehlendeFaecher, kontoAnbieten, nachEinrichtung, probeSatz, schrittDavor } from "../src/core/erststart.js";
 import { KONFIDENZ, NOTEN } from "../src/core/fsrs.js";
 import { istPersoenlicherMerker } from "../src/core/konto.js";
 
@@ -23,6 +23,15 @@ test("mittendrin geschlossen geht es an derselben Stelle weiter", () => {
   assert.equal(erststartLage({ stand: { schritt: "hinweise" }, abi: null, leer: false, stapelDa: true }), "hinweise");
   assert.equal(erststartLage({ ...neu, stand: { schritt: "fertig" } }), null);
   assert.equal(erststartLage({ ...neu, stand: { schritt: "unbekannt" } }), "einrichten", "Fremdes zählt wie nichts");
+});
+
+test("der Home-Bildschirm kommt nur am Telefon und nur im Browser, auch mit eigenen Karten", () => {
+  assert.equal(nachEinrichtung({ amHandy: true, alsApp: false }), "home");
+  assert.equal(nachEinrichtung({ amHandy: true, alsApp: true }), "hinweise");
+  assert.equal(nachEinrichtung({ amHandy: false, alsApp: false }), "hinweise");
+  const home = { stand: { schritt: "home" }, abi: null, leer: false, stapelDa: true };
+  assert.equal(erststartLage(home), "home");
+  assert.equal(erststartLage({ ...home, alsApp: true }), "hinweise", "auf Android öffnet die App denselben Speicher");
 });
 
 test("kommen Stapel über ein Konto, endet er; legt er selbst einen an, bleibt er bis zum Wechsel", () => {

@@ -1,11 +1,13 @@
 /* Einstellungen › Erweitert: Sprachmodell, Quizlet-Knopf, Beispieldaten. */
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useDaten } from "../../core/store.jsx";
 import * as ki from "../../core/ki.js";
 import * as beispiel from "../../core/beispiel.js";
 import { bestaetigen } from "../Rueckfragen.jsx";
 import { Dialog, Knopf, WahlBlatt, Zeile } from "../basis.jsx";
+import { bewegt } from "../uebergang.js";
+import { gehe, START } from "../wege.js";
 import KnopfAnleitung from "../quizlet/Quizletknopf.jsx";
 import { Auskunft, SchalterZeile, Teil, ZahlZeile } from "./teile.jsx";
 
@@ -20,7 +22,7 @@ function Protokoll({ liste, aufSchliessen }) {
   );
 }
 
-function Sprachmodell() {
+function Sprachmodell({ aufDa }) {
   const [zugang, setZugang] = useState(null);
   const [stand, setStand] = useState(null);
   const [prueft, setPrueft] = useState(false);
@@ -28,7 +30,7 @@ function Sprachmodell() {
   const [protokoll, setProtokoll] = useState([]);
   const [blatt, setBlatt] = useState(null);
   useEffect(() => {
-    ki.zugangLesen().then(setZugang);
+    ki.zugangLesen().then(setZugang).finally(aufDa);
     ki.verbrauchHeute().then(setVerbraucht);
     ki.protokoll(20).then(setProtokoll);
   }, []);
@@ -78,13 +80,33 @@ function Sprachmodell() {
 /*
  * Ein erfundener Bestand mit zwölf Wochen Lernhistorie. Fast alles in Anchor
  * wird erst sichtbar, wenn Wochen dahinterliegen.
+ *
+ * `zeigen`: Man kommt über „Beispiele ansehen“. Dann rollt die Seite hierher,
+ * sobald `bereit` ist, was darüber steht, und der Weg geht zurück zur Startseite.
  */
-function Beispieldaten() {
+function Beispieldaten({ zeigen, bereit }) {
+  const teil = useRef(null), knopf = useRef(null);
   const { neuLaden } = useDaten();
   const [da, setDa] = useState(null);
   const [laeuft, setLaeuft] = useState(false);
   const [meldung, setMeldung] = useState(null);
   useEffect(() => { beispiel.beispieldatenVorhanden().then(setDa); }, []);
+  const hinrollen = () => teil.current?.scrollIntoView({ block: "center", behavior: bewegt() ? "smooth" : "auto" });
+  const los = zeigen && bereit && da !== null, angelegt = zeigen && da && Boolean(meldung?.gut);
+  useEffect(() => {
+    if (!los) return undefined;
+    /* Erst steht die neue Seite, dann rollt sie. */
+    const uhr = setTimeout(() => {
+      hinrollen();
+      teil.current?.querySelector(".knopf")?.focus({ preventScroll: true });
+    }, bewegt() ? 420 : 0);
+    return () => clearTimeout(uhr);
+  }, [los]);
+  useEffect(() => {
+    if (!angelegt) return;
+    knopf.current?.querySelector("button")?.focus({ preventScroll: true });
+    hinrollen();
+  }, [angelegt]);
   const tun = async (arbeit) => {
     setLaeuft(true); setMeldung(null);
     try { setMeldung({ gut: true, text: await arbeit() }); await neuLaden(); }
@@ -98,21 +120,26 @@ function Beispieldaten() {
       tun(async () => { const weg = await beispiel.beispieldatenEntfernen(); setDa(false); return weg.anzahl + " Einträge entfernt."; });
   };
   return (
-    <Teil titel="Beispieldaten" text="Karten passend zu deinen Fächern, mit zwölf Wochen Verlauf, damit du jede Seite ansehen kannst. Entferne sie vor dem ersten Abgleich, sonst wandern sie auf deine anderen Geräte.">
-      {da ? <Zeile name="Beispieldaten entfernen" disabled={laeuft} onClick={entfernen} />
-        : <Zeile name="Beispieldaten anlegen" wert={laeuft ? "einen Moment …" : ""} disabled={laeuft} onClick={anlegen} />}
-      {meldung && <Auskunft gut={meldung.gut}>{meldung.text}</Auskunft>}
-    </Teil>
+    <div ref={teil} className={"beispiele" + (los ? " gezeigt" : "")}>
+      <Teil titel="Beispieldaten" hilfe={zeigen ? "beispiele" : undefined} text="Karten passend zu deinen Fächern, mit zwölf Wochen Verlauf, damit du jede Seite ansehen kannst. Entferne sie vor dem ersten Abgleich, sonst wandern sie auf deine anderen Geräte.">
+        {!da && (zeigen ? <Knopf art="voll breit" disabled={laeuft} onClick={anlegen}>{laeuft ? "Einen Moment …" : "Beispieldaten anlegen"}</Knopf>
+          : <Zeile name="Beispieldaten anlegen" wert={laeuft ? "einen Moment …" : ""} disabled={laeuft} onClick={anlegen} />)}
+        {da && !angelegt && <Zeile name="Beispieldaten entfernen" disabled={laeuft} onClick={entfernen} />}
+        {meldung && <Auskunft gut={meldung.gut} className={angelegt ? "" : undefined}>{meldung.text}</Auskunft>}
+        {angelegt && <div ref={knopf} className="oben-16"><Knopf art="voll breit" onClick={() => gehe(START)}>Zur Startseite</Knopf>
+          <Zeile name="Beispieldaten entfernen" className="oben-8" disabled={laeuft} onClick={entfernen} /></div>}
+      </Teil>
+    </div>
   );
 }
 
-export default function Erweitert() {
-  const [knopf, setKnopf] = useState(false);
+export default function Erweitert({ stelle = null }) {
+  const [knopf, setKnopf] = useState(false), [bereit, setBereit] = useState(false);
   return (
     <>
       <Zeile name="Quizlet-Knopf" unter="holt Stapel mit einem Klick" onClick={() => setKnopf(true)} />
-      <Sprachmodell />
-      <Beispieldaten />
+      <Sprachmodell aufDa={() => setBereit(true)} />
+      <Beispieldaten zeigen={stelle === "beispiele"} bereit={bereit} />
       {knopf && <Dialog titel="Quizlet-Knopf" weit aufSchliessen={() => setKnopf(false)}><KnopfAnleitung /></Dialog>}
     </>
   );

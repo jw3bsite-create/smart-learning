@@ -178,6 +178,21 @@ Regeln, die man dem Aussehen nicht ansieht.
 - **(298)** Beispiele (`core/beispiel.js`) kommen in die Fächer, die es schon gibt; ein zweites „Englisch“
   entsteht nicht. Geographie, Englisch und Deutsch hat jeder, Spanisch und Chemie nur, wer das Fach hat
   (Wunsch vom 26.12.2026). Beim Entfernen bleibt, worin inzwischen Eigenes liegt.
+- **(300)** Das Wasser neben dem ersten Start (`core/ankerfeld.js`, `ui/erststart/Ankerfeld.jsx`) liegt außen um
+  alle Schritte und bleibt dasselbe Element. Entstünde es mit jedem Schritt neu, spränge der Anker. Ein neues
+  Ziel lenkt die laufende Bewegung um. Schnur und Anker sind **ein** Pendel, aufgehängt am oberen Rand; der
+  Anker richtet sich nach der Schnur, sonst wackelt er für sich. Um ihn bleibt eine Gasse von 13 % frei.
+  Steht alles, läuft keine Rechnung weiter. Am Telefon gibt es das Feld nur beim Willkommen.
+- **(301)** „Beispiele ansehen“ führt auf `/einstellungen/erweitert/beispiele`. Nur dieser Weg hebt den Abschnitt
+  hervor, rollt hin und bietet danach die Startseite an. Ohne ihn stand die Zeile ganz unten, und man suchte sie.
+- **(302)** Der Home-Bildschirm (`ui/HomeBildschirm.jsx`, ein Baustein für alle Stellen) kommt nach der Einrichtung
+  und **vor** den Beispielen, einmal, nur am Telefon oder Tablet im Browser. Das iPhone gibt der App dort einen
+  eigenen Speicher: Was in Safari angelegt wurde, fehlt darin, Beispiele legte man also zweimal an. Android
+  teilt den Speicher, darum gilt der Schritt als getan, sobald Anchor als App aufgeht.
+- **(303)** Ein Fuß, der unten klebt, hat eine deckende Hintergrundfarbe in `--grund`; der weiche Übergang liegt
+  als `::before` davor. Safari ab iOS 26 färbt den Streifen hinter seiner Leiste nach dieser Farbe. Hat der
+  Fuß nur einen Verlauf, tastet es das Bild ab und nahm den mintgrünen Knopf (26.12.2026, nachgelesen in
+  WebKit, `LocalFrameView::fixedContainerEdges`).
 - Ein anderer Abschluss als das Abitur käme als eigenes Feld neben `jahr` und `tag` in `abiInForm`
   (`core/abitur.js`): Sätze ohne das Feld blieben Abitur, umzustellen wäre nichts.
 - **(214)** Taste F blendet die Liste aus (`useOhneListe`, je Gerät), nicht beim Tippen.

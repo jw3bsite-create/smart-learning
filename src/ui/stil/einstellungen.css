@@ -37,3 +37,21 @@
 
 .hilfe-antwort p { line-height: 1.55; }
 .hilfe-antwort p + p { margin-top: 12px; }
+
+/* Über „Beispiele ansehen“ leuchtet der Abschnitt einmal auf und bleibt leicht hinterlegt. */
+.beispiele.gezeigt { position: relative; isolation: isolate; margin: 44px -14px 0; padding: 22px 14px 18px; scroll-margin: 90px; }
+.beispiele.gezeigt > .teil { margin-top: 0; } .beispiele.gezeigt .knopf { max-width: 420px; }
+.beispiele.gezeigt::before, .beispiele.gezeigt::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: 28px; background: var(--flaeche); }
+.beispiele.gezeigt::after { background: color-mix(in srgb, var(--akzent) 26%, var(--grund)); opacity: 0; animation: beispiele-leuchten calc(2.4s * var(--wechsel)) ease-in-out calc(0.5s * var(--wechsel)); }
+@keyframes beispiele-leuchten { 35% { opacity: 1; } }
+
+/* Der Weg auf den Home-Bildschirm (ui/HomeBildschirm.jsx). */
+.home-anleitung > p { margin: 0 0 22px; font-size: var(--s18); line-height: 1.4; }
+.home-mitnehmen { margin: 20px 0 0; padding: 16px 20px 10px; border-radius: 24px; background: var(--flaeche); }
+.home-mitnehmen p { margin: 0; font-size: var(--s17); line-height: 1.4; } .home-mitnehmen > div { display: flex; flex-wrap: wrap; gap: 4px 22px; }
+.home-schritte { margin: 18px 0 0; padding: 0; list-style: none; counter-reset: schritt; }
+.home-schritte li { display: flex; align-items: center; gap: 16px; min-height: 64px; padding: 10px 0; border-top: 1px solid var(--linie); font-size: var(--s18); line-height: 1.35; counter-increment: schritt; }
+.home-schritte li:first-child { border-top: 0; }
+.home-schritte li::before { content: counter(schritt); flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--flaeche); font-size: var(--s16); font-weight: 600; font-variant-numeric: tabular-nums; }
+.home-schritte svg { flex: none; margin-left: auto; color: var(--akzent-text); }
+.home-anleitung > .home-danach { margin: 18px 0 0; font-size: var(--s17); }
