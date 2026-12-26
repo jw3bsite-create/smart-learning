@@ -30,6 +30,49 @@ export async function pruefen(w) {
     await seite.locator(".karte-zeile .kz-frage").nth(2).click();
     await seite.getByRole("button", { name: "Kommt nicht dran" }).waitFor();
   });
+  /* Zu sehen ist ein Punkt, wenn an seinen Ecken auch er liegt und nichts anderes. */
+  const verdeckt = () => seite.evaluate(() => [...document.querySelectorAll(".menue button")].filter((b) => {
+    const r = b.getBoundingClientRect();
+    return ![[r.left + 20, r.top + 4], [r.right - 20, r.bottom - 4]].every(([x, y]) => b.contains(document.elementFromPoint(x, y)));
+  }).map((b) => b.innerText));
+  await schritt("Das Menü einer Karte ist immer ganz zu sehen, auch bei der ersten und letzten und im niedrigen Fenster", async () => {
+    for (const height of [900, 560]) {
+      await seite.setViewportSize({ width: 1440, height });
+      for (const zeile of [seite.locator(".karte-zeile").first(), seite.locator(".karte-zeile").last()]) {
+        if (!await zeile.locator(".kz-auf.offen").count()) await zeile.locator(".kz-frage").click();
+        await warte(500);
+        await zeile.getByRole("button", { name: "Mehr zur Karte" }).click(); await warte(300);
+        soll(await seite.locator(".menue button").count() === 4 && !(await verdeckt()).length, "bei " + height + " verdeckt: " + await verdeckt());
+        await seite.keyboard.press("Escape");
+      }
+    }
+    await seite.setViewportSize({ width: 1440, height: 900 });
+  });
+  await schritt("Rechtsklick auf eine Karte: dieselben Punkte, in Textfeldern das Menü des Browsers", async () => {
+    const zeile = seite.locator(".karte-zeile").nth(1), id = (await zeile.getAttribute("id")).slice(6);
+    await zeile.locator(".kz-text").click({ button: "right" }); await warte(200);
+    soll(!(await verdeckt()).length, "verdeckt: " + await verdeckt());
+    await seite.locator(".menue").getByRole("button", { name: "Markieren" }).click(); await warte(300);
+    soll((await ausDb("cards")).find((k) => k.id === id).starred, "nicht markiert");
+    await seite.getByPlaceholder("Neue Frage").click({ button: "right" }); await warte(200);
+    soll(!await seite.locator(".menue").count(), "im Textfeld ging unser Menü auf");
+    await seite.keyboard.press("Escape");
+  });
+  await schritt("Der Anker oben links führt aus der Runde zur Startseite, die Runde bleibt offen", async () => {
+    await gehe("/abrufen/f0"); await seite.locator(".abrufen .einschaetzung").waitFor(); await warte(500);
+    await seite.keyboard.press("2"); await seite.locator(".abrufen .bewertung").waitFor(); await warte(700);
+    await seite.keyboard.press("3"); await seite.locator(".abrufen .einschaetzung").waitFor(); await warte(500);
+    await seite.getByRole("button", { name: "Zur Startseite" }).click(); await warte(900);
+    soll(await weg() === "/start", "Weg: " + await weg());
+    await seite.locator(".fortsetzen").waitFor();
+    await seite.evaluate(() => localStorage.removeItem("kk:abrufRunden")); await w.neuLaden();
+  });
+  await schritt("Unter der Maus hebt sich ein Reiter, der offene bleibt der einzige mit Fläche", async () => {
+    const bild = seite.locator(".reiter").nth(1).locator(".reiter-bild"), stand = () => bild.evaluate((e) => getComputedStyle(e).transform);
+    await seite.mouse.move(700, 500); await warte(300); const ruhig = await stand();
+    await seite.locator(".reiter").nth(1).hover(); await warte(400);
+    soll(await stand() !== ruhig, "nichts hebt sich"); soll(await seite.locator(".reiter.an").count() === 1, "mehr als ein offener");
+  });
   await schritt("Escape schließt nur das Menü, Enter gehört dem Knopf, der den Fokus hat", async () => {
     await gehe("/abrufen/alle"); await seite.locator(".abruf-frage, .passend").first().waitFor();
     const vorher = await weg(), menue = seite.getByRole("button", { name: /^Mehr/ }).first();

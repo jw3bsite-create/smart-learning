@@ -146,9 +146,26 @@ export const FRAGEN = [
     id: "umordnen", gruppe: "karten",
     frage: "Wie ordne ich Karten um?",
     antwort: [
-      "Im Stapel eine Karte kurz gedrückt halten und ziehen, am PC anfassen und ziehen. Das geht auch unter eine andere Überschrift, und die Überschriften selbst lassen sich genauso ziehen.",
+      "Im Stapel eine Karte kurz gedrückt halten und ziehen, am PC anfassen und ziehen. Das geht auch in eine andere Sektion, und die Sektionen selbst lassen sich genauso ziehen.",
       "Es geht nur, wenn „Der Reihe nach“ gewählt ist.",
-      "Beim Bearbeiten ziehst du die Karte an ihrem Griff.",
+      "Beim Bearbeiten fasst du die Karte an einer freien Stelle an, eine Sektion an ihrem Griff.",
+    ],
+  },
+  {
+    id: "sektionen", gruppe: "karten",
+    frage: "Wie teile ich einen Stapel in Sektionen?",
+    antwort: [
+      "Beim Bearbeiten auf das Plus an einer Karte tippen und „Sektion“ wählen. Sie entsteht direkt darunter, und die Karten danach gehören zu ihr, bis die nächste Sektion beginnt. Das Plus oben rechts legt sie ans Ende.",
+      "Eine Sektion ist keine Karte: Sie wird nicht abgefragt. Du kannst sie im Stapel aber einzeln üben.",
+      "Entfernst du eine Sektion, bleiben ihre Karten und gehören zur Sektion davor.",
+    ],
+  },
+  {
+    id: "markieren", gruppe: "karten",
+    frage: "Wie markiere ich Karten?",
+    antwort: [
+      "Im Stapel auf den Stern rechts an der Karte tippen, noch einmal nimmt ihn wieder weg. Am PC erscheint er, sobald die Maus auf der Karte steht. Beim Abrufen geht es über die drei Punkte.",
+      "Markierte Karten kannst du dir im Stapel allein zeigen lassen und in den Übungen allein üben. Auf den Plan wirkt der Stern nicht.",
     ],
   },
   {
@@ -245,6 +262,7 @@ export const FRAGEN = [
       "Karteikarten: Leertaste dreht, Pfeil hoch weiß ich, Pfeil runter noch üben, M mit Mühe.",
       "Neue Karten prüfen: 1, 2, 3 für ja, nur kurz, nein.",
       "Überall: Alt und E öffnet das Plus, Alt und N legt einen leeren Stapel an, Esc schließt. F blendet die Liste links neben einem Stapel oder Fach aus und wieder ein.",
+      "Die rechte Maustaste auf einer Karte öffnet dasselbe Menü wie ihre drei Punkte. Der runde Anker oben links führt von überall zur Startseite, eine offene Runde wartet dort unter „Fortsetzen“.",
       "In jeder Runde steht die ganze Liste hinter den drei Punkten unter „Tasten“.",
     ],
   },

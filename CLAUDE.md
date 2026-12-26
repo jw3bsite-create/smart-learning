@@ -23,7 +23,7 @@ heißt es „Cloud“.
 
 Diese Datei trägt nur, was immer gilt. **Lies vor einer Änderung die Datei ihres
 Bereichs.** Jede Regel hat eine feste Nummer, der Code nennt sie (`Regel 7`,
-`Fallstrick 8`; Fallstricke 1 bis 9 stehen als F1 bis F9). Neue Regeln ab 289.
+`Fallstrick 8`; Fallstricke 1 bis 9 stehen als F1 bis F9). Neue Regeln ab 292.
 
 | Datei | Wann |
 |---|---|
@@ -46,7 +46,7 @@ es so ist. Was der Code selbst sagt, gehört nicht hinein.
 npm install
 npm run dev      # http://localhost:5180
 npm run lint     # maßgeblich; ohne `--ext .js,.jsx` bliebe die Oberfläche ungeprüft
-npm test         # 1273 Prüfungen, ohne Browser
+npm test         # 1277 Prüfungen, ohne Browser
 npm run test:cloud                     # wolke.sql an einem echten Postgres
 npm run test:oberflaeche               # baut und klickt alle Wege durch
 node test-oberflaeche/lauf.mjs stapel punkte    # nur einzelne Bereiche, am fertigen Bau
@@ -123,6 +123,7 @@ src/core/
   model.js, form.js, grenzen.js                  Datenmodell, Türsteher für Fremdes, Obergrenzen
   fsrs.js, lernstand.js, warteschlange.js        Termine; was drankommt; Tageslimits
   rundenbau.js, abruflauf.js, ablauf.js, runde.js, wiedervorlage.js   eine Runde Abrufen
+  menuelage.js                                   wohin ein kleines Menü aufklappt
   startseite.js, stapelliste.js, stapelseite.js, faecherseite.js, punkteseite.js, rueckblick.js
                                                  die Rechnung hinter je einer Seite
   uebungsreihe.js, lernsitzung.js, mischen.js, haerte.js, meteor.js, testbau.js   Übungen
