@@ -54,6 +54,10 @@
 
 - Ein Push auf `main` geht sofort online (Auftrag `veroeffentlichen.yml`: Lint, Prüfungen,
   Klicktest, Bau, GitHub Pages).
+- **(299)** Der Klicktest läuft dort in vier Teilen gleichzeitig (`lauf.mjs --teil 2/4`, verteilt in
+  `test-oberflaeche/teile.mjs`), jeder an genau der Fassung, die danach online geht. Ein neuer Bereich
+  kommt von selbst in einen Teil. Online geht nur, was in allen vier besteht (26.12.2026: vorher
+  dreizehn Minuten, weil alles nacheinander lief). Schneller als der längste Bereich wird es nicht.
 - **(60)** Am PC ist die veröffentlichte Seite die App. `localhost` dient dem Entwickeln und dem
   Umzug (`core/umzug.js`). Daten liegen je Adresse getrennt im Browser; nur Abgleich oder
   Sicherungsdatei verbinden sie.

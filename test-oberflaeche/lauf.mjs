@@ -7,6 +7,7 @@
  *
  *   npm run test:oberflaeche              alles
  *   node test-oberflaeche/lauf.mjs abrufen seiten    nur diese Bereiche
+ *   node test-oberflaeche/lauf.mjs --teil 2/4        ein Viertel davon (teile.mjs)
  *
  * Je Datei in wege/ ein Bereich mit eigenem Browser und erfundenem Bestand
  * (werkzeug/probe/bestand.js); bis zu drei laufen zugleich.
@@ -19,12 +20,14 @@ import { readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { probebestand } from "../werkzeug/probe/bestand.js";
+import { ZUGLEICH, nachDauer, teilLesen } from "./teile.mjs";
 import { oeffnen, server, warte, rundeSpielen } from "./hilfen.mjs";
 
-const ZUGLEICH = 3;
 const ordner = new URL("./wege/", import.meta.url);
 const nur = process.argv.slice(2);
-const bereiche = readdirSync(ordner).filter((d) => d.endsWith(".mjs")).map((d) => d.slice(0, -4)).filter((d) => !nur.length || nur.includes(d));
+const alle = readdirSync(ordner).filter((d) => d.endsWith(".mjs")).map((d) => d.slice(0, -4));
+const bereiche = nur[0] === "--teil" ? teilLesen(nur[1], alle) : nachDauer(alle.filter((d) => !nur.length || nur.includes(d)));
+if (nur[0] === "--teil") console.log("Teil " + nur[1] + ": " + bereiche.length + " von " + alle.length + " Bereichen\n");
 const dienst = await server();
 let fehlgeschlagen = 0;
 

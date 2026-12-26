@@ -22,17 +22,35 @@ concurrency:
   group: pages
   cancel-in-progress: true
 
+# Drei Aufträge zugleich, dann erst hinaus: `bauen` legt die Fassung ab, die
+# später online geht, `pruefen` prüft den Code, `klicktest` klickt genau diese
+# Fassung durch, auf vier Rechner verteilt. Nacheinander dauerte das zuletzt
+# dreizehn Minuten. Scheitert einer, wird nichts veröffentlicht.
 jobs:
   bauen:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
           cache: npm
+      - name: Pakete laden
+        run: npm ci
+      - name: Bauen
+        run: npm run build
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
 
+  pruefen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
       - name: Pakete laden
         run: npm ci
 
@@ -53,17 +71,31 @@ jobs:
       - name: Cloud prüfen
         run: npm run test:cloud
 
-      # Baut die App und klickt die Hauptwege am Handymaß durch. Der Bau in
-      # dist/ ist danach genau der, der veröffentlicht wird.
-      - name: Bauen und durchklicken
-        run: npm run test:oberflaeche
-
-      - uses: actions/upload-pages-artifact@v3
+  klicktest:
+    needs: bauen
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false      # alle Fehler auf einmal sehen, nicht nur den ersten
+      matrix:
+        teil: ["1/4", "2/4", "3/4", "4/4"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
-          path: dist
+          node-version: "22"
+          cache: npm
+      - name: Pakete laden
+        run: npm ci
+      - uses: actions/download-artifact@v4
+        with:
+          name: github-pages
+      - name: Gebaute Fassung auspacken
+        run: mkdir dist && tar -xf artifact.tar -C dist && test -f dist/index.html
+      - name: Durchklicken
+        run: node test-oberflaeche/lauf.mjs --teil ${{ matrix.teil }}
 
   veroeffentlichen:
-    needs: bauen
+    needs: [bauen, pruefen, klicktest]
     runs-on: ubuntu-latest
     permissions:
       pages: write
