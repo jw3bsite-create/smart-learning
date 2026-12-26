@@ -1,8 +1,8 @@
 /*
  * Beispielbestand zum Ausprobieren.
  *
- * Legt einen vollständigen, in sich stimmigen Bestand an: Fächer, Ordner,
- * Stapel, alle vier Kartenarten, Bilder, Entwürfe, Erklärungen,
+ * Legt einen vollständigen, in sich stimmigen Bestand an, passend zu den
+ * Fächern, die es schon gibt: Fächer, Ordner, Stapel, alle vier Kartenarten, Bilder, Entwürfe, Erklärungen,
  * Prüfungssimulationen — und, das ist der Kern, eine erfundene Lernhistorie
  * über zwölf Wochen.
  *
@@ -24,60 +24,10 @@ import { alsDatensatz } from "./lernzeit.js";
 import { lerntagBeginn } from "./util.js";
 import { neuerZustand, bewerteKarte, NOTEN, KONFIDENZ, State } from "./fsrs.js";
 import {
-  KANT_GRUND, KANT_AESTHETIK, KANT_ANALYTIK, KANT_DIALEKTIK,
-  KANT_LUECKEN, KANT_SCHRITTE,
+  ENGLISCH, SPANISCH, SPANISCH_LUECKEN, DEUTSCH, DEUTSCH_LUECKEN, DEUTSCH_SCHRITTE, CHEMIE, CHEMIE_LUECKEN, CHEMIE_SCHRITTE,
   EUROPA, SUEDAMERIKA, AFRIKA, ASIEN, NORDAMERIKA, VORGEMERKT, FLAGGEN,
 } from "./beispiel-stoff.js";
-
-/*
- * Mathematik bleibt hier stehen und wandert nicht in die Stoffdatei: Es sind
- * drei Handvoll Karten, die nur dazu da sind, die Kartenart Mehrschritt auch
- * dort zu zeigen, wo man sie erwartet - beim Rechnen.
- */
-const MATHE_SCHRITTE = [
-  ["Leite f(x) = (3x² + 1)⁵ ab.", [
-    { frage: "Welche Regel greift hier?", antwort: "Die Kettenregel — äußere Ableitung mal innere Ableitung." },
-    { frage: "Äußere Ableitung", antwort: "5 · (3x² + 1)⁴" },
-    { frage: "Innere Ableitung", antwort: "6x" },
-    { frage: "Zusammengesetzt", antwort: "f'(x) = 30x · (3x² + 1)⁴" },
-  ]],
-  ["Bestimme die Extremstellen von f(x) = x³ − 3x.", [
-    { frage: "Erste Ableitung", antwort: "f'(x) = 3x² − 3" },
-    { frage: "Notwendige Bedingung", antwort: "3x² − 3 = 0, also x = 1 und x = −1" },
-    { frage: "Zweite Ableitung", antwort: "f''(x) = 6x" },
-    { frage: "Art der Stellen", antwort: "f''(1) = 6 > 0 → Minimum; f''(−1) = −6 < 0 → Maximum" },
-  ]],
-  ["Berechne das bestimmte Integral von 2x + 3 zwischen 0 und 1.", [
-    { frage: "Stammfunktion", antwort: "F(x) = x² + 3x" },
-    { frage: "Obere Grenze einsetzen", antwort: "F(1) = 1 + 3 = 4" },
-    { frage: "Untere Grenze einsetzen", antwort: "F(0) = 0" },
-    { frage: "Ergebnis", antwort: "4" },
-  ]],
-  ["Leite f(x) = x² · e^x ab.", [
-    { frage: "Welche Regel greift hier?", antwort: "Die Produktregel." },
-    { frage: "Die beiden Ableitungen", antwort: "u = x², u' = 2x; v = e^x, v' = e^x" },
-    { frage: "Einsetzen", antwort: "f'(x) = 2x · e^x + x² · e^x" },
-    { frage: "Ausklammern", antwort: "f'(x) = e^x · (x² + 2x)" },
-  ]],
-  ["Untersuche f(x) = x⁴ − 4x² auf Symmetrie und Nullstellen.", [
-    { frage: "Symmetrie", antwort: "Nur gerade Exponenten → achsensymmetrisch zur y-Achse." },
-    { frage: "Ansatz für die Nullstellen", antwort: "x²·(x² − 4) = 0" },
-    { frage: "Nullstellen", antwort: "x = 0 (doppelt), x = 2 und x = −2" },
-  ]],
-];
-
-const MATHE_LUECKEN = [
-  ["Die Ableitung von sin(x) ist {{cos(x)}}, die von cos(x) ist {{−sin(x)}}.", "Grundableitungen, auswendig."],
-  ["Die Kettenregel lautet: die Ableitung von u(v(x)) ist {{u'(v(x)) · v'(x)}}.", "Äußere mal innere Ableitung."],
-  ["Notwendig für eine Extremstelle ist {{f'(x) = 0}}, hinreichend ein {{Vorzeichenwechsel}} von f'.", "Die zweite Ableitung ist der bequemere, aber nicht der allgemeinere Weg."],
-];
-
-const MATHE_FREI = [
-  ["Produktregel", "(u · v)' = u' · v + u · v'"],
-  ["Quotientenregel", "(u / v)' = (u' · v − u · v') / v²"],
-  ["Hauptsatz der Differential- und Integralrechnung", "Ist F eine Stammfunktion von f, so ist das bestimmte Integral von a bis b gleich F(b) − F(a)."],
-  ["Wendestelle — notwendig und hinreichend", "Notwendig: die zweite Ableitung ist null. Hinreichend: die dritte ist es nicht, oder die zweite wechselt das Vorzeichen."],
-];
+import { FACHVORSCHLAEGE, gleichesFach } from "./erststart.js";
 
 /**
  * Eine Flagge als Blob.
@@ -223,7 +173,6 @@ const mitMarke = (rec) => ({ ...rec, [MARKE]: true });
  */
 const ZAEH = new Set([
   "Benin", "Eswatini", "Elfenbeinküste", "Äquatorialguinea",
-  "Amphibolie der Reflexionsbegriffe", "quid facti und quid juris",
 ]);
 
 /**
@@ -233,8 +182,12 @@ const ZAEH = new Set([
  * Genau daran fehlte es zuerst: Die Reviews trugen die Marke nicht, und beim
  * Entfernen blieben tausend Antworten auf Karten liegen, die es nicht mehr
  * gab. Eine Prüfung hätte das in einer Sekunde gezeigt.
+ *
+ * `vorhandene`: die Fächer des Nutzers. Gibt es eines schon, kommen die Stapel
+ * dorthin, ein zweites „Englisch“ entsteht nicht. Spanisch und Chemie gibt es
+ * nur für den, der das Fach hat; die anderen könnten damit nichts anfangen.
  */
-export function baueBeispieldaten({ jetzt = Date.now() } = {}) {
+export function baueBeispieldaten({ jetzt = Date.now(), vorhandene = [] } = {}) {
   /* Heute ist noch nichts gelernt: Sonst begrüßte die Startseite mit „Genug für heute“. */
   const gesternSpaet = lerntagBeginn(jetzt) - 5 * 3600 * 1000;
   const wuerfel = zufall();
@@ -243,35 +196,33 @@ export function baueBeispieldaten({ jetzt = Date.now() } = {}) {
   const bilder = [];
 
   /* ------------------------------ Fächer ------------------------------- */
-  /* Der Termin liegt in vier Tagen. Damit steht dieses Fach im Endspurt: Die
-     App bietet dann die Cram-Warteschlange an — alles quer durch, ohne
-     Rücksicht auf Termine, ohne Wirkung auf den Lernstand. Ohne einen nahen
-     Termin bekäme man diesen Modus nie zu Gesicht. */
-  const philosophie = mitMarke({
-    ...model.neuesFach("Philosophie", "#8b6bb1"),
-    zielRetention: 0.9, neuProTag: 8,
-    pruefungsdatum: jetzt + 4 * TAG,
-  });
-  const geographie = mitMarke({
-    ...model.neuesFach("Geographie", "#3a8f5f"),
+  const faecher = [];
+  const farbe = (name) => FACHVORSCHLAEGE.find((f) => f.name === name)?.farbe;
+  const meines = (name) => vorhandene.find((f) => !f.deleted && gleichesFach(f.name, name));
+  const fachFuer = (name, zusatz) => {
+    const da = meines(name);
+    if (da) return da;
+    const neu = mitMarke({ ...model.neuesFach(name, farbe(name) || "#3a8f5f"), ...zusatz });
+    faecher.push(neu);
+    return neu;
+  };
+  const geographie = fachFuer("Geographie", {
     zielRetention: 0.88, neuProTag: 20, richtungen: ["td", "dt"],
-  });
-  const mathe = mitMarke({
-    ...model.neuesFach("Mathematik", "#c2643a"),
-    zielRetention: 0.92, neuProTag: 12,
     // Ein Termin in sechs Wochen: daran lässt sich die Verdichtung vor der
     // Prüfung ansehen, ohne auf sie warten zu müssen.
     pruefungsdatum: jetzt + 42 * TAG,
   });
-  const faecher = [philosophie, geographie, mathe];
+  const englisch = fachFuer("Englisch", { zielRetention: 0.9, neuProTag: 10 });
+  /* Der Termin liegt in vier Tagen. Damit steht dieses Fach im Endspurt: Die
+     App bietet dann alles quer durch an, ohne Rücksicht auf Termine und ohne
+     Wirkung auf den Lernstand. Sonst bekäme man das nie zu Gesicht. */
+  const deutsch = fachFuer("Deutsch", { zielRetention: 0.9, neuProTag: 8, pruefungsdatum: jetzt + 4 * TAG });
+  const spanisch = meines("Spanisch"), chemie = meines("Chemie");
 
   /* ------------------------------ Ordner ------------------------------- */
   const wurzel = mitMarke(model.neuerOrdner("Beispiele"));
-  const oPhil = mitMarke(model.neuerOrdner("Philosophie", wurzel.id));
-  const oKant = mitMarke(model.neuerOrdner("Kant — Kritik der reinen Vernunft", oPhil.id));
-  const oGeo = mitMarke(model.neuerOrdner("Erdkunde", wurzel.id));
-  const oMathe = mitMarke(model.neuerOrdner("Mathematik", wurzel.id));
-  const ordner = [wurzel, oPhil, oKant, oGeo, oMathe];
+  const oGeo = mitMarke(model.neuerOrdner("Geographie", wurzel.id));
+  const ordner = [wurzel, oGeo];
 
   /** Legt einen Stapel an und merkt ihn vor. */
   const neuerStapel = (titel, ordnerId, fach, zusatz = {}) => {
@@ -295,45 +246,22 @@ export function baueBeispieldaten({ jetzt = Date.now() } = {}) {
     return k;
   };
 
-  /* ------------------------------- Kant --------------------------------- */
-  /*
-   * Vier Stapel statt eines einzigen, den Abschnitten der Kritik nach. Das ist
-   * keine Ordnungsliebe: Die Warteschlange mischt innerhalb eines Fachs
-   * ohnehin, aber ein Stapel ist die Einheit, in der man übt, sucht und einen
-   * Test schreibt. Wer die Dialektik nachholen will, will nicht die Ästhetik
-   * mitgeliefert bekommen.
-   */
-  const kantStapel = [
-    ["Grundbegriffe", "Die Begriffe, ohne die kein Satz der Kritik verständlich wird.", KANT_GRUND],
-    ["Transzendentale Ästhetik", "Raum und Zeit als Formen der Anschauung — der erste Hauptteil.", KANT_AESTHETIK],
-    ["Transzendentale Analytik", "Kategorien, Deduktion, Schematismus, Grundsätze.", KANT_ANALYTIK],
-    ["Transzendentale Dialektik", "Schein, Ideen, Paralogismen, Antinomien, Gottesbeweise.", KANT_DIALEKTIK],
-  ].map(([name, beschreibung, stoff]) => {
-    const st = neuerStapel("KrV — " + name, oKant.id, philosophie, {
-      description: beschreibung,
-      termLabel: "Begriff", defLabel: "Bedeutung",
-    });
-    for (const [begriff, erklaerung] of stoff)
-      neueKarte(st, {
-        term: begriff, definition: erklaerung,
-        quelle: "Kritik der reinen Vernunft",
-      });
+  /* ----------------------- Je Fach eine Handvoll ------------------------ */
+  const kleinerStapel = (titel, fach, zusatz, { frei = [], luecken = [], wege = [] }) => {
+    const st = neuerStapel(titel, wurzel.id, fach, zusatz);
+    for (const [term, definition, hint = ""] of frei) neueKarte(st, { term, definition, hint });
+    for (const [term, definition] of luecken) neueKarte(st, { term, definition, art: "cloze" });
+    for (const [term, schritte] of wege) neueKarte(st, { term, definition: "", art: "mehrschritt", schritte });
     return st;
-  });
-  const sKant = kantStapel[0];
-
-  /* Zitate und Argumentgänge in einen eigenen Stapel: Sie gehören zu allen
-     Abschnitten und wären in jedem einzelnen falsch aufgehoben. */
-  const sKantZitate = neuerStapel("KrV — Zitate und Argumentgänge", oKant.id, philosophie, {
-    description: "Die Sätze, die man wörtlich können sollte, und die Gedankengänge Schritt für Schritt.",
-    termLabel: "Stelle", defLabel: "Nachweis",
-  });
-  for (const [text, anmerkung] of KANT_LUECKEN)
-    neueKarte(sKantZitate, { term: text, definition: anmerkung, art: "cloze" });
-  for (const [frage, schritte] of KANT_SCHRITTE)
-    neueKarte(sKantZitate, {
-      term: frage, definition: "", art: "mehrschritt", schritte,
-    });
+  };
+  const vokabeln = (sprache, kuerzel) => ({ description: "Ein paar Wörter, in beide Richtungen.",
+    termLabel: sprache, defLabel: "Deutsch", termLang: kuerzel, richtungen: ["td", "dt"] });
+  const sEnglisch = kleinerStapel("Englisch-Vokabeln", englisch, vokabeln("Englisch", "en"), { frei: ENGLISCH });
+  if (spanisch) kleinerStapel("Spanisch-Vokabeln", spanisch, vokabeln("Spanisch", "es"), { frei: SPANISCH, luecken: SPANISCH_LUECKEN });
+  const sDeutsch = kleinerStapel("Deutsch: Grundregeln", deutsch, { description: "Wortarten, Satzglieder und Rechtschreibung.", termLabel: "Frage", defLabel: "Antwort" },
+    { frei: DEUTSCH, luecken: DEUTSCH_LUECKEN, wege: DEUTSCH_SCHRITTE });
+  if (chemie) kleinerStapel("Chemie: Grundlagen", chemie, { description: "Atome, Bindungen, Säuren, Stoffmenge.", termLabel: "Frage", defLabel: "Antwort" },
+    { frei: CHEMIE, luecken: CHEMIE_LUECKEN, wege: CHEMIE_SCHRITTE });
 
   /* --------------------------- Hauptstädte ------------------------------ */
   /*
@@ -405,25 +333,13 @@ export function baueBeispieldaten({ jetzt = Date.now() } = {}) {
       deleted: true, updatedAt: jetzt - 5 * TAG,
     });
 
-  /* ----------------------------- Mathematik ----------------------------- */
-  const sMathe = neuerStapel("Analysis — Ableiten und Integrieren", oMathe.id, mathe, {
-    description: "Rechenwege in Schritten, dazu die Regeln als Lückentext.",
-    termLabel: "Aufgabe", defLabel: "Weg",
-  });
-  for (const [aufgabe, schritte] of MATHE_SCHRITTE)
-    neueKarte(sMathe, { term: aufgabe, definition: "", art: "mehrschritt", schritte });
-  for (const [text, anmerkung] of MATHE_LUECKEN)
-    neueKarte(sMathe, { term: text, definition: anmerkung, art: "cloze" });
-  for (const [frage, antwort] of MATHE_FREI)
-    neueKarte(sMathe, { term: frage, definition: antwort });
-
   /* ========================== Die Vergangenheit ========================= */
 
   const zustaende = [];
   const reviews = [];
   /* Welches Fach zu welchem Stapel gehört — aus den Stapeln selbst gelesen,
      damit ein neuer Stapel nicht vergessen werden kann. */
-  const fachNachId = Object.fromEntries(faecher.map((f) => [f.id, f]));
+  const fachNachId = Object.fromEntries([geographie, englisch, deutsch, spanisch, chemie].filter(Boolean).map((f) => [f.id, f]));
   const fachNach = Object.fromEntries(
     stapelListe.map((st) => [st.id, fachNachId[st.subjectId]]));
   const stapelNach = Object.fromEntries(
@@ -455,7 +371,7 @@ export function baueBeispieldaten({ jetzt = Date.now() } = {}) {
       const ergebnis = historieFuer({
         karte, richtung, setId: karte.setId, subjectId: fach.id, fach,
         beginn, ende, koennen,
-        ueberschaetzt: fach.id === mathe.id,
+        ueberschaetzt: fach.id === deutsch.id,
         wuerfel, zaeh,
       });
       if (!ergebnis) continue;
@@ -561,18 +477,7 @@ export function baueBeispieldaten({ jetzt = Date.now() } = {}) {
    * Generator eine Maschine, die Stapel füllt und nichts lernt.
    */
   const entwuerfe = [
-    [sKant, "Ideal der reinen Vernunft",
-      "Kritik der reinen Vernunft, Transzendentale Dialektik",
-      "Der Begriff eines durchgängig bestimmten einzelnen Wesens, gedacht aus der bloßen Idee — bei Kant die Wurzel der Gottesbeweise, die er anschließend verwirft."],
-    [sKant, "regulativer Gebrauch der Ideen",
-      "Kritik der reinen Vernunft, Anhang zur Dialektik",
-      "Ideen leiten die Forschung als Aufgabe, ohne einen Gegenstand zu bezeichnen. Der konstitutive Gebrauch wäre der Fehler."],
-    [sKant, "Postulate des empirischen Denkens",
-      "Kritik der reinen Vernunft, Analytik der Grundsätze",
-      "Die Grundsätze zur Modalität: möglich, wirklich, notwendig — jeweils in Bezug auf die Bedingungen der Erfahrung, nie auf das Ding selbst."],
-    [sKant, "Architektonik der reinen Vernunft",
-      "Kritik der reinen Vernunft, Methodenlehre",
-      "Die Kunst der Systeme: Erkenntnis wird erst durch die Idee des Ganzen zur Wissenschaft, nicht durch Anhäufung."],
+    [sEnglisch, "to improve", "Englisch, Vokabeln", "verbessern"],
     [sAfrika, "Sahelzone",
       "Erdkunde, Klimazonen",
       "Der Übergangsgürtel zwischen Sahara und Feuchtsavanne — von Mauretanien bis in den Sudan."],
@@ -583,103 +488,37 @@ export function baueBeispieldaten({ jetzt = Date.now() } = {}) {
     ...model.neuerEntwurf({
       setId: stapel.id, term, quelle, vorschlag, herkunft: "ki_vorderseite",
     }),
-    createdAt: jetzt - (6 - i) * 3600 * 1000,
+    createdAt: jetzt - (3 - i) * 3600 * 1000,
   }));
 
   /* ----------------------------- Erklärungen ---------------------------- */
   const erklaerungen = [
     mitMarke({
-      ...model.neueErklaerung({
-        thema: "Warum Kant synthetische Urteile a priori braucht",
-        subjectId: philosophie.id, setId: sKant.id,
-      }),
+      ...model.neueErklaerung({ thema: "Woran man „das“ und „dass“ unterscheidet", subjectId: deutsch.id, setId: sDeutsch.id }),
       fassungen: [
-        { text: "Kant will zeigen, dass Mathematik und Naturwissenschaft sicher sind. Analytische Urteile sind sicher, sagen aber nichts Neues. Erfahrungsurteile sagen etwas Neues, sind aber nicht sicher. Also braucht er eine dritte Art.",
-          zeit: jetzt - 9 * TAG, lueckenZahl: 3 },
-        { text: "Kant sucht nach Urteilen, die zugleich notwendig gelten und die Erkenntnis erweitern. Analytische Urteile gelten notwendig, weil das Prädikat schon im Subjektbegriff steckt — sie erweitern nichts. Urteile aus Erfahrung erweitern, gelten aber nur so weit, wie die Erfahrung reicht, und nie mit Notwendigkeit. Sätze wie „7 + 5 = 12“ oder „jede Veränderung hat eine Ursache“ sind aber beides zugleich. Wie das möglich ist, ist die Leitfrage der Kritik; die Antwort liegt darin, dass Raum, Zeit und die Kategorien Bedingungen jeder möglichen Erfahrung sind und darum von jedem Gegenstand der Erfahrung im Voraus gelten.",
-          zeit: jetzt - 2 * TAG, lueckenZahl: 2 },
+        { text: "„Dass“ mit zwei s steht nach dem Komma, „das“ mit einem s ist der Artikel.", zeit: jetzt - 9 * TAG, lueckenZahl: 2 },
+        { text: "„Das“ ist ein Artikel oder ein Pronomen und lässt sich durch „dieses“ oder „welches“ ersetzen. „Dass“ ist eine Konjunktion und leitet einen Nebensatz ein. Die Probe entscheidet: Passt keines der Ersatzwörter, schreibt man zwei s.", zeit: jetzt - 2 * TAG, lueckenZahl: 1 },
       ],
-      offeneLuecken: [
-        { art: "luecke", stelle: "Bedingungen jeder möglichen Erfahrung",
-          frage: "Woher weißt du, dass es die Bedingungen der Erfahrung sind und nicht bloß Gewohnheiten des Denkens? Was ist Kants Argument an dieser Stelle?" },
-        { art: "ungenau", stelle: "7 + 5 = 12",
-          frage: "Warum ist dieses Urteil nach Kant nicht analytisch? Der Begriff der Summe von 7 und 5 enthält doch die 12 — wie begründet Kant das Gegenteil?" },
-      ],
-      runden: 2,
-      createdAt: jetzt - 9 * TAG,
-    }),
-    mitMarke({
-      ...model.neueErklaerung({
-        thema: "Was die Kettenregel anschaulich bedeutet",
-        subjectId: mathe.id, setId: sMathe.id,
-      }),
-      fassungen: [
-        { text: "Wenn eine Größe von einer zweiten abhängt und die zweite von einer dritten, dann multiplizieren sich die Änderungsraten. Fährt ein Auto doppelt so schnell wie ein anderes und verbraucht bei jeder Geschwindigkeit dreimal so viel, ändert sich der Verbrauch sechsmal so schnell. Genau das steht in der Kettenregel: die äußere Ableitung an der Stelle der inneren Funktion, mal der inneren Ableitung.",
-          zeit: jetzt - 16 * TAG, lueckenZahl: 0 },
-      ],
-      offeneLuecken: [],
-      runden: 1, erledigt: true,
-      createdAt: jetzt - 16 * TAG,
+      offeneLuecken: [{ art: "luecke", stelle: "leitet einen Nebensatz ein",
+        frage: "Auch „das“ kann einen Nebensatz einleiten. Woran erkennst du dann den Unterschied?" }],
+      runden: 2, createdAt: jetzt - 9 * TAG,
     }),
   ];
 
   /* ---------------------------- Prüfungen ------------------------------- */
+  const aufgabe = "Erörtern Sie, ob Handys an Schulen verboten werden sollten.";
+  const kriterien = ["Einleitung führt zum Thema hin", "Mindestens zwei Argumente dafür, mit Beispiel", "Mindestens zwei Argumente dagegen, mit Beispiel", "Eigene Stellungnahme mit Begründung"];
   const pruefungen = [
+    mitMarke({ ...model.neuePruefung({ subjectId: deutsch.id, titel: "Erörterung: Handyverbot", aufgabe, kriterien, minuten: 45 }), zeit: jetzt }),
     mitMarke({
-      ...model.neuePruefung({
-        subjectId: mathe.id,
-        titel: "Analysis — Kurvendiskussion",
-        aufgabe: "Gegeben ist f(x) = x³ − 6x² + 9x.\n\n"
-          + "a) Bestimmen Sie die Nullstellen von f.\n"
-          + "b) Berechnen Sie die Extrempunkte und weisen Sie ihre Art nach.\n"
-          + "c) Bestimmen Sie den Wendepunkt.\n"
-          + "d) Skizzieren Sie den Graphen und beschreiben Sie das Verhalten für "
-          + "x gegen plus und minus unendlich.",
-        kriterien: [
-          "Nullstellen vollständig: x = 0 und x = 3 (doppelt)",
-          "Erste Ableitung korrekt gebildet: f'(x) = 3x² − 12x + 9",
-          "Beide Extremstellen bestimmt: x = 1 und x = 3",
-          "Art der Extrema über die zweite Ableitung nachgewiesen",
-          "Wendepunkt bei x = 2 mit Funktionswert berechnet",
-          "Verhalten im Unendlichen beschrieben und begründet",
-          "Skizze mit beschrifteten Achsen und eingetragenen Punkten",
-        ],
-        minuten: 45,
-        hilfsmittelfrei: true,
-      }),
-      zeit: jetzt,
-    }),
-    mitMarke({
-      ...model.neuePruefung({
-        subjectId: philosophie.id,
-        titel: "Kant — Erörterung der kopernikanischen Wende",
-        aufgabe: "Erläutern Sie, was Kant unter der kopernikanischen Wende "
-          + "versteht, und erörtern Sie, welchen Preis diese Wende für den "
-          + "Erkenntnisanspruch der Metaphysik hat.",
-        kriterien: [
-          "Umkehrung des Verhältnisses von Erkenntnis und Gegenstand benannt",
-          "Bezug auf die Frage nach synthetischen Urteilen a priori",
-          "Unterscheidung von Erscheinung und Ding an sich erläutert",
-          "Der Preis benannt: keine Erkenntnis des Übersinnlichen",
-          "Eigene Stellungnahme mit Begründung",
-        ],
-        minuten: 60,
-      }),
-      text: "Kant kehrt das gewohnte Verhältnis um. Bisher galt: unsere Erkenntnis muss sich nach den Gegenständen richten, und ob sie das trifft, bleibt ungewiss. Kant versucht das Gegenteil: die Gegenstände, sofern wir sie erfahren, richten sich nach den Bedingungen unserer Erkenntnis. Raum und Zeit sind dann keine Eigenschaften der Dinge, sondern Formen unserer Anschauung, und die Kategorien sind keine Funde in der Welt, sondern Regeln des Verstandes.\n\nDaraus folgt, dass allgemeine und notwendige Sätze über Gegenstände der Erfahrung möglich sind, ohne aus der Erfahrung zu stammen. Der Preis ist hoch: Erkenntnis reicht genau so weit wie mögliche Erfahrung. Über das Ding an sich, über Gott, Freiheit und Unsterblichkeit lässt sich nichts wissen.\n\nIch halte den Preis für angemessen, weil die Metaphysik vorher Behauptungen aufstellte, gegen die sich mit gleichem Recht das Gegenteil behaupten ließ.",
-      begonnen: jetzt - 6 * TAG,
-      abgegeben: jetzt - 6 * TAG + 52 * 60000,
-      gebrauchteZeit: 52 * 60000,
+      ...model.neuePruefung({ subjectId: deutsch.id, titel: "Erörterung: Handyverbot, erster Versuch", aufgabe, kriterien, minuten: 45 }),
+      text: "Fast jeder hat heute ein Handy in der Tasche, auch im Unterricht. Darum wird oft über ein Verbot gestritten.\n\nDafür spricht, dass Handys ablenken: Wer eine Nachricht bekommt, hört nicht mehr zu. Außerdem reden Schüler in der Pause mehr miteinander, wenn alle Geräte weg sind.\n\nDagegen spricht, dass man Handys im Unterricht gut gebrauchen kann, etwa zum Nachschlagen.\n\nIch bin gegen ein ganzes Verbot, weil man den richtigen Umgang nur lernt, wenn man ihn üben darf.",
+      begonnen: jetzt - 6 * TAG, abgegeben: jetzt - 6 * TAG + 41 * 60000, gebrauchteZeit: 41 * 60000,
       ergebnis: [
-        { kriterium: "Umkehrung des Verhältnisses von Erkenntnis und Gegenstand benannt",
-          stand: "ja", stelle: "die Gegenstände, sofern wir sie erfahren, richten sich nach den Bedingungen unserer Erkenntnis" },
-        { kriterium: "Bezug auf die Frage nach synthetischen Urteilen a priori",
-          stand: "unklar", stelle: "allgemeine und notwendige Sätze über Gegenstände der Erfahrung" },
-        { kriterium: "Unterscheidung von Erscheinung und Ding an sich erläutert",
-          stand: "unklar", stelle: "Über das Ding an sich … lässt sich nichts wissen" },
-        { kriterium: "Der Preis benannt: keine Erkenntnis des Übersinnlichen",
-          stand: "ja", stelle: "Erkenntnis reicht genau so weit wie mögliche Erfahrung" },
-        { kriterium: "Eigene Stellungnahme mit Begründung",
-          stand: "ja", stelle: "Ich halte den Preis für angemessen, weil" },
+        { kriterium: kriterien[0], stand: "ja", stelle: "Darum wird oft über ein Verbot gestritten" },
+        { kriterium: kriterien[1], stand: "ja", stelle: "Dafür spricht, dass Handys ablenken" },
+        { kriterium: kriterien[2], stand: "unklar", stelle: "etwa zum Nachschlagen" },
+        { kriterium: kriterien[3], stand: "ja", stelle: "Ich bin gegen ein ganzes Verbot, weil" },
       ],
       selbstpruefung: { 2: "nein" },
       zeit: jetzt - 6 * TAG,
@@ -752,7 +591,7 @@ export function baueBeispieldaten({ jetzt = Date.now() } = {}) {
  * → Zusammenfassung dessen, was geschrieben wurde.
  */
 export async function beispieldatenAnlegen({ jetzt = Date.now() } = {}) {
-  const bestand = baueBeispieldaten({ jetzt });
+  const bestand = baueBeispieldaten({ jetzt, vorhandene: await db.all("subjects") });
   for (const [ablage, saetze] of Object.entries(bestand))
     await db.putMany(ablage, saetze);
 
@@ -776,6 +615,25 @@ const ABLAGEN = ["subjects", "folders", "sets", "cards", "media", "cardstates",
   "noten", "lernzeit"];
 
 /**
+ * Fächer, Ordner und Stapel des Beispiels, in denen inzwischen Eigenes liegt:
+ * Wer in „Englisch“ einen eigenen Stapel anlegt, verlöre sonst mit den
+ * Beispielen sein Fach. Sie bleiben und gelten ab da als eigene.
+ */
+async function selbstBenutzt() {
+  const lese = async (ablage) => (await db.all(ablage)).filter((r) => r && !r.deleted);
+  const [karten, stapel, ordner, ...uebrige] = await Promise.all(["cards", "sets", "folders", "noten", "exams", "explanations"].map(lese));
+  const eigen = (r) => r[MARKE] !== true;
+  const behalten = new Set(karten.filter(eigen).map((k) => k.setId));
+  const meine = stapel.filter((s) => eigen(s) || behalten.has(s.id));
+  for (const r of [...meine, ...uebrige.flat().filter(eigen)]) if (r.subjectId) behalten.add(r.subjectId);
+  const nachId = new Map(ordner.map((o) => [o.id, o]));
+  const hinauf = (id) => { for (let o = nachId.get(id); o && !behalten.has(o.id); o = nachId.get(o.parentId)) behalten.add(o.id); };
+  for (const s of meine) hinauf(s.folderId);
+  for (const o of ordner.filter(eigen)) hinauf(o.parentId);
+  return behalten;
+}
+
+/**
  * Entfernt alles Angelegte wieder — endgültig, ohne Grabstein.
  *
  * Ohne Grabstein deshalb, weil Beispieldaten nie in der Wolke sein sollten und
@@ -786,12 +644,15 @@ export async function beispieldatenEntfernen({ trocken = false } = {}) {
   let anzahl = 0;
   const jeAblage = {};
   const zeit = Date.now();
+  const behalten = await selbstBenutzt();
 
   for (const ablage of ABLAGEN) {
     const alle = await db.all(ablage, { mitGeloeschten: true });
     // Was schon einen Grabstein hat, ist weg — es noch einmal zu zaehlen
     // ergaebe die Meldung, es sei etwas entfernt worden, wo nichts mehr war.
-    const treffer = alle.filter((r) => r && r[MARKE] === true && !r.deleted);
+    const markiert = alle.filter((r) => r && r[MARKE] === true && !r.deleted);
+    const treffer = markiert.filter((r) => !behalten.has(r.id));
+    if (!trocken) for (const rec of markiert) if (behalten.has(rec.id)) await db.put(ablage, { ...rec, [MARKE]: false, updatedAt: zeit });
     jeAblage[ablage] = treffer.length;
     anzahl += treffer.length;
     if (trocken) continue;

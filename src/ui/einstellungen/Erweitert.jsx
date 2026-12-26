@@ -98,7 +98,7 @@ function Beispieldaten() {
       tun(async () => { const weg = await beispiel.beispieldatenEntfernen(); setDa(false); return weg.anzahl + " Einträge entfernt."; });
   };
   return (
-    <Teil titel="Beispieldaten" text="Drei Fächer mit zwölf Wochen Verlauf, damit du jede Seite ansehen kannst. Entferne sie vor dem ersten Abgleich, sonst wandern sie auf deine anderen Geräte.">
+    <Teil titel="Beispieldaten" text="Karten passend zu deinen Fächern, mit zwölf Wochen Verlauf, damit du jede Seite ansehen kannst. Entferne sie vor dem ersten Abgleich, sonst wandern sie auf deine anderen Geräte.">
       {da ? <Zeile name="Beispieldaten entfernen" disabled={laeuft} onClick={entfernen} />
         : <Zeile name="Beispieldaten anlegen" wert={laeuft ? "einen Moment …" : ""} disabled={laeuft} onClick={anlegen} />}
       {meldung && <Auskunft gut={meldung.gut}>{meldung.text}</Auskunft>}

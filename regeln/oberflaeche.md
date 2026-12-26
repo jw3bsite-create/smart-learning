@@ -175,6 +175,9 @@ Regeln, die man dem Aussehen nicht ansieht.
 - **(297)** Ein Horcher auf `hashchange` in einer Seite wird einmal angemeldet, nicht bei jedem Zeichnen.
   Das Gerüst horcht zuerst und zeichnet zwischen zwei Horchern neu; wer sich dabei ab- und wieder
   anmeldet, wird übergangen (26.12.2026).
+- **(298)** Beispiele (`core/beispiel.js`) kommen in die Fächer, die es schon gibt; ein zweites „Englisch“
+  entsteht nicht. Geographie, Englisch und Deutsch hat jeder, Spanisch und Chemie nur, wer das Fach hat
+  (Wunsch vom 26.12.2026). Beim Entfernen bleibt, worin inzwischen Eigenes liegt.
 - Ein anderer Abschluss als das Abitur käme als eigenes Feld neben `jahr` und `tag` in `abiInForm`
   (`core/abitur.js`): Sätze ohne das Feld blieben Abitur, umzustellen wäre nichts.
 - **(214)** Taste F blendet die Liste aus (`useOhneListe`, je Gerät), nicht beim Tippen.

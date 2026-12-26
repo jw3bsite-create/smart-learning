@@ -54,6 +54,24 @@ export async function pruefen({ adresse, schritt, soll, warte }) {
     soll(!(await seite.locator(".hinweisrunde").count()) && (await seite.evaluate(() => location.hash)) === "#/start", "nicht zu Ende");
   }));
 
+  await schritt("Am PC sinkt der Anker mit jedem Schritt sanft, statt zu springen", () => geraet({ pc: true }, async (g) => {
+    const { seite } = g;
+    await warte(300);
+    const verlauf = (name) => seite.evaluate(async (n) => {
+      const y = () => Math.round(document.querySelector(".erst-anker").getBoundingClientRect().bottom);
+      const orte = [y()];
+      [...document.querySelectorAll("button")].find((b) => b.innerText.trim() === n).click();
+      for (const ende = performance.now() + 1300; performance.now() < ende;) { await new Promise(requestAnimationFrame); orte.push(y()); }
+      return orte;
+    }, name);
+    for (const name of ["Loslegen", "Ich lerne für etwas anderes", "Weiter", "Weiter ohne Fach"]) {
+      if (name.startsWith("Ich")) { await g.kurz(name); continue; }
+      const o = await verlauf(name), von = o[0], bis = o.at(-1);
+      soll(bis > von + 20, name + ": sinkt nicht, " + von + " → " + bis);
+      soll(new Set(o.filter((y) => y > von + 2 && y < bis - 2)).size >= 3, name + ": springt, " + [...new Set(o)].join(" "));
+    }
+  }));
+
   await schritt("Mitbringen bis zum Ende: Der Stapel liegt im Fach, auf der Startseite warten die Hinweise", () => geraet({}, async (g) => {
     const { seite } = g;
     await g.kurz("Loslegen"); await g.kurz("Ich lerne für etwas anderes"); await g.kurz("Weiter"); await g.kurz("Englisch"); await g.kurz("Weiter mit 1 Fach");

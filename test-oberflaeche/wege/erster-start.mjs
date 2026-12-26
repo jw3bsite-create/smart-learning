@@ -90,6 +90,8 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, knopf, ausDb,
     await knopf("Beispieldaten anlegen").click();
     for (let i = 0; i < 40 && (await ausDb("sets")).length === 0; i += 1) await warte(250);
     soll((await ausDb("sets")).length > 0, "keine Stapel angelegt");
+    const namen = (await ausDb("subjects")).filter((f) => !f.deleted).map((f) => f.name);
+    soll(new Set(namen).size === namen.length, "Fach doppelt: " + namen.join(", "));
     await gehe("/start");
     await seite.locator(".tagesfrage").waitFor({ timeout: 5000 });
   });

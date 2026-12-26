@@ -15,8 +15,10 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { baueBeispieldaten, MARKE } from "../src/core/beispiel.js";
-import { kartenArt, clozeAnzahl, richtungenFuer, schritteVon } from "../src/core/model.js";
+import "fake-indexeddb/auto";
+import * as db from "../src/core/db.js";
+import { baueBeispieldaten, beispieldatenAnlegen, beispieldatenEntfernen, beispieldatenVorhanden, MARKE } from "../src/core/beispiel.js";
+import { kartenArt, clozeAnzahl, neueKarte, neuerStapel, neuesFach, richtungenFuer, schritteVon } from "../src/core/model.js";
 import { istPlausibel } from "../src/core/kalibrierung.js";
 import { straehne, TAGESPENSUM } from "../src/core/straehne.js";
 import { behaltenskurve, kalibrierung } from "../src/core/kalibrierung.js";
@@ -193,11 +195,54 @@ test("alle fünf Erdteile sind vertreten, Afrika vollständig", () => {
   assert.equal(doppelt, 0, "ein Land steht doppelt im Stapel");
 });
 
-test("die Kritik ist nach ihren Abschnitten geteilt", () => {
-  const titel = bestand.sets.map((s) => s.title);
-  for (const teil of ["Grundbegriffe", "Ästhetik", "Analytik", "Dialektik", "Zitate"])
-    assert.ok(titel.some((t) => t.startsWith("KrV") && t.includes(teil)),
-      "kein Kant-Stapel für " + teil);
+const titelVon = (b) => b.sets.filter((s) => !s.deleted).map((s) => s.title);
+
+test("Englisch und Deutsch sind immer dabei, Spanisch und Chemie nur mit dem Fach", () => {
+  assert.deepEqual(bestand.subjects.map((f) => f.name), ["Geographie", "Englisch", "Deutsch"]);
+  assert.ok(!titelVon(bestand).some((t) => /Spanisch|Chemie|KrV|Analysis/.test(t)));
+  const vorhandene = ["Spanisch", "chemie "].map((n) => neuesFach(n));
+  const mit = baueBeispieldaten({ jetzt: JETZT, vorhandene });
+  for (const [t, f] of [["Spanisch-Vokabeln", vorhandene[0]], ["Chemie: Grundlagen", vorhandene[1]]])
+    assert.equal(mit.sets.find((s) => s.title === t)?.subjectId, f.id, t);
+  assert.equal(mit.subjects.length, 3, "vorhandene Fächer kommen nicht noch einmal");
+});
+
+test("gibt es ein Fach schon, kommt der Stapel dorthin und kein zweites Fach dazu", () => {
+  const vorhandene = [neuesFach("Englisch"), neuesFach("Geografie"), { ...neuesFach("Deutsch"), deleted: true }];
+  const mit = baueBeispieldaten({ jetzt: JETZT, vorhandene });
+  assert.deepEqual(mit.subjects.map((f) => f.name), ["Deutsch"]);
+  assert.equal(mit.sets.find((s) => s.title === "Englisch-Vokabeln").subjectId, vorhandene[0].id);
+  assert.ok(mit.cardstates.some((z) => z.subjectId === vorhandene[1].id));
+});
+
+test("die kleinen Stapel bleiben klein, und keine Karte steht doppelt darin", () => {
+  const mit = baueBeispieldaten({ jetzt: JETZT, vorhandene: [neuesFach("Spanisch"), neuesFach("Chemie")] });
+  for (const t of ["Englisch-Vokabeln", "Spanisch-Vokabeln", "Deutsch: Grundregeln", "Chemie: Grundlagen"]) {
+    const drin = mit.cards.filter((k) => k.setId === mit.sets.find((s) => s.title === t).id).map((k) => k.term);
+    assert.ok(drin.length >= 8 && drin.length <= 16, t + ": " + drin.length);
+    assert.equal(new Set(drin).size, drin.length, t);
+  }
+});
+
+/* Mit einem echten Fach wie „Englisch“ liegt dort bald Eigenes. */
+test("beim Entfernen bleibt, worin inzwischen Eigenes liegt", async () => {
+  const eigenes = { ...neuesFach("Chemie"), id: "eigen" };
+  await db.put("subjects", eigenes);
+  await beispieldatenAnlegen({ jetzt: JETZT });
+  const englisch = (await db.all("subjects")).find((f) => f.name === "Englisch");
+  const meiner = { ...neuerStapel("Unit 1"), subjectId: englisch.id };
+  await db.put("sets", meiner);
+  const mitKarte = (await db.all("sets")).find((s) => s.title === "Deutsch: Grundregeln");
+  const karte = neueKarte(mitKarte.id, "Eigene Frage?", "Eigene Antwort");
+  await db.put("cards", karte);
+  const vorab = await beispieldatenEntfernen({ trocken: true });
+  const weg = await beispieldatenEntfernen();
+  assert.equal(weg.anzahl, vorab.anzahl);
+  assert.deepEqual((await db.all("subjects")).map((f) => f.name).sort(), ["Chemie", "Deutsch", "Englisch"]);
+  assert.deepEqual((await db.all("sets")).map((s) => s.title).sort(), ["Deutsch: Grundregeln", "Unit 1"]);
+  assert.deepEqual((await db.all("cards")).map((k) => k.id), [karte.id]);
+  assert.deepEqual((await db.all("folders")).map((o) => o.name), ["Beispiele"]);
+  assert.equal(await beispieldatenVorhanden(), false);
 });
 
 /*
