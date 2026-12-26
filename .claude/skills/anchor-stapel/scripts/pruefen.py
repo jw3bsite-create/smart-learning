@@ -264,7 +264,7 @@ def tabelle_lesen(inhalt, fehler, hinweise):
         breite = max(len(z) for z in zeilen)
         if breite >= 3:
             spalte.update(abschnitt=0, vorderseite=1, rueckseite=2)
-            hinweise.append("Drei Spalten ohne Kopfzeile: Die erste gilt als Thema (Abschnitt).")
+            hinweise.append("Drei Spalten ohne Kopfzeile: Die erste gilt als Thema (Sektion).")
         else:
             spalte.update(vorderseite=0, rueckseite=1)
     karten, rohe, thema, ohne = [], [], "", 0
