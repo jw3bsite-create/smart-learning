@@ -13,7 +13,7 @@ import { useDaten } from "../../core/store.jsx";
 import { bildAufnehmen, bildWegWennFrei } from "../../core/media.js";
 import { neueKarten, pruefenText } from "../../core/neuekarten.js";
 import { istLeererStapel, kartenArt, KARTENARTEN } from "../../core/model.js";
-import { gliederung, folgeVon } from "../../core/abschnitte.js";
+import { gliederung, folgeVon, abschnittKennung } from "../../core/abschnitte.js";
 import { markenLage, pfeilZiel, verrueckt } from "../../core/bearbeiten.js";
 import { maskenFuer, maskenSetzen, maskenOhneBild } from "../../core/masken.js";
 import { BILDFELDER, bildErsetzen, originalZurueck } from "../../core/verpixeln.js";
@@ -23,7 +23,7 @@ import { useBreit, useStets } from "../bedienung.js";
 import { useZiehen } from "../ziehen.js";
 import { useKurzmeldung } from "../Kurzmeldung.jsx";
 import { bestaetigen } from "../Rueckfragen.jsx";
-import { Dialog, Knopf, Leer, Symbol, SymbolKnopf, WahlBlatt, Zeile, useMerker } from "../basis.jsx";
+import { Dialog, Knopf, Leer, Menue, MenuePunkt, Symbol, SymbolKnopf, WahlBlatt, Zeile, useMerker } from "../basis.jsx";
 import Seite from "../Seite.jsx";
 import WachsFeld from "../WachsFeld.jsx";
 import Tonaufnahme from "../Tonaufnahme.jsx";
@@ -70,14 +70,14 @@ function useLeerVerlassen(setId, leer) {
 export default function Bearbeiten({ setId, zielKarte = null }) {
   const daten = useDaten();
   const { stapel, kartenVon, stapelAendern, karteEinfuegen, karteAendern, karteLoeschen, wiederherstellen, kartenGliedern,
-    abschnittAnlegen, abschnittUmbenennen, abschnittRuecken, abschnittEntfernen, entwuerfe } = daten;
+    abschnittEinfuegen, abschnittUmbenennen, abschnittRuecken, abschnittEntfernen, entwuerfe } = daten;
   const breit = useBreit();
   const [melden, meldung] = useKurzmeldung();
   const [zeichen, setZeichen] = useMerker("zeichenleisteOffen", false);
   const [fenster, setFenster] = useState(null);     // null | { was, id, seite }
   const [aktiv, setAktiv] = useState(null);         // { id, seite }
   const [sprung, setSprung] = useState(null);       // die angesprungene Karte
-  const unten = useRef(null), datei = useRef(null), wohin = useRef(null);
+  const datei = useRef(null), wohin = useRef(null);
 
   const der = stapel.find((s) => s.id === setId);
   const karten = kartenVon(setId);
@@ -126,6 +126,14 @@ export default function Bearbeiten({ setId, zielKarte = null }) {
     flushSync(() => { karteEinfuegen(setId, index, (k) => { neu = k; }); });
     if (neu) schreibeIn(neu.id, "vorn");
   };
+  /** Ebenso eine Sektion. Beides sofort, noch im Tipp: Sonst bleibt am iPhone die Tastatur zu. */
+  const sektionEinfuegen = (index) => {
+    let neu = null;
+    flushSync(() => { abschnittEinfuegen(setId, index, (a) => { neu = a; }); });
+    const f = neu && document.querySelector(`[data-zieh="${abschnittKennung(neu.id)}"] input`);
+    f?.focus();
+    f?.scrollIntoView({ block: "nearest" });
+  };
   const bildSetzen = async (karte, seite, neu) => {
     const alt = karte[BILDFELDER[seite]];
     let satz = "Das Bild ließ sich nicht öffnen";
@@ -170,6 +178,7 @@ export default function Bearbeiten({ setId, zielKarte = null }) {
     else if (was === "original") karteAendern(id, originalZurueck(karte, seite));
     else if (was === "davor") einfuegen(folge.indexOf(id));
     else if (was === "darunter") einfuegen(folge.indexOf(id) + 1);
+    else if (was === "sektion") sektionEinfuegen(folge.indexOf(id) + 1);
     else if (was === "rueck") { const neu = verrueckt(folge, id, seite); if (neu) kartenGliedern(setId, neu); }
     else if (was === "stern") karteAendern(id, { starred: !karte.starred });
     else if (was === "loeschen") {
@@ -181,11 +190,6 @@ export default function Bearbeiten({ setId, zielKarte = null }) {
 
   if (!der) return <Seite titel="Bearbeiten" gross={false} zurueck={() => zurueckZu("/")}><Leer titel="Diesen Stapel gibt es nicht mehr" /></Seite>;
 
-  /* Sofort hinein, noch im Tipp: Sonst bleibt am iPhone die Tastatur zu. */
-  const neueUeberschrift = () => {
-    flushSync(() => { abschnittAnlegen(setId, ""); });
-    [...unten.current.parentElement.querySelectorAll(".bk-ueberschrift > input")].at(-1)?.focus();
-  };
   const offene = fenster && karten.find((k) => k.id === fenster.id);
   const zu = () => setFenster(null);
   let nummer = 0;
@@ -194,7 +198,12 @@ export default function Bearbeiten({ setId, zielKarte = null }) {
     <Seite titel="Bearbeiten" gross={false} className="bearbeiten" zurueck={() => zurueckZu("/stapel/" + setId)}
       rechts={<>
         {breit && <SymbolKnopf symbol="tastatur" titel="Tastenkürzel" onClick={() => setFenster({ was: "kuerzel" })} />}
-        <SymbolKnopf symbol="plus" titel="Karten hinzufügen" onClick={() => setFenster({ was: "neu" })} />
+        <Menue titel="Hinzufügen" knopf={<SymbolKnopf symbol="plus" titel="Hinzufügen" />}>
+          <MenuePunkt symbol="papier" onClick={() => einfuegen(liste.length)}>Karte</MenuePunkt>
+          <MenuePunkt symbol="balken" onClick={() => sektionEinfuegen(liste.length)}>Sektion</MenuePunkt>
+          <hr />
+          <MenuePunkt symbol="hinauf" onClick={() => setFenster({ was: "neu" })}>Aus Text, Foto oder Datei</MenuePunkt>
+        </Menue>
       </>}>
       <WachsFeld className="bk-titel" rows={1} value={der.title} placeholder="Name des Stapels" aria-label="Name des Stapels" enterKeyHint="next"
         onChange={(e) => stapelAendern(setId, { title: e.target.value.replace(/\n/g, " ") })}
@@ -210,7 +219,12 @@ export default function Bearbeiten({ setId, zielKarte = null }) {
           if (e.art === "karte") nummer += 1;
           return (
             <div key={id} {...zug} {...anfassen(id)} className={"bk-platz" + (sprung === id ? " sprung" : "") + (zug.className ? " " + zug.className : "")}>
-              {i > 0 && <button type="button" className="bk-dazwischen" title="Karte hier einfügen" aria-label="Karte hier einfügen" onClick={() => einfuegen(i)}><Symbol name="plus" groesse={16} /></button>}
+              {i > 0 && (
+                <Menue titel="Hier einfügen" klasse="bk-dazwischen" ausrichtung="links"
+                  knopf={<button type="button" title="Hier einfügen" aria-label="Hier einfügen"><Symbol name="plus" groesse={16} /></button>}>
+                  <MenuePunkt symbol="papier" onClick={() => einfuegen(i)}>Karte</MenuePunkt>
+                  <MenuePunkt symbol="balken" onClick={() => sektionEinfuegen(i)}>Sektion</MenuePunkt>
+                </Menue>)}
               {a ? (
                 <Ueberschrift abschnitt={a} griff={griff(id)} umbenennen={(t) => abschnittUmbenennen(setId, a.id, t)}
                   rueck={(r) => abschnittRuecken(setId, a.id, r)} karteHier={() => einfuegen(i + 1)} entfernen={() => abschnittEntfernen(setId, a.id)} />
@@ -221,9 +235,9 @@ export default function Bearbeiten({ setId, zielKarte = null }) {
         })}
       </div>
 
-      <div className="bk-unten" ref={unten}>
+      <div className="bk-unten">
         <Knopf art="voll" className="breit" onClick={() => einfuegen(liste.length)}>Karte hinzufügen</Knopf>
-        {reihe.length > 0 ? <Knopf art="leer" className="breit ruhig" onClick={neueUeberschrift}>Überschrift</Knopf>
+        {reihe.length > 0 ? <Knopf className="breit" onClick={() => sektionEinfuegen(liste.length)}>Sektion hinzufügen</Knopf>
           : <Knopf art="leer" className="breit ruhig" onClick={() => setFenster({ was: "neu" })}>Aus Text, Foto oder Datei</Knopf>}
       </div>
 

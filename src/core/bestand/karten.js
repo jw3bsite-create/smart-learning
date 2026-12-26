@@ -271,6 +271,27 @@ export function karten(kern) {
     return a;
   }
 
+  /**
+   * Ein neuer Abschnitt vor dem Eintrag `index` der Liste. Die Karten darunter
+   * gehören ihm, bis der nächste beginnt; nur sie bekommen einen Zeitstempel.
+   */
+  async function abschnittEinfuegen(setId, index, angelegt = null) {
+    const s = lesen().stapel.find((x) => x.id === setId);
+    if (!s) return null;
+    const a = { id: model.id("a"), titel: "" }, karten = lesen().karten.filter((k) => k.setId === setId && !k.deleted);
+    const folge = gliedern.folgeVon(gliedern.gliederung(karten, s.abschnitte || []));
+    folge.splice(index, 0, gliedern.abschnittKennung(a.id));
+    const { abschnittVon, abschnitte } = gliedern.ausFolge(folge), zeit = jetzt();
+    const stapelNeu = { ...s, abschnitte: gliedern.abschnitteOrdnen([...(s.abschnitte || []), a], abschnitte), updatedAt: zeit };
+    const umzug = karten.filter((k) => abschnittVon.get(k.id) === a.id).map((k) => ({ ...k, abschnitt: a.id, updatedAt: zeit }));
+    setze({ stapel: ersetzeIn(lesen().stapel, [stapelNeu]), karten: ersetzeIn(lesen().karten, umzug) });
+    const geschrieben = schreibe({ sets: [stapelNeu], cards: umzug });
+    angelegt?.(a);
+    await geschrieben;
+    melde();
+    return a;
+  }
+
   async function abschnittUmbenennen(setId, id, titel) {
     const s = lesen().stapel.find((x) => x.id === setId);
     if (!s) return;
@@ -345,7 +366,7 @@ export function karten(kern) {
   return {
     karteAnlegen, karteEinfuegen, kartenAnlegenViele, karteAendern, kartenAendernViele, karteLoeschen,
     kartenKopieren, kartenVerschieben, stapelZusammenfuehren, kartenLoeschenViele, kartenGliedern,
-    abschnittAnlegen, abschnittUmbenennen, abschnittRuecken,
+    abschnittAnlegen, abschnittEinfuegen, abschnittUmbenennen, abschnittRuecken,
     abschnittEntfernen, kartenOrdnen, seitenTauschen,
   };
 }

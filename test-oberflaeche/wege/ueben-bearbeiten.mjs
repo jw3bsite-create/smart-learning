@@ -74,13 +74,32 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, knopf, neuLad
     await neuLaden();
     await seite.getByText("Denk an das Meer").waitFor({ timeout: 3000 });
   });
-  await schritt("Bearbeiten: eine Überschrift übersteht das Neuladen", async () => {
-    await knopf("Überschrift").click();
+  await schritt("Bearbeiten: eine Sektion übersteht das Neuladen", async () => {
+    await knopf("Sektion hinzufügen").click();
     await seite.keyboard.type("Abschnitt aus dem Test");
     await warte(800);
     await gehe("/stapel/s1_0", 900);
     await neuLaden();
     await seite.getByText("Abschnitt aus dem Test").waitFor({ timeout: 4000 });
+  });
+  await schritt("Bearbeiten: Das Plus bietet Karte und Sektion, das Neue steht direkt darunter und hat den Fokus", async () => {
+    await gehe("/stapel/s1_0/bearbeiten", 900);
+    const plaetze = () => seite.locator(".bk-platz").evaluateAll((l) => l.map((p) => p.querySelector(".bk-ueberschrift > input")?.value ?? p.querySelector("textarea").value));
+    const erste = (await plaetze())[0];
+    for (const [was, name] of [["Sektion", "Direkt darunter"], ["Karte", "Und noch davor"]]) {
+      await feld("Frage", 1).click();
+      await knopf("Darunter einfügen").click(); await warte(400);
+      const punkte = seite.locator(".dialog .blatt-zeilen button");
+      soll((await punkte.allInnerTexts()).join() === "Karte,Sektion", "zur Wahl steht " + (await punkte.allInnerTexts()).join());
+      await punkte.filter({ hasText: was }).click(); await warte(400);
+      await seite.keyboard.type(name); await warte(500);
+    }
+    soll((await plaetze()).slice(0, 3).join() === [erste, "Und noch davor", "Direkt darunter"].join(), (await plaetze()).slice(0, 4).join());
+    await seite.locator(".kopf").getByRole("button", { name: "Hinzufügen" }).click(); await warte(400);
+    await seite.locator(".dialog").getByRole("button", { name: "Sektion" }).click(); await warte(400);
+    await seite.keyboard.type("Ganz am Ende"); await warte(800);
+    await neuLaden();
+    soll((await plaetze()).at(-1) === "Ganz am Ende", "am Ende steht " + (await plaetze()).at(-1));
   });
   await schritt("Formel-Editor: im Bruch den Nenner antippen und dort schreiben", async () => {
     await gehe("/stapel/s0_0/bearbeiten", 1500);

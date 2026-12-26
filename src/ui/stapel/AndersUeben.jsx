@@ -27,7 +27,7 @@ export default function AndersUeben({ stapel, karten, abschnitt = null, mitKarte
     ...(abschnitt ? [] : [["Erklären", "/erklaeren/neu/" + stapel.id], ["Vorab abfragen", "/vorab/" + stapel.id]]),
   ];
   return (
-    <Dialog titel={abschnitt ? "„" + (abschnitt.titel || "Abschnitt") + "“ üben" : "Anders üben"} aufSchliessen={aufSchliessen}>
+    <Dialog titel={abschnitt ? "„" + (abschnitt.titel || "Sektion") + "“ üben" : "Anders üben"} aufSchliessen={aufSchliessen}>
       <p className="neben ueben-satz">Zählt als Übung. Deine Termine ändert nur das Abrufen. <HilfeLink frage="uebung" titel="Warum zählen Übungen nicht?" /></p>
       <div className="ueben-wege">
         {wege.map(([name, ziel]) => <button key={ziel} type="button" onClick={los(ziel)}>{name}</button>)}

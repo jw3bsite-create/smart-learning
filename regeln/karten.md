@@ -32,7 +32,10 @@
   (`fontsDirectory = null`). Seine Sonderbefehle übersetzt `editorZuKatex`.
 - **(53)** Abschnitte sind keine Karten (`core/abschnitte.js`): Sie stehen am Stapel, die
   Karte trägt `abschnitt`. Nach jeder Änderung folgt `order` der Anzeige (`nachAnzeigeOrdnen`).
-- **(130)** Eine Überschrift wird allein gezogen; `kartenGliedern` ordnet `abschnitte` mit.
+  In der Oberfläche heißen sie **Sektion**, im Code weiter Abschnitt. Mitten hinein legt
+  `abschnittEinfuegen`: Die Karten darunter gehören ihr bis zur nächsten, nur sie bekommen einen
+  Zeitstempel.
+- **(130)** Eine Sektion wird allein gezogen; `kartenGliedern` ordnet `abschnitte` mit.
 - **275** Fehlt der Vorderseite die Frage (`core/ohnefrage.js`), steht blass „Was genau sollst du
   dazu wissen?“ darunter, nie als Sperre. Im Zweifel nichts: Vokabeln, Formeln, Bilder, kurze
   Antworten und beidseitige Stapel sind ausgenommen, ein falscher Hinweis würde überlesen.

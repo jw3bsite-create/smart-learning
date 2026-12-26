@@ -170,6 +170,24 @@ test("eine Überschrift ziehen: Karten gehören der davor, Abschnitte ordnen sic
   assert.deepEqual(abschnitteOrdnen([{ id: "a" }, { id: "b" }, { id: "c" }], ["c", "a"]).map((x) => x.id), ["c", "a", "b"]);
 });
 
+test("eine Sektion direkt unter einer Karte: Was danach kommt, gehört ihr, der Rest bleibt unberührt", async () => {
+  const b = await oeffnen();
+  const s = await b.aktionen.stapelAnlegen("Romantik");
+  const [k1, k2] = [await b.aktionen.karteAnlegen(s.id, "eins", "x"), await b.aktionen.karteAnlegen(s.id, "zwei", "x")];
+  const w = await b.aktionen.abschnittAnlegen(s.id, "Werke");
+  const k3 = await b.aktionen.karteEinfuegen(s.id, 3);
+  const karte = (n, k) => n.lesen().karten.find((x) => x.id === k.id);
+  const vorher = [karte(b, k1), karte(b, k3)];
+  let gleich = null;
+  const versprochen = b.aktionen.abschnittEinfuegen(s.id, 1, (a) => { gleich = a; });
+  assert.ok(gleich, "die Kennung ist sofort da, noch im Tipp");
+  const m = await versprochen;
+  const n = await oeffnen();
+  assert.deepEqual(n.lesen().stapel.find((x) => x.id === s.id).abschnitte.map((a) => a.id), [m.id, w.id]);
+  assert.deepEqual([k1, k2, k3].map((k) => karte(n, k).abschnitt || null), [null, m.id, w.id]);
+  assert.deepEqual([karte(b, k1), karte(b, k3)], vorher, "ohne neuen Zeitstempel");
+});
+
 test("eine Karte mitten hinein: zwischen die Nachbarn, in den Abschnitt davor", () => {
   const liste = gliederung(karten, abschnitte);    // k1 k4 #m k3 #w k2
   assert.deepEqual(einfuegeStelle(liste, 0), { abschnitt: null, order: -1 });

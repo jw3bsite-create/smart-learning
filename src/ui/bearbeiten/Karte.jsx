@@ -13,7 +13,7 @@ import { kartenArt, KARTENARTEN } from "../../core/model.js";
 import { feldTexte, hatFreieAntwort, kernpunktDazu } from "../../core/bearbeiten.js";
 import { maskenFuer } from "../../core/masken.js";
 import { dateiAusEreignis } from "../../core/media.js";
-import { Bild, Menue, MenuePunkt, Symbol, SymbolKnopf } from "../basis.jsx";
+import { Bild, Menue, MenuePunkt, Symbol, SymbolKnopf, useRechtsklick } from "../basis.jsx";
 import Formel from "../Formel.jsx";
 import FrageFehlt from "../FrageFehlt.jsx";
 import FormelEditor from "../FormelEditor.jsx";
@@ -84,8 +84,25 @@ function Karte({ karte, nummer, aktiv, zeichen, aendern, tun }) {
   const stelle = formel && formelStellen(texte[formel.feld])[formel.index];
   const formelSetzen = (latex) => { tippe(formel.feld, ersetzeFormel(texte[formel.feld], stelle, latex), true); setFormel(null); };
 
+  /* Hinter den drei Punkten und unter der rechten Maustaste dasselbe. */
+  const punkte = (
+    <>
+      {!texte.hint && <MenuePunkt symbol="frage" onClick={() => zeigen("hint", hinweis)}>Hinweis</MenuePunkt>}
+      {frei && <MenuePunkt symbol="haken" onClick={() => { tippe("definition", kernpunktDazu(texte.definition), true); danach(hinten); }}>Kernpunkt zum Abhaken</MenuePunkt>}
+      {frei && !texte.pflicht && <MenuePunkt symbol="ziel" onClick={() => zeigen("pflicht", pflicht)}>Pflichtbegriffe</MenuePunkt>}
+      <MenuePunkt symbol="mikro" onClick={() => tun("ton", karte.id)}>Selbst sprechen …</MenuePunkt>
+      <MenuePunkt symbol="buch" onClick={() => tun("art", karte.id)}>Kartenart …</MenuePunkt>
+      <MenuePunkt symbol="stern" onClick={() => tun("stern", karte.id)}>{karte.starred ? "Markierung entfernen" : "Markieren"}</MenuePunkt>
+      <hr />
+      <MenuePunkt symbol="plus" onClick={() => tun("davor", karte.id)}>Karte davor</MenuePunkt>
+      <MenuePunkt symbol="hoch" onClick={() => tun("rueck", karte.id, -1)}>Nach oben</MenuePunkt>
+      <MenuePunkt symbol="runter" onClick={() => tun("rueck", karte.id, 1)}>Nach unten</MenuePunkt>
+      <MenuePunkt symbol="muell" gefahr onClick={() => tun("loeschen", karte.id)}>Löschen</MenuePunkt>
+    </>);
+  const [rechtsklick, menue] = useRechtsklick(punkte);
+
   return (
-    <div className={"bk" + (aktiv ? " aktiv" : "")} onClick={(e) => { if (!aktiv && !e.target.closest("textarea, input, button")) tun("aktiv", karte.id, "vorn"); }}
+    <div className={"bk" + (aktiv ? " aktiv" : "")} {...rechtsklick} onClick={(e) => { if (!aktiv && !e.target.closest("textarea, input, button")) tun("aktiv", karte.id, "vorn"); }}
       onKeyDown={(e) => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) { e.preventDefault(); tun("darunter", karte.id); } }}>
       <div className="bk-kopf">
         <span className="bk-nummer">{nummer}</span>
@@ -95,20 +112,11 @@ function Karte({ karte, nummer, aktiv, zeichen, aendern, tun }) {
           <>
             <SymbolKnopf symbol="bild" titel={"Bild zur " + SEITE[aktiv]} onClick={() => tun("bild", karte.id, aktiv)} />
             <SymbolKnopf symbol="sigma" titel="Zeichen und Formeln" aria-pressed={zeichen} onMouseDown={(e) => e.preventDefault()} onClick={() => tun("zeichen")} />
-            <SymbolKnopf symbol="plus" titel="Karte darunter" onClick={() => tun("darunter", karte.id)} />
-            <Menue titel={"Karte " + nummer} knopf={<SymbolKnopf symbol="mehr" titel="Mehr zur Karte" />}>
-              {!texte.hint && <MenuePunkt symbol="frage" onClick={() => zeigen("hint", hinweis)}>Hinweis</MenuePunkt>}
-              {frei && <MenuePunkt symbol="haken" onClick={() => { tippe("definition", kernpunktDazu(texte.definition), true); danach(hinten); }}>Kernpunkt zum Abhaken</MenuePunkt>}
-              {frei && !texte.pflicht && <MenuePunkt symbol="ziel" onClick={() => zeigen("pflicht", pflicht)}>Pflichtbegriffe</MenuePunkt>}
-              <MenuePunkt symbol="mikro" onClick={() => tun("ton", karte.id)}>Selbst sprechen …</MenuePunkt>
-              <MenuePunkt symbol="buch" onClick={() => tun("art", karte.id)}>Kartenart …</MenuePunkt>
-              <MenuePunkt symbol="stern" onClick={() => tun("stern", karte.id)}>{karte.starred ? "Markierung entfernen" : "Markieren"}</MenuePunkt>
-              <hr />
-              <MenuePunkt symbol="plus" onClick={() => tun("davor", karte.id)}>Karte davor</MenuePunkt>
-              <MenuePunkt symbol="hoch" onClick={() => tun("rueck", karte.id, -1)}>Nach oben</MenuePunkt>
-              <MenuePunkt symbol="runter" onClick={() => tun("rueck", karte.id, 1)}>Nach unten</MenuePunkt>
-              <MenuePunkt symbol="muell" gefahr onClick={() => tun("loeschen", karte.id)}>Löschen</MenuePunkt>
+            <Menue titel="Darunter einfügen" knopf={<SymbolKnopf symbol="plus" titel="Darunter einfügen" />}>
+              <MenuePunkt symbol="papier" onClick={() => tun("darunter", karte.id)}>Karte</MenuePunkt>
+              <MenuePunkt symbol="balken" onClick={() => tun("sektion", karte.id)}>Sektion</MenuePunkt>
             </Menue>
+            <Menue titel={"Karte " + nummer} knopf={<SymbolKnopf symbol="mehr" titel="Mehr zur Karte" />}>{punkte}</Menue>
           </>)}
       </div>
       <div className="bk-seiten">{seite("vorn", vorn)}{seite("hinten", hinten)}</div>
@@ -122,6 +130,7 @@ function Karte({ karte, nummer, aktiv, zeichen, aendern, tun }) {
       {aktiv && zeichen && <Zeichenleiste feld={aktiv === "vorn" ? vorn : hinten} />}
       {stelle && (
         <FormelEditor titel="Formel ändern" anfang={stelle.inhalt} aufAbbrechen={() => setFormel(null)} aufEntfernen={() => formelSetzen("")} aufFertig={formelSetzen} />)}
+      {menue}
     </div>
   );
 }

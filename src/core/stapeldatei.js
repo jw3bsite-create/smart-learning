@@ -209,7 +209,7 @@ export function tabelleLesen(inhalt, { dateiname = "" } = {}) {
     const breite = zeilen.reduce((n, z) => Math.max(n, z.length), 0);
     if (breite >= 3) { spalteVon.abschnitt = 0; spalteVon.vorderseite = 1; spalteVon.rueckseite = 2; }
     else { spalteVon.vorderseite = 0; spalteVon.rueckseite = 1; }
-    if (breite >= 3) meldungen.hinweise.push("Drei Spalten ohne Kopfzeile: Die erste gilt als Thema (Abschnitt).");
+    if (breite >= 3) meldungen.hinweise.push("Drei Spalten ohne Kopfzeile: Die erste gilt als Thema (Sektion).");
   }
 
   const karten = [];

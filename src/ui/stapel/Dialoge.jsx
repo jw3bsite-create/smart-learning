@@ -62,7 +62,7 @@ export function ZusammenDialog({ stapel: ziel, aufSchliessen }) {
       <Knopf onClick={aufSchliessen}>Abbrechen</Knopf>
       <Knopf art="voll" disabled={!gewaehlt.length} onClick={async () => { await stapelZusammenfuehren(ziel.id, gewaehlt); aufSchliessen(); }}>
         {gewaehlt.length > 1 ? gewaehlt.length + " Stapel holen" : "Holen"}</Knopf></>}>
-      <p className="neben unten-8">{andere.length ? "Die Karten ziehen mit ihrem Lernstand um, jeder Stapel wird ein Abschnitt. Die leeren Stapel gehen in den Papierkorb." : "Es gibt keinen anderen Stapel."}</p>
+      <p className="neben unten-8">{andere.length ? "Die Karten ziehen mit ihrem Lernstand um, jeder Stapel wird eine Sektion. Die leeren Stapel gehen in den Papierkorb." : "Es gibt keinen anderen Stapel."}</p>
       {andere.map((s) => (
         <label key={s.id} className="schalter"><input type="checkbox" checked={gewaehlt.includes(s.id)} onChange={() => um(s.id)} />
           <span>{s.title || "Ohne Titel"}<span className="zeile-unter">{fachName(s.subjectId)}</span></span></label>))}
