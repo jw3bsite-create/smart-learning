@@ -74,15 +74,24 @@ export async function pruefen(w) {
     soll(await stand() !== ruhig, "nichts hebt sich"); soll(await seite.locator(".reiter.an").count() === 1, "mehr als ein offener");
   });
   await schritt("Der Anker schwingt unter der Maus einmal klein zu Ende und ruht dann", async () => {
-    const anker = seite.locator(".reiter.abruf"), laeufe = () => anker.locator(".anker-schwung").evaluate((e) => e.getAnimations().filter((a) => a.effect.getTiming().duration === 1000).length);
+    /* Mitgeschrieben statt im rechten Augenblick nachgesehen: So hält es auch auf einem langsamen Rechner. */
+    await seite.evaluate(() => {
+      const echt = Element.prototype.animate; window.schwuenge = [];
+      Element.prototype.animate = function animate(...a) {
+        const lauf = echt.apply(this, a);
+        if (this.matches(".anker-schwung")) { const s = { ab: performance.now(), zuEnde: null }; window.schwuenge.push(s); lauf.finished.then(() => { s.zuEnde = true; }, () => { s.zuEnde = false; }); }
+        return lauf;
+      };
+      window.animateZurueck = () => { Element.prototype.animate = echt; };
+    });
+    const anker = seite.locator(".reiter.abruf"), hin = async () => { await anker.hover(); await seite.mouse.move(700, 500); };
     await seite.mouse.move(700, 500); await warte(2200);
-    await anker.hover(); await seite.mouse.move(700, 500); await warte(200);
-    soll(await laeufe() === 1, "er bricht ab, sobald die Maus weg ist");
-    for (let i = 0; i < 4; i += 1) { await anker.hover(); await seite.mouse.move(700, 500); }
-    soll(await laeufe() === 1, "er schwingt mehrmals zugleich");
-    await warte(1100); await anker.hover(); soll(await laeufe() === 0, "keine Ruhe nach dem Schwung");
-    await seite.mouse.move(700, 500); await warte(1300); await anker.hover(); soll(await laeufe() === 1, "danach schwingt er nicht wieder");
-    await seite.mouse.move(700, 500);
+    for (const bis = Date.now() + 5000; Date.now() < bis;) { await hin(); await warte(80); }
+    await warte(1500);
+    const l = await seite.evaluate(() => { window.animateZurueck(); return window.schwuenge; }), wie = JSON.stringify(l);
+    soll(l.length >= 2, "er schwingt nicht wieder: " + wie);
+    soll(l.every((s) => s.zuEnde), "er bricht ab, sobald die Maus weg ist: " + wie);
+    soll(l.every((s, i) => !i || s.ab - l[i - 1].ab >= 1950), "keine Ruhe nach dem Schwung: " + wie);
   });
   await schritt("Startseite: höchstens drei Fehler von gestern, nichts ragt über die Seite hinaus", async () => {
     const vorher = await weg(); await gehe("/start", 900);

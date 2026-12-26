@@ -1,7 +1,12 @@
 /* Der wichtigste Weg: Startseite → Frage → Lösung → bewerten → Ende. */
-import { finger } from "../hilfen.mjs";
+import { einspielen, finger } from "../hilfen.mjs";
+import { probebestand } from "../../werkzeug/probe/bestand.js";
 
-export const lage = { bestand: { schwierig: true } };
+/* Die Startseite zieht zufällig. Beim Lückentext ändert das Aufdecken die Frage selbst, Rechenweg und Aufgabe haben
+   keine Einschätzung davor: Kamen sie, galten sie als „andere Frage“. Der Rechenweg kommt erst zu seinem Schritt. */
+const EIGENWILLIG = ["hart_luecke", "hart_weg", "hart_aufgabe"];
+const ganz = probebestand({ schwierig: true });
+export const lage = { roh: () => ({ ...ganz, cards: ganz.cards.filter((k) => !EIGENWILLIG.includes(k.id)) }) };
 
 const FRAGE = ".abruf-frage .frage";
 const NOTE = (n) => ".bewertung button:nth-of-type(" + n + ")";
@@ -216,6 +221,8 @@ export async function pruefen(w) {
   });
 
   await schritt("Rechenweg: Schritt für Schritt, falscher Schritt mit Notiz", async () => {
+    await einspielen(seite, { cards: ganz.cards.filter((k) => k.id === "hart_weg") });
+    await w.neuLaden();
     await gehe("/abrufen/alle/start/hart_weg:td", 900);
     for (const t of ["x = 5", "falsch", "x = 3 oder x = 2"]) {
       await seite.locator(".abruf-feld input").fill(t);
