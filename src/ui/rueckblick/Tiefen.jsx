@@ -25,7 +25,7 @@ export default function Tiefen({ stufen }) {
     <ul className="tiefen">
       {stufen.map((s, i) => {
         const [tiefe, wer, bild] = BEWOHNER[i];
-        return <li key={s.name} style={{ "--tiefe": tiefe }}>{bild}<div><strong>{s.name}</strong><span>{wer}</span></div><b>{s.anzahl}</b></li>;
+        return <li key={s.name} style={{ "--tiefe": tiefe }}>{bild}<div><strong>{s.name}</strong><span>{wer}</span></div>{s.anzahl !== undefined && <b>{s.anzahl}</b>}</li>;
       })}
     </ul>
   );

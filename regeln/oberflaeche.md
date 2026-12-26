@@ -160,6 +160,23 @@ Regeln, die man dem Aussehen nicht ansieht.
   Rest liegt einen Klick entfernt. Die Abschnitte sind dieselben wie am Telefon (`Abschnitte.jsx`,
   `Gefuehl.jsx`): Was neu dazukommt, muss an beiden Stellen auftauchen. Ein Fach mit weniger als 20
   sicheren Antworten nennt der Satz nie (`gefuehlJeFach`).
+- **(293)** Der erste Start (`core/erststart.js`, `ui/erststart/`) kommt nur ohne Bestand und ohne frühere
+  Antwort zum Abitur; mit Karten nie von selbst. Sein Stand liegt in `kk:erststart` und überlebt das
+  Schließen. **Jahr und Fächer werden erst nach dem letzten Schritt geschrieben** (`einrichten`): So kostet
+  Zurück nichts, und nichts Abgewähltes bleibt angelegt. Die Hilfe und `/einstellungen/cloud` gehen vor,
+  sonst verdeckte er den Zugang aus einem Link.
+- **(294)** Die Karte zur Probe ist nur Zeichnung. Sie benutzt die Knöpfe des Abrufens, aber keinen Lauf,
+  und schreibt nichts (`einfuehrung.mjs` und `erster-start.mjs` prüfen die Ablagen). „Einführung noch
+  einmal ansehen“ läuft über dieselben Seiten mit einem Stand nur im Kopf (`nurAnsehen`).
+- **(295)** Die Hinweise an der Leiste messen ihren Eintrag am Bildschirm und warten, solange ein Blatt
+  offen ist: Sonst läge „Leeren Stapel löschen?“ unsichtbar darunter.
+- **(296)** Das Konto bietet Anchor einmal an, nach drei abgeschlossenen Runden (`sessions`), nur auf der
+  Startseite und nie bei begonnener Runde. Jede Antwort gilt (`kk:kontoAngebot`), es gibt kein zweites Mal.
+- **(297)** Ein Horcher auf `hashchange` in einer Seite wird einmal angemeldet, nicht bei jedem Zeichnen.
+  Das Gerüst horcht zuerst und zeichnet zwischen zwei Horchern neu; wer sich dabei ab- und wieder
+  anmeldet, wird übergangen (26.12.2026).
+- Ein anderer Abschluss als das Abitur käme als eigenes Feld neben `jahr` und `tag` in `abiInForm`
+  (`core/abitur.js`): Sätze ohne das Feld blieben Abitur, umzustellen wäre nichts.
 - **(214)** Taste F blendet die Liste aus (`useOhneListe`, je Gerät), nicht beim Tippen.
 - Am PC öffnet `/` gleich einen Stapel. Neue Karten entstehen in der Zeile: Frage, Antwort, Enter.
 - **(116)** Als App installieren: `beforeinstallprompt` wird aufgehoben (`ui/installieren.js`).

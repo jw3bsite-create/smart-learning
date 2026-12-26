@@ -63,8 +63,8 @@ export async function oeffnen({ pc = false, dsf = 1, breite = null, hoehe = null
     ...(pc ? { viewport: { width: breite || 1440, height: hoehe || 900 } } : { viewport: { width: breite || 390, height: hoehe || 844 }, isMobile: true, hasTouch: true }),
     deviceScaleFactor: dsf, locale: "de-DE", timezoneId: "Europe/Berlin", serviceWorkers: "block",
   });
-  /* Nach dem Abiturjahr fragt die App beim ersten Start; hier nur, wenn es um die Frage geht. Zeit 0 heißt: nichts abzugleichen. */
-  if (!abitur) await kontext.addInitScript(() => { try { localStorage.getItem("kk:abitur") ?? localStorage.setItem("kk:abitur", '{"jahr":null,"tag":null,"zeit":0}'); } catch { /* gesperrt */ } });
+  /* Ohne `abitur: true` ist der erste Start vorbei, das Konto abgelehnt und die Cloud erklärt. Zeit 0 heißt: nichts abzugleichen. */
+  if (!abitur) await kontext.addInitScript(() => { try { for (const [s, w] of [["abitur", '{"jahr":null,"tag":null,"zeit":0}'], ["kontoAngebot", '"nein"'], ["hinweis:cloud", "true"]]) localStorage.getItem("kk:" + s) ?? localStorage.setItem("kk:" + s, w); } catch { /* gesperrt */ } });
   await vorher?.(kontext);
   const seite = await kontext.newPage();
   seite.setDefaultTimeout(5000);
@@ -83,11 +83,11 @@ export async function oeffnen({ pc = false, dsf = 1, breite = null, hoehe = null
     await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: { top: 47, bottom: 18 } }).catch(() => {});
   }
   await seite.goto(wo + "#/start");
-  await seite.waitForSelector(".hauptleiste, .abi-frage", { timeout: 15000 }).catch(() => {});
+  await seite.waitForSelector(".hauptleiste, .erststart", { timeout: 15000 }).catch(() => {});
   if (bestand) {
     await einspielen(seite, bestand);
     await seite.reload();
-    await seite.waitForSelector(".hauptleiste, .abi-frage", { timeout: 15000 }).catch(() => {});
+    await seite.waitForSelector(".hauptleiste, .erststart", { timeout: 15000 }).catch(() => {});
   }
   await warte(700);
   return { seite, kontext, browser, fehler, adresse: wo, schliessen: async () => { await browser.close(); s?.schliessen(); } };

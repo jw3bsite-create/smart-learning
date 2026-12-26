@@ -1,15 +1,15 @@
 /*
- * „Wann machst du Abitur?“ Einmal beim ersten Start, später unter
+ * „Wann machst du Abitur?“ Beim ersten Start (erststart/Erststart.jsx), später unter
  * Einstellungen. Gewählt wird das Jahr; den Tag kennt Anchor, oder man trägt
  * ihn ein (core/abitur.js).
  */
 
-import React, { useState } from "react";
+import React from "react";
 import { abiDatum, abiJahre, abiTage, abiTermin } from "../core/abitur.js";
 import { abiturSetzen, useAbitur } from "./abitur.js";
 import { Knopf, Pillen } from "./basis.jsx";
 
-function Wahl({ abi, setzen }) {
+export function Wahl({ abi, setzen }) {
   const jahre = abiJahre(), termin = abiTermin(abi), tage = abiTage(abi);
   const liste = abi?.jahr && !jahre.includes(abi.jahr) ? [...jahre.slice(0, -1), abi.jahr].sort() : jahre;
   return (
@@ -30,22 +30,6 @@ function Wahl({ abi, setzen }) {
         </label>
       </div>
     </div>
-  );
-}
-
-/** Die ganze Seite beim ersten Start. */
-export function AbiFrage() {
-  const [abi, setAbi] = useState(null);
-  const setzen = ({ jahr = null, tag = null }) => setAbi({ jahr: tag ? Number(tag.slice(0, 4)) : jahr, tag });
-  return (
-    <main className="abi-frage">
-      <h1>Wann machst du Abitur?</h1>
-      <Wahl abi={abi} setzen={setzen} />
-      <div className="abi-unten">
-        <Knopf art="voll breit" disabled={!abi} onClick={() => abiturSetzen(abi)}>Weiter</Knopf>
-        <button type="button" className="abruf-leise" onClick={() => abiturSetzen({})}>Überspringen</button>
-      </div>
-    </main>
   );
 }
 

@@ -1,0 +1,181 @@
+/*
+ * Der erste Start bis zu den ersten Karten (core/erststart.js). Jahr und Fächer
+ * werden erst am Ende geschrieben: Bis dahin lässt sich alles umentscheiden,
+ * ohne dass etwas Angelegtes übrig bleibt.
+ */
+
+import React, { useEffect, useRef, useState } from "react";
+import { fachStil } from "../../core/aussehen.js";
+import { FACHVORSCHLAEGE, fachDazu, fehlendeFaecher, gleichesFach, schrittDavor } from "../../core/erststart.js";
+import { useDaten } from "../../core/store.jsx";
+import { abiturSetzen, useAbitur } from "../abitur.js";
+import { Wahl } from "../Abitur.jsx";
+import { HakenZeile, Knopf, Symbol, SymbolKnopf } from "../basis.jsx";
+import Cloud from "../einstellungen/Cloud.jsx";
+import ErstellenBlatt from "../Erstellen.jsx";
+import { freieFarbe } from "../Farbwahl.jsx";
+import { gehe, jetzigerWeg, START } from "../wege.js";
+import Probe from "./Probe.jsx";
+import Rahmen from "./Rahmen.jsx";
+
+function Willkommen({ setzen, nurAnsehen, aufSchliessen }) {
+  const los = () => setzen({ schritt: "abi" });
+  return (
+    <Rahmen schritt="willkommen" weiter={los} aufSchliessen={aufSchliessen} fuss={<>
+      <Knopf art="voll breit" onClick={los}>Loslegen</Knopf>
+      {!nurAnsehen && <button type="button" className="abruf-leise" onClick={() => setzen({ schritt: "konto" })}>Ich habe schon ein Konto</button>}
+    </>}>
+      <h1>Lernen, was bleibt.</h1>
+      <p className="neben">Anchor fragt dich ab, bis es sitzt. In einer Minute bist du startklar.</p>
+    </Rahmen>
+  );
+}
+
+function Abi({ stand, setzen, ...rest }) {
+  const abi = stand.abi || null, weiter = () => setzen({ schritt: "faecher" });
+  const wahl = ({ jahr = null, tag = null }) => setzen({ abi: { jahr: tag ? Number(tag.slice(0, 4)) : jahr, tag } });
+  return (
+    <Rahmen schritt="abi" weiter={abi && weiter} {...rest} fuss={<Knopf art="voll breit" disabled={!abi} onClick={weiter}>Weiter</Knopf>}>
+      <h1>Wann machst du Abitur?</h1>
+      <Wahl abi={abi} setzen={wahl} />
+      <div className="blatt-zeilen"><HakenZeile name="Ich lerne für etwas anderes" an={Boolean(abi && !abi.jahr)} tun={() => wahl({})} /></div>
+    </Rahmen>
+  );
+}
+
+function Faecher({ stand, setzen, ...rest }) {
+  const { faecher = [], eigene = [], entwurf = "" } = stand;
+  const [offen, setOffen] = useState(Boolean(entwurf));
+  const kacheln = [...FACHVORSCHLAEGE, ...eigene.map((name) => ({ name, farbe: eigeneFarbe(eigene, name) }))];
+  const dazu = () => setzen({ ...fachDazu(stand, entwurf), entwurf: "" });
+  /* Steht noch ein Name im Feld, gilt er mit. */
+  const weiter = () => setzen({ ...fachDazu(stand, entwurf), entwurf: "", schritt: "karten" });
+  const anzahl = fachDazu(stand, entwurf).faecher.length;
+  return (
+    <Rahmen schritt="faecher" weiter={weiter} {...rest}
+      fuss={<Knopf art="voll breit" onClick={weiter}>{!anzahl ? "Weiter ohne Fach" : anzahl === 1 ? "Weiter mit 1 Fach" : "Weiter mit " + anzahl + " Fächern"}</Knopf>}>
+      <h1>Welche Fächer hast du?</h1>
+      <p className="neben">Tipp sie an. Ändern kannst du das jederzeit.</p>
+      <div className="erst-faecher">
+        {kacheln.map(({ name, farbe }) => {
+          const an = faecher.includes(name);
+          return (
+            <button key={name} type="button" aria-pressed={an} className={"erst-fach" + (an ? " fach" : "")} style={an ? fachStil(farbe) : undefined}
+              onClick={() => setzen({ faecher: an ? faecher.filter((f) => f !== name) : [...faecher, name] })}>
+              <span lang="de">{name}</span><Symbol name={an ? "haken" : "plus"} groesse={20} strokeWidth={2} /></button>);
+        })}
+      </div>
+      {offen ? (
+        <form className="erst-eigenes" onSubmit={(e) => { e.preventDefault(); dazu(); }}>
+          <input className="feld" autoFocus value={entwurf} maxLength={60} placeholder="Name, etwa Kunst" aria-label="Anderes Fach" enterKeyHint="done"
+            onChange={(e) => setzen({ entwurf: e.target.value })} onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); setzen({ entwurf: "" }); setOffen(false); } }} />
+          <SymbolKnopf type="submit" symbol="plus" titel="Fach dazu" disabled={!entwurf.trim()} />
+        </form>
+      ) : <Knopf art="breit" onClick={() => setOffen(true)}>Anderes Fach eintragen</Knopf>}
+    </Rahmen>
+  );
+}
+
+/** Jedes eigene Fach bekommt die nächste freie Farbe, vor und nach dem Anlegen dieselbe. */
+function eigeneFarbe(eigene, name) {
+  const vergeben = FACHVORSCHLAEGE.map((f) => ({ farbe: f.farbe }));
+  for (const e of eigene) {
+    const farbe = freieFarbe(vergeben);
+    if (e === name) return farbe;
+    vergeben.push({ farbe });
+  }
+  return freieFarbe(vergeben);
+}
+
+function Karten({ setzen, fertig, vorher, nurAnsehen, ...rest }) {
+  const { stapelAnlegen, stapelAendern } = useDaten();
+  const [blatt, setBlatt] = useState(false), laeuft = useRef(false);
+  /* Führt ein Weg wirklich in einen Stapel, ist die Einrichtung zu Ende; die Hinweise warten auf der
+     Startseite. Einmal angemeldet, nicht bei jedem Zeichnen: Das Gerüst horcht zuerst und zeichnet
+     dazwischen neu, der Horcher wäre dann gerade abgemeldet. */
+  const ende = useRef(null);
+  ende.current = () => { if (/^\/(stapel|fach|ordner)\b/.test(jetzigerWeg())) fertig(false); };
+  useEffect(() => {
+    const auf = () => ende.current();
+    window.addEventListener("hashchange", auf);
+    return () => window.removeEventListener("hashchange", auf);
+  }, []);
+  const schreiben = async () => {
+    if (nurAnsehen) { fertig(); return; }
+    if (laeuft.current) return;
+    laeuft.current = true;
+    const fachId = await vorher();
+    const s = await stapelAnlegen("Neuer Stapel", null);
+    if (fachId) await stapelAendern(s.id, { subjectId: fachId });
+    gehe("/stapel/" + s.id + "/bearbeiten");
+  };
+  const Weg = ({ symbol, name, zusatz, tun }) => (
+    <button type="button" className="erst-weg" onClick={tun}><Symbol name={symbol} groesse={26} /><span><strong>{name}</strong><span className="neben">{zusatz}</span></span></button>);
+  return (
+    <>
+      <Rahmen schritt="karten" {...rest} zurueck={blatt ? null : rest.zurueck} fuss={<button type="button" className="abruf-leise" onClick={() => fertig()}>Überspringen</button>}>
+        <h1>Woher kommen deine ersten Karten?</h1>
+        <p className="neben">Karten zu einem Thema bilden einen Stapel.</p>
+        <div className="erst-wege">
+          <Weg symbol="abspielen" name="Erst ausprobieren" zusatz="An einer Englisch-Vokabel, ganz kurz" tun={() => setzen({ schritt: "probe", probe: null })} />
+          <Weg symbol="stift" name="Selbst schreiben" zusatz="Frage und Antwort eintippen" tun={schreiben} />
+          <Weg symbol="hinauf" name="Mitbringen" zusatz="Aus Foto, Text, Datei oder Quizlet" tun={() => (nurAnsehen ? fertig() : setBlatt(true))} />
+        </div>
+      </Rahmen>
+      {blatt && <ErstellenBlatt anfang="mitbringen" vorher={vorher} aufSchliessen={() => setBlatt(false)} />}
+    </>
+  );
+}
+
+export default function Erststart({ stand, setzen, nurAnsehen, abgleichen }) {
+  const { faecher, fachAnlegen } = useDaten();
+  const abi = useAbitur();
+  const vorhanden = useRef(faecher);
+  vorhanden.current = faecher;
+
+  /* Beim Ansehen steht da, was gilt; geändert wird davon nichts. */
+  useEffect(() => {
+    if (!nurAnsehen || stand.faecher) return;
+    const namen = faecher.filter((f) => !f.deleted).map((f) => f.name);
+    const wahl = namen.reduce((w, n) => fachDazu(w, n), {});
+    setzen({ abi: abi && { jahr: abi.jahr, tag: abi.tag }, faecher: wahl.faecher || [], eigene: wahl.eigene || [] });
+  }, [nurAnsehen]);
+
+  /** Jahr und Fächer schreiben, auch mehrmals ohne Doppelte. Zurück kommt das Fach, wenn es nur eines ist. */
+  const arbeit = useRef(null);
+  const einrichten = () => {
+    if (nurAnsehen) return Promise.resolve(null);
+    arbeit.current ??= (async () => {
+      abiturSetzen(stand.abi || {});
+      const gewaehlt = stand.faecher || [], eigene = stand.eigene || [];
+      const neu = [];
+      for (const name of fehlendeFaecher(gewaehlt, vorhanden.current)) {
+        const farbe = FACHVORSCHLAEGE.find((f) => f.name === name)?.farbe || eigeneFarbe(eigene, name);
+        neu.push(await fachAnlegen(name, farbe));
+      }
+      if (gewaehlt.length !== 1) return null;
+      return [...neu, ...vorhanden.current].find((f) => f && !f.deleted && gleichesFach(f.name, gewaehlt[0]))?.id || null;
+    })().finally(() => { arbeit.current = null; });
+    return arbeit.current;
+  };
+  const fertig = async (hin = true) => {
+    await einrichten();
+    if (hin && jetzigerWeg() !== START) gehe(START);
+    setzen({ schritt: "hinweise", hinweis: 0 });
+  };
+
+  const davor = schrittDavor(stand.schritt);
+  const rest = { setzen, stand, zurueck: davor && (() => setzen({ schritt: davor })), aufSchliessen: nurAnsehen ? () => setzen({ schritt: "fertig" }) : null };
+  useEffect(() => { window.scrollTo(0, 0); }, [stand.schritt]);
+
+  if (stand.schritt === "konto") {
+    /* Angemeldet ist man nicht neu: Der Rest entfällt, die Karten kommen mit dem Abgleich. */
+    const da = () => { if (jetzigerWeg() !== START) gehe(START); setzen({ schritt: "fertig" }); };
+    return <Rahmen schritt="konto" zurueck={rest.zurueck}><h1>Anmelden</h1><Cloud aufAbgleich={abgleichen} aufAngemeldet={da} /></Rahmen>;
+  }
+  if (stand.schritt === "abi") return <Abi {...rest} />;
+  if (stand.schritt === "faecher") return <Faecher {...rest} />;
+  if (stand.schritt === "karten") return <Karten {...rest} nurAnsehen={nurAnsehen} fertig={fertig} vorher={einrichten} />;
+  if (stand.schritt === "probe") return <Probe {...rest} fertig={fertig} />;
+  return <Willkommen {...rest} nurAnsehen={nurAnsehen} />;
+}

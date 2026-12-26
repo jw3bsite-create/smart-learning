@@ -2,23 +2,31 @@
  * Das Gerüst: Aussehen, Wegweiser, Leiste und was im Hintergrund läuft.
  */
 
-import React, { useEffect, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import { useDaten } from "./core/store.jsx";
 import { anwenden } from "./core/aussehen.js";
 import { maustastenEinrichten } from "./core/maustasten.js";
 import { useTastatur } from "./ui/basis.jsx";
-import { gehe } from "./ui/wege.js";
+import { gehe, START } from "./ui/wege.js";
+import { spaeter } from "./ui/spaeter.js";
 import { bewegt } from "./ui/uebergang.js";
 import { useHintergrund } from "./ui/hintergrund.js";
 import { istVollbild, teileVon } from "./ui/Wegweiser.jsx";
 import Buehne, { Startbild, useBuehnenweg } from "./ui/Buehne.jsx";
 import Leiste, { Fortsetzen, Heimanker } from "./ui/Leiste.jsx";
-import { AbiFrage } from "./ui/Abitur.jsx";
-import { useAbiFrage } from "./ui/abitur.js";
+import { useErststart } from "./ui/erststart/stand.js";
 import ErstellenBlatt from "./ui/Erstellen.jsx";
 import Zeitmesser from "./ui/Zeitmesser.jsx";
 import { Ladefehler, Hinweise } from "./ui/Meldungen.jsx";
 import RueckfragenWurzel from "./ui/Rueckfragen.jsx";
+
+/* Die meisten sehen das nie. */
+const Erststart = spaeter(() => import("./ui/erststart/Erststart.jsx"));
+const Hinweisrunde = spaeter(() => import("./ui/erststart/Hinweisrunde.jsx"));
+const KontoAngebot = spaeter(() => import("./ui/erststart/KontoAngebot.jsx"));
+
+/** Der Zugang aus einem Link, die Rückkehr aus einer Mail und die Hilfe gehen vor. */
+const gehtVor = ([a, b]) => a === "hilfe" || (a === "einstellungen" && b === "cloud");
 
 /** Das Aussehen an die Wurzel hängen und beim Wechsel von Hell und Dunkel mitgehen. */
 function useAussehen(einstellungen) {
@@ -82,12 +90,15 @@ export default function App() {
   useEffect(() => maustastenEinrichten(), []);
   const leisteDa = useNachhall(!istVollbild(teile, stapel), 340);
 
-  const abi = useAbiFrage();
+  const erst = useErststart();
 
   if (ladefehler) return <Ladefehler text={ladefehler} />;
   if (!bereit) return <Startbild />;
   const ohneLeiste = istVollbild(teile, stapel);
-  if (abi && !ohneLeiste) return abi === "fragen" ? <AbiFrage /> : <Startbild />;
+  if ((erst.lage === "einrichten" || erst.lage === "warten") && !ohneLeiste && !gehtVor(teile)) {
+    if (erst.lage === "warten") return <Startbild />;
+    return <><RueckfragenWurzel /><Suspense fallback={<Startbild />}><Erststart {...erst} abgleichen={abgleichen} /></Suspense></>;
+  }
   return (
     <>
       <Zeitmesser weg={weg} />
@@ -97,6 +108,7 @@ export default function App() {
       <Heimanker />
       {/* Die Marke gleitet schon beim Tipp, nicht erst, wenn die Seite steht. */}
       {leisteDa && <Leiste weg={teileVon(kommt ?? weg)} geht={ohneLeiste} />}
+      {weg === START && kommt === null && <Suspense fallback={null}>{erst.lage === "hinweise" ? <Hinweisrunde {...erst} /> : !erst.lage && <KontoAngebot />}</Suspense>}
       {!ohneLeiste && <><Fortsetzen weg={weg} /><Erstellen teile={teile} weg={weg} /></>}
     </>
   );

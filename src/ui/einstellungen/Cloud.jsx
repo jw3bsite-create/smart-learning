@@ -4,10 +4,12 @@
  * Schlüssel des eigenen Projekts.
  */
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import * as wolke from "../../core/cloud.js";
 import { datumKurz, tagesSchluessel } from "../../core/util.js";
-import { Dialog, HilfeLink, Knopf, Zeile } from "../basis.jsx";
+import { Dialog, HilfeLink, Knopf, Zeile, useMerker } from "../basis.jsx";
+import { zurueck } from "../wege.js";
+import CloudErklaerung from "./CloudErklaerung.jsx";
 import Einladungen, { useVerwalter } from "./Einladungen.jsx";
 import Passwortblatt from "./Passwortblatt.jsx";
 import { useCloud } from "./cloudlauf.js";
@@ -63,15 +65,17 @@ function Geraeteblatt({ zugang, aufSchliessen }) {
   );
 }
 
-function Anmeldung({ cloud, blatt }) {
+/** `nurAnmelden`: beim ersten Start, wer schon ein Konto hat. `anlegen`: gleich mit dem neuen Konto beginnen. */
+function Anmeldung({ cloud, blatt, nurAnmelden = false, anlegen = false }) {
   const [kennung, setKennung] = useState("");
   const [wort, setWort] = useState("");
-  const [neu, setNeu] = useState(false);
+  const [neu, setNeu] = useState(anlegen);
   const da = wolke.eingerichtet(cloud.zugang);
   if (!da) {
     return (
       <>
-        <p className="neben unten-24">Mit einem eigenen, kostenlosen Projekt bei Supabase haben iPhone, iPad und PC denselben Stand. Ohne bleibt alles nur auf diesem Gerät.<HilfeLink frage="datenschutz" titel="Wer kann meine Daten sehen?" /></p>
+        {nurAnmelden ? <p className="neben unten-24">Öffne auf deinem anderen Gerät „Weiteres Gerät verbinden“ unter Cloud und Geräte und dann den Link hier. Oder trag dein Projekt ein.</p>
+          : <p className="neben unten-24">Mit einem eigenen, kostenlosen Projekt bei Supabase haben iPhone, iPad und PC denselben Stand. Ohne bleibt alles nur auf diesem Gerät.<HilfeLink frage="cloud" titel="Was macht die Cloud?" /></p>}
         <div className="knopfbreit unten-24"><Knopf art="voll breit" onClick={() => blatt("zugang")}>Projekt eintragen</Knopf></div>
         <Zeile name="So richtest du es ein" onClick={() => blatt("anleitung")} />
       </>);
@@ -79,6 +83,7 @@ function Anmeldung({ cloud, blatt }) {
   const los = async (e) => { e.preventDefault(); if (await cloud.anmelden(kennung, wort, neu)) setWort(""); };
   return (
     <>
+      {!nurAnmelden && <p className="neben unten-24">Mit Konto gleichen sich deine Geräte von selbst ab.<HilfeLink frage="cloud" titel="Was macht die Cloud?" /></p>}
       <form onSubmit={los} className="unten-24">
         <label className="beschriftung" htmlFor="kennung">E-Mail</label>
         <input id="kennung" className="feld unten-16" type="email" autoComplete="username" value={kennung} onChange={(e) => setKennung(e.target.value)} />
@@ -87,11 +92,11 @@ function Anmeldung({ cloud, blatt }) {
         {neu && <p className="neben unten-24">Wem diese Cloud gehört, der kann technisch alles lesen, was darin liegt, auch deine Punkte.</p>}
         <div className="knopfbreit"><Knopf art="voll breit" type="submit" disabled={cloud.laeuft || !kennung || !wort}>{neu ? "Konto anlegen" : "Anmelden"}</Knopf></div>
       </form>
-      <Zeile name={neu ? "Ich habe schon ein Konto" : "Neues Konto anlegen"} unter={neu ? "" : "geht nur mit einer Einladung"} onClick={() => setNeu(!neu)} />
+      {!nurAnmelden && <Zeile name={neu ? "Ich habe schon ein Konto" : "Neues Konto anlegen"} unter={neu ? "" : "geht nur mit einer Einladung"} onClick={() => setNeu(!neu)} />}
       {!neu && <Zeile name="Passwort vergessen" unter={kennung.trim() ? "" : "trag oben erst deine E-Mail ein"} disabled={cloud.laeuft || !kennung.trim()} onClick={() => cloud.vergessen(kennung)} />}
       <Zeile name="Dein Projekt" unter="Adresse und Schlüssel" onClick={() => blatt("zugang")} />
-      <Zeile name="Weiteres Gerät verbinden" onClick={() => blatt("geraet")} />
-      <Zeile name="So richtest du es ein" onClick={() => blatt("anleitung")} />
+      {!nurAnmelden && <Zeile name="Weiteres Gerät verbinden" onClick={() => blatt("geraet")} />}
+      {!nurAnmelden && <Zeile name="So richtest du es ein" onClick={() => blatt("anleitung")} />}
     </>
   );
 }
@@ -120,7 +125,7 @@ function Konto({ cloud, blatt, aufAbgleich }) {
   return (
     <>
       <p className="konto-name">{cloud.sitz.user?.email}</p>
-      <p className="neben unten-24" role="status">{arbeitet ? stand.text : cloud.zuletzt ? "Zuletzt abgeglichen " + wann(cloud.zuletzt) : "Noch nicht abgeglichen"}</p>
+      <p className="neben unten-24" role="status">{arbeitet ? stand.text : cloud.zuletzt ? "Zuletzt abgeglichen " + wann(cloud.zuletzt) : "Noch nicht abgeglichen"}<HilfeLink frage="cloud" titel="Was macht die Cloud?" /></p>
       {stand.zustand === "fehler" && <Auskunft gut={false} className="unten-24">{stand.text}</Auskunft>}
       <div className="knopfbreit unten-32"><Knopf art="voll breit" disabled={arbeitet} onClick={aufAbgleich}>{arbeitet ? "Gleicht ab …" : "Jetzt abgleichen"}</Knopf></div>
       <Zeile name="Weiteres Gerät verbinden" onClick={() => blatt("geraet")} />
@@ -137,15 +142,24 @@ function Konto({ cloud, blatt, aufAbgleich }) {
   );
 }
 
-export default function Cloud({ aufAbgleich }) {
+/** `aufAngemeldet`: Beim ersten Start geht es hier nur ums Anmelden; danach wird es gerufen. */
+export default function Cloud({ aufAbgleich, aufAngemeldet = null }) {
   const cloud = useCloud(aufAbgleich);
+  const angemeldet = Boolean(cloud.sitz) && !cloud.faktor?.offen;
+  useEffect(() => { if (angemeldet) aufAngemeldet?.(); }, [angemeldet]);
+  /* Wer über einen Link oder eine Mail kommt, weiß schon, worum es geht. */
+  const [erklaert, setErklaert] = useMerker("hinweis:cloud", false);
+  const [anlegen, setAnlegen] = useState(false);
+  useEffect(() => { if (cloud.meldung || cloud.sitz) setErklaert(true); }, [cloud.meldung, cloud.sitz]);
   const [blatt, setBlatt] = useState(null);
   const zu = () => { setBlatt(null); if (cloud.meldung && !cloud.meldung.gut) cloud.setMeldung(null); };
-  if (!cloud.zugang || cloud.sitz === undefined) return null;
+  if (!cloud.zugang || cloud.sitz === undefined || (aufAngemeldet && angemeldet)) return null;
+  if (!erklaert && !aufAngemeldet && !cloud.sitz && !cloud.meldung && !cloud.passwort)
+    return <CloudErklaerung anlegen={() => { setAnlegen(true); setErklaert(true); }} ohne={() => { setErklaert(true); zurueck("/einstellungen"); }} />;
   return (
     <>
       {cloud.meldung && blatt !== "zugang" && <Auskunft gut={cloud.meldung.gut} className="unten-24">{cloud.meldung.text}</Auskunft>}
-      {cloud.sitz && cloud.faktor?.offen ? <Codefrage cloud={cloud} /> : cloud.sitz ? <Konto cloud={cloud} blatt={setBlatt} aufAbgleich={aufAbgleich} /> : <Anmeldung cloud={cloud} blatt={setBlatt} />}
+      {cloud.sitz && cloud.faktor?.offen ? <Codefrage cloud={cloud} /> : cloud.sitz ? <Konto cloud={cloud} blatt={setBlatt} aufAbgleich={aufAbgleich} /> : <Anmeldung cloud={cloud} blatt={setBlatt} nurAnmelden={Boolean(aufAngemeldet)} anlegen={anlegen} />}
       {blatt === "zugang" && <Zugangsblatt cloud={cloud} fertig={() => setBlatt(null)} aufSchliessen={zu} />}
       {blatt === "anleitung" && <Anleitung aufSchliessen={zu} />}
       {blatt === "geraet" && <Geraeteblatt zugang={cloud.zugang} aufSchliessen={zu} />}

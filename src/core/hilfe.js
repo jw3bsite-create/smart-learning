@@ -16,6 +16,13 @@ export const GRUPPEN = [
   { id: "geraete", name: "Stimme, Erinnerung und Geräte" },
 ];
 
+/** Was das Konto ausmacht: steht beim ersten Öffnen der Cloud und in der Antwort dazu. */
+export const CLOUD_LAGEN = [
+  ["Ohne Konto", "Deine Karten liegen nur auf diesem Gerät."],
+  ["Mit Konto", "Deine Geräte gleichen sich von selbst ab."],
+  ["Neues Gerät", "Anmelden, und deine Karten sind da."],
+];
+
 export const FRAGEN = [
   /* ------------------------------- Lernen -------------------------------- */
   {
@@ -214,6 +221,11 @@ export const FRAGEN = [
       "Sind mehrere Runden offen, steht darüber, wie viele. Beendest du die vordere mit dem Kreuz, rückt die nächste nach. Auf der Seite, von der eine Runde stammt, heißt der Knopf stattdessen „Runde fortsetzen“. Am Handy wird „Fortsetzen“ beim Runterrollen zu einem runden Knopf rechts über der Leiste; rollst du hoch, ist es wieder ganz.",
       "Am iPhone geht auch die Wischgeste vom Rand, am PC die Seitentaste der Maus.",
     ],
+  },
+  {
+    id: "einfuehrung", gruppe: "karten",
+    frage: "Wo sehe ich die Einführung noch einmal?",
+    antwort: ["Unter Einstellungen, „Einführung noch einmal ansehen“. Sie zeigt nur und ändert nichts an deinen Fächern, Karten und Einstellungen."],
   },
   {
     id: "lueckentext", gruppe: "karten",
@@ -429,6 +441,7 @@ export const FRAGEN = [
     id: "cloud", gruppe: "geraete",
     frage: "Wie bleiben iPhone und PC auf demselben Stand?",
     antwort: [
+      ...CLOUD_LAGEN.map(([wann, was]) => wann + ": " + was),
       "Unter Einstellungen, Cloud und Geräte auf beiden Geräten mit demselben Konto anmelden. Danach gleicht Anchor von selbst ab.",
       "Ohne Cloud bleibt alles auf dem Gerät. Eine Sicherung als Datei gibt es unter Einstellungen, Daten und Sicherung.",
     ],

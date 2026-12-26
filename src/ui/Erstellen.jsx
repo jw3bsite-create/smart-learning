@@ -8,7 +8,8 @@
  * dort.
  *
  * Beim Einlesen entsteht der Stapel erst mit den Karten; wer abbricht, hinterlässt
- * keinen leeren.
+ * keinen leeren. Der erste Start öffnet es gleich beim Mitbringen (`anfang`) und legt
+ * mit `vorher` erst die Fächer an, sobald wirklich ein Stapel entsteht.
  */
 
 import React, { Suspense, useState } from "react";
@@ -35,19 +36,20 @@ function Weg({ symbol, name, zusatz, tun }) {
   );
 }
 
-export default function ErstellenBlatt({ fachId = null, ordnerId = null, setId = null, imEditor = false, aufSchliessen }) {
+export default function ErstellenBlatt({ fachId = null, ordnerId = null, setId = null, imEditor = false, anfang = null, vorher = null, aufSchliessen }) {
   const { faecher, fachVon, stapelAnlegen, stapelAendern, fachAendern, ordnerAnlegen, karteAnlegen, kartenAnlegenViele } = useDaten();
   const mitKi = useSprachmodell();
   const fach = fachId ? fachVon(fachId) : null;
-  const [schritt, setSchritt] = useState(setId ? "karten" : null);   // null | "stapel" | "karten" | "ordner" | "klausur" | "fach"
+  const [schritt, setSchritt] = useState(setId ? "karten" : anfang);   // null | "stapel" | "mitbringen" | "karten" | "ordner" | "klausur" | "fach"
   const [ordnerName, setOrdnerName] = useState("");
   const [ordnerFach, setOrdnerFach] = useState(fachId);
   const [einfuhr, setEinfuhr] = useState(null);   // { art, anfang }
   const [klausurFach, setKlausurFach] = useState(null);
 
   const neuerStapel = async (name = "Neuer Stapel") => {
+    const fachDazu = fachId || (await vorher?.()) || null;
     const s = await stapelAnlegen(name, ordnerId);
-    if (fachId) await stapelAendern(s.id, { subjectId: fachId });
+    if (fachDazu) await stapelAendern(s.id, { subjectId: fachDazu });
     return s;
   };
   const zu = (weg) => { aufSchliessen(); gehe(weg); };
@@ -109,7 +111,7 @@ export default function ErstellenBlatt({ fachId = null, ordnerId = null, setId =
     return (
       <Dialog titel={setId ? "Neue Karten" : "Neuer Stapel"} aufSchliessen={aufSchliessen}>
         <div className="blatt-zeilen">
-          <Weg symbol="stift" name="Selbst schreiben" tun={schreiben} />
+          {schritt !== "mitbringen" && <Weg symbol="stift" name="Selbst schreiben" tun={schreiben} />}
           <Weg symbol="papier" name="Aus einer Datei" zusatz="PDF, Word, PowerPoint, Excel, Text" tun={aus("datei")} />
           <Weg symbol="kamera" name="Aus einem Foto" tun={aus("foto")} />
           <Weg symbol="hinauf" name="Aus Text oder Liste" tun={aus("text")} />

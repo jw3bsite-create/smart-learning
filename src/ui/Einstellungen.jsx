@@ -20,6 +20,7 @@ import { abiDatum } from "../core/abitur.js";
 import { useAbitur } from "./abitur.js";
 import { gehe, zurueck } from "./wege.js";
 import Seite from "./Seite.jsx";
+import { einfuehrungAnsehen } from "./erststart/stand.js";
 import Aussehen from "./einstellungen/Aussehen.jsx";
 import Lernen from "./einstellungen/Lernen.jsx";
 import Abitur from "./Abitur.jsx";
@@ -92,6 +93,7 @@ export default function Einstellungen({ aufAbgleich, teil = null, stelle = null 
       {Object.entries(SEITEN).filter(([k]) => k !== "regeln").map(([k, [titel]]) => (
         <Zeile key={k} name={titel} wert={stand[k]} className={amPC && (k === hier || (hier === "regeln" && k === "lernen")) ? "hier" : ""} onClick={() => gehe("/einstellungen/" + k)} />))}
       <Zeile name="Hilfe" onClick={() => gehe("/hilfe")} />
+      <Zeile name="Einführung noch einmal ansehen" onClick={einfuehrungAnsehen} />
       <AlsApp />
     </>);
   if (amPC) {

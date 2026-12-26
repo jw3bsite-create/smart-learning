@@ -9,7 +9,7 @@
 import { Rand } from "./Seite.jsx";
 import React, { Suspense, useEffect, useMemo, useState } from "react";
 import { spaeter } from "./spaeter.js";
-import { useDaten } from "../core/store.jsx";
+import { useDaten, useWolkeStand } from "../core/store.jsx";
 import { chemieFach } from "../core/ordnen.js";
 import { heuteGelernt, tagesLageStart, genugSatz, lernwoche } from "../core/startseite.js";
 import { morgenAnstehend } from "../core/warteschlange.js";
@@ -18,7 +18,7 @@ import { MINDESTTAG } from "../core/straehne.js";
 import { VORGABE_MENGE } from "../core/rundenwahl.js";
 import { lotLaenge, tageBisTermin } from "../core/lote.js";
 import { fachStil } from "../core/aussehen.js";
-import { gehe, jetzigerWeg } from "./wege.js";
+import { erstellenOeffnen, gehe, jetzigerWeg } from "./wege.js";
 import { bereitWeg } from "./abrufen/bereit.js";
 import { Knopf, SymbolKnopf, useMerker } from "./basis.jsx";
 import Lerntage from "./Lerntage.jsx";
@@ -61,6 +61,7 @@ const tief = (zustaende, x) => (lotLaenge(tageBisTermin(zustaende[x.schluessel])
 
 export default function Startseite() {
   const { stapel, stapelVon, karten, faecher, zustaende, reviews, einstellungen, offen } = useDaten();
+  const kommt = useWolkeStand().zustand === "arbeitet";       // der erste Abgleich nach dem Anmelden
   const [menge] = useMerker("abrufGroesse", VORGABE_MENGE);
   const stellen = useStellenStand();
   const gelernt = useMemo(() => heuteGelernt(reviews), [reviews, offen]);
@@ -98,9 +99,10 @@ export default function Startseite() {
     return (
       <div className="mitte startseite">
         <section className="start-leer">
-          <h1>Willkommen bei Anchor.</h1>
-          <p className="neben oben-12 unten-32">Am Anfang steht ein Fach, darin liegen deine Stapel. Oder sieh dir erst an, wie es mit Beispielen aussieht.</p>
-          <Knopf art="voll breit" onClick={() => setNeuesFach(true)}>Erstes Fach anlegen</Knopf>
+          <h1>{kommt ? "Deine Karten kommen gleich." : "Noch keine Karten."}</h1>
+          <p className="neben oben-12 unten-32">{kommt ? "Anchor holt sie gerade aus der Cloud." : "Leg deinen ersten Stapel an, dann beginnt hier das Abrufen."}</p>
+          {faecher.some((f) => !f.deleted) ? <Knopf art="voll breit" onClick={() => erstellenOeffnen()}>Stapel anlegen</Knopf>
+            : <Knopf art="voll breit" onClick={() => setNeuesFach(true)}>Erstes Fach anlegen</Knopf>}
           <Knopf art="breit" className="oben-12" onClick={() => gehe("/einstellungen/erweitert")}>Beispiele ansehen</Knopf>
           <UmzugHinweis />
         </section>
