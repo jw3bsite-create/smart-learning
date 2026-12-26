@@ -39,13 +39,15 @@
 .erststart.willkommen .erst-inhalt > p { margin-bottom: 0; }
 .erststart.willkommen .erst-fuss { margin-top: 0; }
 .erststart.willkommen .erst-kopf { position: absolute; inset: 0 var(--seite) auto; }
-/* Nach „Loslegen“ steht der nächste Schritt sofort da, dahinter sinkt der Anker weg und das Wasser vergeht. */
+/* Nach „Loslegen“ steht der nächste Schritt sofort da, das Wasser liegt aber noch davor. Erst wenn der Anker
+   hinausgefallen ist, vergeht es: Sonst fiele er quer durch die Überschrift. Fest und mit eigener Farbe,
+   damit Safari seine Leiste oben im Ton des Wassers färbt statt mit harter Kante (303). */
 @media (max-width: 860px) {
-  .ankerfeld { transition: opacity calc(0.25s * var(--wechsel)) ease-out; }
+  .ankerfeld { position: fixed; background-color: var(--wasser-oben); transition: opacity calc(0.25s * var(--wechsel)) ease-out; }
   .ankerfeld::after { content: ""; position: absolute; inset: 60% 0 0; background: linear-gradient(transparent, var(--grund)); }
   :root[data-hell="ja"] .ankerfeld::after { content: none; }
-  .af-welt { transition: opacity calc(0.25s * var(--wechsel)) ease-out; } .erststart:not(.willkommen) .af-welt { opacity: 0; transition-duration: calc(0.12s * var(--wechsel)); }
-  .erststart:not(.willkommen) > .ankerfeld { opacity: 0; visibility: hidden; transition: opacity calc(0.4s * var(--wechsel)) ease-in, visibility 0s calc(0.4s * var(--wechsel)); }
+  .af-welt, .af-lot > i { transition: opacity calc(0.25s * var(--wechsel)) ease-out; } .erststart:not(.willkommen) :is(.af-welt, .af-lot > i) { opacity: 0; transition-duration: calc(0.18s * var(--wechsel)); }
+  .erststart:not(.willkommen) > .ankerfeld { z-index: 2; opacity: 0; visibility: hidden; transition: opacity calc(0.2s * var(--wechsel)) calc(0.22s * var(--wechsel)) ease-out, visibility 0s calc(0.42s * var(--wechsel)); }
   .erststart:not(.willkommen) .af-tier.treibt { animation-play-state: paused; }
 }
 

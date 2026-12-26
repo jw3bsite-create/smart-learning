@@ -59,6 +59,12 @@ test("zurück ohne Pendeln, und schnelles Weiterklicken schaukelt nichts auf und
   }
 });
 
+test("nach „Loslegen“ ist der Anker aus dem Bild, bevor das Wasser vergeht", () => {
+  let z = steht(zielVon(0));
+  for (let t = 0; t < 0.25; t += BILD) z = weiter(z, zielVon(0, true), BILD);
+  assert.ok(z.y > 1, "hängt noch bei " + z.y);
+});
+
 test("bei 30 und 120 Bildern je Sekunde kommt es an derselben Stelle vorbei", () => {
   const nach = (bild) => { let z = ruck(steht(zielVon(0))); for (let t = 0; t < 1 / bild; t += 1) z = weiter(z, zielVon(1), bild); return z; };
   const a = nach(1 / 30), b = nach(1 / 120);

@@ -183,6 +183,8 @@ Regeln, die man dem Aussehen nicht ansieht.
   Ziel lenkt die laufende Bewegung um. Schnur und Anker sind **ein** Pendel, aufgehängt am oberen Rand; der
   Anker richtet sich nach der Schnur, sonst wackelt er für sich. Um ihn bleibt eine Gasse von 13 % frei.
   Steht alles, läuft keine Rechnung weiter. Am Telefon gibt es das Feld nur beim Willkommen.
+  Danach bleibt das Wasser vor dem neuen Schritt, bis der Anker hinausgefallen ist: Einmal fiel er quer durch
+  die Überschrift (Aufnahme vom 26.12.2026).
 - **(301)** „Beispiele ansehen“ führt auf `/einstellungen/erweitert/beispiele`. Nur dieser Weg hebt den Abschnitt
   hervor, rollt hin und bietet danach die Startseite an. Ohne ihn stand die Zeile ganz unten, und man suchte sie.
 - **(302)** Der Home-Bildschirm (`ui/HomeBildschirm.jsx`, ein Baustein für alle Stellen) kommt nach der Einrichtung

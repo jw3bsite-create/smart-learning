@@ -56,7 +56,7 @@ export async function pruefen({ adresse, schritt, soll, warte }) {
 
   /* Je Bild: wie hoch der Anker hängt, wie weit die Ansicht gefahren ist, wie die Schnur steht. */
   const mitschreiben = (seite, namen, abstand, dauer) => seite.evaluate(async ([liste, alle, ms]) => {
-    const lage = () => { const m = (w) => new DOMMatrix(getComputedStyle(document.querySelector(w)).transform), l = m(".af-lot"); return { y: Math.hypot(l.e, l.f), k: -m(".af-welt").f, w: Math.atan2(l.b, l.a) * 180 / Math.PI }; };
+    const lage = () => { const m = (w) => new DOMMatrix(getComputedStyle(document.querySelector(w)).transform), l = m(".af-lot"); const f = document.querySelector(".ankerfeld"); return { dicht: Number(getComputedStyle(f).opacity), schnur: Number(getComputedStyle(document.querySelector(".af-lot > i")).opacity), hoch: f.clientHeight, y: Math.hypot(l.e, l.f), k: -m(".af-welt").f, w: Math.atan2(l.b, l.a) * 180 / Math.PI }; };
     const bilder = [lage()], anfang = performance.now(); let i = 0;
     while (performance.now() - anfang < ms) {
       if (i < liste.length && performance.now() - anfang >= i * alle) { const n = liste[i]; i += 1; [...document.querySelectorAll("button")].find((b) => b.innerText.trim() === n || b.getAttribute("aria-label") === n || b.title === n).click(); }
@@ -96,7 +96,9 @@ export async function pruefen({ adresse, schritt, soll, warte }) {
   await schritt("Am Handy sinkt der Anker nach „Loslegen“ weg, der nächste Schritt wartet nicht darauf", () => geraet({}, async (g) => {
     const { seite } = g;
     await warte(300);
-    const b = await mitschreiben(seite, ["Loslegen"], 0, 250);
+    const b = await mitschreiben(seite, ["Loslegen"], 0, 400);
+    /* Nie Anker und Schrift durcheinander: Das Wasser ist dicht, solange er zu sehen ist. */
+    const durch = b.filter((x) => x.dicht < 0.95 && (x.y < x.hoch || x.schnur > 0.05)); soll(!durch.length, "fällt durch die Schrift: " + JSON.stringify(durch[0]));
     soll(b.at(-1).y > b[0].y + 40, "sinkt nicht: " + b[0].y + " → " + b.at(-1).y);
     soll(await seite.getByRole("heading", { name: "Wann machst du Abitur?" }).count() === 1, "der Schritt wartet");
     await warte(500); soll(await seite.evaluate(() => getComputedStyle(document.querySelector(".ankerfeld")).visibility) === "hidden", "das Feld bleibt");

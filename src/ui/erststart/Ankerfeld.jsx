@@ -5,13 +5,13 @@
  */
 
 import React, { useLayoutEffect, useRef } from "react";
-import { BLASEN, LINIEN, TIERE, WASSER_HOCH, WASSER_VERLAUF, ruck, ruht, steht, stufeVon, treibt, weiter, zielVon } from "../../core/ankerfeld.js";
+import { BLASEN, LINIEN, TIERE, WASSER_HOCH, WASSER_OBEN, WASSER_VERLAUF, ruck, ruht, steht, stufeVon, treibt, weiter, zielVon } from "../../core/ankerfeld.js";
 import { WASSER } from "../../core/tauchgang.js";
 import { AnkerForm } from "../Lote.jsx";
 import { bewegt } from "../uebergang.js";
 
 const HANDY = "(max-width: 860px)";
-const FARBEN = { "--linie-wasser": WASSER.linie, "--anker-wasser": WASSER.anker };
+const FARBEN = { "--linie-wasser": WASSER.linie, "--anker-wasser": WASSER.anker, "--wasser-oben": WASSER_OBEN };
 
 /** Führt die Bewegung. Ein neues Ziel lenkt sie um, von wo sie gerade ist. */
 function lenker(feld) {
@@ -33,7 +33,7 @@ function lenker(feld) {
   const schritt = (t) => {
     z = weiter(z, ziel, Math.max(0.001, (t - zuletzt) / 1000));
     zuletzt = t;
-    if (ruht(z, ziel) || (ziel.y > 1 && z.y > 1.15)) { stellen(); return; }
+    if (ruht(z, ziel) || (ziel.faellt && z.y > ziel.y)) { stellen(); return; }
     malen();
     bild = requestAnimationFrame(schritt);
   };
