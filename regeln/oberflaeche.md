@@ -105,7 +105,8 @@ Regeln, die man dem Aussehen nicht ansieht.
   endet jede Linie senkrecht, in der Farbe des Ankers und ohne in das Ringloch zu ragen (runde
   Enden etwas kürzer). Um diesen Punkt pendelt er, sonst risse die Verbindung auf. Dünne Linien
   gehen mit `ansatzWeg` weich in den Ring über. Symbole schreibt `npm run symbole`; bis 64 Punkte
-  nur der Anker, der Fisch verschwämme.
+  nur der Anker, der Fisch verschwämme. Leicht runde Ecken haben sie, außer für iPhone und Android:
+  Die schneiden selbst zu, durchsichtige Ecken würden am iPhone schwarz.
 
 ## Wege
 
