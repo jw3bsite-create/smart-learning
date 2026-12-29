@@ -53,14 +53,11 @@ function Zeichen({ i, blitz }) {
   return <svg {...s} {...strich} strokeWidth="1.6"><path d="M4.5 7h15M4.5 12h15M4.5 17h15" /></svg>;
 }
 
-/** Nur am PC: ein runder Anker oben links, von überall zur Startseite. Eine offene Runde wartet dort unter „Fortsetzen“. */
-export function Heimanker() {
+/** Nur am PC: der Name der App oben links, von überall zur Startseite. Eine offene Runde wartet dort unter „Fortsetzen“. */
+export function Schriftzug() {
   return (
-    <button type="button" className="heimanker" title="Zur Startseite" aria-label="Zur Startseite"
-      onClick={() => (jetzigerWeg() === START ? window.scrollTo({ top: 0, behavior: bewegt() ? "smooth" : "auto" }) : gehe(START))}>
-      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <g transform="translate(12 2.9)"><AnkerForm w={1.9} /></g></svg>
-    </button>
+    <button type="button" className="schriftzug" title="Zur Startseite" aria-label="Anchor, zur Startseite"
+      onClick={() => (jetzigerWeg() === START ? window.scrollTo({ top: 0, behavior: bewegt() ? "smooth" : "auto" }) : gehe(START))}>Anchor</button>
   );
 }
 

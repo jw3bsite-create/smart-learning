@@ -58,7 +58,7 @@ export async function pruefen(w) {
     soll(!await seite.locator(".menue").count(), "im Textfeld ging unser Menü auf");
     await seite.keyboard.press("Escape");
   });
-  await schritt("Der Anker oben links führt aus der Runde zur Startseite, die Runde bleibt offen", async () => {
+  await schritt("Der Name oben links führt aus der Runde zur Startseite, die Runde bleibt offen", async () => {
     await gehe("/abrufen/f0"); await seite.locator(".abrufen .einschaetzung").waitFor(); await warte(500);
     await seite.keyboard.press("2"); await seite.locator(".abrufen .bewertung").waitFor(); await warte(700);
     await seite.keyboard.press("3"); await seite.locator(".abrufen .einschaetzung").waitFor(); await warte(500);

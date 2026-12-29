@@ -13,7 +13,7 @@ import { bewegt } from "./ui/uebergang.js";
 import { useHintergrund } from "./ui/hintergrund.js";
 import { istVollbild, teileVon } from "./ui/Wegweiser.jsx";
 import Buehne, { Startbild, useBuehnenweg } from "./ui/Buehne.jsx";
-import Leiste, { Fortsetzen, Heimanker } from "./ui/Leiste.jsx";
+import Leiste, { Fortsetzen, Schriftzug } from "./ui/Leiste.jsx";
 import { useErststart } from "./ui/erststart/stand.js";
 import ErstellenBlatt from "./ui/Erstellen.jsx";
 import Zeitmesser from "./ui/Zeitmesser.jsx";
@@ -106,7 +106,7 @@ export default function App() {
       <RueckfragenWurzel />
       <Hinweise inRunde={ohneLeiste} />
       <Buehne lage={lage} setLage={setLage} wechsel={wechsel} abgleichen={abgleichen} />
-      <Heimanker />
+      <Schriftzug />
       {/* Die Marke gleitet schon beim Tipp, nicht erst, wenn die Seite steht. */}
       {leisteDa && <Leiste weg={teileVon(kommt ?? weg)} geht={ohneLeiste} />}
       {weg === START && kommt === null && <Suspense fallback={null}>{erst.lage === "hinweise" ? <Hinweisrunde {...erst} /> : !erst.lage && <KontoAngebot />}</Suspense>}
