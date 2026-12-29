@@ -136,6 +136,9 @@ Regeln, die man dem Aussehen nicht ansieht.
   ohne Stelle nur, wenn sie auch kommt: die der offenen Runde; sonst Stapel und Zahl. Ein bloßes Öffnen behält die Stelle. Eine Stelle gibt es nur, wo in den Karteikarten
   geblättert wurde; sonst steht da, was heute wartet („12 fällig, 7 neu“, `heuteDran` und `dranText`, 91), und der Tipp ruft den
   Stapel ab (`weitermachenStelle`). Nie wieder „Karte 1 von 29“ aus einer fehlenden Stelle.
+  Ob Stapel oder Ordner, steht mit Zeichen über dem Namen. Ein Ordner zeigt seine zuletzt gelernten Stapel als
+  Zeilen (`drin`), jede geht für sich auf, sein Name öffnet ihn. Alle Karten sind gleich hoch, und die Linien
+  nehmen, was der Text übrig lässt: Vorher blieb ohne Frage die halbe Fläche leer (29.12.2026).
 - **(192)** Vorschläge (`core/vorschlaege.js`) nennen nur Wege, nie einzelne Karten (Regel 7).
   Zwei fragen nach einer Entscheidung und lassen sich darum für immer wegtippen: „Neue Karten
   verteilen“ und die doppelten Stapel (`wegtippen`, `ui/vorschlaege.js`).

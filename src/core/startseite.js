@@ -18,8 +18,10 @@ import { umfangVon } from "./rundenwahl.js";
 
 /** Mehr Karten stehen unter „Weitermachen“ nicht. */
 export const WEITER_HOECHSTENS = 5;
+/** So viele seiner Stapel zeigt ein Ordner. */
+export const ORDNER_ZEIGT = 3;
 /** Auf dieser Höhe der Klausurkarte liegt der Termin (Punkte von oben). */
-export const TERMIN_LINIE = 104;
+export const TERMIN_LINIE = 72;
 
 const WORTE = ["keine", "eine", "zwei", "drei", "vier", "fünf", "sechs", "sieben", "acht", "neun", "zehn", "elf", "zwölf"];
 /** Zahlen bis zwölf als Wort („eine“, für Karten). */
@@ -124,8 +126,8 @@ export function klausurKarte({ faecher, stapel, ordner, karten, zustaende, zeit 
 /**
  * Stapel und Ordner gemischt, jüngste zuerst, dazu die Klausur an zweiter
  * Stelle (in der letzten Woche davor an erster). Liegen mehrere der zuletzt
- * offenen Stapel im selben Ordner, steht der Ordner da — mit dem Stapel, in
- * dem man zuletzt war.
+ * offenen Stapel im selben Ordner, steht der Ordner da — mit den Stapeln, in
+ * denen man zuletzt war (`drin`, höchstens drei, jeder mit seinem Weg).
  *
  *   zuletzt   [{ stapel, zeit }], jüngste zuerst
  *   feldVon   stapel → { art, karte, richtung, stelle, gesamt, weg } | null
@@ -135,21 +137,23 @@ export function weitermachenKarten({ zuletzt, feldVon, ordner = [], fachVon = ()
   const jeOrdner = new Map();
   for (const { stapel: s } of zuletzt) if (s.folderId) jeOrdner.set(s.folderId, (jeOrdner.get(s.folderId) || 0) + 1);
   const liste = [];
-  const schon = new Set();
+  const schon = new Map();
   for (const { stapel: s, zeit } of zuletzt) {
     const o = s.folderId && jeOrdner.get(s.folderId) > 1 ? ordner.find((x) => x.id === s.folderId && !x.deleted) : null;
-    if (o && schon.has(o.id)) continue;
+    const da = o && schon.get(o.id);
+    if (da?.length >= ORDNER_ZEIGT) continue;
     const feld = feldVon(s);
     if (!feld) continue;
-    if (o) schon.add(o.id);
     const fach = fachVon(s.subjectId) || null;
-    /* Name und Zahl getrennt: Gekürzt werden darf nur der Name. */
-    const stelle = feld.offen ?? "Karte " + (feld.stelle + 1) + " von " + feld.gesamt, stelleName = o ? s.title || "Ohne Titel" : null;
+    const stelle = feld.offen ?? "Karte " + (feld.stelle + 1) + " von " + feld.gesamt;
+    const drin = o ? da || [] : null;
+    if (o) drin.push({ stapel: s, titel: s.title || "Ohne Titel", stelle, weg: feld.weg });
+    if (da) continue;
+    if (o) schon.set(o.id, drin);
     liste.push({
       art: o ? "ordner" : "stapel", id: (o || s).id, stapel: s, fach, zeit, feld, weg: feld.weg,
-      kopf: o ? "Ordner" + (fach ? " in " + fach.name : "") : "Stapel",
-      titel: (o ? o.name : s.title) || "Ohne Titel",
-      stelle: stelleName ? stelleName + ", " + stelle : stelle, stelleName, stelleZahl: stelle,
+      kopf: (o ? "Ordner" : "Stapel") + (fach ? " in " + fach.name : ""),
+      titel: (o ? o.name : s.title) || "Ohne Titel", stelle, drin, ordnerFach: o?.subjectId || null,
     });
   }
   const platz = hoechstens - (klausur ? 1 : 0);

@@ -7,6 +7,20 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, weg, knopf, t
   const imBlatt = (n) => seite.locator(".dialog, .menue").last().getByRole("button", { name: n }).first();
   const menue = async (punkt) => { await knopf("Mehr zum Stapel").click(); await warte(300); await imBlatt(punkt).click(); await warte(400); };
 
+  await schritt("Weitermachen: Ein Ordner nennt seine Stapel, jeder geht für sich auf, sein Name öffnet den Ordner", async () => {
+    for (const id of ["s4_0", "s5_0"]) await gehe("/stapel/" + id, 700);
+    await gehe("/start", 900);
+    const karte = seite.locator(".weiter-karte.ordner").first(), zeilen = karte.locator(".weiter-drin button");
+    soll((await zeilen.locator("span:first-child").allInnerTexts()).join() === "Lobbyismus,Bundestagswahl", "darin steht: " + await zeilen.allInnerTexts());
+    soll((await karte.locator(".weiter-art").innerText()) === "Ordner in GGK", "ist nicht als Ordner zu erkennen");
+    const hoch = await seite.locator(".weiter-karte").evaluateAll((alle) => [...new Set(alle.map((k) => k.offsetHeight))]);
+    soll(hoch.length === 1, "verschieden hoch: " + hoch);
+    await zeilen.nth(1).click(); await warte(1200);
+    soll((await weg()).includes("s4_0"), "die zweite Zeile öffnet " + await weg());
+    await gehe("/start", 900);
+    await karte.locator(".weiter-text").click(); await warte(900);
+    soll((await weg()).endsWith("/fach/f1/ordner/o1"), "der Name öffnet " + await weg());
+  });
   await schritt("Weitermachen: ohne Stelle steht da, was heute wartet, und der Tipp ruft es ab", async () => {
     /* Was heute wartet, hängt beim erfundenen Bestand an der Uhrzeit: Genommen wird einer, bei dem es so ist. */
     await gehe("/", 900);

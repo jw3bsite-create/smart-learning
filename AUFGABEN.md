@@ -68,7 +68,7 @@ Wirkung: 1 klein bis 5 groß. Risiko: ob deine Daten Schaden nehmen könnten, we
 - **Auftrag:** „Alles, wovon ‚fällig‘ und ‚neu‘ abhängen, geht mit dem Abgleich. Aussehen und Schlüssel bleiben im Gerät.“
 
 ### 11. Kleinigkeiten in einem Rutsch
-- „Nur bis zur Klausur“ nennt einen Termin nach der Klausur. „Komme nicht drauf“ bricht auf schmalen Handys mit großer Schrift um. Eine Sicherungsdatei von vor dem 9.12. behält ihre alte Kartenform (D7).
+- „Nur bis zur Klausur“ nennt einen Termin nach der Klausur. Eine Sicherungsdatei von vor dem 9.12. behält ihre alte Kartenform (D7).
 - **Wirkung 1 · Aufwand klein · Risiko für Daten: nein**
 - **Auftrag:** „Erledige Aufgabe 11 aus AUFGABEN.md.“
 

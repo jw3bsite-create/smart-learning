@@ -72,7 +72,8 @@ test("Weitermachen: höchstens fünf, Ordner statt mehrerer Stapel darin, Klausu
   const liste = weitermachenKarten({ zuletzt, feldVon, ordner, fachVon: () => ({ id: "f", name: "GGK" }), klausur: { art: "klausur", id: "x", tage: 20 } });
   assert.deepEqual(liste.map((x) => x.id), ["a", "x", "o", "d", "e"]);
   assert.equal(liste[2].kopf, "Ordner in GGK");
-  assert.equal(liste[2].stelle, "B, Karte 3 von 9");
+  assert.equal(liste[0].kopf, "Stapel in GGK");
+  assert.deepEqual(liste[2].drin.map((d) => [d.titel, d.stelle, d.weg]), [["B", "Karte 3 von 9", "/stapel/b"], ["C", "Karte 3 von 9", "/stapel/c"]], "der Ordner nennt seine Stapel");
   assert.equal(liste[3].art, "stapel", "ein einzelner Stapel im Ordner steht für sich");
   assert.equal(weitermachenKarten({ zuletzt, feldVon, ordner, klausur: { id: "x", tage: 3 } })[0].id, "x");
 });

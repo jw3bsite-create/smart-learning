@@ -88,7 +88,7 @@
   .rueck-paar { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   /* Überschrift, Text, Linien und Fußnote beider Spalten teilen sich die Zeilen: Die Linien beginnen gleich hoch. */
   .rueck-paar.gleichauf > section { display: grid; grid-template-rows: subgrid; grid-row: span 4; }
-  .rueck-pc > .rueck-paar:first-of-type > section > h2 { margin-top: 0; }
+  .rueck-pc > .rueck-paar:first-of-type:not(.gleichauf) > section > h2 { margin-top: 0; }
   .rueck-zeilen { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 72px; }
 }
 @media (hover: hover) and (pointer: fine) { .rueck-kachel:hover { background: var(--leiste); } .gefuehl-fach:hover .gefuehl-name { text-decoration: underline; text-underline-offset: 4px; } }

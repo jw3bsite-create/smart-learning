@@ -85,20 +85,28 @@
 .start-h2 { margin: 40px 0 16px; }
 .weiter-reihe { display: flex; gap: 12px; padding: 0 var(--seite); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
 .weiter-reihe::-webkit-scrollbar { display: none; }
-.weiter-karte { flex: none; position: relative; width: 306px; height: 432px; border-radius: 30px; overflow: hidden; scroll-snap-align: center; scroll-snap-stop: always;
+.weiter-karte { flex: none; position: relative; display: flex; flex-direction: column; width: 306px; height: 308px; border-radius: 30px; overflow: hidden; scroll-snap-align: center; scroll-snap-stop: always;
   background: var(--f, var(--flaeche)); color: var(--f-text, var(--text)); box-shadow: var(--f-ring, none); text-align: left; }
-.weiter-lote { position: absolute; left: 0; right: 0; top: 0; height: 172px; }
+/* Die Linien nehmen, was der Text übrig lässt: Ohne Frage hängen sie tiefer, statt dass eine Fläche leer bleibt. */
+.weiter-lote { flex: 1 1 0; min-height: 0; overflow: hidden; }
+.weiter-lote > span { display: block; }
 .weiter-lote .lote { color: var(--f-ton, var(--neben)); opacity: 0.85; }
 .weiter-termin { position: absolute; left: 22px; right: 22px; border-top: 1.5px dashed color-mix(in srgb, var(--f-text) 55%, transparent); }
-.weiter-text { position: absolute; left: 22px; right: 20px; top: 202px; display: flex; flex-direction: column; }
+.weiter-text { flex: none; display: flex; flex-direction: column; width: 100%; min-width: 0; padding: 14px 20px 20px 22px; text-align: left; color: inherit; }
 .weiter-ton { color: var(--f-ton, var(--neben)); font-size: var(--s16); line-height: 1.35; }
+.weiter-art { display: flex; align-items: center; gap: 7px; min-width: 0; }
+.weiter-art > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .weiter-text strong { margin-top: 2px; font-size: var(--s19); font-weight: 600; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.weiter-frage-text { margin-top: 14px; font-size: calc(25px * var(--fr)); line-height: 1.18; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.weiter-frage-text { margin-top: 8px; font-size: calc(23px * var(--fr)); line-height: 1.18; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .weiter-frage-text .frage { display: inline; line-height: 1.18; letter-spacing: -0.012em; }
-.weiter-stelle { position: absolute; left: 22px; right: 20px; bottom: 20px; }
-.weiter-ort { display: flex; min-width: 0; white-space: nowrap; }
-.weiter-stapel { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.weiter-zahl { flex: none; }
+.weiter-stelle { margin-top: 8px; }
+/* Der Ordner: oben er selbst, darunter seine zuletzt gelernten Stapel, jeder für sich zu öffnen. */
+.weiter-karte.ordner .weiter-text { padding-bottom: 6px; }
+.weiter-drin { flex: none; padding: 0 20px 10px 22px; }
+.weiter-drin button { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 44px; text-align: left; color: inherit; font-size: var(--s16);
+  border-top: 1px solid color-mix(in srgb, var(--f-text, var(--text)) 14%, transparent); }
+.weiter-drin button > :first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.weiter-drin button > :last-child { flex: none; }
 
 .start-abschnitt { margin-top: 70px; }
 .start-abschnitt > h2 { margin-bottom: 16px; }
@@ -143,8 +151,8 @@
 .gleichung-zahlen .gleichung-mehr { grid-column: span 2; padding-left: 8px; color: var(--akzent-text); font-size: var(--s17); text-align: left; }
 .gleichung-antwort { min-height: 50px; margin-top: 14px; font-size: var(--s16); color: var(--neben); }
 .gleichung-antwort.gut { color: var(--text); }
-.gleichung-knoepfe { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; }
-.gleichung-knoepfe .knopf { min-height: 54px; padding: 6px 6px; font-size: var(--s16); }
+.gleichung-knoepfe { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; margin-top: 10px; }
+.gleichung-knoepfe .knopf { min-height: 54px; padding: 6px 6px; font-size: var(--s16); white-space: nowrap; }
 .gleichung-knoepfe .knopf.weiss { padding: 6px 28px; font-size: var(--s17); }
 .gleichung-knoepfe .knopf:last-child { padding-right: 0; }
 .gleichung-weg { width: 100%; border-collapse: collapse; font-size: var(--s17); }
@@ -205,12 +213,7 @@
 
   .start-h2 { margin: 64px 0 18px; }
   .startseite .weiter-reihe { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; padding: 0; overflow: visible; }
-  .weiter-karte { width: auto; height: 330px; border-radius: 28px; }
-  .weiter-lote { height: 116px; }
-  .weiter-text { left: 20px; right: 16px; top: auto; bottom: 18px; gap: 3px; }
-  .weiter-termin { left: 20px; right: 20px; }
-  .weiter-text strong { margin: 0; font-size: var(--s18); line-height: 1.2; }
-  .weiter-frage-text { margin-top: 8px; -webkit-line-clamp: 3; }
+  .weiter-karte { width: auto; border-radius: 28px; }
 
   .start-abschnitt, .start-abschnitt.vorschlaege { margin-top: 64px; }
   .start-abschnitt.vorschlaege { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
