@@ -122,6 +122,8 @@ export async function pruefen({ adresse, schritt, soll, warte }) {
           }
           throw new Error("das Gerät gehört noch nicht zu " + id);
         };
+        /* Die Zahl steht erst da, wenn die Kopien gelesen sind. */
+        const kopien = async () => { await g.oeffne("#/einstellungen/daten"); const wert = g.zeile("Kopien auf diesem Gerät").locator(".zeile-wert"); await wert.waitFor(); return wert.innerText(); };
         const hier = async () => (await g.ausDb("cards")).map((k) => k.term).sort().join(", ");
         await g.eintragen(); await g.anmelden(ICH.email); await g.fertig();
         await g.seite.evaluate(() => {
@@ -143,16 +145,16 @@ export async function pruefen({ adresse, schritt, soll, warte }) {
         soll(!zweite.zeilen.size || !titel(zweite), "im anderen Konto gelandet: " + titel(zweite));
         soll(!(await g.ausDb("kilog")).length && !(await g.ausDb("settings")).find((s) => s.key === "ki").value, "Sprachmodell noch eingerichtet");
         soll(!(await g.seite.evaluate(() => localStorage.getItem("kk:thema:s1"))), "der angefangene Text ist noch da");
-        await g.oeffne("#/einstellungen/daten");
-        soll(/keine/.test(await g.zeile("Kopien auf diesem Gerät").innerText()), "fremde Kopien: " + await g.zeile("Kopien auf diesem Gerät").innerText());
+        const fremde = await kopien();
+        soll(fremde === "keine", "fremde Kopien: " + fremde);
         await g.oeffne("#/einstellungen/cloud"); await abmelden();
         await cloudAnschliessen(g.seite, cloud); await g.anmelden(ICH.email);
         await g.seite.locator(".dialog").getByRole("button", { name: /neu beginnen/ }).click(); await gehoert(ICH.id);
         soll((await hier()) === "Novalis, nie in der Cloud", "zurück kam: " + await hier());
         soll(titel(cloud) === "Novalis, Romantik, nie in der Cloud", "in der Cloud: " + titel(cloud));
         soll((await g.seite.evaluate(() => localStorage.getItem("kk:thema:s1"))) === '"angefangener Text"', "der angefangene Text fehlt");
-        await g.oeffne("#/einstellungen/daten");
-        soll(/1/.test(await g.zeile("Kopien auf diesem Gerät").innerText()), "die eigene Kopie fehlt");
+        const eigene = await kopien();
+        soll(eigene === "1", "eigene Kopien: " + eigene);
       });
     } finally { zweite.zu(); }
   }));

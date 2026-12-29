@@ -30,6 +30,7 @@ const bereiche = nur[0] === "--teil" ? teilLesen(nur[1], alle) : nachDauer(alle.
 if (nur[0] === "--teil") console.log("Teil " + nur[1] + ": " + bereiche.length + " von " + alle.length + " Bereichen\n");
 const dienst = await server();
 let fehlgeschlagen = 0;
+const gescheitert = [];
 
 async function laufen(name) {
   const { lage = {}, pruefen } = await import(new URL(name + ".mjs", ordner));
@@ -72,11 +73,14 @@ async function laufen(name) {
   } catch (e) {
     fehlgeschlagen += 1; zeilen.push("  ✖ abgebrochen: " + String(e?.message || e).split("\n")[0]);
   } finally { await o.schliessen(); }
+  gescheitert.push(...zeilen.filter((z) => z.includes("✖")).map((z) => name + ": " + z));
   console.log(name + " (" + ((Date.now() - beginn) / 1000).toFixed(0) + " s)\n" + zeilen.join("\n"));
 }
 
 const schlange = [...bereiche];
 await Promise.all(Array.from({ length: ZUGLEICH }, async () => { while (schlange.length) await laufen(schlange.shift()); }));
 dienst.schliessen();
+/* Als Hinweis am Lauf: Die Protokolle von GitHub liest nur, wer angemeldet ist. */
+if (process.env.GITHUB_ACTIONS) for (const f of gescheitert) console.log("::error::" + f.replace(/\s+/g, " ").trim());
 console.log(fehlgeschlagen ? "\n" + fehlgeschlagen + " Schritt(e) fehlgeschlagen." : "\nAlles bestanden.");
 process.exit(fehlgeschlagen ? 1 : 0);

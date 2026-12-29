@@ -19,7 +19,7 @@ const datum = (zeit, mitUhr = true) => new Date(zeit).toLocaleString("de-DE", { 
 
 export default function Kopien({ setMeldung }) {
   const { ausSicherung, unterlegeneLesen, unterlegeneZurueck } = useDaten();
-  const [hier, setHier] = useState([]);
+  const [hier, setHier] = useState(null);              // null: noch nicht gelesen, dann steht auch nicht „keine“ da
   const [cloud, setCloud] = useState([]);
   const [unterlegen, setUnterlegen] = useState([]);
   const [offen, setOffen] = useState(null);
@@ -52,7 +52,7 @@ export default function Kopien({ setMeldung }) {
 
   return (
     <>
-      <Zeile name="Kopien auf diesem Gerät" wert={hier.length || "keine"} disabled={!hier.length} onClick={() => setOffen("hier")} />
+      <Zeile name="Kopien auf diesem Gerät" wert={hier && (hier.length || "keine")} disabled={!hier?.length} onClick={() => setOffen("hier")} />
       {cloud.length > 0 && <Zeile name="Kopien in der Cloud" wert={cloud.length} onClick={() => setOffen("cloud")} />}
       {unterlegen.length > 0 && <Zeile name="Überschriebene Änderungen" wert={unterlegen.length} onClick={() => setOffen("unterlegen")} />}
       {offen === "hier" && (
