@@ -23,6 +23,12 @@
 import { zugangAlsLink } from "./cloud.js";
 
 export const VEROEFFENTLICHT = "https://jw3bsite-create.github.io/smart-learning/";
+/**
+ * Die künftige eigene Adresse, mit Schrägstrich am Ende. Solange hier null steht, geschieht nichts.
+ * Eingetragen bietet jede andere Adresse den Umzug dorthin an. Weitergeleitet wird nie: Die
+ * Daten liegen je Adresse getrennt, und hinter einer Weiterleitung käme niemand mehr an sie heran.
+ */
+export const NEUE_ADRESSE = null;
 const FELD = "umzug";
 const MERKER = "anchor-umzug";
 
@@ -30,6 +36,12 @@ const MERKER = "anchor-umzug";
 export function laeuftLokal() {
   return typeof location !== "undefined"
     && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+}
+
+/** Wohin diese Fassung umziehen soll, oder null: vom eigenen Rechner ins Netz, von der alten Adresse zur neuen. */
+export function umzugsziel(hier = typeof location === "undefined" ? "" : location.href, neu = NEUE_ADRESSE) {
+  if (neu) return String(hier).startsWith(neu) ? null : neu;
+  return /^http:\/\/(localhost|127\.0\.0\.1|\[::1\])[:/]/.test(hier) ? VEROEFFENTLICHT : null;
 }
 
 /** Was mitgezählt wird: Stapel und Karten, ohne Gelöschtes. */

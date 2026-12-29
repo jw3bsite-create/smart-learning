@@ -61,6 +61,10 @@
 - **(60)** Am PC ist die veröffentlichte Seite die App. `localhost` dient dem Entwickeln und dem
   Umzug (`core/umzug.js`). Daten liegen je Adresse getrennt im Browser; nur Abgleich oder
   Sicherungsdatei verbinden sie.
+- **(307)** Der Umzug auf eine eigene Adresse ist vorbereitet, aber aus: Er beginnt, sobald
+  `NEUE_ADRESSE` in `core/umzug.js` gesetzt ist, und erst nach einem Ja des Nutzers. Die alte Adresse
+  bleibt erreichbar und leitet nie von selbst weiter, sonst käme niemand mehr an seine Daten dort.
+  Reihenfolge und offene Entscheidungen: `notizen/Aufgaben/2026-12-29 Umzug auf eine eigene Adresse.md`.
 - **(205)** Die alte Fassung unter `/alt/` gibt es nicht mehr; `aktualisierung.js` und `sw.js`
   räumen ihre Reste auf den Geräten weg.
 

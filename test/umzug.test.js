@@ -5,7 +5,7 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { umzugLink, umzugAusLink, umzugPruefen, zaehlen, VEROEFFENTLICHT } from "../src/core/umzug.js";
+import { umzugLink, umzugAusLink, umzugPruefen, umzugsziel, zaehlen, VEROEFFENTLICHT } from "../src/core/umzug.js";
 import { zugangAusLink } from "../src/core/cloud.js";
 
 const zugang = { url: "https://abcdefghijklmnop.supabase.co", key: "sb_publishable_AbC123xyz_456" };
@@ -40,4 +40,15 @@ test("vollständig erst, wenn alle Stapel und Karten da sind; mehr ist kein Fehl
   assert.equal(umzugPruefen(soll, { stapel: 7, karten: 64 }).vollstaendig, true);
   assert.equal(umzugPruefen(soll, { stapel: 9, karten: 80 }).vollstaendig, true);
   assert.equal(umzugPruefen(null, { stapel: 1, karten: 1 }), null);
+});
+
+test("Umzugsziel: ohne neue Adresse nur vom eigenen Rechner, mit ihr von überall sonst", () => {
+  assert.equal(umzugsziel("http://localhost:5180/#/start", null), VEROEFFENTLICHT);
+  assert.equal(umzugsziel("http://127.0.0.1:4173/", null), VEROEFFENTLICHT);
+  assert.equal(umzugsziel(VEROEFFENTLICHT + "#/start", null), null);
+  assert.equal(umzugsziel("https://localhost.beispiel.de/", null), null);
+  const neu = "https://neu.beispiel.de/";
+  assert.equal(umzugsziel(VEROEFFENTLICHT + "#/start", neu), neu);
+  assert.equal(umzugsziel("http://localhost:5180/", neu), neu);
+  assert.equal(umzugsziel(neu + "#/einstellungen/daten", neu), null, "dort angekommen");
 });
