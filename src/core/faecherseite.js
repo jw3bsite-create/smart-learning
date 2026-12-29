@@ -30,7 +30,7 @@ export function fachAngabe({ fach, stapel, kartenVon, zustaende, faecher = [fach
   let gesamt = 0, fest = 0, naechste = null;
   for (const s of eigene) {
     if (!ruht(s)) {
-      const n = stapelStand(kartenVon(s.id), zustaende, s, zeit).naechste;
+      const n = stapelStand(kartenVon(s.id), zustaende, s, zeit, fach).naechste;
       if (n !== null && (naechste === null || n < naechste)) naechste = n;
     }
     const stand = stapelKartenStand(kartenVon(s.id), zustaende, s, zeit);

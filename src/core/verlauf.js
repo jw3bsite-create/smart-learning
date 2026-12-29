@@ -43,10 +43,12 @@ export function vorheriger(wege, tiefe) {
  */
 const WURZELN = { "/start": 0, "/faecher": 1, "/": 3, "/stapel": 3, "/mehr": 4 };
 const NACH_ADRESSE = { start: 0, faecher: 1, fach: 1, abrufen: 2, "": 3, ordner: 3, ohnefach: 3, stapel: 3, suche: 3, aehnlich: 3 };
+/* Die Unterseiten von „Mehr“. Jede andere Adresse zeigt die Stapel, also leuchtet auch dieser Reiter. */
+for (const a of ["mehr", "einstellungen", "hilfe", "fehler", "papierkorb", "statistik", "kalibrierung", "auswertung", "punkte", "erklaeren", "pruefung", "tutor", "quizlet"]) NACH_ADRESSE[a] = 4;
 const bereich = (weg) => weg.split("/").filter(Boolean)[0] || "";
 
 /** Der Reiter nach der Adresse allein, etwa bei einem Link von außen. */
-export const reiterNachAdresse = (weg) => NACH_ADRESSE[bereich(weg)] ?? 4;
+export const reiterNachAdresse = (weg) => NACH_ADRESSE[bereich(weg)] ?? 3;
 
 /** Ob zwei Wege derselbe Eintrag sind: In der Suche steht der Begriff in der Adresse und ändert sich beim Tippen. */
 export const derselbeOrt = (a, b) => a === b || (bereich(a) === "suche" && bereich(b) === "suche");

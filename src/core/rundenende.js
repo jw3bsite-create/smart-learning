@@ -18,7 +18,7 @@ const tage = (zustand, zeit) => (zustand && !istNeu(zustand) && lerntagBeginn(zu
 
 /** Je Karte der Stand vor der Runde und danach, in Tagen bis zum Termin. `gezaehlt`: Eine Antwort war nicht zu
  *  schnell. `haelt`: Eine wurde gewertet, und keine war falsch. Nur dann ist es das Verdienst dieser Runde, dass sie sitzt. */
-export function rundenLinien(ergebnisse, zustaende = {}, zeit = Date.now()) {
+export function rundenLinien(ergebnisse, zustaende = {}, zeit = Date.now(), endeVon = () => Infinity) {
   const je = new Map();
   for (const e of ergebnisse || []) {
     if (!e?.schluessel) continue;
@@ -29,7 +29,7 @@ export function rundenLinien(ergebnisse, zustaende = {}, zeit = Date.now()) {
     je.set(e.schluessel, {
       schluessel: e.schluessel, note: e.note, gezaehlt, falsch, gewertet, haelt: gewertet && !falsch,
       alt: alt ? alt.alt : e.verbucht?.zustand ? tage(e.verbucht.vorher, zeit) : jetzt,
-      neu: jetzt, wann: gezaehlt ? standKurz(zustaende[e.schluessel], zeit) : "nicht gezählt",
+      neu: jetzt, wann: gezaehlt ? standKurz(zustaende[e.schluessel], zeit, endeVon(e.schluessel)) : "nicht gezählt",
     });
   }
   /* Was heute noch einmal kommt, sitzt nicht fester, auch wenn es vorher neu war. */
@@ -50,8 +50,11 @@ export function terminKurz(due, zeit = Date.now()) {
   return tageKurz(due <= zeit ? 0 : Math.round((lerntagBeginn(due) - lerntagBeginn(zeit)) / 86400000));
 }
 
+/* Liegt der Termin hinter der Klausur, für die allein die Karte da ist (222), kommt sie nicht mehr. */
+const bisEnde = (due, zeit, ende) => (due >= ende ? "nicht mehr" : terminKurz(due, zeit));
+
 /** Dasselbe für einen Lernstand, der bleibt, wie er ist. */
-export const standKurz = (zustand, zeit = Date.now()) => (!zustand || istNeu(zustand) ? "noch neu" : terminKurz(zustand.due, zeit));
+export const standKurz = (zustand, zeit = Date.now(), ende = Infinity) => (!zustand || istNeu(zustand) ? "noch neu" : bisEnde(zustand.due, zeit, ende));
 
 /**
  * Was unter einer Note steht: wann die Karte danach wirklich wiederkommt. Kommt
@@ -62,11 +65,12 @@ export const standKurz = (zustand, zeit = Date.now()) => (!zustand || istNeu(zus
  *
  * `termin`  ms bis zum Termin nach dieser Note, `stand` der jetzige Lernstand
  * `opt`     wie bei `wiederInRunde`
+ * `ende`    ab wann die Karte nicht mehr drankommt (`endeDerKarte`)
  */
-export function wannUnterNote(lauf, note, { termin, stand, opt }) {
+export function wannUnterNote(lauf, note, { termin, stand, opt, ende = Infinity }) {
   const { jetzt } = opt, inRunde = wiederInRunde(lauf, note, opt);
-  if (flagFuer(lauf, note) !== "normal") return [inRunde || standKurz(stand, jetzt)];
+  if (flagFuer(lauf, note) !== "normal") return [inRunde || standKurz(stand, jetzt, ende)];
   if (note === NOTEN.NOCHMAL) return [inRunde || tageKurz(Math.floor(termin / 86400000))];
-  const dann = terminKurz(jetzt + termin, jetzt);
+  const dann = bisEnde(jetzt + termin, jetzt, ende);
   return inRunde ? [inRunde, dann] : [dann];
 }

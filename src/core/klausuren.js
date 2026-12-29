@@ -85,6 +85,12 @@ export function klausurenMischen(sieger, andere) {
 /* Am Tag der Klausur zählt sie noch, ab dem Tag danach nicht mehr. */
 const kommt = (k, zeit) => Number.isFinite(k?.datum) && k.datum + TAG > zeit;
 
+/** Ab wann eine Karte nicht mehr drankommt, weil ihre Klausur (`zweckKlausur`) vorbei ist; ohne solches Ende Infinity. */
+export function endeDerKarte(karte, fach) {
+  const k = karte?.zweck === "klausur" ? klausurenVon(fach).find((x) => x.id === karte.zweckKlausur) : null;
+  return Number.isFinite(k?.datum) ? k.datum + TAG : Infinity;
+}
+
 /** Die kommenden Klausuren eines Fachs, die nächste zuerst. */
 export function kommendeKlausuren(fach, zeit = Date.now()) {
   return klausurenVon(fach).filter((k) => kommt(k, zeit)).sort((a, b) => a.datum - b.datum);

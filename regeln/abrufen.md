@@ -252,7 +252,8 @@ und `ui/abrufen/*` zeichnen. Prüfungen: `abruflauf`, `ablauf`, `runde`,
 - **(222)** Wofür eine Karte da ist: `zweck` (`abi` oder `klausur`) und `zweckKlausur`,
   `wartet` für Eingelesenes vor der Durchsicht. „Nur bis zur Klausur“ fällt am Tag nach
   der Klausur heraus, am Klausurtag kommt sie noch dran; ist die Klausur gelöscht, bleibt
-  sie im Plan. Aussortiert ist `nichtRelevant`. Fehlt alles, bleibt die Karte im Plan wie
+  sie im Plan. Läge ihr nächster Termin danach, steht dort „nicht mehr“ (`endeDerKarte`).
+  Aussortiert ist `nichtRelevant`. Fehlt alles, bleibt die Karte im Plan wie
   immer. Entscheidend ist `istRelevant` in `core/model.js`, nie eine eigene Abfrage.
 - **(139)** Eigene Planer-Parameter (`core/optimierer.js`): Mustersuche gegen die eigene
   Historie mit Zug zu den Vorgaben, ab `MINDEST_WIEDERHOLUNGEN` (1000); jede fünfte Abfrage ist

@@ -11,6 +11,8 @@ import { neuerLauf, aktuelle, einschaetzen, antwortFertig, weiterschreiben, schr
   flagFuer, nachBewertung, ergebnisNachtragen, spaeterErneut, karteHeraus, karteErneuern, balkenStuecke, beantwortet, umfangSetzen, nochDazu, wiederInRunde } from "../src/core/abruflauf.js";
 import { rundeBauen, rundeBeginnen, rundeNachziehen, mitErster, mitAugenblick } from "../src/core/rundenbau.js";
 import { rundenLinien, tageKurz, terminKurz, wannUnterNote } from "../src/core/rundenende.js";
+import { endeDerKarte } from "../src/core/klausuren.js";
+import { stapelStand } from "../src/core/warteschlange.js";
 import { rundeSchnappschuss, rundenOrt, ankerWeg, rundeBegonnen } from "../src/core/runde.js";
 import { NOTEN, KONFIDENZ, neuerZustand } from "../src/core/fsrs.js";
 import { WERTE, werteFuer } from "../src/core/wiedervorlage.js";
@@ -419,4 +421,19 @@ test("Was auch geschieht: Aufgaben und Folge bleiben beieinander, Falsches kommt
       assert.ok(l.aufgaben.slice(l.fertig ? l.aufgaben.length : l.stelle).every((x) => !heraus.has(x.schluessel)), "Herausgenommenes bleibt draußen");
     }
   }
+});
+
+test("Nur bis zur Klausur: Nach ihr nennt weder der Knopf noch der Stapel einen Termin", () => {
+  const karte = { id: "a", setId: "s1", term: "F", definition: "A", zweck: "klausur", zweckKlausur: "k1" }, fach = { id: "ma", klausuren: [{ id: "k1", datum: JETZT + 5 * TAG }] };
+  const ende = endeDerKarte(karte, fach), opt = { danach: true, zeitMs: 4000, stapelMs: 8000, referenzMs: 8000, jetzt: JETZT, werte: werteFuer(true) };
+  assert.equal(ende, JETZT + 6 * TAG);
+  assert.equal(endeDerKarte({ ...karte, zweck: "abi" }, fach), Infinity);
+  assert.equal(endeDerKarte(karte, { id: "ma", klausuren: [] }), Infinity, "ohne Klausur bleibt die Karte im Plan");
+  const lauf = neuerLauf({ aufgaben: [{ karte, stapel, richtung: "td", fachId: "ma", schluessel: "a:td" }] }, { danach: true });
+  const sagt = (tage) => wannUnterNote(lauf, 3, { termin: tage * TAG, stand: faellig("a"), opt, ende });
+  assert.deepEqual([sagt(4), sagt(19)], [["4 Tage"], ["nicht mehr"]]);
+  const stand = { ...faellig("a"), due: JETZT + 19 * TAG };
+  assert.equal(rundenLinien([{ schluessel: "a:td", note: 3 }], { "a:td": stand }, JETZT, () => ende)[0].wann, "nicht mehr");
+  assert.equal(stapelStand([karte], { "a:td": stand }, stapel, JETZT, fach).naechste, null);
+  assert.equal(stapelStand([{ ...karte, zweck: "abi" }], { "a:td": stand }, stapel, JETZT, fach).naechste, stand.due);
 });

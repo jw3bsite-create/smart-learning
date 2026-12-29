@@ -8,6 +8,7 @@
 import React, { useMemo, useRef, useState } from "react";
 import { launeAmEnde } from "../../core/laune.js";
 import { rundenLinien } from "../../core/rundenende.js";
+import { endeDerKarte } from "../../core/klausuren.js";
 import { mengenFuer } from "../../core/rundenwahl.js";
 import { weitereRunde } from "../../core/straehne.js";
 import { useDaten } from "../../core/store.jsx";
@@ -26,9 +27,12 @@ import WeiterMit from "./WeiterMit.jsx";
 const TASTEN_AB_MS = 700;
 
 export default function Ende({ r, aufSchliessen }) {
-  const { zustaende, reviews, verlaufDa, einstellungen } = useDaten();
+  const { zustaende, reviews, verlaufDa, einstellungen, fachVon } = useDaten();
   const { lauf, ausblick } = r;
-  const linien = useMemo(() => rundenLinien(lauf.ergebnisse, zustaende), [lauf.ergebnisse, zustaende]);
+  const linien = useMemo(() => {
+    const je = new Map(lauf.aufgaben.map((a) => [a.schluessel, a]));
+    return rundenLinien(lauf.ergebnisse, zustaende, Date.now(), (s) => endeDerKarte(je.get(s)?.karte, fachVon(je.get(s)?.fachId)));
+  }, [lauf.ergebnisse, zustaende]);
   const [angekommen, setAngekommen] = useState(false);
   const seit = useRef(Date.now());
 

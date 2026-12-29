@@ -536,3 +536,23 @@ test("sitzungMerken: dieselbe Kennung ersetzt den Eintrag, statt einen zweiten a
   assert.equal(da.length, 1);
   assert.equal(da[0].gesamt, 5);
 });
+
+test("eine Sicherung von vor dem 9.12. kommt in der heutigen Kartenform an", async () => {
+  const b = await oeffnen();
+  const { k } = await stapelMitKarte(b);
+  const datei = JSON.parse(JSON.stringify(await b.aktionen.alsSicherung({ mitMedien: false })));
+  assert.equal(datei.datenFassung, LETZTE);
+  const alt = { ...datei.karten.find((x) => x.id === k.id), art: "frei", term: "Die {{Sonne}} scheint", definition: "Sonne" };
+  delete datei.datenFassung;
+  datei.karten = [alt, { ...alt, id: "k_neu" }];
+
+  /* Dazulegen: Was hier gleich alt ist, bleibt; die umgestellte Form macht die Datei nicht jünger. */
+  uhr += TAG;
+  await b.aktionen.ausSicherung(datei, false);
+  const karte = (id) => b.lesen().karten.find((x) => x.id === id);
+  assert.equal(karte(k.id).term, k.term);
+  assert.deepEqual([karte("k_neu").art, karte("k_neu").definition, karte("k_neu").updatedAt], ["cloze", "", alt.updatedAt]);
+
+  await b.aktionen.ausSicherung(datei, true);
+  assert.equal(karte(k.id).art, "cloze");
+});

@@ -14,7 +14,7 @@ import { gehe, zurueck } from "./wege.js";
 
 function lage(p) {
   const s = pruefungsStand(p);
-  return { davor: "Noch nicht begonnen", laeuft: "Läuft", danach: s.gesamt ? s.ja + " von " + s.gesamt : "Abgegeben" }[phaseVon(p)];
+  return { davor: "Offen", laeuft: "Läuft", danach: s.gesamt ? s.ja + " von " + s.gesamt : "Abgegeben" }[phaseVon(p)];
 }
 
 /** `vorgabe`: { title, subjectId } eines Stapels oder Fachs, `zurueckNach` dessen Seite. */

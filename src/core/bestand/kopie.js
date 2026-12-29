@@ -9,6 +9,7 @@ import { pruefeUndRechne } from "../lernstand.js";
 import { parameterSetzen } from "../fsrs.js";
 import { FASSUNG, planDazulegen, planErsetzen, bilderZusammen, istEintrag } from "../sicherung.js";
 import { inForm, einstellungenInForm } from "../form.js";
+import { dateiUmstellen } from "../migrationen.js";
 import { KONTO_SCHLUESSEL, PERSOENLICHE_EINSTELLUNGEN, PERSOENLICHE_EINTRAEGE, gleichesKonto } from "../konto.js";
 import { STANDARD_EINSTELLUNGEN } from "./vorgaben.js";
 
@@ -83,7 +84,7 @@ export function kopie(kern) {
     return {
       fassung: FASSUNG, erzeugt: jetzt(), ...eintraege,
       bilder: eingepackt.filter((b) => b.daten), einstellungen: lesen().einstellungen,
-      ohneMedien: !mitMedien,
+      ohneMedien: !mitMedien, datenFassung: Number(await db.getSetting("datenFassung", 0)) || 0,
     };
   }
 
@@ -114,6 +115,8 @@ export function kopie(kern) {
 
     const felder = Object.entries(dbStandard.SICHERUNG_FELDER);
     const vorhanden = await db.lesenMehrere(felder.map(([a]) => a), { mitGeloeschten: true });
+    const ausDatei = dateiUmstellen(Object.fromEntries(felder.filter(([, feld]) => Array.isArray(daten[feld]))
+      .map(([ablage, feld]) => [ablage, daten[feld].map((r) => inForm(ablage, r))])), daten.datenFassung, zeit);
     const schreiben = {};
     const bericht = { geschrieben: 0, aelter: 0, ungueltig: 0, medien: 0, medienKaputt: kaputt };
     for (const [ablage, feld] of felder) {
@@ -121,10 +124,9 @@ export function kopie(kern) {
       // auch beim Ersetzen. Sonst verschwänden etwa alle Lernzeiten, nur
       // weil die Datei älter ist als diese Ablage.
       if (!Array.isArray(daten[feld])) continue;
-      const ausDatei = daten[feld].map((r) => inForm(ablage, r));
       const plan = ersetzen
-        ? planErsetzen(vorhanden[ablage], ausDatei, zeit)
-        : planDazulegen(vorhanden[ablage], ausDatei);
+        ? planErsetzen(vorhanden[ablage], ausDatei[ablage], zeit)
+        : planDazulegen(vorhanden[ablage], ausDatei[ablage]);
       schreiben[ablage] = plan.schreiben;
       bericht.geschrieben += plan.schreiben.length;
       bericht.aelter += plan.aelter || 0;

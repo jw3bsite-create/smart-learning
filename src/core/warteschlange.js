@@ -14,6 +14,7 @@ import { istFaellig, istNeu, stufe } from "./fsrs.js";
 import { richtungenFuer, istRelevant, ruht } from "./model.js";
 import { mische, lerntagBeginn } from "./util.js";
 import { ueberfaellig, imRueckstau } from "./flow.js";
+import { endeDerKarte } from "./klausuren.js";
 
 const TAG = 24 * 3600 * 1000;
 
@@ -617,8 +618,10 @@ export function baueStapelGanz({ karten, zustaende, stapel, zeit = Date.now(), z
  * Wichtig: Gerechnet wird mit den FSRS-Zuständen, nicht mit dem alten
  * Fächerplan. Sonst zeigt dieselbe Karte an zwei Stellen der App zwei
  * verschiedene Wahrheiten, und keine davon ist die, nach der gelernt wird.
+ *
+ * Mit `fach` nennt `naechste` keinen Termin nach der Klausur, für die allein eine Karte da ist (222).
  */
-export function stapelStand(karten, zustaende, stapel, zeit = Date.now()) {
+export function stapelStand(karten, zustaende, stapel, zeit = Date.now(), fach = null) {
   let faellig = 0, neu = 0, gesperrt = 0, gesamt = 0;
   let naechste = null;
   const alle = [];
@@ -634,7 +637,7 @@ export function stapelStand(karten, zustaende, stapel, zeit = Date.now()) {
       if (z?.gesperrt) { gesperrt += 1; continue; }
       if (istNeu(z)) { neu += 1; continue; }
       if (istFaellig(z, zeit)) faellig += 1;
-      else if (naechste === null || z.due < naechste) naechste = z.due;
+      else if ((naechste === null || z.due < naechste) && !(fach && z.due >= endeDerKarte(karte, fach))) naechste = z.due;
     }
   }
   return { faellig, neu, gesperrt, gesamt, naechste, zustaende: alle };

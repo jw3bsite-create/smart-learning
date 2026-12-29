@@ -86,7 +86,7 @@ function useAbrufen(stapel, karten) {
   const offen = rundeBegonnen(rundeLaden(basis));
   const { text, menge } = abrufKnopf(dran.gesamt);
   return { text: offen ? "Runde fortsetzen" : text, darunter: true,
-    satz: offen ? "" : knopfSatz({ ...dran, heute: dran.gesamt, naechste: stapelStand(karten, zustaende, stapel).naechste }),
+    satz: offen ? "" : knopfSatz({ ...dran, heute: dran.gesamt, naechste: stapelStand(karten, zustaende, stapel, Date.now(), fach).naechste }),
     tun: () => { if (!offen && menge) groesseFuerRunde(menge); gehe(weg); } };
 }
 

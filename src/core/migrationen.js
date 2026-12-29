@@ -73,6 +73,27 @@ export const MIGRATIONEN = [
 
 export const LETZTE = MIGRATIONEN[MIGRATIONEN.length - 1].nummer;
 
+/**
+ * Die Umstellungen auf die Einträge einer Sicherungsdatei angewandt: Sie kann älter sein als dieses
+ * Gerät, und beim Start läuft hier nichts mehr nach. Eine Datei ohne `datenFassung` gilt als alt; jede
+ * Umstellung lässt schon Umgestelltes, wie es ist. Der Zeitstempel bleibt der aus der Datei, sonst
+ * überschriebe eine alte Karte beim Dazulegen die neuere hier.
+ *
+ * `saetze`: { Ablage → Einträge } → dieselbe Form
+ */
+export function dateiUmstellen(saetze, stand = 0, jetzt = Date.now()) {
+  const raus = { ...saetze };
+  for (const m of ausstehend(stand)) {
+    if (!m.ablagen.length || !m.ablagen.every((a) => Array.isArray(raus[a]))) continue;
+    const { schreiben = {} } = m.anwenden(Object.fromEntries(m.ablagen.map((a) => [a, raus[a].filter((r) => r && typeof r === "object")])), jetzt);
+    for (const [ablage, neue] of Object.entries(schreiben)) {
+      const nach = new Map(neue.map((r) => [r.id, r]));
+      raus[ablage] = raus[ablage].map((r) => (nach.has(r?.id) ? { ...nach.get(r.id), updatedAt: r.updatedAt } : r));
+    }
+  }
+  return raus;
+}
+
 /** Welche Umstellungen noch ausstehen, der Reihe nach. */
 export function ausstehend(stand, liste = MIGRATIONEN) {
   return liste.filter((m) => m.nummer > (Number(stand) || 0))

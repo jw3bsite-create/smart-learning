@@ -396,6 +396,7 @@ export async function kopieAlsSicherung(kennung) {
       if (Array.isArray(rec.daten?.[ablage])) datei[feld] = rec.daten[ablage];
     const e = (rec.daten?.settings || []).find((s) => s.key === "einstellungen");
     if (e) datei.einstellungen = e.value;
+    datei.datenFassung = (rec.daten?.settings || []).find((s) => s.key === "datenFassung")?.value || 0;
     return datei;
   } finally {
     d.close();

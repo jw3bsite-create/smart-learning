@@ -24,7 +24,7 @@ import { ausMehreren } from "../../core/ueberfrage.js";
 import { istPlausibel } from "../../core/kalibrierung.js";
 import { maskenAntwort } from "../../core/masken.js";
 import { wannUnterNote } from "../../core/rundenende.js";
-import { gewichtNachKlausur, klausurHoechst } from "../../core/klausuren.js";
+import { endeDerKarte, gewichtNachKlausur, klausurHoechst } from "../../core/klausuren.js";
 import { abrufStapel } from "../../core/fachordner.js";
 import { aktiv } from "../../core/massnahmen.js";
 import { VORGABE_MENGE, umfangVon } from "../../core/rundenwahl.js";
@@ -190,7 +190,7 @@ export function useAbruflauf(orte) {
       fach: fachVon(subjectId), einstellungen,
     });
     const opt = einordnung(uhr.current.erinnert ?? uhrVorgabe.current?.erinnert ?? stoppuhr.gelaufen(), jetzt);
-    return Object.fromEntries(Object.values(NOTEN).map((note) => [note, wannUnterNote(lauf, note, { termin: termine[note], stand, opt })]));
+    return Object.fromEntries(Object.values(NOTEN).map((note) => [note, wannUnterNote(lauf, note, { termin: termine[note], stand, opt, ende: endeDerKarte(karte, fachVon(subjectId)) })]));
   }, [wo, lauf.phase, lauf.aufgaben, zustaende[aufgabe?.schluessel], faecher, einstellungen, verlaufDa, tagesSchluessel()]);
 
   /* ------------------------------- Schritte ------------------------------ */

@@ -9,7 +9,7 @@
 .punkte-kopfzeile .pille::after { content: ""; position: absolute; inset: -4px 0; }
 
 .punkte-riesig { font-family: var(--titelschrift); font-size: calc(98px * var(--gr)); line-height: 0.86; letter-spacing: -0.045em; white-space: nowrap; }
-.punkte-stand { display: flex; align-items: flex-end; justify-content: space-between; padding-top: 20px; }
+.punkte-stand { display: flex; align-items: flex-end; justify-content: space-between; padding-top: 32px; }
 .punkte-stand button { padding: 12px 0 3px 16px; font-size: var(--s17); line-height: 1.4; text-align: right; }
 .punkte-stand button > * { display: block; }
 .punkte-stand b { min-height: 1.4em; font-weight: 600; color: var(--akzent-text); }

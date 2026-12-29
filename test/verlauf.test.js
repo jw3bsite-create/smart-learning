@@ -57,4 +57,5 @@ test("die Markierung bleibt beim Reiter, aus dem man kam", async () => {
   /* Ohne Herkunft gilt die Adresse. */
   assert.equal(reiterFuer("/stapel/s1", null), 3);
   assert.equal(reiterNachAdresse("/papierkorb"), 4);
+  assert.equal(reiterNachAdresse("/gibtesnicht"), 3, "eine unbekannte Adresse zeigt die Stapel");
 });

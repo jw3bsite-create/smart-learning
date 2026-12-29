@@ -67,11 +67,6 @@ Wirkung: 1 klein bis 5 groß. Risiko: ob deine Daten Schaden nehmen könnten, we
 - **Wirkung 2 · Aufwand mittel · Risiko für Daten: nein**
 - **Auftrag:** „Alles, wovon ‚fällig‘ und ‚neu‘ abhängen, geht mit dem Abgleich. Aussehen und Schlüssel bleiben im Gerät.“
 
-### 11. Kleinigkeiten in einem Rutsch
-- „Nur bis zur Klausur“ nennt einen Termin nach der Klausur. Eine Sicherungsdatei von vor dem 9.12. behält ihre alte Kartenform (D7).
-- **Wirkung 1 · Aufwand klein · Risiko für Daten: nein**
-- **Auftrag:** „Erledige Aufgabe 11 aus AUFGABEN.md.“
-
 ### 12. Klausuren, solange ein Gerät noch die alte Fassung hat
 - **Was du davon merkst:** Änderst du am iPhone und am PC Klausuren desselben Fachs und eines der beiden hat das Update noch nicht, fehlt dort die neue Klausur so lange, und der Abgleich schickt das Fach immer wieder hin und her. Verloren geht nichts, nach dem Update ist es vorbei.
 - **Beleg:** Schnelle Durchsicht vom 25.12., nachgestellt: 1139 von 4000 Zufallsabläufen kamen nicht zur Ruhe, mit der Behebung keiner. Zwischen zwei neuen Fassungen kommt es nie vor.
