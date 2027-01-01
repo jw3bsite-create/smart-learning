@@ -6,7 +6,7 @@ Adresse online ist und der Nutzer bestätigt hat, dass alles läuft.
 | Teil | Stand |
 |---|---|
 | 1 Seitenleiste am PC | am 1.1.2027 mit Ja des Nutzers veröffentlicht, von ihm bestätigt: alles läuft, die Daten sind da |
-| 2 Umzug auf die eigene Adresse, Schritte 1 bis 10 | Zweig `umzug-anchor-abi`. Schritt 1 fertig: Projekt `anchor-abi` und Hosting stehen, Tarif Spark. Schritt 2 fertig: Geheimnis `FIREBASE_SERVICE_ACCOUNT_ANCHOR_ABI` liegt bei GitHub. Schritt 3 lokal fertig und geprüft (Regel 313), wartet auf das Ja zum Veröffentlichen. Danach Schritt 4, Stapel von selbst mitnehmen |
+| 2 Umzug auf die eigene Adresse, Schritte 1 bis 10 | Zweig `umzug-anchor-abi`. Schritt 1 fertig: Projekt `anchor-abi` und Hosting stehen, Tarif Spark. Schritt 2 fertig: Geheimnis `FIREBASE_SERVICE_ACCOUNT_ANCHOR_ABI` liegt bei GitHub. Schritt 3 mit Ja des Nutzers veröffentlicht (Regel 313), beide Adressen liefern denselben Bau. Jetzt Schritt 4, Stapel von selbst mitnehmen, nur lokal |
 
 Entschieden unterwegs: Seitenleiste ab 1100 Punkten, Liste neben dem offenen Stapel erst ab 1280 (Regel 204).
 Auf der Karte „Fortsetzen“ in der Leiste bleibt das Kreuz zum Beenden, obwohl die Vorlage keins zeigt.
