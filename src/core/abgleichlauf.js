@@ -108,7 +108,7 @@ async function schreibeNach(aenderungen, bisher, beruehrt) {
 const jeKennung = (liste) => new Map(liste.map((r) => [r.id, r]));
 
 /** Schritt 2. `alles`: Ein früherer Lauf brach hier ab, darum alles ansehen. */
-async function nachlesen(beruehrt, alles) {
+export async function nachlesen(beruehrt, alles) {
   const kam = (...ablagen) => alles || ablagen.some((a) => beruehrt[a]?.size);
 
   if (kam("folders", "sets", "cards", "subjects")) {

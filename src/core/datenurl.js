@@ -9,12 +9,14 @@
 /* Nur Bilder und Töne: Alles andere hat in der Ablage nichts zu suchen. */
 const ERLAUBT = /^(image\/(png|jpe?g|gif|webp|avif|bmp|heic|heif|svg\+xml)|(audio|video)\/(webm|mp4|mpeg|ogg|wav|x-wav|aac|x-m4a|mp3))$/;
 
+export const medienTypErlaubt = (typ) => ERLAUBT.test(String(typ || "").trim().toLowerCase().split(";")[0]);
+
 /** → Blob, oder null, wenn die Adresse kaputt ist oder keine Mediendatei trägt. */
 export function blobAusDatenUrl(adresse) {
   const kopf = /^data:([^,]*?);base64,/i.exec(String(adresse || "").slice(0, 200));
   if (!kopf) return null;
   const typ = kopf[1].trim().toLowerCase();
-  if (!ERLAUBT.test(typ.split(";")[0])) return null;
+  if (!medienTypErlaubt(typ)) return null;
   try {
     const roh = atob(adresse.slice(kopf[0].length));
     if (!roh.length) return null;

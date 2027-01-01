@@ -39,6 +39,7 @@ import { antworten } from "./bestand/antworten.js";
 import { geschriebenes } from "./bestand/geschriebenes.js";
 import { zurueckholen } from "./bestand/zurueckholen.js";
 import { kopie } from "./bestand/kopie.js";
+import { umzug } from "./bestand/umzug.js";
 
 export { STANDARD_EINSTELLUNGEN };
 
@@ -346,7 +347,7 @@ export function erzeugeBestand({ db = dbStandard, jetzt = () => Date.now(), anfa
   const aktionen = {
     laden, neuLaden, beiNeuGeladen, stellenLesen, stellenSchreiben, setzeEinstellung, setzeEinstellungen,
     lernzeitSpeichern, lernzeitLesen, setWolkeStand, wolkeLesen, wolkeAbonnieren, setAenderungsMelder, speicherfehlerVergessen,
-    ...ordner, ...karten({ ...kern, stapelAendern: ordner.stapelAendern }), ...antworten(kern), ...geschriebenes(kern), ...zurueckholen(kern), ...kopie(kern),
+    ...ordner, ...karten({ ...kern, stapelAendern: ordner.stapelAendern }), ...antworten(kern), ...geschriebenes(kern), ...zurueckholen(kern), ...kopie(kern), ...umzug(kern),
   };
 
   return { lesen, abonnieren, aktionen };
