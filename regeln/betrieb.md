@@ -53,7 +53,7 @@
 ## Veröffentlichen
 
 - Ein Push auf `main` geht sofort online (Auftrag `veroeffentlichen.yml`: Lint, Prüfungen,
-  Klicktest, Bau, GitHub Pages).
+  Klicktest, Bau, GitHub Pages und anchor-abi.web.app).
 - **(299)** Der Klicktest läuft dort in vier Teilen gleichzeitig (`lauf.mjs --teil 2/4`, verteilt in
   `test-oberflaeche/teile.mjs`), jeder an genau der Fassung, die danach online geht. Ein neuer Bereich
   kommt von selbst in einen Teil. Online geht nur, was in allen vier besteht (26.12.2026: vorher
@@ -65,6 +65,13 @@
   `NEUE_ADRESSE` in `core/umzug.js` gesetzt ist, und erst nach einem Ja des Nutzers. Die alte Adresse
   bleibt erreichbar und leitet nie von selbst weiter, sonst käme niemand mehr an seine Daten dort.
   Reihenfolge und offene Entscheidungen: `notizen/Aufgaben/2026-12-29 Umzug auf eine eigene Adresse.md`.
+- **(313)** Beide Adressen bekommen denselben geprüften Bau, in zwei getrennten Aufträgen: Scheitert einer,
+  geht der andere trotzdem hinaus. Nach Firebase sendet `werkzeug/firebase-senden.mjs` ohne fremde Pakete.
+  Das Werkzeug von Firebase verlangt den Schlüssel als Datei und schrieb ihn beim Einrichten ins Protokoll;
+  hier bleibt er im Speicher. Nach Ausfällen gilt: Umgeschaltet wird zuletzt, vorher bleibt die alte Fassung.
+  Keine Umleitung auf `index.html`: Alle Wege stehen hinter `#`, und statt eines fehlenden Skripts käme sonst
+  die Startseite. Aufgehoben werden fünf Fassungen. Gemessen am 1.1.2027: erster Besuch 1,9 MB,
+  Update 0,6 bis 1,7 MB, frei sind 10 GB im Monat.
 - **(205)** Die alte Fassung unter `/alt/` gibt es nicht mehr; `aktualisierung.js` und `sw.js`
   räumen ihre Reste auf den Geräten weg.
 

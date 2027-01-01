@@ -16,12 +16,16 @@ test("jeder Ablauf nennt oben seine Rechte, und keines davon schreibt", () => {
   }
 });
 
-test("veröffentlichen darf nur der Auftrag, der veröffentlicht", () => {
-  const [davor, hinaus] = lesen("veroeffentlichen.yml").split(/^ {2}veroeffentlichen:/m);
-  assert.doesNotMatch(davor, /:\s*write/);
-  assert.match(hinaus, /permissions:\n\s+pages: write\n\s+id-token: write/);
-  assert.match(hinaus, /needs: \[bauen, pruefen, klicktest\]/);
-  assert.doesNotMatch(hinaus, /\bif:/, "sonst ginge auch Durchgefallenes hinaus");
+test("veröffentlichen dürfen nur die zwei Aufträge, die veröffentlichen, und nur Geprüftes", () => {
+  const [davor, pages, firebase] = lesen("veroeffentlichen.yml").split(/^ {2}(?:veroeffentlichen|firebase):/m);
+  assert.doesNotMatch(davor, /:\s*write|secrets\./);
+  assert.match(pages, /permissions:\n\s+pages: write\n\s+id-token: write/);
+  assert.doesNotMatch(pages, /\bif:|secrets\./, "sonst ginge auch Durchgefallenes hinaus");
+  /* Eine Bedingung ohne always() oder failure() verlangt weiter, dass alles davor bestanden hat. */
+  assert.deepEqual(firebase.match(/\bif:.*/g), ["if: github.ref == 'refs/heads/main'"]);
+  assert.doesNotMatch(firebase, /:\s*write|npm (ci|install)|npx/, "neben dem Schlüssel läuft kein fremdes Paket");
+  for (const hinaus of [pages, firebase]) assert.match(hinaus, /needs: \[bauen, pruefen, klicktest\]/);
+  assert.match(firebase, /name: github-pages\n/, "derselbe Bau, den der Klicktest hatte");
 });
 
 test("die Teile des Klicktests ergeben zusammen jeden Bereich genau einmal", () => {

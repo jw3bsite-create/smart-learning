@@ -1,4 +1,5 @@
-# Baut Anchor und stellt es auf GitHub Pages.
+# Baut Anchor und stellt denselben Bau an zwei Adressen: GitHub Pages und
+# https://anchor-abi.web.app/ (Firebase Hosting, Regel 313).
 #
 # Läuft bei jedem Push auf main. Wichtig ist die Reihenfolge: Erst Lint und
 # Prüfungen, dann der Bau. Schlägt eine Prüfung fehl, wird nichts
@@ -94,7 +95,10 @@ jobs:
       - name: Durchklicken
         run: node test-oberflaeche/lauf.mjs --teil ${{ matrix.teil }}
 
+  # Die zwei Adressen hängen nicht aneinander: Scheitert eine, geht die andere
+  # trotzdem hinaus, und am Lauf steht rot, welche es war.
   veroeffentlichen:
+    name: Online auf GitHub Pages
     needs: [bauen, pruefen, klicktest]
     runs-on: ubuntu-latest
     permissions:
@@ -106,3 +110,24 @@ jobs:
     steps:
       - id: pages
         uses: actions/deploy-pages@v4
+
+  firebase:
+    name: Online auf anchor-abi.web.app
+    needs: [bauen, pruefen, klicktest]
+    # Von Hand lässt sich der Ablauf auf jedem Zweig starten, hinaus geht nur main.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - uses: actions/download-artifact@v4
+        with:
+          name: github-pages
+      - name: Geprüfte Fassung auspacken
+        run: mkdir dist && tar -xf artifact.tar -C dist && test -f dist/index.html
+      - name: Hochladen und nachsehen
+        run: node werkzeug/firebase-senden.mjs
+        env:
+          FIREBASE_ZUGANG: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_ANCHOR_ABI }}
