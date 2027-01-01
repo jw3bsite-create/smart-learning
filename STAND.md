@@ -1,4 +1,17 @@
-# Stand des Feinschliffs
+# Stand: Seitenleiste und Umzug
+
+Auftrag vom 1.1.2027 in zwei Teilen, Zweig `seitenleiste`. Teil 2 beginnt erst, wenn Teil 1 an der alten
+Adresse online ist und der Nutzer bestätigt hat, dass alles läuft.
+
+| Teil | Stand |
+|---|---|
+| 1 Seitenleiste am PC | gebaut und geprüft, wartet lokal auf das Ja zum Veröffentlichen |
+| 2 Umzug auf die eigene Adresse, Schritte 1 bis 10 | nicht begonnen. Als Erstes: Schritt 1, den Namen sichern (macht der Nutzer) |
+
+Entschieden unterwegs: Seitenleiste ab 1100 Punkten, Liste neben dem offenen Stapel erst ab 1280 (Regel 204).
+Auf der Karte „Fortsetzen“ in der Leiste bleibt das Kreuz zum Beenden, obwohl die Vorlage keins zeigt.
+
+# Davor: Stand des Feinschliffs
 
 Sammelzweig `feinschliff`, begonnen am 24.12.2026, abgeschlossen am 25.12.2026.
 

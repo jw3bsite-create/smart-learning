@@ -145,21 +145,35 @@ Regeln, die man dem Aussehen nicht ansieht.
 
 ## PC
 
-- **(204)** Ab 1200 Punkten mit feinem Zeiger stehen Liste und Offenes nebeneinander
-  (`useZweiSpalten`, `ui/stapel/AmPC.jsx`, `ui/faecher/AmPC.jsx`, `.zwei` in `pc.css`).
-- **(265)** Am PC stehen alle Seiten mit Leiste mittig in der Fläche rechts neben ihr
-  (`--neben-leiste`), auf einer Achse mit „Fortsetzen“, und ihre Überschrift in derselben Höhe (80,
-  darüber liegt der Pfeil zurück). Gemessen im Klicktest `pc` bei vier Breiten. Vom 24. bis 25.12.2026
-  begannen alle an derselben linken Kante: Am breiten Fenster klebte der Inhalt links, rechts blieb
-  die halbe Breite leer. Verschieden breite Seiten beginnen darum wieder an verschiedenen Kanten.
-- **(290)** Oben links steht am PC der Name der App (`Schriftzug` in `ui/Leiste.jsx`) und führt von jeder
-  Seite zur Startseite, auch aus Runden. Er hat keine Fläche und keine Farbe, Mint gehört dem Abrufen. In Runden
-  rückt das Kreuz neben ihn, der Balken bleibt mittig, alles auf einer Linie. Bis 29.12.2026 stand dort ein
-  runder Anker: Er sah aus wie ein Knopf unter Knöpfen und nicht wie das Zeichen der App.
-- **(291)** Was die Maus in der Leiste hervorhebt, steht unter `hover: hover` und `pointer: fine`:
-  Am Handy bliebe es nach dem Tippen stehen. Der Anker schwingt dabei nur einmal klein, immer zu Ende,
-  und ruht dann eine Sekunde (`anstupsen`): Als er der Maus folgte, zappelte er beim Darüberfahren
-  und brach mitten im Schwung ab (26.12.2026).
+- **(204)** Ab 1280 Punkten mit feinem Zeiger stehen Liste und Offenes nebeneinander
+  (`useZweiSpalten`, `ui/stapel/AmPC.jsx`, `ui/faecher/AmPC.jsx`, `.zwei` in `pc.css`). Bis 1.1.2027 lag die
+  Grenze bei 1200: Neben der Seitenleiste blieben dem offenen Stapel dort nur 540 Punkte. Passt ein Titel
+  nicht neben die Knöpfe, stehen sie darunter (`.stapel-kopf-zeile`).
+- **(265)** Am PC stehen alle Seiten mittig in der Fläche neben der Seitenleiste, und ihre Überschrift in
+  derselben Höhe (80, darüber liegt der Pfeil zurück). Ist die Leiste zu, auf einer Achse mit „Fortsetzen“.
+  Gemessen im Klicktest `pc-breiten` bei fünf Breiten. Vom 24. bis 25.12.2026 begannen alle an derselben
+  linken Kante: Am breiten Fenster klebte der Inhalt links, rechts blieb die halbe Breite leer. Verschieden
+  breite Seiten beginnen darum wieder an verschiedenen Kanten.
+- **(308)** Ab 1100 Punkten steht links die Seitenleiste (`ui/Seitenleiste.jsx`, Rechnung in
+  `core/seitenleiste.js`), darunter überall die Leiste unten. Eine schmale Leiste links gibt es nicht mehr. Die
+  Grenze steht in `ui/seitenlage.js` und im Stilblatt, das sonst nur nach `data-leiste` am Wurzelelement fragt:
+  „auf“, „zu“ oder gar nicht.
+- **(290)** Der Name der App steht nur in der Seitenleiste und führt zur Startseite. Er hat keine Fläche und
+  keine Farbe, Mint gehört dem Abrufen.
+- **(309)** Was die Maus in der Seitenleiste hervorhebt, setzt nur `pointerType: mouse`: Nach einem Finger am
+  Touch-Bildschirm bliebe es stehen, auch wenn der PC eine Maus hat. Die offene Seite ist immer deutlich
+  stärker als die Fläche unter der Maus.
+- **(310)** In jeder Vollbildansicht ist die Seitenleiste von selbst zu, danach steht sie wie vorher. Gemerkt
+  (`kk:seitenleisteZu`, je Gerät) wird nur, was außerhalb einer Runde geklappt wurde. Zu heißt `inert` und
+  `visibility: hidden`: Nur der Knopf bleibt erreichbar, und der Rand der Seite (64) hält ihn überall frei.
+- **(311)** Beim Klappen wechselt der Platz in einem Schritt, das Gleiten macht `translate` von dort, wo etwas
+  gerade zu sehen war (`klappen` in `ui/seitenlage.js`). Eine Bewegung an Breite oder Abstand setzte die
+  Seite in jedem Bild neu und ruckelte bei großen Stapeln.
+- **(312)** „Zuletzt gelernt“ ordnet sich nur beim Laden und nach einer Runde neu, und nie, solange die Maus
+  über der Leiste steht. Sonst läge unter dem Klick ein anderes Fach.
+- **(291)** Der Anker schwingt unter der Maus nur einmal, immer zu Ende, und ruht dann eine Sekunde
+  (`pendeln` in `ui/Leiste.jsx`): Als er der Maus folgte, zappelte er beim Darüberfahren und brach mitten im
+  Schwung ab (26.12.2026).
 - **(292)** Fortschritt und Einschätzung haben am PC eine eigene Anordnung (`rueckblick/…AmPC.jsx`), vom
   Nutzer am 26.12.2026 aus je zwei Entwürfen gewählt. Groß steht nur, was die Seite beantwortet, der
   Rest liegt einen Klick entfernt. Die Abschnitte sind dieselben wie am Telefon (`Abschnitte.jsx`,
