@@ -108,9 +108,8 @@ Unter Wasser (Logbuch, „Was sitzt“) ist es bei jeder Farbwahl dunkel: Schrif
 - **Seitenleiste** (`Seitenleiste.jsx`, `seitenleiste.css`), ab 1100 Punkten: Fläche zwischen `--flaeche` und
   `--grund`, rechts ein feiner Strich. Abrufen 56 hoch mit Radius 18, Einträge 48 mit Radius 16, Text bei 72.
   Offen ist genau ein Eintrag: volle Fläche, Zeichen in `--akzent-text`, auf dem Strich 24 Punkte Akzent auf
-  gleicher Höhe. Unter der Maus eine deutlich schwächere Fläche, die mitgleitet. Zeichen regen sich dort klein:
-  Start und Stapel heben sich um 2, Fächer kippen um 7 Grad, die Striche von Mehr werden länger, die Linie eines
-  Fachs sinkt um 3. Fächer hängen an ihrer Linie, je fester, desto tiefer, ohne Zahl.
+  gleicher Höhe. Unter der Maus eine deutlich schwächere Fläche, die mitgleitet. Das Zeichen wird dabei Akzent und der Text
+  voll, aber nichts hebt, neigt oder dehnt sich (309). Nur der Anker pendelt. Fächer hängen an ihrer Linie, je fester, desto tiefer, ohne Zahl.
 - Die Leiste unten, am Handy und im schmalen Fenster, ist deckend; aus Glas nur auf Wunsch (`glasleiste`, `data-glas`). Ihre Schrift
   steht dann im vollen Textton und bleibt auch über Weiß und Mint über 7 : 1.
 - Beim Lernen bewegt sich nichts im Hintergrund. Die nächste Frage blendet sanft ein und wird

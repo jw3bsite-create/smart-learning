@@ -162,7 +162,8 @@ Regeln, die man dem Aussehen nicht ansieht.
   keine Farbe, Mint gehört dem Abrufen.
 - **(309)** Was die Maus in der Seitenleiste hervorhebt, setzt nur `pointerType: mouse`: Nach einem Finger am
   Touch-Bildschirm bliebe es stehen, auch wenn der PC eine Maus hat. Die offene Seite ist immer deutlich
-  stärker als die Fläche unter der Maus.
+  stärker als die Fläche unter der Maus. Zeichen und Linien bleiben dabei still: Bis 1.1.2027 hoben, neigten
+  und dehnten sie sich, das wirkte unruhig (vom Nutzer verworfen).
 - **(310)** In jeder Vollbildansicht ist die Seitenleiste von selbst zu, danach steht sie wie vorher. Gemerkt
   (`kk:seitenleisteZu`, je Gerät) wird nur, was außerhalb einer Runde geklappt wurde. Zu heißt `inert` und
   `visibility: hidden`: Nur der Knopf bleibt erreichbar, und der Rand der Seite (64) hält ihn überall frei.

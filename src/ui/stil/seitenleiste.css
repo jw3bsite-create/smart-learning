@@ -43,13 +43,9 @@
 .sl-eintrag { position: relative; flex: none; display: flex; align-items: center; gap: 16px; width: 100%; height: 48px; padding: 0 16px; border-radius: 16px; color: var(--sl-ruhig); transition: color var(--kurz); }
 .sl-eintrag + .sl-eintrag { margin-top: 4px; }
 .sl-eintrag > span:not(.nur-vorlesen) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.sl-eintrag > svg { flex: none; overflow: visible; color: var(--neben); transition: transform calc(0.22s * var(--wechsel)) cubic-bezier(0.3, 1.6, 0.5, 1), color var(--kurz); }
+.sl-eintrag > svg { flex: none; overflow: visible; color: var(--neben); transition: color var(--kurz); }
 .sl-eintrag:is(.an, [data-maus]) { color: var(--text); }
 .sl-eintrag:is(.an, [data-maus]) > svg:not(.sl-lot) { color: var(--akzent-text); }
-.hebt[data-maus] > svg { transform: translateY(-2px); }
-.kippt[data-maus] > svg { transform: rotate(-7deg); }
-.zieht[data-maus] > svg { transform: scaleX(1.14); }
-.sinkt[data-maus] > svg { transform: translateY(3px); }
 .seitenleiste :focus-visible { outline-offset: -2px; }
 .sl-abrufen:focus-visible { outline: 2px solid var(--auf-akzent); outline-offset: -5px; }
 
@@ -69,8 +65,8 @@
 .sl-dahinter { margin: 0 14px; padding: 5px 0 4px; border: 1px solid var(--sl-rand); border-bottom: 0; border-radius: 12px 12px 0 0; color: var(--neben); font-size: var(--s13); line-height: 14px; text-align: center; }
 .sl-karte { position: relative; border: 1px solid var(--sl-rand); border-radius: 18px; animation: runde-da calc(0.3s * var(--wechsel)) cubic-bezier(0.3, 0, 0.1, 1); }
 .sl-los { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 82px; padding: 10px 16px 10px 15px; border-radius: 17px; font-size: var(--s17); }
-.sl-los > svg { flex: none; width: 24px; height: 24px; color: var(--akzent-text); transition: transform calc(0.22s * var(--wechsel)) cubic-bezier(0.3, 1.6, 0.5, 1); }
-@media (hover: hover) and (pointer: fine) { .sl-los:hover > svg { transform: translateY(-2px); } }
+.sl-los > svg { flex: none; width: 24px; height: 24px; color: var(--akzent-text); }
+@media (hover: hover) and (pointer: fine) { .sl-los:hover { background: var(--sl-maus); } }
 .sl-worte { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .sl-worte .fortsetzen-name { padding-right: 24px; font-size: inherit; } .sl-worte .neben { font-size: var(--s16); font-weight: 400; }
 .sl-balken { display: flex; gap: 4px; margin-top: 8px; }

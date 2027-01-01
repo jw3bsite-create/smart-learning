@@ -20,10 +20,10 @@ export async function pruefen(w) {
   await schritt("Von oben nach unten: Name, Abrufen, vier Seiten, höchstens fünf Fächer, das letzte zuerst", async () => {
     const t = (await nav.innerText()).split("\n").filter(Boolean);
     soll(t.slice(0, 7).join() === "Anchor,Abrufen,Start,Fächer,Stapel,Mehr,Zuletzt gelernt", t.join());
-    const faecher = await seite.locator(".sl-eintrag.sinkt").count();
+    const faecher = await seite.locator(".sl-fach").count();
     soll(faecher >= 1 && faecher <= 5, faecher + " Fächer");
     soll(!/\d/.test(t.slice(7).join("")), "Zahlen neben den Fächern: " + t.join());
-    soll(/das meiste/.test(await seite.locator(".sl-eintrag.sinkt .nur-vorlesen").first().textContent()), "kein Text fürs Vorlesen");
+    soll(/das meiste/.test(await seite.locator(".sl-fach .nur-vorlesen").first().textContent()), "kein Text fürs Vorlesen");
   });
   await schritt("Die offene Seite hat Fläche und Strich auf gleicher Höhe, beide gleiten mit", async () => {
     for (const [name, ziel] of [["Fächer", "/faecher"], ["Mehr", "/mehr"], ["Start", "/start"]]) {
@@ -35,10 +35,10 @@ export async function pruefen(w) {
     }
   });
   await schritt("Ein Fach aus der Liste ist selbst markiert, jedes andere unter „Fächer“", async () => {
-    await seite.locator(".sl-eintrag.sinkt").first().click(); await warte(900);
-    const name = await seite.locator(".sl-eintrag.sinkt.an > span").first().innerText();
+    await seite.locator(".sl-fach").first().click(); await warte(900);
+    const name = await seite.locator(".sl-fach.an > span").first().innerText();
     soll((await weg()).startsWith("/fach/") && (await text(".zwei-rechts h1")) === name, await weg() + " " + name);
-    const drin = await seite.locator(".sl-eintrag.sinkt > span:first-of-type").allInnerTexts();
+    const drin = await seite.locator(".sl-fach > span:first-of-type").allInnerTexts();
     await gehe("/faecher", 900);
     const andere = (await seite.locator(".fach-streifen").allInnerTexts()).map((t) => t.split("\n")[0]).find((n) => !drin.includes(n));
     await seite.locator(".fach-streifen", { hasText: andere }).click(); await warte(900);
@@ -61,6 +61,16 @@ export async function pruefen(w) {
     const g = await finger(kontext, seite); await g.tippen({ x: e.x + 60, y: e.y + 20 }); await warte(900);
     soll((await weg()).startsWith("/stapel"), "der Finger öffnet nichts: " + await weg());
     soll(await sicht() === "0" && !(await seite.locator("[data-maus]").count()), "nach dem Finger bleibt etwas hängen");
+  });
+  await schritt("Unter der Maus wird ein Eintrag nur heller, sein Zeichen bleibt still stehen", async () => {
+    await gehe("/start", 700);
+    for (const wahl of ['.sl-eintrag[data-i="1"]', '.sl-eintrag[data-i="3"]', '.sl-eintrag[data-i="4"]', ".sl-fach"]) {
+      const bild = seite.locator(wahl + " > svg").first(), stand = () => bild.evaluate((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].join(); });
+      await zurSeite(); await warte(200); const ruhig = await stand();
+      await seite.locator(wahl).first().hover();
+      for (let i = 0; i < 6; i += 1) { await warte(50); soll(await stand() === ruhig, wahl + " bewegt sich"); }
+      soll(await seite.locator(wahl + "[data-maus]").count() === 1, wahl + " ist nicht hervorgehoben");
+    }
   });
   await schritt("Der Anker pendelt unter der Maus einmal zu Ende und ruht dann", async () => {
     /* Mitgeschrieben statt im rechten Augenblick nachgesehen: So hält es auch auf einem langsamen Rechner. */

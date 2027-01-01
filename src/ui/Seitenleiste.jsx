@@ -24,8 +24,6 @@ import { ABRUFEN, AnkerZeichen, Fortsetzen, pendeln, REITER, useLeistenwege, Zei
 import { leisteAnmelden, leisteInRunde, leisteUmklappen, useLeisteOffen } from "./seitenlage.js";
 
 const SEITEN = [0, 1, 3, 4];
-/* Wie sich ein Zeichen unter der Maus regt (Stilblatt). */
-const REGUNG = { 0: "hebt", 1: "kippt", 3: "hebt", 4: "zieht" };
 const PENDEL = [[0, 0], [0.25, 13], [0.55, -8], [0.8, 3], [1, 0]].map(([offset, grad]) => ({ offset, transform: `rotate(${grad}deg)`, easing: "ease-in-out" }));
 const mitMaus = (e) => e.pointerType === "mouse";
 
@@ -161,7 +159,7 @@ export default function Seitenleiste({ weg, inRunde }) {
         <div ref={mitte} className="sl-mitte" onScroll={rollen}>
           <i ref={maus} className="sl-flaeche maus" aria-hidden="true" /><i ref={flaeche} className="sl-flaeche" aria-hidden="true" />
           {SEITEN.map((i) => (
-            <button key={i} type="button" className={"sl-eintrag " + REGUNG[i] + (i === ort ? " an" : "")} data-i={i} {...eintrag(i)} onClick={() => oeffnen(i)}>
+            <button key={i} type="button" className={"sl-eintrag" + (i === ort ? " an" : "")} data-i={i} {...eintrag(i)} onClick={() => oeffnen(i)}>
               <Zeichen i={i} /><span>{REITER[i].name}</span>
             </button>))}
           {faecher.length > 0 && (
@@ -169,7 +167,7 @@ export default function Seitenleiste({ weg, inRunde }) {
               <hr />
               <p id="sl-zuletzt" className="sl-titel">Zuletzt gelernt</p>
               {faecher.map(({ fach, stufen }) => (
-                <button key={fach.id} type="button" className={"sl-eintrag sinkt" + (fach.id === ort ? " an" : "")} {...eintrag(fach.id)} onClick={() => oeffnen(fach.id, "/fach/" + fach.id)}>
+                <button key={fach.id} type="button" className={"sl-eintrag sl-fach" + (fach.id === ort ? " an" : "")} {...eintrag(fach.id)} onClick={() => oeffnen(fach.id, "/fach/" + fach.id)}>
                   <FachLinie fach={fach} stufen={stufen} /><span>{fach.name}</span>
                   {fachStandText(stufen) && <span className="nur-vorlesen">, {fachStandText(stufen)}</span>}
                 </button>))}
