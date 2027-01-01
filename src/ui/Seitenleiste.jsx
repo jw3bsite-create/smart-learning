@@ -149,14 +149,15 @@ export default function Seitenleiste({ weg, inRunde }) {
           <path d="M6 4.5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2zM9.5 4.5v15" />
         </svg>
       </button>
-      <nav ref={nav} className="seitenleiste" aria-label="Hauptwege" inert={!auf} onPointerLeave={() => ueber(null)}>
+      <nav ref={nav} className="seitenleiste" aria-label="Hauptwege" inert={!auf}>
         <button type="button" className="sl-name" title="Zur Startseite" aria-label="Anchor, zur Startseite" onClick={() => oeffnen(0)}>Anchor</button>
         <button type="button" className="sl-abrufen" data-i={ABRUFEN} aria-label={abrufenSatz} {...eintrag(ABRUFEN)} {...halten}
-          onPointerEnter={(e) => { if (!mitMaus(e)) return; ueber(e.currentTarget); if (!blitz) pendeln(e, PENDEL, 900); }}>
+          onPointerEnter={(e) => { if (!mitMaus(e)) return; ueber(e.currentTarget); if (!blitz) pendeln(e, PENDEL, 900); }}
+          onPointerLeave={(e) => { halten.onPointerLeave?.(e); ueber(null); }}>
           <span className="anker-schwung"><AnkerZeichen blitz={blitz} /></span>
           <span>Abrufen</span>
         </button>
-        <div ref={mitte} className="sl-mitte" onScroll={rollen}>
+        <div ref={mitte} className="sl-mitte" onScroll={rollen} onPointerLeave={() => ueber(null)}>
           <i ref={maus} className="sl-flaeche maus" aria-hidden="true" /><i ref={flaeche} className="sl-flaeche" aria-hidden="true" />
           {SEITEN.map((i) => (
             <button key={i} type="button" className={"sl-eintrag" + (i === ort ? " an" : "")} data-i={i} {...eintrag(i)} onClick={() => oeffnen(i)}>

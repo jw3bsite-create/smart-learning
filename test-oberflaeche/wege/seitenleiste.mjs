@@ -173,6 +173,8 @@ export async function pruefen(w) {
   });
   await schritt("Im niedrigen Fenster rollt nur die Mitte", async () => {
     await seite.setViewportSize({ width: 1440, height: 520 }); await warte(300);
+    await seite.locator(".sl-fach").last().hover(); await seite.locator(".sl-los").hover(); await warte(300);
+    soll(!(await seite.locator("[data-maus]").count()), "auf „Fortsetzen“ bleibt ein Eintrag hell");
     await seite.locator(".sl-mitte").hover(); await seite.mouse.wheel(0, 600); await warte(300);
     const m = await seite.evaluate(() => ({ gerollt: document.querySelector(".sl-mitte").scrollTop, drin: [".sl-name", ".sl-abrufen", ".sl-los"].every((x) => { const r = document.querySelector(x).getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }) }));
     soll(m.gerollt > 0 && m.drin, JSON.stringify(m));
