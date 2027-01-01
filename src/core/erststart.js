@@ -11,10 +11,10 @@
 import { KONFIDENZ, NOTEN } from "./fsrs.js";
 
 /** Die Schritte der Einrichtung. Danach kommen "home", "hinweise" und "fertig". */
-const EINRICHTUNG = ["willkommen", "konto", "abi", "faecher", "karten", "probe"];
+const EINRICHTUNG = ["willkommen", "schon", "konto", "abi", "faecher", "karten", "probe"];
 /** Die drei, die der Balken oben zählt. */
 export const GEZAEHLT = ["abi", "faecher", "karten"];
-const DAVOR = { konto: "willkommen", abi: "willkommen", faecher: "abi", karten: "faecher", probe: "karten" };
+const DAVOR = { schon: "willkommen", konto: "schon", abi: "willkommen", faecher: "abi", karten: "faecher", probe: "karten" };
 export const schrittDavor = (schritt) => DAVOR[schritt] || null;
 
 /**

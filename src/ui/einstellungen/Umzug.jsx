@@ -1,20 +1,24 @@
 /*
  * Der Umzug am Rechner (core/umzug.js), in zwei Hälften:
  *
- *   UmzugAlt  in der alten Fassung (localhost, später die alte Adresse): abgleichen oder sichern,
- *             dann die neue Fassung öffnen
+ *   UmzugAlt  auf dem eigenen Rechner: abgleichen oder sichern, dann die neue Fassung öffnen.
+ *             Von der alten zur neuen Adresse geht es über ui/umzug/ (Regel 314)
  *   UmzugNeu  in der neuen Fassung: Ist alles angekommen?
  */
 
-import React, { useEffect, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
 import { useDaten, useWolkeStand } from "../../core/store.jsx";
 import * as wolke from "../../core/cloud.js";
 import { herunterladen } from "../../core/datei.js";
 import { dateiname } from "../../core/sicherung.js";
-import { zaehlen, umzugLink, umzugLesen, umzugVergessen, umzugPruefen, umzugsziel, laeuftLokal } from "../../core/umzug.js";
+import { zaehlen, umzugLink, umzugLesen, umzugVergessen, umzugPruefen, umzugsziel, laeuftLokal, neueAdresse } from "../../core/umzug.js";
 import { anzahl } from "../../core/util.js";
 import { gehe } from "../wege.js";
 import { Dialog, Knopf, Zeile } from "../basis.jsx";
+import { spaeter } from "../spaeter.js";
+import { useUmzug } from "../umzug/lage.js";
+
+const NeuesBlatt = spaeter(() => import("../umzug/Umzugsblatt.jsx"));
 
 function Umzugsblatt({ aufAbgleich, aufSchliessen }) {
   const { stapel, karten, alsSicherung } = useDaten();
@@ -34,7 +38,7 @@ function Umzugsblatt({ aufAbgleich, aufSchliessen }) {
     <Dialog titel="Umziehen" aufSchliessen={aufSchliessen}
       fuss={<><Knopf art={bereit ? "" : "voll"} onClick={sitz ? aufAbgleich : sichern}>{sitz ? "Abgleichen" : "Alles sichern"}</Knopf>
         <Knopf art={bereit ? "voll" : ""} onClick={oeffnen}>Neue Fassung öffnen</Knopf></>}>
-      <p className="neben unten-16">{laeuftLokal() ? "Hier läuft Anchor über deinen Rechner. Die veröffentlichte Fassung geht auch ohne Netz und als eigene App." : "Anchor hat eine neue Adresse. Richte es dort neu als App ein, hier kommt nichts Neues mehr dazu."} Deine {stand.stapel} Stapel mit {anzahl(stand.karten, "Karte", "Karten")} ziehen mit, hier bleibt alles stehen, bis du dich überzeugt hast.</p>
+      <p className="neben unten-16">Hier läuft Anchor über deinen Rechner. Die veröffentlichte Fassung geht auch ohne Netz und als eigene App. Deine {stand.stapel} Stapel mit {anzahl(stand.karten, "Karte", "Karten")} ziehen mit, hier bleibt alles stehen, bis du dich überzeugt hast.</p>
       <ol className="anleitung">
         <li>{sitz ? "Alles in die Cloud abgleichen." : "Alles sichern. Du bist nicht angemeldet, darum zieht eine Datei um."}</li>
         <li>{sitz ? "Die neue Fassung öffnen und dich dort anmelden." : "Die neue Fassung öffnen, dort unter Daten und Sicherung die Datei einlesen und „Alles ersetzen“ wählen."}</li>
@@ -45,12 +49,13 @@ function Umzugsblatt({ aufAbgleich, aufSchliessen }) {
 }
 
 export function UmzugAlt({ aufAbgleich }) {
-  const [offen, setOffen] = useState(false);
+  const neu = neueAdresse(), { fertig } = useUmzug(), [offen, setOffen] = useState(false);
   if (!umzugsziel()) return null;
   return (
     <>
-      <Zeile name={laeuftLokal() ? "In die veröffentlichte Fassung umziehen" : "Zur neuen Adresse umziehen"} onClick={() => setOffen(true)} />
-      {offen && <Umzugsblatt aufAbgleich={aufAbgleich} aufSchliessen={() => setOffen(false)} />}
+      <Zeile name={!neu ? "In die veröffentlichte Fassung umziehen" : "Zur neuen Adresse umziehen"} onClick={() => setOffen(true)} />
+      {offen && neu && <Suspense fallback={null}><NeuesBlatt ziel={neu} abgleichen={aufAbgleich} aufUmgezogen={fertig} aufSchliessen={() => setOffen(false)} /></Suspense>}
+      {offen && !neu && <Umzugsblatt aufAbgleich={aufAbgleich} aufSchliessen={() => setOffen(false)} />}
     </>
   );
 }

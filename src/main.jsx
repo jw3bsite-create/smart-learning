@@ -5,7 +5,9 @@ import { DatenSpeicher } from "./core/store.jsx";
 import Auffanglinie from "./ui/Auffanglinie.jsx";
 import * as wolke from "./core/cloud.js";
 import { dienstArbeiterEinrichten } from "./core/aktualisierung.js";
-import { umzugAusLink, umzugMerken } from "./core/umzug.js";
+import { probeAusLink, probeMerken, umzugAusLink, umzugMerken, VEROEFFENTLICHT } from "./core/umzug.js";
+import { mitnahmeLesen } from "./core/umzugspost.js";
+import { ankunftMerken } from "./ui/umzug/lage.js";
 import { anwenden, ausVorrat } from "./core/aussehen.js";
 import "./ui/schriften.css";
 import "./ui/stil/grund.css";
@@ -52,6 +54,14 @@ if (rueckkehr) wolke.rueckkehrMerken(rueckkehr, false);
    übernehmen, ehe die Einstellungen gezeichnet werden. */
 /* Umzug vom PC (core/umzug.js): die mitgebrachten Zahlen merken, damit die
    neue Fassung nach dem Abgleich prüfen kann, ob alles angekommen ist. */
+/* Kommt dieses Fenster von der alten Adresse, schickt sie gleich alles herüber. Der Zufallswert gilt einmal und verschwindet sofort aus der Adresse. */
+if (/^#mitnahme=/.test(window.location.hash)) {
+  ankunftMerken(mitnahmeLesen(window.location.hash, window.location.href, VEROEFFENTLICHT));
+  window.history.replaceState(null, "", window.location.pathname + "#/start");
+}
+const probe = probeAusLink(window.location.search, window.location.href);
+if (probe !== null) { probeMerken(probe); window.history.replaceState(null, "", window.location.pathname + "#/start"); }
+
 const umzugSoll = umzugAusLink(window.location.search);
 if (umzugSoll) umzugMerken(umzugSoll);
 

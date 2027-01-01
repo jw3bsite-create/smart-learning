@@ -65,6 +65,13 @@
   `NEUE_ADRESSE` in `core/umzug.js` gesetzt ist, und erst nach einem Ja des Nutzers. Die alte Adresse
   bleibt erreichbar und leitet nie von selbst weiter, sonst käme niemand mehr an seine Daten dort.
   Reihenfolge und offene Entscheidungen: `notizen/Aufgaben/2026-12-29 Umzug auf eine eigene Adresse.md`.
+- **(314)** Von der alten zur neuen Adresse zieht der Bestand von Fenster zu Fenster um (`core/umzugspost.js`,
+  `core/bestand/umzug.js`, `ui/umzug/`). Ein versteckter Rahmen geht nicht: Der Browser gibt ihm einen
+  eigenen, leeren Speicher. Beide Seiten prüfen Adresse, Fenster und einen einmaligen Zufallswert. Geschrieben
+  wird erst, wenn alle Stücke da sind, und immer mit den Regeln des Abgleichs: nie ersetzen, auch beim zweiten
+  Mal. „Alles ist angekommen“ steht nur da, wenn jede Kennung in der Datenbank wiedergefunden wurde. Mit Konto
+  geht es über den Abgleich, in der App auf dem iPhone über eine Datei. Schlüssel und Anmeldung kommen nicht mit.
+  Zum Ausprobieren auf einem einzelnen Gerät: `?umzugsprobe=an` an die Adresse hängen, `?umzugsprobe=aus` nimmt es zurück.
 - **(313)** Beide Adressen bekommen denselben geprüften Bau, in zwei getrennten Aufträgen: Scheitert einer,
   geht der andere trotzdem hinaus. Nach Firebase sendet `werkzeug/firebase-senden.mjs` ohne fremde Pakete.
   Das Werkzeug von Firebase verlangt den Schlüssel als Datei und schrieb ihn beim Einrichten ins Protokoll;

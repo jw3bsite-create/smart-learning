@@ -20,9 +20,12 @@ import { useErststart } from "./ui/erststart/stand.js";
 import ErstellenBlatt from "./ui/Erstellen.jsx";
 import Zeitmesser from "./ui/Zeitmesser.jsx";
 import { Ladefehler, Hinweise } from "./ui/Meldungen.jsx";
+import { useUmzug } from "./ui/umzug/lage.js";
 import RueckfragenWurzel from "./ui/Rueckfragen.jsx";
 
 /* Die meisten sehen das nie. */
+const Ankunft = spaeter(() => import("./ui/umzug/Ankunft.jsx"));
+const AlteAdresse = spaeter(() => import("./ui/umzug/AlteAdresse.jsx"));
 const Erststart = spaeter(() => import("./ui/erststart/Erststart.jsx"));
 const Hinweisrunde = spaeter(() => import("./ui/erststart/Hinweisrunde.jsx"));
 const KontoAngebot = spaeter(() => import("./ui/erststart/KontoAngebot.jsx"));
@@ -100,10 +103,14 @@ export default function App() {
   const leisteDa = useNachhall(!istVollbild(teile, stapel), 340);
 
   const erst = useErststart();
+  const umzug = useUmzug();
 
   if (ladefehler) return <Ladefehler text={ladefehler} />;
   if (!bereit) return <Startbild />;
   const ohneLeiste = istVollbild(teile, stapel);
+  if (umzug.ankunft) return <Suspense fallback={<Startbild />}><Ankunft /></Suspense>;
+  if ((umzug.lage === "umgezogen" || umzug.lage === "leer") && !ohneLeiste && !gehtVor(teile) && teile[0] !== "einstellungen")
+    return <><RueckfragenWurzel /><Suspense fallback={<Startbild />}><AlteAdresse {...umzug} abgleichen={abgleichen} /></Suspense></>;
   const einrichten = erst.lage === "einrichten" || erst.lage === "warten" || (erst.lage === "home" && weg === START);
   if (einrichten && !ohneLeiste && !gehtVor(teile)) {
     if (erst.lage === "warten") return <Startbild />;
@@ -119,7 +126,7 @@ export default function App() {
       <Buehne lage={lage} setLage={setLage} wechsel={wechsel} abgleichen={abgleichen} />
       {/* Die Marke gleitet schon beim Tipp, nicht erst, wenn die Seite steht. */}
       {!seite && leisteDa && <Leiste weg={teileVon(kommt ?? weg)} geht={ohneLeiste} />}
-      {weg === START && kommt === null && <Suspense fallback={null}>{erst.lage === "hinweise" ? <Hinweisrunde {...erst} /> : !erst.lage && <KontoAngebot />}</Suspense>}
+      {weg === START && kommt === null && <Suspense fallback={null}>{umzug.lage === "fragen" ? <AlteAdresse {...umzug} abgleichen={abgleichen} /> : erst.lage === "hinweise" ? <Hinweisrunde {...erst} /> : !erst.lage && <KontoAngebot />}</Suspense>}
       {!ohneLeiste && <><Schwebend weg={weg} seite={seite} /><Erstellen teile={teile} weg={weg} /></>}
     </>
   );

@@ -8,6 +8,8 @@ import React, { useEffect, useRef, useState } from "react";
 import { fachStil } from "../../core/aussehen.js";
 import { alsAppGeoeffnet } from "../../core/erinnerung.js";
 import { FACHVORSCHLAEGE, fachDazu, fehlendeFaecher, gleichesFach, nachEinrichtung, schrittDavor } from "../../core/erststart.js";
+import { SICHERUNG_MAX, dateiPruefen, fehlerSatz } from "../../core/grenzen.js";
+import { pruefeSicherung } from "../../core/sicherung.js";
 import { useDaten } from "../../core/store.jsx";
 import { abiturSetzen, useAbitur } from "../abitur.js";
 import { Wahl } from "../Abitur.jsx";
@@ -29,10 +31,41 @@ function Willkommen({ setzen, nurAnsehen, aufSchliessen }) {
   return (
     <Rahmen schritt="willkommen" weiter={los} aufSchliessen={aufSchliessen} fuss={<>
       <Knopf art="voll breit" onClick={los}>Loslegen</Knopf>
-      {!nurAnsehen && <button type="button" className="abruf-leise" onClick={() => setzen({ schritt: "konto" })}>Ich habe schon ein Konto</button>}
+      {!nurAnsehen && <button type="button" className="abruf-leise" onClick={() => setzen({ schritt: "schon" })}>Ich habe Anchor schon benutzt</button>}
     </>}>
       <h1>Lernen, was bleibt.</h1>
       <p className="neben">Anchor fragt dich ab, bis es sitzt. In einer Minute bist du startklar.</p>
+    </Rahmen>
+  );
+}
+
+/** Wer schon Karten hat: mit dem Konto oder der Datei vom alten Gerät. Nachgezählt wird beim Einlesen (Regel 314). */
+function Schon({ setzen, ...rest }) {
+  const { umzugAusDatei } = useDaten();
+  const datei = useRef(null);
+  const [lage, setLage] = useState({});
+  const lesen = async (f) => {
+    if (!f) return;
+    setLage({ laeuft: true });
+    try {
+      const daten = JSON.parse(await dateiPruefen(f, SICHERUNG_MAX).text()), pruefung = pruefeSicherung(daten);
+      if (!pruefung.gut) { setLage({ fehler: pruefung.probleme.join(" ") }); return; }
+      const e = await umzugAusDatei(daten);
+      if (e.stimmt) setzen({ schritt: "fertig" });
+      else setLage({ fehler: e.fehlt + " Einträge der Datei waren unbrauchbar, alles andere ist da.", weiter: true });
+    } catch (e) { setLage({ fehler: fehlerSatz(e, "Diese Datei lässt sich nicht lesen. Ist es eine Sicherung von Anchor?") }); }
+    finally { if (datei.current) datei.current.value = ""; }
+  };
+  return (
+    <Rahmen schritt="schon" {...rest} zurueck={lage.laeuft ? null : rest.zurueck} fuss={lage.weiter ? <Knopf art="voll breit" onClick={() => setzen({ schritt: "fertig" })}>Zur Startseite</Knopf> : null}>
+      <h1>Willkommen zurück.</h1>
+      <p className="neben" role="status">{lage.laeuft ? "Deine Karten ziehen ein …" : "Woher kommen deine Karten?"}</p>
+      {lage.fehler && <p className="auskunft schlecht" role="alert">{lage.fehler}</p>}
+      <input ref={datei} type="file" accept="application/json,.json" hidden onChange={(e) => lesen(e.target.files[0])} />
+      <div className="erst-wege">
+        <button type="button" className="erst-weg" disabled={lage.laeuft} onClick={() => datei.current?.click()}><Symbol name="hinauf" groesse={26} /><span><strong>Aus einer Datei</strong><span className="neben">Im alten Anchor unter „Alles sichern“ erstellt</span></span></button>
+        <button type="button" className="erst-weg" disabled={lage.laeuft} onClick={() => setzen({ schritt: "konto" })}><Symbol name="wolke" groesse={26} /><span><strong>Aus meinem Konto</strong><span className="neben">Anmelden und abgleichen</span></span></button>
+      </div>
     </Rahmen>
   );
 }
@@ -202,6 +235,7 @@ function Schritt({ stand, setzen, nurAnsehen, abgleichen }) {
   const davor = schrittDavor(stand.schritt);
   const rest = { setzen, stand, zurueck: davor && (() => setzen({ schritt: davor })), aufSchliessen: nurAnsehen ? () => setzen({ schritt: "fertig" }) : null };
 
+  if (stand.schritt === "schon") return <Schon setzen={setzen} {...rest} />;
   if (stand.schritt === "konto") {
     /* Angemeldet ist man nicht neu: Der Rest entfällt, die Karten kommen mit dem Abgleich. */
     const da = () => { if (jetzigerWeg() !== START) gehe(START); setzen({ schritt: "fertig" }); };

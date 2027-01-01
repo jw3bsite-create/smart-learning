@@ -16,7 +16,7 @@ test("er erscheint nur ohne Bestand und ohne frühere Antwort", () => {
 });
 
 test("mittendrin geschlossen geht es an derselben Stelle weiter", () => {
-  for (const schritt of ["konto", "abi", "faecher", "karten", "probe"])
+  for (const schritt of ["schon", "konto", "abi", "faecher", "karten", "probe"])
     assert.equal(erststartLage({ ...neu, stand: { schritt } }), "einrichten", schritt);
   /* Fächer und Jahr sind geschrieben, der Rest steht noch aus. */
   assert.equal(erststartLage({ stand: { schritt: "karten" }, abi: null, leer: false, stapelDa: false }), "einrichten");

@@ -5,7 +5,7 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { umzugLink, umzugAusLink, umzugPruefen, umzugsziel, zaehlen, VEROEFFENTLICHT } from "../src/core/umzug.js";
+import { probeAusLink, umzugslage, umzugLink, umzugAusLink, umzugPruefen, umzugsziel, zaehlen, VEROEFFENTLICHT } from "../src/core/umzug.js";
 import { zugangAusLink } from "../src/core/cloud.js";
 
 const zugang = { url: "https://abcdefghijklmnop.supabase.co", key: "sb_publishable_AbC123xyz_456" };
@@ -51,4 +51,24 @@ test("Umzugsziel: ohne neue Adresse nur vom eigenen Rechner, mit ihr von überal
   assert.equal(umzugsziel(VEROEFFENTLICHT + "#/start", neu), neu);
   assert.equal(umzugsziel("http://localhost:5180/", neu), neu);
   assert.equal(umzugsziel(neu + "#/einstellungen/daten", neu), null, "dort angekommen");
+});
+
+test("die alte Adresse fragt einmal am Tag, nie mitten in einer Runde, und nur mit Ziel", () => {
+  const u = { ziel: "https://neu.example.com/", heute: "2027-01-02" };
+  assert.equal(umzugslage(u), "fragen");
+  assert.equal(umzugslage({ ...u, ziel: null }), null);
+  assert.equal(umzugslage({ ...u, rundeOffen: true }), null);
+  assert.equal(umzugslage({ ...u, spaeter: "2027-01-02" }), null);
+  assert.equal(umzugslage({ ...u, spaeter: "2027-01-01" }), "fragen");
+  assert.equal(umzugslage({ ...u, leer: true }), "leer");
+  assert.equal(umzugslage({ ...u, umgezogen: { zeit: 1 }, spaeter: "2027-01-02" }), "umgezogen");
+});
+
+test("der versteckte Schalter führt nur an die eigene neue Adresse", () => {
+  assert.equal(probeAusLink("?umzugsprobe=an", VEROEFFENTLICHT), "https://anchor-abi.web.app/");
+  assert.equal(probeAusLink("?umzugsprobe=aus", VEROEFFENTLICHT), "");
+  assert.equal(probeAusLink("", VEROEFFENTLICHT), null);
+  assert.equal(probeAusLink("?umzugsprobe=https://boese.example.com/", VEROEFFENTLICHT), null);
+  assert.equal(probeAusLink("?umzugsprobe=http://localhost:1/", VEROEFFENTLICHT), null);
+  assert.equal(probeAusLink("?umzugsprobe=http://localhost:1/", "http://localhost:2/"), "http://localhost:1/");
 });

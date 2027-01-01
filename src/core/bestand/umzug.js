@@ -6,7 +6,7 @@
 import * as dbStandard from "../db.js";
 import { mischen } from "../abgleich.js";
 import { nachlesen } from "../abgleichlauf.js";
-import { medienTypErlaubt } from "../datenurl.js";
+import { blobAusDatenUrl, medienTypErlaubt } from "../datenurl.js";
 import { einstellungenInForm, inForm } from "../form.js";
 import { parameterSetzen } from "../fsrs.js";
 import { dateiUmstellen, LETZTE } from "../migrationen.js";
@@ -86,5 +86,12 @@ export function umzug(kern) {
     return { stimmt: fehlt === 0, fehlt, zahlen: { stapel: zahl("sets"), karten: zahl("cards"), antworten: zahl("reviews"), bilder: zahl("media") } };
   }
 
-  return { umzugspaket, umzugAufnehmen };
+  /** Dasselbe aus einer Sicherungsdatei: zusammenführen und nachzählen. Die Datei ist vorher mit `pruefeSicherung` geprüft. */
+  function umzugAusDatei(daten) {
+    const ablagen = Object.fromEntries(Object.entries(dbStandard.SICHERUNG_FELDER).map(([a, feld]) => [a, Array.isArray(daten[feld]) ? daten[feld] : []]));
+    ablagen.media = (Array.isArray(daten.bilder) ? daten.bilder : []).map(({ daten: inhalt, ...rest } = {}) => ({ ...rest, blob: blobAusDatenUrl(inhalt) }));
+    return umzugAufnehmen({ kopf: { fassung: daten.fassung, datenFassung: daten.datenFassung, einstellungen: daten.einstellungen }, ablagen });
+  }
+
+  return { umzugspaket, umzugAufnehmen, umzugAusDatei };
 }

@@ -126,7 +126,7 @@ export async function pruefen({ adresse, schritt, soll, warte }) {
     const b = await geht([[0, "Weiter"]], "karten", 700); soll(b.filter((x) => x.blaetter.some((y) => y.name === "faecher" && y.deckt > 0.1)).every((x) => x.blaetter.find((y) => y.name === "faecher").oben === -rollte), "die alte Seite springt an den Anfang");
     soll(await seite.evaluate(() => scrollY) === 0, "die neue beginnt nicht oben");
     await geht([[0, "Zurück"], [40, "Zurück"], [420, "Zurück"]], "willkommen", 1700);
-    await geht([[0, "Ich habe"]], "konto"); await geht([[0, "Zurück"]], "willkommen");
+    await geht([[0, "Ich habe"]], "schon"); await geht([[0, "Zurück"]], "willkommen");
     /* Mittendrin neu geladen steht der nächste Schritt gleich da. */
     await seite.evaluate(() => { [...document.querySelectorAll("button")].find((x) => x.innerText === "Loslegen").click(); }); await warte(250); await seite.reload(); await g.titel("Wann machst du Abitur?");
     sauber(await zusehen(seite, [], 100), "abi");
@@ -159,14 +159,14 @@ export async function pruefen({ adresse, schritt, soll, warte }) {
     await seite.evaluate(() => { location.hash = "/start"; }); await g.kurz("Später, im Browser weiter"); await seite.locator(".hinweis-karte").waitFor();
   }));
 
-  await schritt("Ich habe schon ein Konto: anmelden, die Karten kommen, der Rest entfällt", async () => {
+  await schritt("Schon benutzt, mit Konto: anmelden, die Karten kommen, der Rest entfällt", async () => {
     const cloud = await starteCloud({ konto: ICH });
     try {
       await geraet({}, async (g) => {
         const { seite } = g;
         await cloudAnschliessen(seite, cloud);
-        await g.kurz("Ich habe schon ein Konto"); await g.titel("Anmelden");
-        await g.kurz("Zurück"); await g.titel("Lernen, was bleibt."); await g.kurz("Ich habe schon ein Konto");
+        await g.kurz("Ich habe Anchor schon benutzt"); await g.titel("Willkommen zurück."); await g.seite.getByText("Aus meinem Konto").click(); await g.titel("Anmelden");
+        await g.kurz("Zurück"); await g.titel("Willkommen zurück."); await g.seite.getByText("Aus meinem Konto").click();
         await g.kurz("Projekt eintragen");
         await seite.getByLabel("Adresse (Project URL)").fill(CLOUD_ADRESSE); await seite.getByLabel("Öffentlicher Schlüssel").fill(CLOUD_SCHLUESSEL);
         await g.kurz("Merken"); await seite.getByLabel("E-Mail").fill(ICH.email);
@@ -195,7 +195,7 @@ export async function pruefen({ adresse, schritt, soll, warte }) {
     const merker = () => seite.evaluate(() => JSON.stringify(Object.keys(localStorage).filter((s) => /erststart|abitur/.test(s)).map((s) => [s, localStorage.getItem(s)])));
     const vorher = await bild(), vorherMerker = await merker();
     await seite.getByText("Einführung noch einmal ansehen").click(); await g.titel("Lernen, was bleibt.");
-    soll(!(await seite.getByText("Ich habe schon ein Konto").count()), "bietet die Anmeldung an");
+    soll(!(await seite.getByText("Ich habe Anchor schon benutzt").count()), "bietet die Anmeldung an");
     await g.kurz("Einführung schließen"); await seite.getByText("Einführung noch einmal ansehen").click();
     await g.kurz("Loslegen"); await seite.locator(".abi-jahre .pille").nth(2).click(); await g.kurz("Weiter");
     soll(await seite.locator(".erst-fach[aria-pressed=true]").count() > 0, "eigene Fächer nicht gezeigt");

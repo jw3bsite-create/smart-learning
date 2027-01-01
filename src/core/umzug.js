@@ -29,6 +29,36 @@ export const VEROEFFENTLICHT = "https://jw3bsite-create.github.io/smart-learning
  * Daten liegen je Adresse getrennt, und hinter einer Weiterleitung käme niemand mehr an sie heran.
  */
 export const NEUE_ADRESSE = null;
+
+/*
+ * Der versteckte Schalter: `?umzugsprobe=an` zeigt den Umzug nur auf diesem Gerät, `?umzugsprobe=aus`
+ * nimmt ihn zurück. Am eigenen Rechner darf statt „an“ eine andere Adresse dort stehen, für den Klicktest.
+ */
+const KUENFTIG = "https://anchor-abi.web.app/", PROBE = "anchor-umzugsprobe";
+export function probeAusLink(suche, hier) {
+  const w = new URLSearchParams(String(suche || "")).get("umzugsprobe");
+  if (w === "an") return KUENFTIG;
+  if (w === "aus") return "";
+  const lokal = /^http:\/\/localhost:\d+\//;
+  return w && lokal.test(w) && lokal.test(hier) ? w : null;
+}
+export function probeMerken(ziel) { try { if (ziel) localStorage.setItem(PROBE, ziel); else localStorage.removeItem(PROBE); } catch { /* ohne Speicher keine Probe */ } }
+/** Die neue Adresse, wenn sie für dieses Gerät gilt, sonst null. */
+export function neueAdresse() {
+  if (NEUE_ADRESSE) return NEUE_ADRESSE;
+  try { return localStorage.getItem(PROBE) || null; } catch { return null; }
+}
+
+/**
+ * Was die alte Adresse beim Öffnen zeigt: null | "fragen" | "umgezogen" | "leer".
+ * `umgezogen`, `spaeter`: gemerkter Stand, `spaeter` als Lerntag. Nie mitten in einer Runde.
+ */
+export function umzugslage({ ziel, umgezogen = null, spaeter = "", heute, rundeOffen = false, leer = false }) {
+  if (!ziel || rundeOffen) return null;
+  if (umgezogen) return "umgezogen";
+  if (leer) return "leer";
+  return spaeter === heute ? null : "fragen";
+}
 const FELD = "umzug";
 const MERKER = "anchor-umzug";
 
@@ -39,7 +69,7 @@ export function laeuftLokal() {
 }
 
 /** Wohin diese Fassung umziehen soll, oder null: vom eigenen Rechner ins Netz, von der alten Adresse zur neuen. */
-export function umzugsziel(hier = typeof location === "undefined" ? "" : location.href, neu = NEUE_ADRESSE) {
+export function umzugsziel(hier = typeof location === "undefined" ? "" : location.href, neu = neueAdresse()) {
   if (neu) return String(hier).startsWith(neu) ? null : neu;
   return /^http:\/\/(localhost|127\.0\.0\.1|\[::1\])[:/]/.test(hier) ? VEROEFFENTLICHT : null;
 }
