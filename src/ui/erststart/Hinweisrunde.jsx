@@ -2,16 +2,15 @@
  * Fünf Hinweise an der Leiste, in der Reihenfolge, in der eine Karte
  * entsteht und wächst. Der Ring liegt auf dem Eintrag, um ihn herum ist es
  * dunkel; nur beim Reiter „Start“ bleibt die Seite hell. Gemessen wird am
- * Bildschirm, damit es unten am Telefon und links am PC gleich stimmt.
+ * Bildschirm, damit es an der Leiste unten und an der Seitenleiste gleich stimmt.
  */
 
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { HINWEISE } from "../../core/erststart.js";
 import { Knopf } from "../basis.jsx";
+import { leisteAufklappen } from "../seitenlage.js";
 import { anzahlOffen, auflegen, fokusZiele, naechstesZiel, obenauf } from "../dialogstapel.js";
-
-const LINKS = "(min-width: 861px)";
 
 export default function Hinweisrunde({ stand, setzen }) {
   const nr = Math.min(Math.max(0, stand.hinweis || 0), HINWEISE.length - 1);
@@ -22,15 +21,16 @@ export default function Hinweisrunde({ stand, setzen }) {
   const weiter = () => (letzter ? zu() : setzen({ hinweis: nr + 1 }));
   const zurueck = () => { if (nr) setzen({ hinweis: nr - 1 }); };
 
+  useEffect(leisteAufklappen, []);
   useLayoutEffect(() => {
     window.scrollTo(0, 0);
     const messen = () => {
-      const k = document.querySelector(`.hauptleiste .reiter[data-i="${h.reiter}"]`)?.getBoundingClientRect();
+      const k = document.querySelector(`:is(.hauptleiste, .seitenleiste) [data-i="${h.reiter}"]`)?.getBoundingClientRect();
       if (k?.width) setPlatz({ x: k.left + k.width / 2, y: k.top + k.height / 2, b: k.width, h: k.height, oben: k.top, rechts: k.right });
     };
     messen();
     /* Kommt man aus einem Stapel, gleitet die Leiste erst noch herein. */
-    const leiste = document.querySelector(".hauptleiste"), uhr = setInterval(messen, 120), genug = setTimeout(() => clearInterval(uhr), 1200);
+    const leiste = document.querySelector(".hauptleiste, .seitenleiste"), uhr = setInterval(messen, 120), genug = setTimeout(() => clearInterval(uhr), 1200);
     leiste?.addEventListener("transitionend", messen);
     window.addEventListener("resize", messen);
     return () => { clearInterval(uhr); clearTimeout(genug); leiste?.removeEventListener("transitionend", messen); window.removeEventListener("resize", messen); };
@@ -66,7 +66,7 @@ export default function Hinweisrunde({ stand, setzen }) {
   useEffect(() => { if (steht) karte.current?.querySelector(".knopf.voll")?.focus({ preventScroll: true }); }, [nr, steht]);
 
   if (!steht) return null;
-  const links = window.matchMedia(LINKS).matches;
+  const links = Boolean(document.documentElement.dataset.leiste);
   const stil = { "--x": platz.x + "px", "--y": platz.y + "px", "--b": platz.b + "px", "--h": platz.h + "px", "--unter": window.innerHeight - platz.oben + "px", "--rechts": platz.rechts + "px" };
   return createPortal(
     <div className={"hinweisrunde" + (links ? " links" : "") + (h.hell ? " hell" : "")} style={stil} role="dialog" aria-modal="true" aria-labelledby="hinweis-titel" aria-describedby="hinweis-text">

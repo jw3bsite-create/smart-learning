@@ -1,7 +1,7 @@
 /*
  * Tippen, Halten und Ziehen auf der Leiste (Regel 248).
  *
- * Am Telefon sitzt die Markierung beim Ziehen genau unter dem Finger. Nahe am
+ * Beim Ziehen sitzt die Markierung genau unter dem Finger. Nahe am
  * Anker wächst ein Hals zu ihm, dann umschließt sie ihn und wird mint; er
  * hängt daran und pendelt. Gewechselt wird erst beim Loslassen; weit nach oben
  * gezogen kehrt sie zurück, und nichts geschieht. Form und Farbe rechnet
@@ -24,7 +24,6 @@ const ANKER = 2, LETZTER = 4;
 const GLEITEN = 0.76, AUFHOLEN = 0.72, JE_BEWEGUNG = 0.8;
 const GLEITET = 340;     // ms, danach ist vom Abstand nichts mehr zu sehen
 const BILD = 1000 / 60;
-const PC = "(min-width: 861px)";
 const klemme = (x, von, bis) => Math.max(von, Math.min(bis, x));
 
 export function useLeistenzug({ ort, oeffnen, halten }) {
@@ -73,10 +72,7 @@ export function useLeistenzug({ ort, oeffnen, halten }) {
     cancelAnimationFrame(l.bild);
     l.bild = 0;
     if (!l.flug) return;
-    if (l.flug.playState === "running") {
-      const t = new DOMMatrixReadOnly(getComputedStyle(form.current).transform);
-      l.stelle += l.m.senkrecht ? t.m42 : t.m41;
-    }
+    if (l.flug.playState === "running") l.stelle += new DOMMatrixReadOnly(getComputedStyle(form.current).transform).m41;
     l.flug.cancel();
     l.flug = null;
   };
@@ -110,11 +106,11 @@ export function useLeistenzug({ ort, oeffnen, halten }) {
   const loslaufen = () => { const l = lage.current; l.zeit = 0; l.gemalt = l.stelle; l.bild = requestAnimationFrame(lauf); };
   const ruhen = () => { const l = lage.current; l.stelle = l.ziel; l.tempo = 0; malen(); };
   function schieben() {
-    const l = lage.current, weit = l.stelle - l.ziel, achse = l.m.senkrecht ? "Y" : "X";
+    const l = lage.current, weit = l.stelle - l.ziel;
     ruhen();
     const n = 12;
     l.flug = form.current.animate(Array.from({ length: n + 1 }, (_, i) => ({
-      transform: `translate${achse}(${(i === n ? 0 : weit * GLEITEN ** ((i / n) * (GLEITET / BILD))).toFixed(2)}px)` })), { duration: GLEITET });
+      transform: `translateX(${(i === n ? 0 : weit * GLEITEN ** ((i / n) * (GLEITET / BILD))).toFixed(2)}px)` })), { duration: GLEITET });
   }
   function gleiten(i) {
     const l = lage.current, ziel = platzVon(i, l.m);
@@ -130,10 +126,10 @@ export function useLeistenzug({ ort, oeffnen, halten }) {
   useLayoutEffect(() => {
     const el = leiste.current;
     const messen = () => {
-      const l = lage.current, senkrecht = window.matchMedia(PC).matches, breite = el.offsetWidth;
-      if (!breite || (l.m && l.breite === breite && l.m.senkrecht === senkrecht)) return;
+      const l = lage.current, breite = el.offsetWidth;
+      if (!breite || (l.m && l.breite === breite)) return;
       anhalten();
-      Object.assign(l, { breite, m: leistenMasse(breite, senkrecht), rest: 0 });
+      Object.assign(l, { breite, m: leistenMasse(breite), rest: 0 });
       l.ziel = platzVon(dort.current, l.m);
       const [x, y] = ankerMitte(l.m);
       Object.assign(kreis.current.style, { left: x + "px", top: y + "px" });
@@ -206,7 +202,7 @@ export function useLeistenzug({ ort, oeffnen, halten }) {
       const knopf = e.target.closest?.(".reiter");
       if (!knopf) return;
       const i = Number(knopf.dataset.i), r = leiste.current.getBoundingClientRect();
-      const g = zug.current = { zeiger: e.pointerId, x: e.clientX, y: e.clientY, i, links: r.left, oben: r.top, flach: !lage.current.m.senkrecht };
+      const g = zug.current = { zeiger: e.pointerId, x: e.clientX, y: e.clientY, i, links: r.left, oben: r.top };
       heben(i);
       if (i === ANKER) g.uhr = setTimeout(() => { if (zug.current === g) auswaehlen(); }, HALTEN);
     },
@@ -214,7 +210,7 @@ export function useLeistenzug({ ort, oeffnen, halten }) {
       const g = zug.current;
       if (!g || g.zeiger !== e.pointerId) return;
       if (!g.zieht) {
-        if (!g.flach || Math.hypot(e.clientX - g.x, e.clientY - g.y) < AB) return;
+        if (Math.hypot(e.clientX - g.x, e.clientY - g.y) < AB) return;
         beginnen(e, g);
       }
       folgen(e, g);

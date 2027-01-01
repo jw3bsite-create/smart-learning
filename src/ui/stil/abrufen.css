@@ -131,12 +131,11 @@ button.abruf-noch { min-height: 44px; margin-right: -6px; padding: 0 6px; color:
 
 /* ----------------------------------- PC ---------------------------------- */
 @media (min-width: 861px) and (min-height: 521px) {
-  .abruf-kopf { height: 96px; padding: 0 28px 20px; justify-content: space-between; }
-  /* Links oben steht der Name der App. Das Kreuz rückt daneben, ohne den Balken aus der Mitte zu schieben; alles auf einer Linie. */
-  .abruf-kopf > .symbolknopf:first-child { margin: 0 -108px 0 108px; }
-  .abruf-balken { flex: 0 1 min(600px, 100vw - 340px); gap: 6px; margin: 0; }
+  /* Auf einer Linie mit dem Knopf der Seitenleiste (seitenleiste.css). */
+  .abruf-kopf { height: 96px; padding: 0 28px 4px; justify-content: space-between; }
+  .abruf-balken { flex: 0 1 min(600px, 100% - 284px); gap: 6px; margin: 0; }
   .abruf-balken > span { height: 8px; border-radius: 4px; }
-  .abruf-noch { position: absolute; left: calc(50% + 320px); }
+  .abruf-noch { position: absolute; left: calc(50% + min(300px, 50% - 170px) + 20px); }
   .abruf-mitte { width: min(1000px, 100%); margin: 0 auto; }
   .abruf-frage, .auf .abruf-frage { flex: 0 1 auto; min-height: 224px; max-height: 60%; padding: 34px 0 15px; }
   .auf .abruf-frage { max-height: 50%; }

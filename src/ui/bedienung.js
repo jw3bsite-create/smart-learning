@@ -98,10 +98,10 @@ export function erstesMal(name) {
 }
 
 /**
- * Liste und Offenes nebeneinander: erst ab dieser Breite passen die Leiste,
- * eine schmale Liste und ein lesbarer Text nebeneinander.
+ * Liste und Offenes nebeneinander: erst ab dieser Breite passen die Seitenleiste,
+ * eine schmale Liste und ein lesbarer Text nebeneinander (Regel 311).
  */
-export const ZWEI_SPALTEN = "(min-width: 1200px) and (pointer: fine)";
+export const ZWEI_SPALTEN = "(min-width: 1280px) and (pointer: fine)";
 export function useZweiSpalten() {
   const [an, setAn] = useState(() => Boolean(window.matchMedia?.(ZWEI_SPALTEN).matches));
   useEffect(() => {

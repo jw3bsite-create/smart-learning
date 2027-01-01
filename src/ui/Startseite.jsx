@@ -11,7 +11,7 @@ import React, { Suspense, useEffect, useMemo, useState } from "react";
 import { spaeter } from "./spaeter.js";
 import { useDaten, useWolkeStand } from "../core/store.jsx";
 import { chemieFach } from "../core/ordnen.js";
-import { heuteGelernt, tagesLageStart, genugSatz, lernwoche } from "../core/startseite.js";
+import { heuteGelernt, tagesLageStart, genugSatz, lernwoche, zuletztGeoeffnet } from "../core/startseite.js";
 import { morgenAnstehend } from "../core/warteschlange.js";
 import { anzahl } from "../core/util.js";
 import { MINDESTTAG } from "../core/straehne.js";
@@ -72,16 +72,7 @@ export default function Startseite() {
   const woche = useMemo(() => lernwoche(reviews, { mindest: Number(einstellungen.mindesttagAbrufe) || MINDESTTAG }),
     [reviews, einstellungen.mindesttagAbrufe, offen]);
 
-  /* Zuletzt offen: was man bewusst geöffnet oder geübt hat (ui/zuletzt.js),
-     nicht, was in einer Runde über alles zufällig dran war. */
-  const zuletzt = useMemo(() => {
-    const juengster = new Map();
-    const merken = (id, zeit) => { if ((juengster.get(id) || 0) < zeit) juengster.set(id, zeit); };
-    for (const r of reviews) if (r && !r.deleted && r.setId && !NICHT_GEOEFFNET.has(r.modus)) merken(r.setId, r.zeit);
-    for (const x of zuletztLesen()) merken(x.setId, x.zeit);
-    return [...juengster].map(([id, zeit]) => ({ s: stapelVon(id), zeit })).filter((x) => x.s && !x.s.deleted)
-      .sort((a, b) => b.zeit - a.zeit).slice(0, 12);
-  }, [reviews, stapelVon, stellen]);
+  const zuletzt = useMemo(() => zuletztGeoeffnet({ reviews, gemerkt: zuletztLesen(), stapelVon, nicht: NICHT_GEOEFFNET }).slice(0, 12), [reviews, stapelVon, stellen]);
   const zuletztIds = useMemo(() => zuletzt.slice(0, 4).map((x) => x.s.id), [zuletzt]);
   const vorschlaege = useLernvorschlaege();
   const heute = woche[3].zahl;

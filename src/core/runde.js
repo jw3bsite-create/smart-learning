@@ -22,6 +22,7 @@
 
 import { istRelevant } from "./model.js";
 import { NOTEN } from "./fsrs.js";
+import { inStuecke, STUECKE_HOECHSTENS } from "./fortschritt.js";
 import { tagesSchluessel } from "./util.js";
 import { standGilt } from "./weitermachen.js";
 
@@ -182,6 +183,12 @@ export function rundeRest(s) {
 export function rundeFortschritt(s) {
   const sitzt = new Set((s.ergebnisse || []).filter((e) => e.note !== NOTEN.NOCHMAL).map((e) => e.schluessel));
   return { geschafft: sitzt.size, noch: rundeRest(s).offen };
+}
+
+/** Für die Seitenleiste: „noch 4 von 6“ und dazu ein Balken, der genau das zeigt. */
+export function rundeBalken(s) {
+  const { offen: noch, gesamt } = rundeRest(s);
+  return { noch, gesamt, stuecke: inStuecke(gesamt - noch, gesamt, STUECKE_HOECHSTENS) };
 }
 
 /**

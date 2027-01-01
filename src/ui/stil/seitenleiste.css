@@ -1,0 +1,93 @@
+/*
+ * Die Seitenleiste am PC (ui/Seitenleiste.jsx), ab 1100 Punkten Fensterbreite.
+ *
+ * `data-leiste` am Wurzelelement (ui/seitenlage.js) ist „auf“ oder „zu“; fehlt
+ * es, gilt die Leiste unten. Der Platz daneben wechselt in einem Schritt, das
+ * Gleiten macht seitenlage.js mit `translate`. Darum steht hier an Breite und
+ * Abstand keine Bewegung.
+ */
+:root { --leiste-breite: 273px; }
+:root[data-leiste="auf"] #wurzel { padding-left: var(--leiste-breite); }
+/* Zu bleibt oben links der Knopf. Der Rand hält ihn auf jeder Seite frei und steht auf beiden Seiten, damit alles mittig bleibt. */
+:root[data-leiste="zu"] .buehne { padding-inline: 64px; }
+
+/* Die Flächen stehen zwischen den Farben der App: nie so hell wie ein Blatt, das darüber liegt. */
+.seitenleiste { --sl-grund: color-mix(in srgb, var(--flaeche) 64%, var(--grund)); --sl-maus: color-mix(in srgb, var(--leiste) 82%, var(--flaeche));
+  --sl-hier: color-mix(in srgb, var(--gewaehlt) 68%, var(--leiste)); --sl-rand: color-mix(in srgb, var(--gewaehlt) 50%, var(--linie)); --sl-ruhig: color-mix(in srgb, var(--text) 35%, var(--neben));
+  position: fixed; z-index: 40; inset: 0 auto 0 0; width: var(--leiste-breite); display: flex; flex-direction: column; padding: 24px 16px max(16px, env(safe-area-inset-bottom));
+  background: var(--sl-grund); border-right: 1px solid var(--sl-rand); color: var(--text); font-size: var(--s18); font-weight: 500; line-height: 1.35; }
+:root[data-leiste="zu"] .seitenleiste { visibility: hidden; transform: translateX(-100%); }
+
+/* Das Offene rechts hält der Browser als eigene Ebene bereit. Sonst malte er die vielen Linien eines Fachs beim ersten Klappen neu, und es stockte 0,2 Sekunden. */
+:root[data-leiste] .zwei-rechts.fach { will-change: translate; }
+
+.leistenknopf { position: fixed; z-index: 41; left: 20px; top: 24px; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 14px; color: var(--neben); transition: color var(--kurz); }
+:root[data-leiste="auf"] .leistenknopf { left: 212px; }
+@media (hover: hover) and (pointer: fine) { .leistenknopf:hover { color: var(--akzent-text); } }
+
+.sl-name { flex: none; align-self: flex-start; height: 44px; margin-bottom: 24px; padding: 0 16px; border-radius: 14px;
+  font-family: var(--titelschrift); font-size: 32px; font-weight: 400; line-height: 44px; }
+
+.sl-abrufen { flex: none; display: flex; align-items: center; gap: 16px; height: 56px; margin-bottom: 20px; padding: 0 16px; border-radius: 18px; overflow: hidden;
+  background: var(--akzent); color: var(--auf-akzent); font-weight: 600; transition: background var(--kurz); }
+.sl-abrufen[data-maus] { background: color-mix(in srgb, var(--akzent) 70%, #fff); }
+/* Auf dem dunkleren Akzent steht helle Schrift: nur so viel heller, dass sie lesbar bleibt. */
+:root[data-hell="ja"] .sl-abrufen[data-maus] { background: color-mix(in srgb, var(--akzent) 88%, #fff); }
+.sl-abrufen svg { overflow: visible; }
+.sl-abrufen .anker-schwung { transform-origin: 50% 12%; }
+.sl-abrufen:active, .sl-eintrag:active, .sl-los:active { filter: brightness(0.92); }
+
+/* Im niedrigen Fenster rollt nur dieser Teil. */
+.sl-mitte { position: relative; flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; margin: 0 -16px; padding: 0 16px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.sl-mitte::-webkit-scrollbar { display: none; }
+.sl-eintrag { position: relative; flex: none; display: flex; align-items: center; gap: 16px; width: 100%; height: 48px; padding: 0 16px; border-radius: 16px; color: var(--sl-ruhig); transition: color var(--kurz); }
+.sl-eintrag + .sl-eintrag { margin-top: 4px; }
+.sl-eintrag > span:not(.nur-vorlesen) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sl-eintrag > svg { flex: none; overflow: visible; color: var(--neben); transition: transform calc(0.22s * var(--wechsel)) cubic-bezier(0.3, 1.6, 0.5, 1), color var(--kurz); }
+.sl-eintrag:is(.an, [data-maus]) { color: var(--text); }
+.sl-eintrag:is(.an, [data-maus]) > svg:not(.sl-lot) { color: var(--akzent-text); }
+.hebt[data-maus] > svg { transform: translateY(-2px); }
+.kippt[data-maus] > svg { transform: rotate(-7deg); }
+.zieht[data-maus] > svg { transform: scaleX(1.14); }
+.sinkt[data-maus] > svg { transform: translateY(3px); }
+.seitenleiste :focus-visible { outline-offset: -2px; }
+.sl-abrufen:focus-visible { outline: 2px solid var(--auf-akzent); outline-offset: -5px; }
+
+/* Die zwei Flächen und der Strich auf dem Rand; ihren Ort setzt Seitenleiste.jsx. */
+.sl-flaeche { position: absolute; left: 16px; right: 16px; top: 0; height: 48px; border-radius: 16px; background: var(--sl-hier); opacity: 0; pointer-events: none;
+  transition: transform calc(0.28s * var(--wechsel)) cubic-bezier(0.3, 0.9, 0.3, 1), opacity calc(0.18s * var(--wechsel)); }
+.sl-flaeche.maus { background: var(--sl-maus); }
+.sl-strich { position: absolute; right: -2px; top: 0; width: 3px; height: 24px; border-radius: 2px; background: var(--akzent-text); opacity: 0; pointer-events: none;
+  transition: transform calc(0.28s * var(--wechsel)) cubic-bezier(0.3, 0.9, 0.3, 1), opacity calc(0.18s * var(--wechsel)); }
+
+.sl-mitte hr { height: 1px; margin: 12px 16px; border: 0; background: var(--sl-rand); }
+.sl-titel { padding: 3px 16px 12px; font-family: var(--titelschrift); font-size: var(--s21); font-weight: 400; line-height: 28px; }
+.sl-lot path { fill: none; stroke: var(--f-seite); stroke-width: 2; stroke-linecap: round; opacity: 0.7; } .sl-lot circle { fill: var(--f-seite); }
+
+/* Die offene Runde, immer ganz unten. */
+.sl-runde { position: relative; flex: none; margin-top: auto; padding-top: 16px; }
+.sl-dahinter { margin: 0 14px; padding: 5px 0 4px; border: 1px solid var(--sl-rand); border-bottom: 0; border-radius: 12px 12px 0 0; color: var(--neben); font-size: var(--s13); line-height: 14px; text-align: center; }
+.sl-karte { position: relative; border: 1px solid var(--sl-rand); border-radius: 18px; animation: runde-da calc(0.3s * var(--wechsel)) cubic-bezier(0.3, 0, 0.1, 1); }
+.sl-los { display: flex; align-items: center; gap: 16px; width: 100%; min-height: 82px; padding: 10px 16px 10px 15px; border-radius: 17px; font-size: var(--s17); }
+.sl-los > svg { flex: none; width: 24px; height: 24px; color: var(--akzent-text); transition: transform calc(0.22s * var(--wechsel)) cubic-bezier(0.3, 1.6, 0.5, 1); }
+@media (hover: hover) and (pointer: fine) { .sl-los:hover > svg { transform: translateY(-2px); } }
+.sl-worte { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.sl-worte .fortsetzen-name { padding-right: 24px; font-size: inherit; } .sl-worte .neben { font-size: var(--s16); font-weight: 400; }
+.sl-balken { display: flex; gap: 4px; margin-top: 8px; }
+.sl-balken > span { flex: 1; height: 4px; border-radius: 2px; overflow: hidden; background: var(--gewaehlt); }
+.sl-balken i { display: block; height: 100%; background: var(--akzent-text); transform-origin: 0 50%; }
+.sl-karte > .symbolknopf { position: absolute; right: 2px; top: 2px; width: 36px; height: 36px; color: var(--neben); }
+
+/* ---------------------- Was sich nach ihr richtet ---------------------- */
+:root[data-leiste] .mitte { padding-bottom: 80px; }
+:root[data-leiste].mit-runde .mitte { padding-bottom: 130px; }
+:root[data-leiste] .meldung { bottom: 28px; }
+:root[data-leiste].mit-runde .meldung { bottom: 96px; }
+:root[data-leiste].mit-runden .meldung { bottom: 116px; }
+:root[data-leiste="auf"] .meldung { left: calc(50% + var(--leiste-breite) / 2); }
+:root[data-leiste] .fortsetzen { bottom: 24px; }
+:root[data-leiste] .fortsetzen-dahinter { bottom: 68px; }
+/* In der Runde steht das Kreuz neben dem Knopf, ohne den Balken aus der Mitte zu schieben. */
+:root[data-leiste="zu"] .abruf-kopf > .symbolknopf:first-child { margin-left: 56px; }
+@media (min-height: 521px) { :root[data-leiste="zu"] .abruf-kopf > .symbolknopf:first-child { margin: 0 -44px 0 44px; } }
+@media print { .seitenleiste, .leistenknopf { display: none; } :root[data-leiste] :is(#wurzel, .buehne) { padding: 0; } }

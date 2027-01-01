@@ -52,20 +52,16 @@ export function hals(m1, r1, m2, r2) {
   return `M${punkt(b)}C${punkt(hb)} ${punkt(he)} ${punkt(e)}L${punkt(c)}C${punkt(hc)} ${punkt(ha)} ${punkt(a)}Z`;
 }
 
-/**
- * Wo die Plätze liegen. `senkrecht` ist die Leiste am PC; `quer` ist dort die
- * Mitte von links, am Telefon die von oben.
- */
-export function leistenMasse(breite, senkrecht = false) {
-  if (senkrecht) return { senkrecht, schritt: 78, erster: 41, quer: 42, b: 74, h: 72 };
+/** Wo die Plätze liegen; `quer` ist die Mitte von oben. */
+export function leistenMasse(breite) {
   const schritt = (breite - 10) / 5;
-  return { senkrecht, schritt, erster: 5 + schritt / 2, quer: 34, b: schritt, h: 58 };
+  return { schritt, erster: 5 + schritt / 2, quer: 34, b: schritt, h: 58 };
 }
 export const platzVon = (i, m) => m.erster + i * m.schritt;
 /** Der Reiter, über dem die Stelle liegt. */
 export const reiterBei = (stelle, m, letzter = 4) => klemme(Math.round((stelle - m.erster) / m.schritt), 0, letzter);
 /** Der Kreis um den Anker sitzt zehn Punkte über der Mitte seines Platzes: Darunter steht das Wort. */
-export const ankerMitte = (m, anker = 2) => (m.senkrecht ? [m.quer, platzVon(anker, m) - 10] : [platzVon(anker, m), m.quer - 10]);
+export const ankerMitte = (m, anker = 2) => [platzVon(anker, m), m.quer - 10];
 
 /**
  * Die Form an einer Stelle der Leiste.
@@ -85,9 +81,9 @@ export function leistenForm(stelle, m, { tempo = 0, gezogen = false, anker = 2 }
   const dehnung = Math.min(0.12, Math.abs(tempo) * 0.006) * (1 - mint);
   const b = mische(m.b, KREIS * 2, mint) * (1 + dehnung) * (gezogen ? 1 + 0.03 * (1 - mint) : 1);
   const h = Math.min(b, mische(m.h, KREIS * 2, mint) * (1 - dehnung / 2));
-  const x = m.senkrecht ? m.quer : laengs, y = m.senkrecht ? laengs - 10 * mint : mische(m.quer, m.quer - 10, mint);
+  const x = laengs, y = mische(m.quer, m.quer - 10, mint);
   /* Der Hals setzt an dem runden Ende an, das zum Anker zeigt. */
-  const ende = m.senkrecht ? [x, y] : [x + (laengs < am ? 1 : -1) * (b / 2 - h / 2), y];
+  const ende = [x + (laengs < am ? 1 : -1) * (b / 2 - h / 2), y];
   const luecke = Math.hypot(ax - ende[0], ay - ende[1]) - h / 2 - KREIS;
   return {
     umriss: kapsel(x, y, b, h) + (d > 0.5 ? hals(ende, h / 2, [ax, ay], KREIS) : ""),

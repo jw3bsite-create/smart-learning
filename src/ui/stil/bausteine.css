@@ -2,7 +2,7 @@
  * Bausteine: alles, was auf mehr als einer Seite steht.
  *
  *   Kopf         .kopf          Zurück, Titel, höchstens zwei Symbole
- *   Leiste       .hauptleiste   die fünf Wege, am PC links
+ *   Leiste       .hauptleiste   die fünf Wege, schwebt unten; ab 1100 Punkten steht links die Seitenleiste (seitenleiste.css)
  *   Fortsetzen   .fortsetzen    eine offene Runde, schwebt über der Leiste
  *   Knopf        .knopf         gefüllt (.voll) höchstens einmal je Seite
  *   Pille        .pillen        eins von wenigen
@@ -70,8 +70,8 @@
 }
 /* Die Markierung ist eine Form in einer Farbe; Umriss und Farbe setzt leistenzug.js. Darunter der ruhende Kreis um den Anker. */
 .hauptleiste { --ankerkreis: color-mix(in srgb, var(--akzent) 17%, var(--leiste)); }
-/* Aus Glas, wer es will (Einstellungen, Aussehen): Was dahinter liegt, scheint verschwommen durch. Am PC liegt nichts dahinter. */
-@media (max-width: 860px) {
+/* Aus Glas, wer es will (Einstellungen, Aussehen): Was dahinter liegt, scheint verschwommen durch. */
+@media not all and (min-width: 1100px) {
   :root[data-glas="ja"] .hauptleiste { --ankerkreis: color-mix(in srgb, var(--akzent) 22%, transparent); background: color-mix(in srgb, var(--leiste) 66%, transparent);
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--text) 13%, transparent); }
   :root[data-glas="ja"] .hauptleiste, :root[data-glas="ja"]::view-transition-group(leiste) { -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6); border-radius: 34px; }
@@ -117,9 +117,9 @@
 @keyframes runde-da { from { opacity: 0; translate: 0 -16px; scale: 0.92; } }
 .fortsetzen .symbolknopf { width: 44px; margin-right: 6px; color: var(--neben); }
 
-/* Beim Runterrollen bleibt am Handy nur ein runder Knopf, rechts über der Leiste. Bewegt werden nur Deckung, Ort und Größe. */
+/* Beim Runterrollen bleibt über der Leiste unten nur ein runder Knopf, rechts. Bewegt werden nur Deckung, Ort und Größe. */
 .fortsetzen-knopf { display: none; }
-@media (max-width: 860px) {
+@media not all and (min-width: 1100px) {
   .fortsetzen, .fortsetzen-dahinter, .leiste-verlauf { transition: opacity var(--kurz), transform var(--gleiten), visibility 0s; }
   .fortsetzen { transform-origin: 100% 50%; }
   .fortsetzen-knopf { display: grid; place-items: center; position: fixed; z-index: 39; width: 52px; height: 52px; border-radius: 50%;
@@ -375,34 +375,10 @@ main[data-hinten] { position: fixed; inset: 0; z-index: 0; overflow: hidden; }
 
 /* --------------------------------- PC ---------------------------------- */
 @media (min-width: 861px) {
-  /* So breit ist der Streifen der Leiste; daneben beginnt die Fläche der Seiten. */
-  :root { --kopf-oben: 32px; --seite: 26px; --neben-leiste: 124px; }
-  .buehne { padding-left: var(--neben-leiste); }
-  .mitte { padding-bottom: 80px; }
-  .mit-runde .mitte { padding-bottom: 130px; }
-  .hauptleiste { left: 20px; top: max(50%, 291px); bottom: auto; transform: translateY(-50%); width: 84px; height: 394px; border-radius: 42px; }
-  .reiter { left: 5px; top: calc(5px + var(--i) * 78px); width: 74px; height: 72px; padding-top: 15px; gap: 11px; font-size: 14px; border-radius: 37px; }
-  .hauptleiste.geht { transform: translate(-110px, -50%); }
-  .leiste-verlauf { display: none; }
-  .fortsetzen { left: calc(50% + var(--neben-leiste) / 2); bottom: 24px; }
-  .fortsetzen-dahinter { left: calc(50% + var(--neben-leiste) / 2); bottom: 68px; }
-  .mit-runden .meldung { bottom: 116px; }
-  .meldung { left: calc(50% + var(--neben-leiste) / 2); bottom: 28px; }
-  .mit-runde .meldung { bottom: 96px; }
+  :root { --kopf-oben: 32px; --seite: 26px; }
 }
-/* Der Name der App oben links (Leiste.jsx, 290): ohne Fläche, damit er kein Knopf unter Knöpfen ist, und so hoch
-   oben, dass er auf keiner Seite an die Überschrift stößt. */
-.schriftzug { display: none; }
-@media (min-width: 861px) and (min-height: 521px) {
-  .schriftzug { position: fixed; z-index: 40; left: 22px; top: 16px; display: flex; align-items: center; height: 44px; padding: 0 6px; border-radius: 14px;
-    font-family: var(--titelschrift); font-size: 29px; line-height: 1; letter-spacing: -0.015em; color: var(--text); transition: opacity var(--kurz); }
-  .schriftzug:active { opacity: 0.6; }
-}
-@media (hover: hover) { .schriftzug:hover { opacity: 0.75; } }
-@media (min-width: 861px) and (max-height: 520px) { .hauptleiste { top: 50%; } }
-@media (min-width: 861px) and (max-height: 430px) { .hauptleiste { transform: translateY(-50%) scale(0.85); transform-origin: 0 50%; } }
 .mit-runde .meldung { bottom: calc(var(--leiste-unten) + var(--leiste-hoehe) + 82px); }
-@media (max-width: 860px) { .mit-runden .meldung { bottom: calc(var(--leiste-unten) + var(--leiste-hoehe) + 100px); } }
+.mit-runden .meldung { bottom: calc(var(--leiste-unten) + var(--leiste-hoehe) + 100px); }
 
 /* Ziehen (ziehen.js): Nichts markieren, die Zeile hebt sich ab. */
 html.zieht, html.zieht * { user-select: none; -webkit-user-select: none; cursor: grabbing !important; }
@@ -410,7 +386,7 @@ html.zieht, html.zieht * { user-select: none; -webkit-user-select: none; cursor:
 .zieh-ziel { outline: 2px solid var(--akzent-text); outline-offset: 2px; }
 /* Finger weggezogen: Der Tipp gilt nicht (main.jsx). */
 .druck-weg { opacity: 1 !important; scale: 1 !important; }
-@media print { .hauptleiste, .schriftzug, .leiste-verlauf, .fortsetzen, .fortsetzen-dahinter, .fortsetzen-knopf, .kopf, .knopf { display: none; } body { background: #fff; color: #000; } }
+@media print { .hauptleiste, .leiste-verlauf, .fortsetzen, .fortsetzen-dahinter, .fortsetzen-knopf, .kopf, .knopf { display: none; } body { background: #fff; color: #000; } }
 .mengen { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; padding-bottom: 6px; }
 .mengen .knopf { min-height: 60px; padding: 0 8px; border-radius: 30px; font-size: var(--s19); white-space: nowrap; }
 .mengen .knopf[aria-pressed="true"] { box-shadow: inset 0 0 0 1.5px var(--text); }

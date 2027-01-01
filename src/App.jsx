@@ -13,7 +13,9 @@ import { bewegt } from "./ui/uebergang.js";
 import { useHintergrund } from "./ui/hintergrund.js";
 import { istVollbild, teileVon } from "./ui/Wegweiser.jsx";
 import Buehne, { Startbild, useBuehnenweg } from "./ui/Buehne.jsx";
-import Leiste, { Fortsetzen, Schriftzug } from "./ui/Leiste.jsx";
+import Leiste, { Fortsetzen } from "./ui/Leiste.jsx";
+import Seitenleiste from "./ui/Seitenleiste.jsx";
+import { useLeisteOffen, useSeitenleiste } from "./ui/seitenlage.js";
 import { useErststart } from "./ui/erststart/stand.js";
 import ErstellenBlatt from "./ui/Erstellen.jsx";
 import Zeitmesser from "./ui/Zeitmesser.jsx";
@@ -79,6 +81,12 @@ function useNachhall(da, ms) {
   return da || noch;
 }
 
+/** Steht die Seitenleiste offen, zeigt sie die Runde selbst. */
+function Schwebend({ weg, seite }) {
+  const auf = useLeisteOffen();
+  return seite && auf ? null : <Fortsetzen weg={weg} />;
+}
+
 export default function App() {
   const { bereit, ladefehler, einstellungen, stapel } = useDaten();
   const [lage, setLage, wechsel] = useBuehnenweg();
@@ -88,6 +96,7 @@ export default function App() {
   useAussehen(einstellungen);
   /* Die Seitentasten der Maus: zurück und vor. */
   useEffect(() => maustastenEinrichten(), []);
+  const seite = useSeitenleiste();
   const leisteDa = useNachhall(!istVollbild(teile, stapel), 340);
 
   const erst = useErststart();
@@ -105,12 +114,13 @@ export default function App() {
       <Zeitmesser weg={weg} />
       <RueckfragenWurzel />
       <Hinweise inRunde={ohneLeiste} />
+      {/* Vor der Seite: Mit Tab kommt man links zuerst hin, und die Seite misst sich schon im richtigen Platz. */}
+      {seite && <Seitenleiste weg={teileVon(kommt ?? weg)} inRunde={ohneLeiste} />}
       <Buehne lage={lage} setLage={setLage} wechsel={wechsel} abgleichen={abgleichen} />
-      <Schriftzug />
       {/* Die Marke gleitet schon beim Tipp, nicht erst, wenn die Seite steht. */}
-      {leisteDa && <Leiste weg={teileVon(kommt ?? weg)} geht={ohneLeiste} />}
+      {!seite && leisteDa && <Leiste weg={teileVon(kommt ?? weg)} geht={ohneLeiste} />}
       {weg === START && kommt === null && <Suspense fallback={null}>{erst.lage === "hinweise" ? <Hinweisrunde {...erst} /> : !erst.lage && <KontoAngebot />}</Suspense>}
-      {!ohneLeiste && <><Fortsetzen weg={weg} /><Erstellen teile={teile} weg={weg} /></>}
+      {!ohneLeiste && <><Schwebend weg={weg} seite={seite} /><Erstellen teile={teile} weg={weg} /></>}
     </>
   );
 }

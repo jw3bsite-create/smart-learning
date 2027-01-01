@@ -10,6 +10,7 @@ import { anwenden, ausVorrat } from "./core/aussehen.js";
 import "./ui/schriften.css";
 import "./ui/stil/grund.css";
 import "./ui/stil/bausteine.css";
+import "./ui/stil/seitenleiste.css";
 import "./ui/stil/mehr.css";
 import "./ui/stil/start.css";
 import "./ui/stil/erststart.css";

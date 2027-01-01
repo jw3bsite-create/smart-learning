@@ -169,7 +169,13 @@
 .stapel-fest { padding: 20px 0 14px; background: var(--grund); }
 .zwei-rechts .stapel-kopf { min-height: 424px; display: flex; flex-direction: column; padding: 28px 28px 24px 36px; border-radius: 36px; }
 .zwei-rechts .stapel-kopf.ohne { min-height: 0; padding-bottom: 34px; }
-.stapel-kopf-zeile { display: flex; align-items: flex-start; gap: 10px; }
+.stapel-kopf-zeile, .stapel-kopf-knoepfe { display: flex; align-items: flex-start; gap: 10px; }
+.stapel-kopf-knoepfe { flex: none; }
+/* Neben der offenen Seitenleiste ist rechts weniger Platz: Passt ein Titel nicht neben die Knöpfe, stehen sie darunter, statt ihn zu zerteilen. */
+@media (max-width: 1600px) {
+  .stapel-kopf-zeile { flex-wrap: wrap; } .stapel-kopf-zeile > .dehnen { flex: 1 1 auto; max-width: 100%; }
+  .zwei-rechts .stapel-kopf .linienfeld { height: 156px; }
+}
 .stapel-kopf-zeile h1 { font-size: calc(44px * var(--gr)); line-height: 1.1; letter-spacing: -0.025em; }
 .stapel-kopf-zeile h1.lang { font-size: var(--s32); }
 .stapel-kopf-zeile .stapel-ort { font-size: var(--s17); }
@@ -208,7 +214,7 @@
 .zwei-rechts .karten-abschnitt { margin-top: 22px; }
 
 /* Auf hohen Fenstern bleibt der Stapel stehen, und nur die Karten laufen. */
-@media (min-width: 1200px) and (min-height: 820px) and (pointer: fine) {
+@media (min-width: 1280px) and (min-height: 820px) and (pointer: fine) {
   .stapel-fest { position: sticky; top: 0; z-index: 20; }
   html:has(.zwei-rechts) { scroll-padding: 550px 0 40px; }
 }

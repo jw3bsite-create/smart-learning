@@ -48,6 +48,19 @@ export function tagesfrage(aufgaben, { gemerkt = null, zuletzt = [], schon = new
   return liste[0] || null;
 }
 
+/**
+ * Zuletzt offen, das jüngste zuerst: was man bewusst geöffnet (`gemerkt`, ui/zuletzt.js)
+ * oder geübt hat, nicht, was in einer Runde über alles zufällig dran war (`nicht`: deren Modi).
+ * → [{ s: Stapel, zeit }]
+ */
+export function zuletztGeoeffnet({ reviews, gemerkt, stapelVon, nicht }) {
+  const juengster = new Map();
+  const merken = (id, zeit) => { if ((juengster.get(id) || 0) < zeit) juengster.set(id, zeit); };
+  for (const r of reviews) if (r && !r.deleted && r.setId && !nicht.has(r.modus)) merken(r.setId, r.zeit);
+  for (const x of gemerkt) merken(x.setId, x.zeit);
+  return [...juengster].map(([id, zeit]) => ({ s: stapelVon(id), zeit })).filter((x) => x.s && !x.s.deleted).sort((a, b) => b.zeit - a.zeit);
+}
+
 /** Was heute schon echt abgerufen wurde, jüngstes zuletzt, je Abfrage einmal. */
 export function heuteGelernt(reviews, zeit = Date.now()) {
   const ab = lerntagBeginn(zeit);

@@ -92,11 +92,13 @@ export function FachAmPC({ angabe, punkte }) {
         <header className="stapel-kopf">
           <div className="stapel-kopf-zeile">
             <div className="dehnen"><h1 className={fach.name.length > 24 ? "lang" : undefined}>{fach.name}</h1><p className="stapel-ort">{infoText(angabe)}</p></div>
-            {angabe.zahl > 0 && <Knopf className="farbig" onClick={() => gehe("/pruefung/neu/fach/" + fach.id)}>Prüfung üben</Knopf>}
-            {angabe.zahl > 0
-              ? <AbrufKnopf amPC ort={{ fachId: fach.id }} angabe={angabe} />
-              : <Knopf art="voll" onClick={erstellenOeffnen}>{angabe.stapel ? "Karten hinzufügen" : "Ersten Stapel anlegen"}</Knopf>}
-            <FachMenue key={fach.id} angabe={angabe} />
+            <div className="stapel-kopf-knoepfe">
+              {angabe.zahl > 0 && <Knopf className="farbig" onClick={() => gehe("/pruefung/neu/fach/" + fach.id)}>Prüfung üben</Knopf>}
+              {angabe.zahl > 0
+                ? <AbrufKnopf amPC ort={{ fachId: fach.id }} angabe={angabe} />
+                : <Knopf art="voll" onClick={erstellenOeffnen}>{angabe.stapel ? "Karten hinzufügen" : "Ersten Stapel anlegen"}</Knopf>}
+              <FachMenue key={fach.id} angabe={angabe} />
+            </div>
           </div>
           {lote.length > 0 && <span className="fach-lote"><Lote key={fach.id} lote={lote} rand={40} hoechstens={90} merken={"fach:" + fach.id} /></span>}
           {satz && <div className="stapel-saetze"><p className="stapel-satz">{satz}</p></div>}

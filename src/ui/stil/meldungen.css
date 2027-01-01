@@ -23,9 +23,9 @@
 .startbild img { width: 72px; height: 72px; border-radius: 22px; }
 @keyframes startbild-auf { from { opacity: 0; } }
 
+:root[data-leiste] .hinweis { left: auto; right: 28px; bottom: 28px; transform: none; animation: none; }
+:root[data-leiste] .hinweis.oben { top: 28px; bottom: auto; }
 @media (min-width: 861px) {
-  .hinweis { left: auto; right: 28px; bottom: 28px; transform: none; animation: none; }
-  .hinweis.oben { top: 28px; bottom: auto; }
   .notfall-knoepfe { display: flex; margin: 34px 0 0; }
   .notfall-knoepfe .knopf { width: auto; }
 }

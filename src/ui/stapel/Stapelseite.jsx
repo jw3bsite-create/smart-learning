@@ -232,9 +232,11 @@ export default function Stapelseite({ setId, zielKarte = null, amPC = false }) {
           <header className={"stapel-kopf" + (linien ? "" : " ohne")}>
             <div className="stapel-kopf-zeile">
               <div className="dehnen">{titel}<Unterzeile stufen={stufen} zahl={karten.length} /></div>
-              {gelernt && <Knopf className="farbig" onClick={() => setUebt("stapel")}>Anders üben</Knopf>}
-              {lote.length > 0 && <Knopf art="voll" onClick={abrufen.tun}>{abrufen.text}</Knopf>}
-              {menue}
+              <div className="stapel-kopf-knoepfe">
+                {gelernt && <Knopf className="farbig" onClick={() => setUebt("stapel")}>Anders üben</Knopf>}
+                {lote.length > 0 && <Knopf art="voll" onClick={abrufen.tun}>{abrufen.text}</Knopf>}
+                {menue}
+              </div>
             </div>
             {linien}
             {(satz || der.description) && <div className="stapel-saetze">{satz}{der.description && <p className="stapel-satz">{der.description}</p>}</div>}

@@ -14,7 +14,7 @@ function drehsinn(pfad) {
   }
   return punkte.reduce((summe, p, i) => { const q = punkte[(i + 1) % punkte.length]; return summe + p[0] * q[1] - q[0] * p[1]; }, 0);
 }
-const MASSE = [leistenMasse(332), leistenMasse(362), leistenMasse(420), leistenMasse(84, true)];
+const MASSE = [leistenMasse(332), leistenMasse(362), leistenMasse(420)];
 const jede = (m, tun) => { for (let x = platzVon(0, m); x <= platzVon(4, m); x += 0.5) tun(leistenForm(x, m), x); };
 
 test("auf jedem Platz außer dem Anker steht die ganze Kapsel, und der Anker bleibt für sich", () => {
