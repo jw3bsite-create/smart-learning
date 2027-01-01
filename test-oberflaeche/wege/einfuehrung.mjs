@@ -47,7 +47,7 @@ export async function pruefen({ adresse, schritt, soll, warte }) {
     soll(!(await seite.locator(".hinweisrunde").count()), "Hinweise liegen über der Rückfrage");
     await g.kurz("Behalten"); await seite.locator(".hinweisrunde.links").waitFor(); await warte(700);
     for (let i = 0; i < 5; i += 1) {
-      const m = await seite.evaluate(() => { const k = document.querySelector(".hinweis-karte").getBoundingClientRect(), l = document.querySelector(".hauptleiste").getBoundingClientRect(); return { rechts: k.left > l.right, drin: k.top >= 0 && k.bottom <= innerHeight, fokus: document.activeElement.closest(".hinweis-karte") !== null }; });
+      const m = await seite.evaluate(() => { const k = document.querySelector(".hinweis-karte").getBoundingClientRect(), l = document.querySelector(".seitenleiste").getBoundingClientRect(); return { rechts: k.left > l.right, drin: k.top >= 0 && k.bottom <= innerHeight, fokus: document.activeElement.closest(".hinweis-karte") !== null }; });
       soll(m.rechts && m.drin && m.fokus, i + 1 + ": " + JSON.stringify(m));
       await t(i % 2 ? "Enter" : "ArrowRight"); await warte(500);
     }

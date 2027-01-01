@@ -83,11 +83,11 @@ export async function oeffnen({ pc = false, dsf = 1, breite = null, hoehe = null
     await cdp.send("Emulation.setSafeAreaInsetsOverride", { insets: { top: 47, bottom: 18 } }).catch(() => {});
   }
   await seite.goto(wo + "#/start");
-  await seite.waitForSelector(".hauptleiste, .erststart", { timeout: 15000 }).catch(() => {});
+  await seite.waitForSelector(".hauptleiste, .seitenleiste, .erststart", { timeout: 15000 }).catch(() => {});
   if (bestand) {
     await einspielen(seite, bestand);
     await seite.reload();
-    await seite.waitForSelector(".hauptleiste, .erststart", { timeout: 15000 }).catch(() => {});
+    await seite.waitForSelector(".hauptleiste, .seitenleiste, .erststart", { timeout: 15000 }).catch(() => {});
   }
   await warte(700);
   return { seite, kontext, browser, fehler, adresse: wo, schliessen: async () => { await browser.close(); s?.schliessen(); } };

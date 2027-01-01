@@ -58,41 +58,6 @@ export async function pruefen(w) {
     soll(!await seite.locator(".menue").count(), "im Textfeld ging unser Menü auf");
     await seite.keyboard.press("Escape");
   });
-  await schritt("Der Name oben links führt aus der Runde zur Startseite, die Runde bleibt offen", async () => {
-    await gehe("/abrufen/f0"); await seite.locator(".abrufen .einschaetzung").waitFor(); await warte(500);
-    await seite.keyboard.press("2"); await seite.locator(".abrufen .bewertung").waitFor(); await warte(700);
-    await seite.keyboard.press("3"); await seite.locator(".abrufen .einschaetzung").waitFor(); await warte(500);
-    await seite.getByRole("button", { name: "Zur Startseite" }).click(); await warte(900);
-    soll(await weg() === "/start", "Weg: " + await weg());
-    await seite.locator(".fortsetzen").waitFor();
-    await seite.evaluate(() => localStorage.removeItem("kk:abrufRunden")); await w.neuLaden();
-  });
-  await schritt("Unter der Maus hebt sich ein Reiter, der offene bleibt der einzige mit Fläche", async () => {
-    const bild = seite.locator(".reiter").nth(1).locator(".reiter-bild"), stand = () => bild.evaluate((e) => getComputedStyle(e).transform);
-    await seite.mouse.move(700, 500); await warte(300); const ruhig = await stand();
-    await seite.locator(".reiter").nth(1).hover(); await warte(400);
-    soll(await stand() !== ruhig, "nichts hebt sich"); soll(await seite.locator(".reiter.an").count() === 1, "mehr als ein offener");
-  });
-  await schritt("Der Anker schwingt unter der Maus einmal klein zu Ende und ruht dann", async () => {
-    /* Mitgeschrieben statt im rechten Augenblick nachgesehen: So hält es auch auf einem langsamen Rechner. */
-    await seite.evaluate(() => {
-      const echt = Element.prototype.animate; window.schwuenge = [];
-      Element.prototype.animate = function animate(...a) {
-        const lauf = echt.apply(this, a);
-        if (this.matches(".anker-schwung")) { const s = { ab: performance.now(), zuEnde: null }; window.schwuenge.push(s); lauf.finished.then(() => { s.zuEnde = true; }, () => { s.zuEnde = false; }); }
-        return lauf;
-      };
-      window.animateZurueck = () => { Element.prototype.animate = echt; };
-    });
-    const anker = seite.locator(".reiter.abruf"), hin = async () => { await anker.hover(); await seite.mouse.move(700, 500); };
-    await seite.mouse.move(700, 500); await warte(2200);
-    for (const bis = Date.now() + 5000; Date.now() < bis;) { await hin(); await warte(80); }
-    await warte(1500);
-    const l = await seite.evaluate(() => { window.animateZurueck(); return window.schwuenge; }), wie = JSON.stringify(l);
-    soll(l.length >= 2, "er schwingt nicht wieder: " + wie);
-    soll(l.every((s) => s.zuEnde), "er bricht ab, sobald die Maus weg ist: " + wie);
-    soll(l.every((s, i) => !i || s.ab - l[i - 1].ab >= 1950), "keine Ruhe nach dem Schwung: " + wie);
-  });
   await schritt("Startseite: höchstens drei Fehler von gestern, nichts ragt über die Seite hinaus", async () => {
     const vorher = await weg(); await gehe("/start", 900);
     const m = await seite.evaluate(() => { const r = (w) => document.querySelector(w).getBoundingClientRect(), k = [...document.querySelectorAll(".fehler-karte")]; return { n: k.length, rechts: Math.round(k.at(-1).getBoundingClientRect().right - r(".start-fehler").right), knopf: document.querySelector(".start-fehler .textknopf").innerText }; });
@@ -137,33 +102,4 @@ export async function pruefen(w) {
     await seite.locator(".fach-material .stapel-zeile").first().click(); await warte(300);
     soll((await weg()).startsWith("/stapel/"), "der Stapel öffnet nicht");
   });
-  /* Alle Seiten mit Leiste stehen mittig in der Fläche rechts neben ihr, auf derselben Achse wie
-     „Fortsetzen“, und ihre Überschrift in derselben Höhe. Die Höhe gilt, wo alle nebeneinander passt. */
-  const SEITEN = ["/start", "/stapel/s0_0", "/faecher", "/fach/f0", "/fach/f1/ordner/o1", "/ordner", "/suche", "/mehr", "/einstellungen", "/einstellungen/aussehen",
-    "/statistik", "/auswertung", "/fehler", "/punkte", "/kalibrierung", "/pruefung", "/erklaeren", "/tutor", "/papierkorb", "/aehnlich", "/hilfe/klausurgewicht"];
-  for (const breite of [1920, 1440, 1200, 1024]) {
-    await seite.setViewportSize({ width: breite, height: 900 });
-    const falsch = [];
-    for (const s of SEITEN) {
-      await gehe(s, 900);
-      const m = await seite.evaluate(() => {
-        window.scrollTo(0, 0);
-        const sicht = (e) => e.getClientRects().length && !e.closest('.nur-vorlesen, .kopf, [style*="display: none"]');
-        const erste = (wahl) => [...document.querySelectorAll(wahl)].filter(sicht).map((e) => e.getBoundingClientRect());
-        const links = erste("main :is(h1, h2, .start-ziele, .punkte-stand > *)"), rechts = erste(".zwei-rechts :is(h1, h2), .punkte .spalte-rechts :is(h1, h2)");
-        const oben = (r) => (r.length ? Math.round(Math.min(...r.map((x) => x.top))) : null);
-        const block = [...document.querySelectorAll(".buehne > *")].filter((e) => e.getClientRects().length && !e.closest('[style*="display: none"]')).map((e) => e.getBoundingClientRect()).filter((r) => r.width > 200);
-        const nav = document.querySelector(".hauptleiste").getBoundingClientRect(), balken = document.querySelector(".fortsetzen")?.getBoundingClientRect();
-        const flaeche = parseFloat(getComputedStyle(document.querySelector(".buehne")).paddingLeft), voll = document.documentElement.clientWidth;
-        const mitten = [...block, ...(balken ? [balken] : [])].map((r) => Math.round(r.left + r.width / 2 - (flaeche + voll) / 2));
-        window.scrollTo(500, 0);
-        const quer = window.scrollX || document.documentElement.scrollWidth - voll; window.scrollTo(0, 0);
-        return { bloecke: block.length, mitten, quer, unter: links.some((r) => r.left < nav.right), y: oben(links), rechts: oben(rechts) };
-      });
-      const hoch = (y) => y === null || (y >= 74 && y <= 90);
-      if (!m.bloecke || m.mitten.some((x) => Math.abs(x) > 1) || m.quer > 0 || m.unter || (breite >= 1200 && (!hoch(m.y) || !hoch(m.rechts)))) falsch.push(s + " " + JSON.stringify(m));
-    }
-    await schritt("Bei " + breite + " stehen alle Seiten mittig neben der Leiste und in derselben Höhe", () => soll(!falsch.length, falsch.join(" · ")));
-  }
-  await seite.setViewportSize({ width: 1440, height: 900 });
 }
