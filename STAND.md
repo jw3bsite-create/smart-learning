@@ -5,7 +5,7 @@ Adresse online ist und der Nutzer bestätigt hat, dass alles läuft.
 
 | Teil | Stand |
 |---|---|
-| 1 Seitenleiste am PC | gebaut und geprüft, wartet lokal auf das Ja zum Veröffentlichen |
+| 1 Seitenleiste am PC | am 1.1.2027 mit Ja des Nutzers veröffentlicht, wartet auf seine Bestätigung, dass alles läuft |
 | 2 Umzug auf die eigene Adresse, Schritte 1 bis 10 | nicht begonnen. Als Erstes: Schritt 1, den Namen sichern (macht der Nutzer) |
 
 Entschieden unterwegs: Seitenleiste ab 1100 Punkten, Liste neben dem offenen Stapel erst ab 1280 (Regel 204).
