@@ -70,7 +70,7 @@ function Geraeteblatt({ zugang, aufSchliessen }) {
   );
 }
 
-/** `nurAnmelden`: beim ersten Start, wer schon ein Konto hat. `anlegen`: gleich mit dem neuen Konto beginnen. */
+/** `nurAnmelden`: beim ersten Start, wer ein Konto hat oder eingeladen ist. `anlegen`: gleich mit dem neuen Konto beginnen. */
 function Anmeldung({ cloud, blatt, nurAnmelden = false, anlegen = false }) {
   const [kennung, setKennung] = useState("");
   const [wort, setWort] = useState("");
@@ -79,7 +79,7 @@ function Anmeldung({ cloud, blatt, nurAnmelden = false, anlegen = false }) {
   if (!da) {
     return (
       <>
-        {nurAnmelden ? <p className="neben unten-24">Kopiere auf deinem anderen Gerät unter „Cloud und Geräte“, „Weiteres Gerät verbinden“ den Link und füg ihn hier unter „Projekt eintragen“ ein.</p>
+        {nurAnmelden ? <p className="neben unten-24">Kopiere auf deinem anderen Gerät unter „Cloud und Geräte“, „Weiteres Gerät verbinden“ den Link und füg ihn hier unter „Projekt eintragen“ ein. Bist du eingeladen, nimm den Link aus der Einladung.</p>
           : <p className="neben unten-24">Mit einem eigenen, kostenlosen Projekt bei Supabase haben iPhone, iPad und PC denselben Stand. Ohne bleibt alles nur auf diesem Gerät.<HilfeLink frage="cloud" titel="Was macht die Cloud?" /></p>}
         <div className="knopfbreit unten-24"><Knopf art="voll breit" onClick={() => blatt("zugang")}>Projekt eintragen</Knopf></div>
         <Zeile name="So richtest du es ein" onClick={() => blatt("anleitung")} />
@@ -97,7 +97,7 @@ function Anmeldung({ cloud, blatt, nurAnmelden = false, anlegen = false }) {
         {neu && <p className="neben unten-24">Wem diese Cloud gehört, der kann technisch alles lesen, was darin liegt, auch deine Punkte.</p>}
         <div className="knopfbreit"><Knopf art="voll breit" type="submit" disabled={cloud.laeuft || !kennung || !wort}>{neu ? "Konto anlegen" : "Anmelden"}</Knopf></div>
       </form>
-      {!nurAnmelden && <Zeile name={neu ? "Ich habe schon ein Konto" : "Neues Konto anlegen"} unter={neu ? "" : "geht nur mit einer Einladung"} onClick={() => setNeu(!neu)} />}
+      <Zeile name={neu ? "Ich habe schon ein Konto" : "Neues Konto anlegen"} unter={neu ? "" : "geht nur mit einer Einladung"} onClick={() => setNeu(!neu)} />
       {!neu && <Zeile name="Passwort vergessen" unter={kennung.trim() ? "" : "trag oben erst deine E-Mail ein"} disabled={cloud.laeuft || !kennung.trim()} onClick={() => cloud.vergessen(kennung)} />}
       <Zeile name="Dein Projekt" unter="Adresse und Schlüssel" onClick={() => blatt("zugang")} />
       {!nurAnmelden && <Zeile name="Weiteres Gerät verbinden" onClick={() => blatt("geraet")} />}

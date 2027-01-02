@@ -64,7 +64,7 @@ function Schon({ setzen, ...rest }) {
       <input ref={datei} type="file" accept="application/json,.json" hidden onChange={(e) => lesen(e.target.files[0])} />
       <div className="erst-wege">
         <button type="button" className="erst-weg" disabled={lage.laeuft} onClick={() => datei.current?.click()}><Symbol name="hinauf" groesse={26} /><span><strong>Aus einer Datei</strong><span className="neben">Im alten Anchor unter „Alles sichern“ erstellt</span></span></button>
-        <button type="button" className="erst-weg" disabled={lage.laeuft} onClick={() => setzen({ schritt: "konto" })}><Symbol name="wolke" groesse={26} /><span><strong>Aus meinem Konto</strong><span className="neben">Anmelden und abgleichen</span></span></button>
+        <button type="button" className="erst-weg" disabled={lage.laeuft} onClick={() => setzen({ schritt: "konto" })}><Symbol name="wolke" groesse={26} /><span><strong>Aus meinem Konto</strong><span className="neben">Anmelden, oder mit einer Einladung eins anlegen</span></span></button>
       </div>
     </Rahmen>
   );
@@ -239,7 +239,7 @@ function Schritt({ stand, setzen, nurAnsehen, abgleichen }) {
   if (stand.schritt === "konto") {
     /* Angemeldet ist man nicht neu: Der Rest entfällt, die Karten kommen mit dem Abgleich. */
     const da = () => { if (jetzigerWeg() !== START) gehe(START); setzen({ schritt: "fertig" }); };
-    return <Rahmen schritt="konto" zurueck={rest.zurueck}><h1>Anmelden</h1><Cloud aufAbgleich={abgleichen} aufAngemeldet={da} /></Rahmen>;
+    return <Rahmen schritt="konto" zurueck={rest.zurueck}><h1>Dein Konto</h1><Cloud aufAbgleich={abgleichen} aufAngemeldet={da} /></Rahmen>;
   }
   if (stand.schritt === "home") return <Home {...rest} />;
   if (stand.schritt === "abi") return <Abi {...rest} />;

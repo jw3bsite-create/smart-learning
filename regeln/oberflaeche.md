@@ -184,7 +184,8 @@ Regeln, die man dem Aussehen nicht ansieht.
   Antwort zum Abitur; mit Karten nie von selbst. Sein Stand liegt in `kk:erststart` und überlebt das
   Schließen. **Jahr und Fächer werden erst nach dem letzten Schritt geschrieben** (`einrichten`): So kostet
   Zurück nichts, und nichts Abgewähltes bleibt angelegt. Die Hilfe und `/einstellungen/cloud` gehen vor,
-  sonst verdeckte er den Zugang aus einem Link.
+  sonst verdeckte er den Zugang aus einem Link. Wer eingeladen ist, legt unter
+  „Ich habe Anchor schon benutzt“ sein Konto an; nach dem Anmelden entfällt der Rest der Einführung.
 - **(294)** Die Karte zur Probe ist nur Zeichnung. Sie benutzt die Knöpfe des Abrufens, aber keinen Lauf,
   und schreibt nichts (`einfuehrung.mjs` und `erster-start.mjs` prüfen die Ablagen). „Einführung noch
   einmal ansehen“ läuft über dieselben Seiten mit einem Stand nur im Kopf (`nurAnsehen`).

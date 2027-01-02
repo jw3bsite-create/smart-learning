@@ -165,15 +165,35 @@ export async function pruefen({ adresse, schritt, soll, warte }) {
       await geraet({}, async (g) => {
         const { seite } = g;
         await cloudAnschliessen(seite, cloud);
-        await g.kurz("Ich habe Anchor schon benutzt"); await g.titel("Willkommen zurück."); await g.seite.getByText("Aus meinem Konto").click(); await g.titel("Anmelden");
+        await g.kurz("Ich habe Anchor schon benutzt"); await g.titel("Willkommen zurück."); await g.seite.getByText("Aus meinem Konto").click(); await g.titel("Dein Konto");
         await g.kurz("Zurück"); await g.titel("Willkommen zurück."); await g.seite.getByText("Aus meinem Konto").click();
         await g.kurz("Projekt eintragen");
         await seite.getByLabel("Adresse (Project URL)").fill(CLOUD_ADRESSE); await seite.getByLabel("Öffentlicher Schlüssel").fill(CLOUD_SCHLUESSEL);
         await g.kurz("Merken"); await seite.getByLabel("E-Mail").fill(ICH.email);
-        soll(!(await seite.getByText("Neues Konto anlegen").count()), "bietet ein neues Konto an");
         await seite.getByLabel("Passwort", { exact: true }).fill("drei-zufaellige-woerter"); await g.kurz("Anmelden");
         await seite.locator(".hauptleiste").waitFor({ timeout: 8000 }); await warte(800);
         soll((await g.merker("erststart")).schritt === "fertig" && !(await seite.locator(".hinweisrunde, .erststart").count()), "es geht noch weiter");
+      });
+    } finally { cloud.zu(); }
+  });
+
+  await schritt("Eingeladen, noch kein Konto: gleich anlegen, Mail bestätigen, und die Einführung entfällt", async () => {
+    const cloud = await starteCloud({ konto: ICH });
+    try {
+      await geraet({}, async (g) => {
+        const { seite } = g;
+        await cloudAnschliessen(seite, cloud);
+        await g.kurz("Ich habe Anchor schon benutzt"); await seite.getByText("Aus meinem Konto").click(); await g.titel("Dein Konto"); await g.kurz("Projekt eintragen");
+        await seite.getByLabel("Adresse (Project URL)").fill("https://anchor.beispiel.de/?zugang=" + encodeURIComponent(Buffer.from(JSON.stringify({ url: CLOUD_ADRESSE, key: CLOUD_SCHLUESSEL })).toString("base64"))); await g.kurz("Merken");
+        await seite.getByText("Neues Konto anlegen").click();
+        await seite.getByLabel("E-Mail").fill(ICH.email); await seite.getByLabel("Passwort", { exact: true }).fill("drei-zufaellige-woerter"); await g.kurz("Konto anlegen");
+        await seite.getByText("Bestätige es noch").waitFor(); if (process.env.BILD) await seite.screenshot({ path: process.env.BILD });
+        /* So kommt man aus der Mail zurück. */
+        const s = cloud.sitzung(); await seite.goto("about:blank");
+        await seite.goto(adresse + "#access_token=" + s.access_token + "&refresh_token=r&expires_in=86400&expires_at=" + s.expires_at + "&token_type=bearer&type=signup");
+        await seite.getByText("Deine Adresse ist bestätigt").waitFor();
+        await seite.evaluate(() => { location.hash = "/start"; }); await seite.locator(".hauptleiste").waitFor({ timeout: 8000 }); await warte(600);
+        soll((await g.merker("erststart")).schritt === "fertig" && !(await seite.locator(".hinweisrunde, .erststart").count()), "die Einführung kommt trotzdem");
       });
     } finally { cloud.zu(); }
   });
