@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import * as model from "../src/core/model.js";
 import { neuerZustand } from "../src/core/fsrs.js";
-import { fachStandText, fachStufen, fachTiefe, reiheErgaenzen, zuletztFaecher } from "../src/core/seitenleiste.js";
+import { fachStandText, fachStufen, fachTiefe, leistenOrt, linienEnde, reiheErgaenzen, stufeBei, zuletztFaecher } from "../src/core/seitenleiste.js";
 import { zuletztGeoeffnet } from "../src/core/startseite.js";
 import { rundeBalken } from "../src/core/runde.js";
 
@@ -60,4 +60,19 @@ test("„Fortsetzen“: „noch 4 von 6“ und der Balken sagen dasselbe", () =>
   assert.deepEqual(rundeBalken(runde(2, [3, 3])), { noch: 3, gesamt: 5, stuecke: [1, 1, 0, 0, 0] });
   const sechs = { aufgaben: ["a", "b", "c", "d", "e", "f", "a"].map((s) => ({ s })), stelle: 2, ergebnisse: [] };
   assert.deepEqual(rundeBalken(sechs), { noch: 5, gesamt: 6, stuecke: [1, 0, 0, 0, 0, 0] }, "eine Wiedervorlage ist dieselbe Karte");
+});
+
+test("am PC gilt der Ort, der zu sehen ist", () => {
+  const ort = (weg) => leistenOrt(weg.split("/").filter(Boolean), ["mathe"]);
+  assert.deepEqual(["/start", "/faecher", "/stapel/a", "/", "/suche/x", "/mehr", "/einstellungen/aussehen", "/abrufen/alle"].map(ort), [0, 1, 3, 3, 3, 4, 4, 2]);
+  assert.deepEqual(["/punkte", "/punkte/12.1", "/fehler", "/fach/mathe", "/fach/mathe/ordner/o", "/fach/chemie"].map(ort), ["punkte", "punkte", "fehler", "mathe", "mathe", 1]);
+});
+
+test("der Rand rastet an drei Stellen ein", () => {
+  assert.deepEqual([400, 273, 171, 170, 77, 39, 38, 0, -50].map(stufeBei), ["auf", "auf", "auf", "schmal", "schmal", "schmal", "zu", "zu", "zu"]);
+});
+
+test("schon wenig Gelerntes macht die Linie sichtbar länger", () => {
+  assert.equal(linienEnde(undefined), 8); assert.equal(linienEnde([0, 0, 0, 5]), 22);
+  assert.ok(linienEnde([90, 10, 0, 0]) - linienEnde([100, 0, 0, 0]) > 2);
 });

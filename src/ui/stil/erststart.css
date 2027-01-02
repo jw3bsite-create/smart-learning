@@ -129,8 +129,9 @@
 .hinweis-fuss .knopf.voll { justify-self: end; min-width: 104px; background: var(--auf-akzent); color: var(--akzent); }
 .hinweis-karte :focus-visible { outline-color: var(--auf-akzent); }
 .links .hinweis-ring { border-radius: 18px; }
-.links .hinweis-karte { left: calc(var(--rechts) + 26px); top: clamp(24px, calc(var(--y) - 70px), calc(100dvh - 230px)); bottom: auto; width: 380px; transform: none; transition: top var(--gleiten); }
-.links .hinweis-spitze { left: -7px; bottom: auto; top: clamp(22px, 61px, 200px); transform: rotate(45deg); }
+/* Zu „Abrufen“ ganz unten rückt die Karte hoch, die Spitze bleibt auf dem Eintrag. */
+.links .hinweis-karte { --hoch: clamp(24px, var(--y) - 70px, 100dvh - 100px - 112px * var(--gr)); left: calc(var(--rechts) + 26px); top: var(--hoch); bottom: auto; width: 380px; transform: none; transition: top var(--gleiten); }
+.links .hinweis-spitze { left: -7px; bottom: auto; top: clamp(22px, var(--y) - var(--hoch) - 9px, 220px); transform: rotate(45deg); }
 
 /* Am PC rückt die Startseite neben die Karte, damit man sieht, wovon sie spricht. */
 :root[data-leiste] .startseite { transition: transform var(--gleiten); }

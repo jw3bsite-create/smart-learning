@@ -1,30 +1,27 @@
 /*
- * Die Seitenleiste am PC: der Name, Abrufen, die vier Seiten, „Zuletzt
- * gelernt“ und unten die offene Runde. Darunter (unter 1100 Punkten) gilt die
- * Leiste unten (Leiste.jsx). Auf und zu steht in seitenlage.js, gerechnet wird
- * in core/seitenleiste.js.
- *
- * Zwei Flächen gleiten: eine hinter dem offenen Eintrag, mit ihr das Stück
- * Akzent auf dem Trennstrich, und eine schwächere unter der Maus. Der Finger
- * setzt die zweite nie, sonst bliebe sie nach dem Tippen hängen (Regel 309).
+ * Die Seitenleiste am PC: der Name, die Seiten, „Zuletzt gelernt“, unten die
+ * offene Runde und Abrufen. Darunter (unter 1100 Punkten) gilt die Leiste
+ * unten (Leiste.jsx). Ihre drei Breiten stehen in seitenlage.js, Auswahl und
+ * Hervorhebung in leistenwahl.js, der Anker in ankerzug.js, gerechnet wird in
+ * core/seitenleiste.js und core/ankerzug.js.
  */
 
 import React, { useEffect, useInsertionEffect, useLayoutEffect, useRef, useState } from "react";
 import { useDaten } from "../core/store.jsx";
 import { fachStil } from "../core/aussehen.js";
 import { zuletztGeoeffnet } from "../core/startseite.js";
-import { fachStandText, fachStufen, fachTiefe, reiheErgaenzen, zuletztFaecher } from "../core/seitenleiste.js";
+import { fachStandText, fachStufen, leistenOrt, linienEnde, reiheErgaenzen, stufeBei, STUFEN, zuletztFaecher } from "../core/seitenleiste.js";
 import { zuletztLesen, NICHT_GEOEFFNET } from "./zuletzt.js";
 import { useHalten, useStets } from "./bedienung.js";
 import { useTastatur } from "./basis.jsx";
 import { stellenGelesen, useStellenStand } from "./stellen.js";
 import { inRuhe } from "./spaeter.js";
 import RundenBlatt from "./RundenBlatt.jsx";
-import { ABRUFEN, AnkerZeichen, Fortsetzen, pendeln, REITER, useLeistenwege, Zeichen } from "./Leiste.jsx";
-import { leisteAnmelden, leisteInRunde, leisteUmklappen, useLeisteOffen } from "./seitenlage.js";
+import { ABRUFEN, AnkerZeichen, Fortsetzen, REITER, useLeistenwege, Zeichen } from "./Leiste.jsx";
+import { leisteAnmelden, leisteInRunde, leisteLugt, leisteStellen, leisteUmklappen, leisteWeiter, useLeistenstand } from "./seitenlage.js";
+import { useLeistenwahl } from "./leistenwahl.js";
+import { useAnkerzug } from "./ankerzug.js";
 
-const SEITEN = [0, 1, 3, 4];
-const PENDEL = [[0, 0], [0.25, 13], [0.55, -8], [0.8, 3], [1, 0]].map(([offset, grad]) => ({ offset, transform: `rotate(${grad}deg)`, easing: "ease-in-out" }));
 const mitMaus = (e) => e.pointerType === "mouse";
 
 /**
@@ -58,124 +55,148 @@ function useZuletztFaecher(inRunde, nav) {
   return reihe.map((id) => faecher.find((f) => f.id === id && !f.deleted)).filter(Boolean).map((fach) => ({ fach, stufen: stufen.get(fach.id) }));
 }
 
-/** Die beiden Flächen und der Strich gehen dorthin, wo ihr Eintrag steht. Gezeichnet wird an React vorbei. */
-function useMarken({ nav, ort, anlass }) {
-  const mitte = useRef(null), flaeche = useRef(null), maus = useRef(null), strich = useRef(null);
-  const unter = useRef(null);
-  const setzen = (el, y, sicht, gleitet) => {
-    el.style.transition = gleitet ? "" : "none";
-    el.style.transform = `translateY(${y}px)`;
-    el.style.opacity = sicht ? 1 : 0;
-    if (!gleitet) void el.offsetWidth;        // gleich dort, nicht erst beim nächsten Mal
-  };
-  const eintrag = (wer) => nav.current.querySelector(`[data-ort="${wer}"]`);
-  const malen = (gleitet) => {
-    const el = eintrag(ort), innen = el && mitte.current.contains(el);
-    if (innen) setzen(flaeche.current, el.offsetTop, true, gleitet && flaeche.current.style.opacity === "1");
-    else flaeche.current.style.opacity = 0;
-    if (!el) { strich.current.style.opacity = 0; return; }
-    const r = el.getBoundingClientRect(), m = mitte.current.getBoundingClientRect(), hoch = r.top + r.height / 2;
-    setzen(strich.current, hoch - nav.current.getBoundingClientRect().top - 12, !innen || (hoch > m.top + 12 && hoch < m.bottom - 12), gleitet && strich.current.style.opacity === "1");
-  };
-  const stets = useStets(malen);
-  const ueber = (el) => {
-    const alt = unter.current;
-    if (alt === el) return;
-    alt?.removeAttribute("data-maus");
-    el?.setAttribute("data-maus", "");
-    unter.current = el;
-    const innen = el && mitte.current.contains(el);
-    if (innen) setzen(maus.current, el.offsetTop, el.dataset.ort !== String(ort), alt && mitte.current.contains(alt));
-    else maus.current.style.opacity = 0;
-  };
-  const steht = useRef(false);
-  useLayoutEffect(() => {
-    malen(steht.current);
-    steht.current = true;
-    if (unter.current) maus.current.style.opacity = mitte.current.contains(unter.current) && unter.current.dataset.ort !== String(ort) ? 1 : 0;
-  }, [ort]);
-  useLayoutEffect(() => { if (steht.current) malen(false); }, [anlass]);
-  useLayoutEffect(() => {
-    const auge = new ResizeObserver(() => stets(false));
-    auge.observe(mitte.current);
-    return () => auge.disconnect();
-  }, []);
-  return { mitte, flaeche, maus, strich, ueber, rollen: () => malen(false) };
-}
-
-/** Ein Fach hängt an einer Linie, je fester es sitzt, desto tiefer. */
+/** Ein Fach hängt an einer Linie, je fester es sitzt, desto tiefer. Sie kommt von oberhalb der Zeile und reißt auch nicht ab, wenn der Punkt sinkt. */
 function FachLinie({ fach, stufen }) {
-  const ende = (8 + 14 * fachTiefe(stufen)).toFixed(1);
+  const ende = linienEnde(stufen).toFixed(1);
   return (
-    <svg className="sl-lot fach" style={fachStil(fach.farbe)} width="24" height="28" viewBox="0 0 24 28" aria-hidden="true">
-      <path d={"M12 2V" + ende} /><circle cx="12" cy={ende} r="4" />
+    <svg className="sl-lot fach" style={fachStil(fach.farbe)} width="24" height="40" viewBox="0 0 24 40" aria-hidden="true">
+      <path d={"M12 -6V" + ende} /><circle cx="12" cy={ende} r="4" />
     </svg>);
 }
 
+/** Der rechte Rand: Gezogen rastet er an drei Stellen ein, geklickt geht er eine Stufe weiter. */
+function Griff({ stand, stellen, losgelassen, griffZug }) {
+  const weiter = { auf: "Leiste schmal machen", schmal: "Leiste ganz ausblenden" }[stand] || "Leiste breit stehen lassen";
+  const el = useRef(null);
+  const bewegen = useStets((e) => {
+    const z = griffZug.current;
+    if (!z || e.pointerId !== z.zeiger || (!z.zieht && Math.abs(e.clientX - z.x) < 6)) return;
+    z.zieht = true;
+    el.current.toggleAttribute("data-zieht", true);
+    const stufe = stufeBei(e.clientX);
+    if (stufe !== z.stufe) { z.stufe = stufe; stellen(() => leisteStellen(stufe)); }
+  });
+  const enden = useStets((e) => {
+    const z = griffZug.current;
+    if (!z || e.pointerId !== z.zeiger) return;
+    el.current.removeAttribute("data-zieht");
+    /* Der Klick danach gehört noch zum Zug. */
+    setTimeout(() => { griffZug.current = null; losgelassen(); }, 0);
+  });
+  useEffect(() => {
+    const arten = [["pointermove", bewegen], ["pointerup", enden], ["pointercancel", enden]];
+    for (const [art, fn] of arten) window.addEventListener(art, fn);
+    return () => { for (const [art, fn] of arten) window.removeEventListener(art, fn); };
+  }, []);
+  return (
+    <button ref={el} type="button" className="sl-griff" aria-label={weiter} title={weiter + ", oder ziehen"}
+      onPointerDown={(e) => { if (!e.button) griffZug.current = { x: e.clientX, zeiger: e.pointerId, zieht: false, stufe: stand }; }}
+      onClick={() => { if (!griffZug.current?.zieht) stellen(leisteWeiter); }}
+      onKeyDown={(e) => {
+        const dahin = e.key === "ArrowLeft" ? 1 : e.key === "ArrowRight" ? -1 : 0, stufe = STUFEN[STUFEN.indexOf(stand) + dahin];
+        if (dahin) { e.preventDefault(); if (stufe) stellen(() => leisteStellen(stufe)); }
+      }}><i aria-hidden="true" /></button>);
+}
+
+/* Was es nur hier gibt; die übrigen Plätze stehen in REITER. */
+const EIGENE = { punkte: { name: "Punkte", ziel: "/punkte" }, fehler: { name: "Fehlerheft", ziel: "/fehler" } };
+const OBEN = [0, 1, 3], UNTEN = ["punkte", "fehler", 4];
+/** So lange bleibt die hervorgeholte Leiste noch, wenn die Maus sie verlässt. */
+const BLEIBT_MS = 260;
+
 export default function Seitenleiste({ weg, inRunde }) {
   const { einstellungen } = useDaten();
-  const auf = useLeisteOffen();
-  const nav = useRef(null), knopf = useRef(null);
+  const stand = useLeistenstand(), da = stand !== "zu", auf = stand === "auf";
+  const nav = useRef(null), knopf = useRef(null), abrufen = useRef(null), griffZug = useRef(null);
   const faecher = useZuletztFaecher(inRunde, nav);
-  const { gewaehlt, hin, oeffnen, abrufenSatz } = useLeistenwege(weg);
+  const { hin, oeffnen, abrufenSatz } = useLeistenwege(weg);
   const [wahl, setWahl] = useState(false);
+  const blitz = einstellungen.abrufzeichen === "blitz";
 
   useInsertionEffect(() => leisteAnmelden(inRunde), []);
   useLayoutEffect(() => { leisteInRunde(inRunde); }, [inRunde]);
   useEffect(() => { setWahl(false); }, [weg.join("/")]);
 
-  /* In einem Fach aus der Liste ist dieses markiert, in jedem anderen „Fächer“. */
-  const hier = weg[0] !== "fach" ? gewaehlt : faecher.some((f) => f.fach.id === weg[1]) ? weg[1] : 1;
-  const ort = hin ?? hier;
-  const ids = faecher.map((f) => f.fach.id).join();
-  const { mitte, flaeche, maus, strich, ueber, rollen } = useMarken({ nav, ort, anlass: ids });
-
-  const klappen = () => {
-    if (auf && nav.current.contains(document.activeElement)) knopf.current.focus({ preventScroll: true });
-    if (auf) ueber(null);
-    leisteUmklappen();
+  const ids = faecher.map((f) => f.fach.id);
+  const hier = leistenOrt(weg, ids), ort = hin ?? hier;
+  const anker = useAnkerzug(abrufen, { blitz, da });
+  const dorthin = (wer) => {
+    const platz = REITER[wer] ? Number(wer) : wer;
+    if (platz === ABRUFEN) anker.anstossen();
+    oeffnen(platz, REITER[wer] ? null : EIGENE[wer]?.ziel ?? "/fach/" + wer);
   };
-  useTastatur({ KeyB: { wenn: (e) => (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && !e.repeat && !e.target.closest?.("math-field, select"), fn: klappen } });
 
-  const halten = useHalten(() => oeffnen(ABRUFEN), () => setWahl(true));
-  const eintrag = (wer) => ({ "data-ort": wer, "aria-current": wer === hier ? "page" : undefined,
-    onPointerEnter: (e) => { if (mitMaus(e)) ueber(e.currentTarget); } });
-  const blitz = einstellungen.abrufzeichen === "blitz";
+  /* Hervorgeholt bleibt sie, solange die Maus auf ihr oder auf dem Knopf ist. */
+  const uhr = useRef(0);
+  const bleiben = () => clearTimeout(uhr.current);
+  const gehen = () => {
+    bleiben();
+    uhr.current = setTimeout(() => {
+      if (!wahlen.zieht() && !griffZug.current && ![nav, knopf].some((r) => r.current?.matches(":hover"))) leisteLugt(false);
+    }, BLEIBT_MS);
+  };
+  useEffect(() => bleiben, []);
+  const wahlen = useLeistenwahl({ nav, ort, anlass: ids.join(), schmal: stand === "schmal", oeffnen: dorthin, anker, losgelassen: gehen });
+
+  /** Ändert die Stufe. Verschwindet dabei, was den Fokus hat, bekommt ihn der Knopf. */
+  const stellen = (tun) => {
+    const el = document.activeElement, drin = nav.current.contains(el);
+    wahlen.ruhe();
+    tun();
+    const jetzt = document.documentElement.dataset.leiste;
+    if (drin && (jetzt === "zu" || (jetzt === "schmal" && el.matches(".sl-name, .symbolknopf")))) knopf.current.focus({ preventScroll: true });
+  };
+  useTastatur({ KeyB: { wenn: (e) => (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && !e.repeat && !e.target.closest?.("math-field, select"), fn: () => stellen(leisteUmklappen) } });
+
+  const halten = useHalten(() => dorthin(ABRUFEN), () => { wahlen.abbrechen(); setWahl(true); });
+  const eintrag = (wer, mehr = "") => ({ type: "button", className: "sl-eintrag" + mehr, "data-ort": wer, "aria-current": wer === hier ? "page" : undefined, onClick: () => dorthin(wer) });
+  const seite = (i) => (
+    <button key={i} {...eintrag(i)} data-i={REITER[i] ? i : undefined}>
+      <span className="sl-bild"><Zeichen i={i} /></span><span className="sl-wort">{(REITER[i] || EIGENE[i]).name}</span>
+    </button>);
   const name = auf ? "Leiste einklappen" : "Leiste ausklappen";
   return (
     <>
-      <button ref={knopf} type="button" className="leistenknopf" aria-expanded={auf} aria-label={name} title={name + " (Strg+B)"} onClick={klappen}>
+      <button ref={knopf} type="button" className="leistenknopf" aria-expanded={auf} aria-label={name} title={name + " (Strg+B)"} onClick={() => stellen(leisteUmklappen)}
+        onPointerEnter={bleiben} onPointerLeave={gehen}>
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M6 4.5h12a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-11a2 2 0 0 1 2-2zM9.5 4.5v15" />
         </svg>
       </button>
-      <nav ref={nav} className="seitenleiste" aria-label="Hauptwege" inert={!auf}>
+      {/* Für die Maus; mit Tastatur und Finger holt der Knopf daneben die Leiste. */}
+      {!inRunde && stand === "zu" && <div className="sl-rand" aria-hidden="true" onPointerEnter={(e) => { if (mitMaus(e) && !e.buttons) { bleiben(); leisteLugt(true); } }}
+        onClick={() => stellen(() => leisteStellen("auf"))}><i /></div>}
+      <nav ref={nav} className="seitenleiste" aria-label="Hauptwege" inert={!da} {...wahlen.griffe}
+        onPointerEnter={bleiben} onPointerLeave={(e) => { wahlen.griffe.onPointerLeave(e); gehen(); }}>
         <button type="button" className="sl-name" title="Zur Startseite" aria-label="Anchor, zur Startseite" onClick={() => oeffnen(0)}>Anchor</button>
-        <button type="button" className="sl-abrufen" data-i={ABRUFEN} aria-label={abrufenSatz} {...eintrag(ABRUFEN)} {...halten}
-          onPointerEnter={(e) => { if (!mitMaus(e)) return; ueber(e.currentTarget); if (!blitz) pendeln(e, PENDEL, 900); }}
-          onPointerLeave={(e) => { halten.onPointerLeave?.(e); ueber(null); }}>
-          <span className="anker-schwung"><AnkerZeichen blitz={blitz} /></span>
-          <span>Abrufen</span>
-        </button>
-        <div ref={mitte} className="sl-mitte" onScroll={rollen} onPointerLeave={() => ueber(null)}>
-          <i ref={maus} className="sl-flaeche maus" aria-hidden="true" /><i ref={flaeche} className="sl-flaeche" aria-hidden="true" />
-          {SEITEN.map((i) => (
-            <button key={i} type="button" className={"sl-eintrag" + (i === ort ? " an" : "")} data-i={i} {...eintrag(i)} onClick={() => oeffnen(i)}>
-              <Zeichen i={i} /><span>{REITER[i].name}</span>
-            </button>))}
+        <div ref={wahlen.mitte} className="sl-mitte" onScroll={wahlen.rollen}>
+          <i ref={wahlen.flaeche} className="sl-flaeche" aria-hidden="true" />
+          {OBEN.map(seite)}
+          <hr />
+          {UNTEN.map(seite)}
           {faecher.length > 0 && (
             <div role="group" aria-labelledby="sl-zuletzt">
               <hr />
               <p id="sl-zuletzt" className="sl-titel">Zuletzt gelernt</p>
               {faecher.map(({ fach, stufen }) => (
-                <button key={fach.id} type="button" className={"sl-eintrag sl-fach" + (fach.id === ort ? " an" : "")} {...eintrag(fach.id)} onClick={() => oeffnen(fach.id, "/fach/" + fach.id)}>
-                  <FachLinie fach={fach} stufen={stufen} /><span>{fach.name}</span>
+                <button key={fach.id} {...eintrag(fach.id, " sl-fach")}>
+                  <span className="sl-bild"><FachLinie fach={fach} stufen={stufen} /></span><span className="sl-wort">{fach.name}</span>
                   {fachStandText(stufen) && <span className="nur-vorlesen">, {fachStandText(stufen)}</span>}
                 </button>))}
             </div>)}
         </div>
-        <Fortsetzen weg={"/" + weg.join("/")} inLeiste inRunde={inRunde} auf={auf} />
-        <i ref={strich} className="sl-strich" aria-hidden="true" />
+        <div className="sl-unten">
+          <Fortsetzen weg={"/" + weg.join("/")} inLeiste inRunde={inRunde} auf={da} />
+          <button ref={abrufen} type="button" className="sl-abrufen" data-i={ABRUFEN} data-ort={ABRUFEN} aria-current={hier === ABRUFEN ? "page" : undefined} aria-label={abrufenSatz} {...halten}>
+            <span className="sl-haken"><span className="sl-schwung"><span className="sl-senken"><AnkerZeichen blitz={blitz} faden /></span></span></span>
+            <span className="sl-ziehwort"><span className="sl-wort">Abrufen</span></span>
+          </button>
+        </div>
+        <div className="sl-grund">
+          <i ref={wahlen.strich} className="sl-strich" aria-hidden="true" />
+          <Griff stand={stand} stellen={stellen} losgelassen={gehen} griffZug={griffZug} />
+        </div>
+        <span ref={wahlen.schild} className="sl-schild" aria-hidden="true" />
       </nav>
       {wahl && <RundenBlatt aufSchliessen={() => setWahl(false)} />}
     </>

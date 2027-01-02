@@ -155,26 +155,37 @@ Regeln, die man dem Aussehen nicht ansieht.
   linken Kante: Am breiten Fenster klebte der Inhalt links, rechts blieb die halbe Breite leer. Verschieden
   breite Seiten beginnen darum wieder an verschiedenen Kanten.
 - **(308)** Ab 1100 Punkten steht links die Seitenleiste (`ui/Seitenleiste.jsx`, Rechnung in
-  `core/seitenleiste.js`), darunter überall die Leiste unten. Eine schmale Leiste links gibt es nicht mehr. Die
-  Grenze steht in `ui/seitenlage.js` und im Stilblatt, das sonst nur nach `data-leiste` am Wurzelelement fragt:
-  „auf“, „zu“ oder gar nicht.
+  `core/seitenleiste.js`), darunter überall die Leiste unten. Sie hat drei Stufen: breit (273), schmal (77, nur
+  Zeichen) und ganz weg. Die Grenze steht in `ui/seitenlage.js` und im Stilblatt, das nach `data-leiste` am
+  Wurzelelement fragt: „auf“, „schmal“, „zu“ oder gar nicht. Ist sie weg, holt die Maus am linken Fensterrand
+  sie über die Seite (`data-lugt`), ohne den Inhalt zu schieben. Markiert ist am PC immer der Ort, der zu sehen
+  ist (`leistenOrt`), am Handy der Reiter, aus dem man kam: Neben einem offenen Stapel leuchtete sonst „Start“.
 - **(290)** Der Name der App steht nur in der Seitenleiste und führt zur Startseite. Er hat keine Fläche und
   keine Farbe, Mint gehört dem Abrufen.
 - **(309)** Was die Maus in der Seitenleiste hervorhebt, setzt nur `pointerType: mouse`: Nach einem Finger am
-  Touch-Bildschirm bliebe es stehen, auch wenn der PC eine Maus hat. Die offene Seite ist immer deutlich
-  stärker als die Fläche unter der Maus. Zeichen und Linien bleiben dabei still: Bis 1.1.2027 hoben, neigten
-  und dehnten sie sich, das wirkte unruhig (vom Nutzer verworfen).
-- **(310)** In jeder Vollbildansicht ist die Seitenleiste von selbst zu, danach steht sie wie vorher. Gemerkt
-  (`kk:seitenleisteZu`, je Gerät) wird nur, was außerhalb einer Runde geklappt wurde. Zu heißt `inert` und
+  Touch-Bildschirm bliebe es stehen, auch wenn der PC eine Maus hat. Unter der Maus gibt es keine Fläche: Das
+  Zeichen wird 12, das Wort 5 Prozent größer und hell, nichts kippt, hebt sich oder federt (am 1. und 2.1.2027
+  hat der Nutzer beides verworfen, erst die Bewegung, dann die Fläche). Nur die Auswahl gleitet: Fläche, Strich,
+  Textfarbe und Punkt des Fachs mit derselben Kurve, ab dem Drücken; geöffnet wird beim Loslassen
+  (`ui/leistenwahl.js`). Gezogen wandert sie mit, mehr als 90 Punkte rechts daneben geschieht nichts.
+- **(310)** In jeder Vollbildansicht ist die Seitenleiste von selbst ganz weg, danach steht sie wie vorher, und
+  am Fensterrand kommt sie dort nicht hervor. Gemerkt (`kk:seitenleiste`, je Gerät; bis 2.1.2027
+  `kk:seitenleisteZu`) wird nur, was außerhalb einer Runde gewählt wurde. Weg heißt `inert` und
   `visibility: hidden`: Nur der Knopf bleibt erreichbar, und der Rand der Seite (64) hält ihn überall frei.
 - **(311)** Beim Klappen wechselt der Platz in einem Schritt, das Gleiten macht `translate` von dort, wo etwas
   gerade zu sehen war (`klappen` in `ui/seitenlage.js`). Eine Bewegung an Breite oder Abstand setzte die
   Seite in jedem Bild neu und ruckelte bei großen Stapeln.
+  In der Leiste selbst wird auch schmal nichts neu gesetzt: Die Flächen sind immer 248 breit und werden
+  beschnitten (`--sl-weg`), die Wörter blenden aus, jedes Zeichen bleibt auf seinem Platz.
 - **(312)** „Zuletzt gelernt“ ordnet sich nur beim Laden und nach einer Runde neu, und nie, solange die Maus
-  über der Leiste steht. Sonst läge unter dem Klick ein anderes Fach.
-- **(291)** Der Anker schwingt unter der Maus nur einmal, immer zu Ende, und ruht dann eine Sekunde
-  (`pendeln` in `ui/Leiste.jsx`): Als er der Maus folgte, zappelte er beim Darüberfahren und brach mitten im
-  Schwung ab (26.12.2026).
+  über der Leiste steht. Sonst läge unter dem Klick ein anderes Fach. Die Länge der Linien folgt der Wurzel
+  aus `fachTiefe` (`linienEnde`): Bei vielen ungesehenen Karten sahen sonst alle gleich lang aus.
+- **(291)** In der Leiste unten schwingt der Anker unter der Maus nur einmal, immer zu Ende, und ruht dann eine
+  Sekunde (`pendeln` in `ui/Leiste.jsx`): Als er der Maus folgte, zappelte er und brach mitten im Schwung ab
+  (26.12.2026). In der Seitenleiste gibt er ihr nach, aber stark gedämpft (`core/ankerzug.js`): höchstens etwa
+  2 Grad, das Wort voran, der Anker später und weniger weit. Gedrückt führt der Anker, und das Wort weicht ihm
+  aus. Die Zahlen sind vom Nutzer an der Vorlage erprobt; `test/ankerzug.test.js` hält die Grenzen fest. Ruht
+  alles, läuft kein `requestAnimationFrame`.
 - **(292)** Fortschritt und Einschätzung haben am PC eine eigene Anordnung (`rueckblick/…AmPC.jsx`), vom
   Nutzer am 26.12.2026 aus je zwei Entwürfen gewählt. Groß steht nur, was die Seite beantwortet, der
   Rest liegt einen Klick entfernt. Die Abschnitte sind dieselben wie am Telefon (`Abschnitte.jsx`,

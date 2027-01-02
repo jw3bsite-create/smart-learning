@@ -46,7 +46,7 @@ es so ist. Was der Code selbst sagt, gehört nicht hinein.
 npm install
 npm run dev      # http://localhost:5180
 npm run lint     # maßgeblich; ohne `--ext .js,.jsx` bliebe die Oberfläche ungeprüft
-npm test         # 1330 Prüfungen, ohne Browser
+npm test         # 1340 Prüfungen, ohne Browser
 npm run test:cloud                     # wolke.sql an einem echten Postgres
 npm run test:oberflaeche               # baut und klickt alle Wege durch
 node test-oberflaeche/lauf.mjs stapel punkte    # nur einzelne Bereiche, am fertigen Bau
@@ -124,7 +124,8 @@ src/core/
   fsrs.js, lernstand.js, warteschlange.js        Termine; was drankommt; Tageslimits
   rundenbau.js, abruflauf.js, ablauf.js, runde.js, wiedervorlage.js   eine Runde Abrufen
   menuelage.js                                   wohin ein kleines Menü aufklappt
-  seitenleiste.js                                „Zuletzt gelernt“ und die Linie je Fach in der Seitenleiste
+  seitenleiste.js                                welcher Eintrag der Seitenleiste gilt, „Zuletzt gelernt“, die Linie je Fach
+  ankerzug.js                                    wie Anker und Wort auf „Abrufen“ der Maus nachgeben (291)
   startseite.js, stapelliste.js, stapelseite.js, faecherseite.js, punkteseite.js, rueckblick.js
                                                  die Rechnung hinter je einer Seite
   uebungsreihe.js, lernsitzung.js, mischen.js, haerte.js, meteor.js, testbau.js   Übungen
@@ -140,7 +141,7 @@ src/core/
   scheduler.js                                   alter Fächerplan, nur noch für die Übungen
 prompts/             die Anweisungen ans Sprachmodell, versioniert
 src/ui/              Buehne.jsx hält die Hauptseiten im Speicher (245), uebergang.js und gleiten.js
-                     bewegen, Leiste.jsx ist die Leiste unten, Seitenleiste.jsx mit seitenlage.js die am PC (308), Pillen.jsx und leistenzug.js sind die Auswahlleisten,
+                     bewegen, Leiste.jsx ist die Leiste unten, Seitenleiste.jsx mit seitenlage.js, leistenwahl.js und ankerzug.js die am PC (308), Pillen.jsx und leistenzug.js sind die Auswahlleisten,
                      Antworten.jsx die Antworten, zuziehen.js zieht Fach, Stapel und Blatt zu
 src/ui/stil/         ein Stilblatt je Bereich, Farben nur in grund.css
 src/modes/           Abrufen, Übungen, Fragen, Erklären (Feynman), Pretest, Prüfung, Thema, Aufgaben

@@ -15,7 +15,7 @@ import { istVollbild, teileVon } from "./ui/Wegweiser.jsx";
 import Buehne, { Startbild, useBuehnenweg } from "./ui/Buehne.jsx";
 import Leiste, { Fortsetzen } from "./ui/Leiste.jsx";
 import Seitenleiste from "./ui/Seitenleiste.jsx";
-import { useLeisteOffen, useSeitenleiste } from "./ui/seitenlage.js";
+import { useLeisteDa, useSeitenleiste } from "./ui/seitenlage.js";
 import { useErststart } from "./ui/erststart/stand.js";
 import ErstellenBlatt from "./ui/Erstellen.jsx";
 import Zeitmesser from "./ui/Zeitmesser.jsx";
@@ -84,10 +84,10 @@ function useNachhall(da, ms) {
   return da || noch;
 }
 
-/** Steht die Seitenleiste offen, zeigt sie die Runde selbst. */
+/** Steht die Seitenleiste da, breit oder schmal, zeigt sie die Runde selbst. */
 function Schwebend({ weg, seite }) {
-  const auf = useLeisteOffen();
-  return seite && auf ? null : <Fortsetzen weg={weg} />;
+  const da = useLeisteDa();
+  return seite && da ? null : <Fortsetzen weg={weg} />;
 }
 
 export default function App() {

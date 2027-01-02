@@ -106,10 +106,12 @@ Unter Wasser (Logbuch, „Was sitzt“) ist es bei jeder Farbwahl dunkel: Schrif
 - Losgelassenes läuft federnd mit dem Tempo des Fingers aus, Aufgehendes lässt sich unterwegs
   umdrehen (Regel 263). Knöpfe werden unter dem Finger eine Spur kleiner, beim Abrufen nicht.
 - **Seitenleiste** (`Seitenleiste.jsx`, `seitenleiste.css`), ab 1100 Punkten: Fläche zwischen `--flaeche` und
-  `--grund`, rechts ein feiner Strich. Abrufen 56 hoch mit Radius 18, Einträge 48 mit Radius 16, Text bei 72.
-  Offen ist genau ein Eintrag: volle Fläche, Zeichen in `--akzent-text`, auf dem Strich 24 Punkte Akzent auf
-  gleicher Höhe. Unter der Maus eine deutlich schwächere Fläche, die mitgleitet. Das Zeichen wird dabei Akzent und der Text
-  voll, aber nichts hebt, neigt oder dehnt sich (309). Nur der Anker pendelt. Fächer hängen an ihrer Linie, je fester, desto tiefer, ohne Zahl.
+  `--grund`, rechts ein feiner Strich. Breit 273, schmal 77 oder ganz weg (308). Einträge 46 hoch mit Radius 15, Fächer
+  40, Text bei 64; unten „Fortsetzen“ als ruhige Fläche und Abrufen, 54 hoch mit Radius 17. Gewählt ist genau ein Eintrag:
+  volle Fläche, Zeichen in `--akzent-text`, auf dem Strich 24 Punkte Akzent auf gleicher Höhe, alles gleitet zusammen in
+  0,24 Sekunden. Unter der Maus keine Fläche, nur Zeichen (12 %) und Wort (5 %) eine Spur größer und hell (309). Der Anker
+  hängt an einer Schnur von der Oberkante des Knopfs und gibt der Maus eine Spur nach (291). Fächer hängen an ihrer
+  Linie, je fester, desto tiefer, ohne Zahl.
 - Die Leiste unten, am Handy und im schmalen Fenster, ist deckend; aus Glas nur auf Wunsch (`glasleiste`, `data-glas`). Ihre Schrift
   steht dann im vollen Textton und bleibt auch über Weiß und Mint über 7 : 1.
 - Beim Lernen bewegt sich nichts im Hintergrund. Die nächste Frage blendet sanft ein und wird

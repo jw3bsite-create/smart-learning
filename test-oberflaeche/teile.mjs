@@ -8,7 +8,7 @@ export const ZUGLEICH = 3;
 
 /* Was deutlich vom Üblichen (45 Sekunden) abweicht, Stand 1.1.2027. Nur zum Verteilen: Ist eine Zahl
    veraltet, dauert ein Teil länger, geprüft wird trotzdem alles. */
-const DAUER = { "abrufen-nachziehen": 221, "abrufen-geraete": 173, tauchgang: 124, einfuehrung: 125, "pc-breiten": 105, seitenleiste: 90, "abrufen-bewertung": 103, rueckblick: 100, "abrufen-schnell": 98,
+const DAUER = { "abrufen-nachziehen": 221, "abrufen-geraete": 173, tauchgang: 124, einfuehrung: 125, "pc-breiten": 105, seitenleiste: 130, "abrufen-bewertung": 103, rueckblick: 100, "abrufen-schnell": 98,
   abrufen: 83, "abrufen-gross": 80, punkte: 78, stapel: 74, uebungen: 15, "uebungen-frei": 15, meldungen: 13, "erklaeren-pruefen": 16, "rueckblick-pc": 16 };
 const dauer = (name) => DAUER[name] ?? 45;
 

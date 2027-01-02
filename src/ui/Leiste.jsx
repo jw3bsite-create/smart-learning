@@ -54,6 +54,8 @@ export function Zeichen({ i, blitz }) {
   if (i === ABRUFEN) return (
     /* Bewegt werden die Hüllen, nicht die Zeichnung: Teile einer Zeichnung zu verschieben setzte sie jedes Mal neu. */
     <span className="reiter-zeichen"><span className={blitz ? undefined : "anker-schwung"}><span className="anker-senken"><AnkerZeichen blitz={blitz} faden /></span></span></span>);
+  if (i === "punkte") return <svg {...s} {...strich}><path d="M6 20v-6M12 20V4M18 20v-9" /></svg>;
+  if (i === "fehler") return <svg {...s} {...strich}><rect x="5" y="3.5" width="14" height="17" rx="2.2" /><path d="M9.8 9.8l4.4 4.4M14.2 9.8l-4.4 4.4" /></svg>;
   if (i === 3) return <svg {...s} {...strich}><rect x="4" y="9" width="16" height="11" rx="2.5" /><path d="M6.5 5.8h11M8.5 3h7" /></svg>;
   return <svg {...s} {...strich} strokeWidth="1.6"><path d="M4.5 7h15M4.5 12h15M4.5 17h15" /></svg>;
 }
@@ -65,20 +67,20 @@ export function Zeichen({ i, blitz }) {
 const SCHWUNG_MS = 1000, RUHE_MS = 1000;
 const SCHWUNG = [0, 3, -2, 1, 0].map((grad) => ({ transform: `rotate(${grad}deg)`, easing: "ease-in-out" }));
 let wiederAb = 0;
-export function pendeln(e, schwung = SCHWUNG, dauer = SCHWUNG_MS) {
+function pendeln(e) {
   if (e.pointerType !== "mouse" || e.buttons || Date.now() < wiederAb || !bewegt()) return;
-  wiederAb = Date.now() + dauer + RUHE_MS;
-  e.currentTarget.querySelector(".anker-schwung")?.animate(schwung, dauer);
+  wiederAb = Date.now() + SCHWUNG_MS + RUHE_MS;
+  e.currentTarget.querySelector(".anker-schwung")?.animate(SCHWUNG, SCHWUNG_MS);
 }
 
-/** Wohin die Einträge führen und welcher gilt: für die Leiste unten und die Seitenleiste dasselbe. */
+/** Wohin die Einträge führen, für die Leiste unten und die Seitenleiste. `gewaehlt` gilt nur unten: der Reiter, aus dem man kam. */
 export function useLeistenwege(weg) {
   const { offen } = useDaten();
   const pfad = weg.join("/");
   /* Wohin es gerade geht: Die Marke wartet nicht, bis die Seite steht. */
   const [hin, setHin] = useState(null);
   useEffect(() => { setHin(null); }, [pfad]);
-  /* `wer` ist ein Platz in REITER oder, mit eigenem `ziel`, die Kennung eines Fachs. */
+  /* `wer` ist ein Platz in REITER oder, mit eigenem `ziel`, ein Eintrag, den es nur in der Seitenleiste gibt. */
   const oeffnen = (wer, ziel = null) => {
     /* Auf der Startseite öffnet der Anker genau die Frage, die dort steht. */
     const dorthin = ziel || (wer !== ABRUFEN ? REITER[wer].ziel : (jetzigerWeg() === START && bereitWeg()) || ankerWeg(rundenLaden()));
@@ -125,7 +127,7 @@ export default function Leiste({ weg, geht = false }) {
  * Ein Tipp führt zu der Karte zurück, an der man war. Das Kreuz beendet sie:
  * Bewertetes bleibt verbucht, nur Reihenfolge und Wiedervorlagen verfallen.
  *
- * `inLeiste`: unten in der Seitenleiste, mit Balken. Beginnt eine Runde, bleibt
+ * `inLeiste`: in der Seitenleiste über „Abrufen“, mit Balken, schmal nur als Zeichen. Beginnt eine Runde, bleibt
  * sie dort stehen, bis die Leiste hinausgeglitten ist (`inRunde`, `auf`).
  */
 const ABSPIELEN = <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M6.5 4.2v11.6L15.8 10z" /></svg>;
@@ -189,7 +191,7 @@ export function Fortsetzen({ weg, inLeiste = false, inRunde = false, auf = true 
       <div className="sl-runde">
         {mehr > 1 && <div className="sl-dahinter" aria-hidden="true">{mehr} Runden offen</div>}
         <div key={runde.id} className="sl-karte" {...bereich}>
-          <button type="button" className="sl-los" onClick={() => gehe(runde.weg)}>
+          <button type="button" className="sl-los" data-schild={"Fortsetzen: " + name} onClick={() => gehe(runde.weg)}>
             {ABSPIELEN}
             <span className="nur-vorlesen">Fortsetzen: </span>
             <span className="sl-worte">
