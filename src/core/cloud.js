@@ -278,6 +278,12 @@ export function zugangAusLink(suche) {
   }
 }
 
+/** Derselbe Zugang aus eingefügtem Text, auch mit Worten davor und dahinter. Die App auf dem Home-Bildschirm kann keinen Link öffnen. */
+export function zugangAusText(text) {
+  const m = /[?&](zugang=[^&#\s]+)/.exec(String(text || ""));
+  return m ? zugangAusLink(m[1]) : null;
+}
+
 const UEBERNOMMEN = "wolke-zugang-uebernommen";
 
 /**

@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { useDaten } from "../../core/store.jsx";
 import * as ki from "../../core/ki.js";
 import * as beispiel from "../../core/beispiel.js";
+import { probeMerken, probeUmgelegt } from "../../core/umzug.js";
 import { bestaetigen } from "../Rueckfragen.jsx";
 import { Dialog, Knopf, WahlBlatt, Zeile } from "../basis.jsx";
 import { bewegt } from "../uebergang.js";
@@ -133,13 +134,31 @@ function Beispieldaten({ zeigen, bereit }) {
   );
 }
 
+/* Der versteckte Schalter zum Umzug (Regel 314): siebenmal auf „Beispieldaten“ tippen. */
+function useUmzugsprobe() {
+  const tipps = useRef({ zahl: 0, zeit: 0 });
+  return async (e) => {
+    if (!e.target.closest?.("h3") || e.target.closest("button, a")) return;
+    const t = tipps.current, jetzt = Date.now();
+    t.zahl = jetzt - t.zeit < 1500 ? t.zahl + 1 : 1; t.zeit = jetzt;
+    if (t.zahl < 7) return;
+    t.zahl = 0;
+    const ziel = probeUmgelegt(window.location.href);
+    if (ziel === null) return;
+    const ja = await bestaetigen(ziel ? { titel: "Umzug ausprobieren?", ja: "Einschalten", text: "Anchor bietet dann nur auf diesem Gerät den Umzug an die neue Adresse an. Gelöscht wird nichts." }
+      : { titel: "Umzug wieder ausblenden?", ja: "Ausschalten", text: "An deinen Karten ändert sich nichts." });
+    if (!ja) return;
+    probeMerken(ziel); gehe(START); window.location.reload();
+  };
+}
+
 export default function Erweitert({ stelle = null }) {
-  const [knopf, setKnopf] = useState(false), [bereit, setBereit] = useState(false);
+  const [knopf, setKnopf] = useState(false), [bereit, setBereit] = useState(false), probe = useUmzugsprobe();
   return (
     <>
       <Zeile name="Quizlet-Knopf" unter="holt Stapel mit einem Klick" onClick={() => setKnopf(true)} />
       <Sprachmodell aufDa={() => setBereit(true)} />
-      <Beispieldaten zeigen={stelle === "beispiele"} bereit={bereit} />
+      <div onClick={probe}><Beispieldaten zeigen={stelle === "beispiele"} bereit={bereit} /></div>
       {knopf && <Dialog titel="Quizlet-Knopf" weit aufSchliessen={() => setKnopf(false)}><KnopfAnleitung /></Dialog>}
     </>
   );

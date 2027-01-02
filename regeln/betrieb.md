@@ -72,6 +72,8 @@
   Mal. „Alles ist angekommen“ steht nur da, wenn jede Kennung in der Datenbank wiedergefunden wurde. Mit Konto
   geht es über den Abgleich, in der App auf dem iPhone über eine Datei. Schlüssel und Anmeldung kommen nicht mit.
   Zum Ausprobieren auf einem einzelnen Gerät: `?umzugsprobe=an` an die Adresse hängen, `?umzugsprobe=aus` nimmt es zurück.
+  Die App auf dem iPhone hat keine Adresszeile und einen anderen Speicher als Safari. Dort legt den Schalter um, wer unter
+  Erweitert siebenmal auf „Beispieldaten“ tippt, und der Zugangslink wird unter „Projekt eintragen“ eingefügt statt geöffnet.
 - **(313)** Beide Adressen bekommen denselben geprüften Bau, in zwei getrennten Aufträgen: Scheitert einer,
   geht der andere trotzdem hinaus. Nach Firebase sendet `werkzeug/firebase-senden.mjs` ohne fremde Pakete.
   Das Werkzeug von Firebase verlangt den Schlüssel als Datei und schrieb ihn beim Einrichten ins Protokoll;

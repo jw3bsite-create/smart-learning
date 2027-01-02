@@ -14,12 +14,14 @@ import { umzugLink, zaehlen } from "../../core/umzug.js";
 import { hinueberschicken, mitnahmeLink, zufallswert } from "../../core/umzugspost.js";
 import { anzahl } from "../../core/util.js";
 import { Dialog, Knopf } from "../basis.jsx";
+import { kopieren } from "../einstellungen/teile.jsx";
 
 const GRUENDE = {
   blockiert: "Der Browser hat das neue Fenster nicht geöffnet. Erlaube es und versuch es noch einmal, oder nimm eine Datei.",
   zu: "Das neue Fenster ist zugegangen, bevor alles drüben war. Hier fehlt nichts.",
   still: "Die neue Adresse antwortet nicht. Hier fehlt nichts.",
   aelter: "An der neuen Adresse läuft noch eine ältere Fassung. Lade sie dort neu und versuch es noch einmal.",
+  ablage: "Der Link ließ sich nicht kopieren. Du findest ihn auch unter Cloud und Geräte, „Weiteres Gerät verbinden“.",
   unvollstaendig: "Es ist nicht alles angekommen. Hier fehlt nichts. Versuch es noch einmal, doppelt wird dabei nichts.",
 };
 
@@ -32,7 +34,7 @@ export default function Umzugsblatt({ ziel, abgleichen, aufUmgezogen = null, auf
   const [konto, setKonto] = useState(undefined);
   const [weg, setWeg] = useState(nurMitDatei() ? "datei" : "fenster");
   const [stand, setStand] = useState({ art: "bereit" });
-  const [gesichert, setGesichert] = useState(false), [begonnen, setBegonnen] = useState(false);
+  const [gesichert, setGesichert] = useState(false), [kopiert, setKopiert] = useState(false), [begonnen, setBegonnen] = useState(false);
   /* Ein Abgleich von vorhin genügt nicht: Seither kann etwas dazugekommen sein. */
   const vorhin = useRef(wolkeStand);
   const zugang = useRef(null);
@@ -55,6 +57,9 @@ export default function Umzugsblatt({ ziel, abgleichen, aufUmgezogen = null, auf
   };
   const sichern = async () => { herunterladen(dateiname("voll"), JSON.stringify(await alsSicherung({ mitMedien: true })), "application/json"); setGesichert(true); };
   const oeffnen = (mitZugang) => { setBegonnen(true); window.open(umzugLink(mitZugang ? zugang.current : null, { ...zahlen, zeit: Date.now() }, ziel), "_blank"); };
+  /* Das neue Symbol auf dem iPhone öffnet keinen Link. Zugang und Zahlen gehen darum über die Zwischenablage hinüber. */
+  const inApp = nurMitDatei(), linkText = () => umzugLink(zugang.current, { ...zahlen, zeit: Date.now() }, ziel);
+  const linkKopieren = async () => { if (await kopieren(linkText())) setKopiert(true); else setStand({ art: "fehler", grund: "ablage" }); };
   const umgezogen = () => { aufUmgezogen?.(); aufSchliessen(); };
 
   if (stand.art === "fertig") return (
@@ -71,10 +76,12 @@ export default function Umzugsblatt({ ziel, abgleichen, aufUmgezogen = null, auf
           <p className="neben">Hier wird nichts gelöscht.</p></>,
     },
     konto: {
-      fuss: <Knopf art="voll" disabled={gleichtAb} onClick={() => (abgeglichen ? oeffnen(true) : abgleichen(true))}>{gleichtAb ? "Gleicht ab …" : abgeglichen ? "Neue Adresse öffnen" : "Abgleichen"}</Knopf>,
+      fuss: <Knopf art="voll" disabled={gleichtAb} onClick={() => (!abgeglichen ? abgleichen(true) : inApp && !kopiert ? linkKopieren() : oeffnen(!inApp))}>{gleichtAb ? "Gleicht ab …" : !abgeglichen ? "Abgleichen" : inApp && !kopiert ? "Link kopieren" : "Neue Adresse öffnen"}</Knopf>,
       inhalt: <>{seither && wolkeStand.zustand === "fehler" && <p className="auskunft schlecht" role="alert">Der Abgleich hat nicht geklappt: {wolkeStand.text} Du kannst auch ohne Konto umziehen.</p>}
         <p className="oben-0">Anchor hat eine neue Adresse. Deine {menge} kommen über dein Konto mit. Passwort und Anmeldung kommen nicht mit.</p>
-        <ol className="anleitung"><li>Hier alles abgleichen.</li><li>Die neue Adresse öffnen{nurMitDatei() ? ", dort auf Teilen und „Zum Home-Bildschirm“ tippen, Anchor über das neue Symbol starten" : ""} und dich dort einmal anmelden.</li><li>Dort steht dann, ob alle Karten da sind.</li></ol>
+        {inApp ? <ol className="anleitung"><li>Hier alles abgleichen und dann den Link kopieren.</li><li>Die neue Adresse öffnen, dort auf Teilen und „Zum Home-Bildschirm“ tippen und Anchor über das neue Symbol starten.</li>
+          <li>Dort „Ich habe Anchor schon benutzt“, „Aus meinem Konto“ und „Projekt eintragen“ wählen, den Link ins erste Feld einfügen und dich anmelden.</li><li>In den Einstellungen steht dann, ob alle Karten da sind.</li></ol>
+          : <ol className="anleitung"><li>Hier alles abgleichen.</li><li>Die neue Adresse öffnen und dich dort einmal anmelden.</li><li>Dort steht dann, ob alle Karten da sind.</li></ol>}
         <p className="neben">Hast du ein eigenes Supabase-Projekt, trag dort zuerst {ziel} bei den erlaubten Adressen ein.</p></>,
     },
     datei: {
@@ -89,7 +96,7 @@ export default function Umzugsblatt({ ziel, abgleichen, aufUmgezogen = null, auf
   return (
     <Dialog titel="Anchor ist umgezogen" aufSchliessen={laeuft ? () => {} : aufSchliessen}
       fuss={<>{begonnen ? <Knopf onClick={umgezogen}>Alles ist drüben</Knopf> : !laeuft && <Knopf onClick={aufSchliessen}>Später</Knopf>}{w.fuss}</>}>
-      {stand.art === "fehler" && weg === "fenster" && <p className="auskunft schlecht" role="alert">{GRUENDE[stand.grund]}</p>}
+      {stand.art === "fehler" && (weg === "fenster" || stand.grund === "ablage") && <p className="auskunft schlecht" role="alert">{GRUENDE[stand.grund]}</p>}
       {w.inhalt}
       {!laeuft && weg !== "datei" && <button type="button" className="textknopf" onClick={() => setWeg(weg === "konto" && !nurMitDatei() ? "fenster" : "datei")}>{weg === "konto" ? "Ohne Konto umziehen" : "Lieber mit einer Datei"}</button>}
     </Dialog>

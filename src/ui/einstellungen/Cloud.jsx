@@ -6,6 +6,7 @@
 
 import React, { useEffect, useState } from "react";
 import * as wolke from "../../core/cloud.js";
+import { umzugAusText, umzugMerken } from "../../core/umzug.js";
 import { datumKurz, tagesSchluessel } from "../../core/util.js";
 import { Dialog, HilfeLink, Knopf, Zeile, useMerker } from "../basis.jsx";
 import { zurueck } from "../wege.js";
@@ -37,13 +38,17 @@ function Anleitung({ aufSchliessen }) {
 
 function Zugangsblatt({ cloud, fertig, aufSchliessen }) {
   const [z, setZ] = useState(cloud.zugang);
-  const merken = async (e) => { e.preventDefault(); if (await cloud.zugangMerken(z)) fertig(); };
+  const [umzug, setUmzug] = useState(null), [ausLink, setAusLink] = useState(false);
+  const merken = async (e) => { e.preventDefault(); if (!(await cloud.zugangMerken(z))) return; if (umzug) umzugMerken(umzug); fertig(); };
+  /* Ein eingefügter Link füllt beide Felder. Gemerkt wird erst mit dem Knopf. */
+  const adresse = (text) => { const neu = wolke.zugangAusText(text); setAusLink(Boolean(neu)); setUmzug(neu && umzugAusText(text)); setZ(neu || { ...z, url: text }); };
   return (
     <Dialog titel="Dein Projekt" aufSchliessen={aufSchliessen}
       fuss={<Knopf art="voll" type="submit" form="zugang" disabled={cloud.laeuft || !z.url || !z.key}>{cloud.laeuft ? "Prüfe …" : "Merken"}</Knopf>}>
       <form id="zugang" onSubmit={merken}>
+        <p className="neben unten-16" role="status">{ausLink ? "Adresse und Schlüssel kommen aus dem Link. Tipp auf „Merken“." : "Hast du einen Link aus „Weiteres Gerät verbinden“, füg ihn ins erste Feld ein. Er füllt beide."}</p>
         <label className="beschriftung" htmlFor="zugang-url">Adresse (Project URL)</label>
-        <input id="zugang-url" className="feld unten-16" inputMode="url" autoCapitalize="none" autoCorrect="off" placeholder="https://xxxx.supabase.co" value={z.url} onChange={(e) => setZ({ ...z, url: e.target.value })} />
+        <input id="zugang-url" className="feld unten-16" inputMode="url" autoCapitalize="none" autoCorrect="off" placeholder="https://xxxx.supabase.co" value={z.url} onChange={(e) => adresse(e.target.value)} />
         <label className="beschriftung" htmlFor="zugang-key">Öffentlicher Schlüssel</label>
         <input id="zugang-key" className="feld" autoCapitalize="none" autoCorrect="off" placeholder="sb_publishable_… oder eyJ…" value={z.key} onChange={(e) => setZ({ ...z, key: e.target.value })} />
         <p className="neben oben-12">Der Schlüssel heißt „publishable“ oder „anon“. Nimm niemals den „service_role“, er umgeht jeden Schutz.</p>
@@ -59,7 +64,7 @@ function Geraeteblatt({ zugang, aufSchliessen }) {
   return (
     <Dialog titel="Weiteres Gerät" aufSchliessen={aufSchliessen}
       fuss={<Knopf art="voll" onClick={async () => setKopiert(Boolean(await kopieren(link)))}>{kopiert ? "Kopiert" : "Link kopieren"}</Knopf>}>
-      <p className="neben unten-16">Schick dir diesen Link und öffne ihn auf dem anderen Gerät. Dort fragt Anchor einmal, ob die Cloud {wolke.adressName(zugang.url)} gemeint ist, danach meldest du dich an. Dein Passwort steht nicht darin.</p>
+      <p className="neben unten-16">Schick dir diesen Link und öffne ihn auf dem anderen Gerät. Dort fragt Anchor einmal, ob die Cloud {wolke.adressName(zugang.url)} gemeint ist, danach meldest du dich an. Die App auf dem iPhone öffnet keine Links: Füg ihn dort unter „Projekt eintragen“ ein. Dein Passwort steht nicht darin.</p>
       <input className="feld code" readOnly value={link} aria-label="Link" onFocus={(e) => e.target.select()} />
     </Dialog>
   );
@@ -74,7 +79,7 @@ function Anmeldung({ cloud, blatt, nurAnmelden = false, anlegen = false }) {
   if (!da) {
     return (
       <>
-        {nurAnmelden ? <p className="neben unten-24">Öffne auf deinem anderen Gerät „Weiteres Gerät verbinden“ unter Cloud und Geräte und dann den Link hier. Oder trag dein Projekt ein.</p>
+        {nurAnmelden ? <p className="neben unten-24">Kopiere auf deinem anderen Gerät unter „Cloud und Geräte“, „Weiteres Gerät verbinden“ den Link und füg ihn hier unter „Projekt eintragen“ ein.</p>
           : <p className="neben unten-24">Mit einem eigenen, kostenlosen Projekt bei Supabase haben iPhone, iPad und PC denselben Stand. Ohne bleibt alles nur auf diesem Gerät.<HilfeLink frage="cloud" titel="Was macht die Cloud?" /></p>}
         <div className="knopfbreit unten-24"><Knopf art="voll breit" onClick={() => blatt("zugang")}>Projekt eintragen</Knopf></div>
         <Zeile name="So richtest du es ein" onClick={() => blatt("anleitung")} />

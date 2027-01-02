@@ -105,7 +105,40 @@ export async function pruefen({ seite, kontext, schritt, soll, warte, adresse, n
         const soll2 = await zaehle(a); let da = null;
         for (let i = 0; i < 40; i += 1) { da = await zaehle(f); if (da.cards === soll2.cards && da.reviews === soll2.reviews) break; await warte(250); }
         soll(da.cards === soll2.cards && da.reviews === soll2.reviews && da.noten === soll2.noten, JSON.stringify(da) + " statt " + JSON.stringify(soll2));
+        /* Die App auf dem iPhone: kein Link zum Öffnen, der Zugang geht über die Zwischenablage. */
+        await f.close(); await o.kontext.grantPermissions(["clipboard-read", "clipboard-write"]);
+        await o.kontext.addInitScript(() => { Object.defineProperty(navigator, "standalone", { get: () => true }); Object.defineProperty(navigator, "platform", { get: () => "MacIntel" }); Object.defineProperty(navigator, "maxTouchPoints", { get: () => 5 }); });
+        await a.evaluate(() => localStorage.setItem("kk:umzugSpaeter", '""')); await a.reload();
+        await b.getByText("den Link ins erste Feld einfügen").waitFor(); await warte(600);
+        await b.getByRole("button", { name: "Abgleichen", exact: true }).click({ timeout: 4000 }).catch(() => {});
+        await b.getByRole("button", { name: "Link kopieren" }).click({ timeout: 15000 }); await b.getByRole("button", { name: "Neue Adresse öffnen" }).waitFor();
+        const link = await a.evaluate(() => navigator.clipboard.readText()); soll(link.startsWith(neu.adresse) && !/wort|token|example/i.test(decodeURIComponent(link)), "falscher Link: " + link);
+        const vierte = await server();
+        try {
+          const h = await o.kontext.newPage(); h.setDefaultTimeout(15000); await h.goto(vierte.adresse); await h.evaluate(() => localStorage.setItem("kk:erststart", '{"schritt":"willkommen"}')); await h.reload();
+          await h.getByRole("button", { name: "Ich habe Anchor schon benutzt" }).click(); await h.getByText("Aus meinem Konto").click(); await h.getByRole("button", { name: "Projekt eintragen" }).click();
+          await h.getByLabel("Adresse (Project URL)").fill(link); await h.getByText("kommen aus dem Link").waitFor();
+          soll(await h.getByLabel("Öffentlicher Schlüssel").inputValue() === CLOUD_SCHLUESSEL && await h.getByLabel("Adresse (Project URL)").inputValue() === CLOUD_ADRESSE, "die Felder sind nicht gefüllt");
+          await h.getByRole("button", { name: "Merken", exact: true }).click(); await anmelden(h); await h.locator(".seitenleiste").waitFor();
+          /* Den Satz dazu zeigen die Einstellungen nicht auf localhost; geprüft werden die mitgebrachten Zahlen und die Karten. */
+          const zahlen = await h.evaluate(() => JSON.parse(localStorage.getItem("anchor-umzug"))); soll(zahlen?.karten === soll2.cards && zahlen.stapel === soll2.sets, JSON.stringify(zahlen));
+          let dort = null; for (let i = 0; i < 40; i += 1) { dort = await zaehle(h); if (dort.cards === soll2.cards && dort.reviews === soll2.reviews) break; await warte(250); }
+          soll(dort.cards === soll2.cards && dort.reviews === soll2.reviews, JSON.stringify(dort)); await h.close();
+        } finally { vierte.schliessen(); }
       } finally { await o.schliessen(); cloud.zu(); }
+    });
+    await schritt("Der versteckte Schalter: siebenmal auf „Beispieldaten“, und noch einmal zurück", async () => {
+      const o = await oeffnen({ adresse, pc: true, bestand: probebestand() }), a = o.seite;
+      const tippen = async (zahl) => { await a.evaluate(() => { location.hash = "/einstellungen/erweitert"; }); const h = a.getByRole("heading", { name: "Beispieldaten" }); await h.waitFor(); for (let i = 0; i < zahl; i += 1) await h.click(); };
+      const probe = () => a.evaluate(() => localStorage.getItem("anchor-umzugsprobe"));
+      try {
+        await tippen(6); await warte(300); soll(!(await a.locator(".dialog").count()), "schon nach sechs"); await warte(1500);
+        await tippen(7); await a.getByRole("button", { name: "Einschalten" }).click(); await a.locator(".dialog").getByText("Anchor hat eine neue Adresse").waitFor();
+        soll(await probe() === "https://anchor-abi.web.app/", await probe());
+        await a.locator(".dialog").getByRole("button", { name: "Später" }).click(); await warte(1600);
+        await tippen(7); await a.getByRole("button", { name: "Ausschalten" }).click(); await warte(2000);
+        soll(await probe() === null && !(await a.locator(".dialog").count()), "noch an");
+      } finally { await o.schliessen(); }
     });
   } finally { neu.schliessen(); }
 }

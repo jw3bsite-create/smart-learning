@@ -5,8 +5,8 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { probeAusLink, umzugslage, umzugLink, umzugAusLink, umzugPruefen, umzugsziel, zaehlen, VEROEFFENTLICHT } from "../src/core/umzug.js";
-import { zugangAusLink } from "../src/core/cloud.js";
+import { probeAusLink, probeUmgelegt, umzugAusText, umzugslage, umzugLink, umzugAusLink, umzugPruefen, umzugsziel, zaehlen, VEROEFFENTLICHT } from "../src/core/umzug.js";
+import { zugangAusLink, zugangAusText } from "../src/core/cloud.js";
 
 const zugang = { url: "https://abcdefghijklmnop.supabase.co", key: "sb_publishable_AbC123xyz_456" };
 
@@ -71,4 +71,21 @@ test("der versteckte Schalter führt nur an die eigene neue Adresse", () => {
   assert.equal(probeAusLink("?umzugsprobe=https://boese.example.com/", VEROEFFENTLICHT), null);
   assert.equal(probeAusLink("?umzugsprobe=http://localhost:1/", VEROEFFENTLICHT), null);
   assert.equal(probeAusLink("?umzugsprobe=http://localhost:1/", "http://localhost:2/"), "http://localhost:1/");
+});
+
+test("ein eingefügter Link gibt Zugang und Zahlen her, auch mit Worten darum", () => {
+  const link = umzugLink(zugang, { stapel: 7, karten: 64, zeit: 5 }, "https://neu.beispiel.de/");
+  for (const text of [link, "  " + link + "\n", "Hier: " + link + " bis gleich"]) {
+    assert.deepEqual(zugangAusText(text), zugang);
+    assert.deepEqual(umzugAusText(text), { stapel: 7, karten: 64, zeit: 5 });
+  }
+  for (const text of ["", null, zugang.url, "https://x.de/?zugang=Unfug", "zugang=abc"]) assert.equal(zugangAusText(text), null);
+  assert.equal(umzugAusText(zugang.url), null);
+});
+
+test("der Schalter in der App legt um und tut an der neuen Adresse nichts", () => {
+  const neu = probeUmgelegt(VEROEFFENTLICHT + "#/start", null);
+  assert.equal(neu, probeAusLink("?umzugsprobe=an", VEROEFFENTLICHT));
+  assert.equal(probeUmgelegt(VEROEFFENTLICHT, neu), "");
+  assert.equal(probeUmgelegt(neu + "#/start", null), null);
 });

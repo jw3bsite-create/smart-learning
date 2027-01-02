@@ -42,6 +42,11 @@ export function probeAusLink(suche, hier) {
   const lokal = /^http:\/\/localhost:\d+\//;
   return w && lokal.test(w) && lokal.test(hier) ? w : null;
 }
+/** Derselbe Schalter für die App auf dem iPhone, die keine Adresszeile hat: Ziel, das ein Umlegen ergibt ("" heißt aus), oder null, wo es nichts zu proben gibt. */
+export function probeUmgelegt(hier, jetzt = neueAdresse()) {
+  if (NEUE_ADRESSE || String(hier).startsWith(KUENFTIG)) return null;
+  return jetzt ? "" : KUENFTIG;
+}
 export function probeMerken(ziel) { try { if (ziel) localStorage.setItem(PROBE, ziel); else localStorage.removeItem(PROBE); } catch { /* ohne Speicher keine Probe */ } }
 /** Die neue Adresse, wenn sie für dieses Gerät gilt, sonst null. */
 export function neueAdresse() {
@@ -89,6 +94,9 @@ export function umzugLink(zugang, stand, ziel = VEROEFFENTLICHT) {
   url.searchParams.set(FELD, stand.stapel + "-" + stand.karten + "-" + (stand.zeit || Date.now()));
   return url.href;
 }
+
+/** Dieselben Zahlen aus eingefügtem Text, oder null. */
+export const umzugAusText = (text) => umzugAusLink(/[?&](umzug=[^&#\s]+)/.exec(String(text || ""))?.[1]);
 
 /** Liest die mitgebrachten Zahlen aus der Adresse, oder null. */
 export function umzugAusLink(suche) {
