@@ -80,7 +80,7 @@ export default function Umzugsblatt({ ziel, abgleichen, aufUmgezogen = null, auf
       inhalt: <>{seither && wolkeStand.zustand === "fehler" && <p className="auskunft schlecht" role="alert">Der Abgleich hat nicht geklappt: {wolkeStand.text} Du kannst auch ohne Konto umziehen.</p>}
         <p className="oben-0">Anchor hat eine neue Adresse. Deine {menge} kommen über dein Konto mit. Passwort und Anmeldung kommen nicht mit.</p>
         {inApp ? <ol className="anleitung"><li>Hier alles abgleichen und dann den Link kopieren.</li><li>Die neue Adresse öffnen, dort auf Teilen und „Zum Home-Bildschirm“ tippen und Anchor über das neue Symbol starten.</li>
-          <li>Dort „Ich habe Anchor schon benutzt“, „Aus meinem Konto“ und „Projekt eintragen“ wählen, den Link ins erste Feld einfügen und dich anmelden.</li><li>In den Einstellungen steht dann, ob alle Karten da sind.</li></ol>
+          <li>Dort „Ich habe ein Konto oder eine Einladung“, „Aus meinem Konto“ und „Projekt eintragen“ wählen, den Link ins erste Feld einfügen und dich anmelden.</li><li>In den Einstellungen steht dann, ob alle Karten da sind.</li></ol>
           : <ol className="anleitung"><li>Hier alles abgleichen.</li><li>Die neue Adresse öffnen und dich dort einmal anmelden.</li><li>Dort steht dann, ob alle Karten da sind.</li></ol>}
         <p className="neben">Hast du ein eigenes Supabase-Projekt, trag dort zuerst {ziel} bei den erlaubten Adressen ein.</p></>,
     },
@@ -89,7 +89,7 @@ export default function Umzugsblatt({ ziel, abgleichen, aufUmgezogen = null, auf
       inhalt: <><p className="oben-0">Anchor hat eine neue Adresse. Deine {menge} ziehen mit einer Datei um.</p>
         <ol className="anleitung"><li>Alles sichern{istApple() ? " und die Datei in „Dateien“ ablegen" : ""}.</li>
           <li>Die neue Adresse öffnen{istApple() ? ", dort auf Teilen und „Zum Home-Bildschirm“ tippen und Anchor über das neue Symbol starten" : ""}.</li>
-          <li>Dort „Ich habe Anchor schon benutzt“ wählen und die Datei antippen.</li></ol></>,
+          <li>Dort „Ich habe ein Konto oder eine Einladung“ wählen und die Datei antippen.</li></ol></>,
     },
   };
   const w = wege[weg];

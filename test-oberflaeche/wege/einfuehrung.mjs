@@ -165,7 +165,7 @@ export async function pruefen({ adresse, schritt, soll, warte }) {
       await geraet({}, async (g) => {
         const { seite } = g;
         await cloudAnschliessen(seite, cloud);
-        await g.kurz("Ich habe Anchor schon benutzt"); await g.titel("Willkommen zurück."); await g.seite.getByText("Aus meinem Konto").click(); await g.titel("Dein Konto");
+        await g.kurz("Ich habe ein Konto oder eine Einladung"); await g.titel("Willkommen zurück."); await g.seite.getByText("Aus meinem Konto").click(); await g.titel("Dein Konto");
         await g.kurz("Zurück"); await g.titel("Willkommen zurück."); await g.seite.getByText("Aus meinem Konto").click();
         await g.kurz("Projekt eintragen");
         await seite.getByLabel("Adresse (Project URL)").fill(CLOUD_ADRESSE); await seite.getByLabel("Öffentlicher Schlüssel").fill(CLOUD_SCHLUESSEL);
@@ -183,7 +183,7 @@ export async function pruefen({ adresse, schritt, soll, warte }) {
       await geraet({}, async (g) => {
         const { seite } = g;
         await cloudAnschliessen(seite, cloud);
-        await g.kurz("Ich habe Anchor schon benutzt"); await seite.getByText("Aus meinem Konto").click(); await g.titel("Dein Konto"); await g.kurz("Projekt eintragen");
+        await g.kurz("Ich habe ein Konto oder eine Einladung"); await seite.getByText("Aus meinem Konto").click(); await g.titel("Dein Konto"); await g.kurz("Projekt eintragen");
         await seite.getByLabel("Adresse (Project URL)").fill("https://anchor.beispiel.de/?zugang=" + encodeURIComponent(Buffer.from(JSON.stringify({ url: CLOUD_ADRESSE, key: CLOUD_SCHLUESSEL })).toString("base64"))); await g.kurz("Merken");
         await seite.getByText("Neues Konto anlegen").click();
         await seite.getByLabel("E-Mail").fill(ICH.email); await seite.getByLabel("Passwort", { exact: true }).fill("drei-zufaellige-woerter"); await g.kurz("Konto anlegen");
@@ -215,7 +215,7 @@ export async function pruefen({ adresse, schritt, soll, warte }) {
     const merker = () => seite.evaluate(() => JSON.stringify(Object.keys(localStorage).filter((s) => /erststart|abitur/.test(s)).map((s) => [s, localStorage.getItem(s)])));
     const vorher = await bild(), vorherMerker = await merker();
     await seite.getByText("Einführung noch einmal ansehen").click(); await g.titel("Lernen, was bleibt.");
-    soll(!(await seite.getByText("Ich habe Anchor schon benutzt").count()), "bietet die Anmeldung an");
+    soll(!(await seite.getByText("Ich habe ein Konto oder eine Einladung").count()), "bietet die Anmeldung an");
     await g.kurz("Einführung schließen"); await seite.getByText("Einführung noch einmal ansehen").click();
     await g.kurz("Loslegen"); await seite.locator(".abi-jahre .pille").nth(2).click(); await g.kurz("Weiter");
     soll(await seite.locator(".erst-fach[aria-pressed=true]").count() > 0, "eigene Fächer nicht gezeigt");

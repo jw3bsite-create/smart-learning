@@ -76,7 +76,7 @@ export async function pruefen({ seite, kontext, schritt, soll, warte, adresse, n
       const inhalt = await readFile(await datei.path()), dritte = await server(), f = await kontext.newPage();
       try {
         await f.goto(dritte.adresse); await f.evaluate(() => localStorage.setItem("kk:erststart", '{"schritt":"willkommen"}')); await f.reload();
-        await f.getByRole("button", { name: "Ich habe Anchor schon benutzt" }).click();
+        await f.getByRole("button", { name: "Ich habe ein Konto oder eine Einladung" }).click();
         await f.locator("input[type=file]").setInputFiles({ name: "kaputt.json", mimeType: "application/json", buffer: Buffer.from("{") }); await f.getByRole("alert").waitFor();
         await f.locator("input[type=file]").setInputFiles({ name: "a.json", mimeType: "application/json", buffer: inhalt });
         await f.locator(".seitenleiste").waitFor({ timeout: 15000 }); await warte(500);
@@ -116,7 +116,7 @@ export async function pruefen({ seite, kontext, schritt, soll, warte, adresse, n
         const vierte = await server();
         try {
           const h = await o.kontext.newPage(); h.setDefaultTimeout(15000); await h.goto(vierte.adresse); await h.evaluate(() => localStorage.setItem("kk:erststart", '{"schritt":"willkommen"}')); await h.reload();
-          await h.getByRole("button", { name: "Ich habe Anchor schon benutzt" }).click(); await h.getByText("Aus meinem Konto").click(); await h.getByRole("button", { name: "Projekt eintragen" }).click();
+          await h.getByRole("button", { name: "Ich habe ein Konto oder eine Einladung" }).click(); await h.getByText("Aus meinem Konto").click(); await h.getByRole("button", { name: "Projekt eintragen" }).click();
           await h.getByLabel("Adresse (Project URL)").fill(link); await h.getByText("kommen aus dem Link").waitFor();
           soll(await h.getByLabel("Öffentlicher Schlüssel").inputValue() === CLOUD_SCHLUESSEL && await h.getByLabel("Adresse (Project URL)").inputValue() === CLOUD_ADRESSE, "die Felder sind nicht gefüllt");
           await h.getByRole("button", { name: "Merken", exact: true }).click(); await anmelden(h); await h.locator(".seitenleiste").waitFor();

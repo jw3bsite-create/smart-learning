@@ -31,7 +31,7 @@ function Willkommen({ setzen, nurAnsehen, aufSchliessen }) {
   return (
     <Rahmen schritt="willkommen" weiter={los} aufSchliessen={aufSchliessen} fuss={<>
       <Knopf art="voll breit" onClick={los}>Loslegen</Knopf>
-      {!nurAnsehen && <button type="button" className="abruf-leise" onClick={() => setzen({ schritt: "schon" })}>Ich habe Anchor schon benutzt</button>}
+      {!nurAnsehen && <button type="button" className="abruf-leise" onClick={() => setzen({ schritt: "schon" })}>Ich habe ein Konto oder eine Einladung</button>}
     </>}>
       <h1>Lernen, was bleibt.</h1>
       <p className="neben">Anchor fragt dich ab, bis es sitzt. In einer Minute bist du startklar.</p>
