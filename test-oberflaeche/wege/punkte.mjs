@@ -158,14 +158,16 @@ export async function pruefen({ seite, schritt, soll, warte, gehe, weg, knopf, t
     soll((await einstellung("ziele")).abi === 780, JSON.stringify(await einstellung("ziele")));
   });
   await schritt("Leeres Halbjahr: Fächer übernehmen, ansehen macht es nicht zum laufenden", async () => {
-    await knopf("13.1").click(); await warte(700);
+    await knopf("13.1").click(); await blatt().waitFor();
+    /* Erst wenn das Blatt den Fokus hat, hört es auf Escape: Auf einem langsamen Rechner ging die Taste sonst ins Leere. */
+    await seite.waitForFunction(() => document.activeElement?.closest(".dialog"));
     soll((await blatt().innerText()).startsWith("Fächer aus 12.1 übernehmen?"), "es fragt nicht: " + await blatt().innerText());
-    await seite.keyboard.press("Escape"); await warte(500);
+    await seite.keyboard.press("Escape"); await blatt().waitFor({ state: "detached" }); await warte(300);
     soll(!(await noten()).some((n) => n.halbjahr === "13.1"), "von selbst übernommen");
     await knopf("12.1").click(); await warte(400); await knopf("13.1").click(); await warte(700);
     soll(await seite.locator(".dialog").count() === 0, "es fragt ein zweites Mal");
     soll((await text(".punkte-stand")).includes("brauchst du") && !(await einstellung("aktuellesHalbjahr") === "13.1"), "nur ansehen hat umgestellt");
-    await knopf("12.2").click(); await warte(700);
+    await knopf("12.2").click(); await blatt().waitFor(); await warte(700);
     const vorher = JSON.stringify(await noten()), lief = await einstellung("aktuellesHalbjahr");
     await imBlatt("Chemie").click(); await imBlatt("8 Fächer übernehmen").click(); await warte(900);
     soll((await noten()).filter((n) => n.halbjahr === "12.2").length === 8, "übernommen: " + (await noten()).length);
