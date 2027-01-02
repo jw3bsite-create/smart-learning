@@ -9,6 +9,8 @@ export async function pruefen(w) {
   await seite.addInitScript(UHR);
   await w.neuLaden();
   await gehe("/start");
+  /* Auf einem langsamen Rechner steht die Frage später da; vorher Getipptes ginge ins Leere. */
+  await seite.locator(".tagesfrage").waitFor({ timeout: 15000 });
   await seite.evaluate(() => { document.hasFocus = () => true; });
   const bekannt = new Set((await ausDb("lernzeit")).map((z) => z.id));
   await schritt("Lostippen öffnet das Feld, Enter beendet, 1 deckt auf, 3 bewertet", async () => {
