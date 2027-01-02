@@ -469,6 +469,11 @@ export function rueckkehrMerken(rueckkehr, fertig = false) {
   if (sp) sp.setItem(RUECKKEHR_SCHLUESSEL, JSON.stringify({ ...rueckkehr, fertig }));
 }
 
+/** Ist eine Rueckkehr noch nicht abgeholt? */
+export function rueckkehrOffen() {
+  try { return Boolean(window.sessionStorage.getItem(RUECKKEHR_SCHLUESSEL)); } catch { return false; }
+}
+
 /** Gibt eine fertig verarbeitete Rueckkehr einmal heraus und vergisst sie. */
 export function rueckkehrAbholen() {
   const sp = sitzungsSpeicher();

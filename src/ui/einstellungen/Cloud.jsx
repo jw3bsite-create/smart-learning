@@ -149,9 +149,9 @@ function Konto({ cloud, blatt, aufAbgleich }) {
 
 /** `aufAngemeldet`: Beim ersten Start geht es hier nur ums Anmelden; danach wird es gerufen. */
 export default function Cloud({ aufAbgleich, aufAngemeldet = null }) {
-  const cloud = useCloud(aufAbgleich);
+  const cloud = useCloud(aufAbgleich, { imErststart: Boolean(aufAngemeldet) });
   const angemeldet = Boolean(cloud.sitz) && !cloud.faktor?.offen;
-  useEffect(() => { if (angemeldet) aufAngemeldet?.(); }, [angemeldet]);
+  useEffect(() => { if (angemeldet && !wolke.rueckkehrOffen()) aufAngemeldet?.(); }, [angemeldet]);
   /* Wer über einen Link oder eine Mail kommt, weiß schon, worum es geht. */
   const [erklaert, setErklaert] = useMerker("hinweis:cloud", false);
   const [anlegen, setAnlegen] = useState(false);

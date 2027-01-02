@@ -198,6 +198,29 @@ export async function pruefen({ adresse, schritt, soll, warte }) {
     } finally { cloud.zu(); }
   });
 
+  await schritt("Aus der Mail zurück, während der erste Start bei der Anmeldung steht: Das Fenster für das neue Passwort kommt", async () => {
+    const cloud = await starteCloud({ konto: ICH });
+    try {
+      await geraet({}, async (g) => {
+        const { seite } = g;
+        await cloudAnschliessen(seite, cloud);
+        await g.kurz("Ich habe ein Konto oder eine Einladung"); await seite.getByText("Aus meinem Konto").click(); await g.kurz("Projekt eintragen");
+        await seite.getByLabel("Adresse (Project URL)").fill(CLOUD_ADRESSE); await seite.getByLabel("Öffentlicher Schlüssel").fill(CLOUD_SCHLUESSEL); await g.kurz("Merken"); await seite.getByLabel("E-Mail").waitFor();
+        let verspaetet = 0;
+        /* Die Bibliothek der Cloud kommt spät: Die Anmeldeseite des ersten Starts steht dann schon, wenn die Rückkehr fertig ist. */
+        await seite.route(/\/assets\/dist-[^/]*\.js/, async (w) => { verspaetet += 1; await warte(1200); await w.continue(); });
+        for (const art of ["recovery", "signup"]) {
+          await seite.evaluate(() => { localStorage.removeItem("karteikasten-anmeldung"); localStorage.setItem("kk:erststart", '{"schritt":"konto"}'); });
+          const s = cloud.sitzung(); await seite.goto("about:blank");
+          await seite.goto(adresse + "#access_token=" + s.access_token + "&refresh_token=r&expires_in=86400&expires_at=" + s.expires_at + "&token_type=bearer&type=" + art);
+          await (art === "recovery" ? seite.locator(".dialog").getByText("Neues Passwort").first() : seite.getByText("Deine Adresse ist bestätigt")).waitFor({ timeout: 10000 }); await warte(500);
+          soll(await seite.evaluate(() => location.hash) === "#/einstellungen/cloud", "gelandet auf " + await seite.evaluate(() => location.hash));
+        }
+        soll(verspaetet, "die Bibliothek heißt anders, hier wird nichts mehr geprüft");
+      });
+    } finally { cloud.zu(); }
+  });
+
   await schritt("Ein Zugang aus einem Link geht vor: Der erste Start verdeckt die Anmeldung nicht", () => geraet({}, async (g) => {
     await g.seite.goto("about:blank");
     await g.seite.goto(adresse + "?zugang=" + encodeURIComponent(Buffer.from(JSON.stringify({ url: CLOUD_ADRESSE, key: CLOUD_SCHLUESSEL })).toString("base64")));

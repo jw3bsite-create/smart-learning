@@ -9,7 +9,9 @@ import * as wolke from "../../core/cloud.js";
 import * as konto from "../../core/cloudkonto.js";
 import { bestaetigen, erfragen } from "../Rueckfragen.jsx";
 
-export function useCloud(aufAbgleich) {
+/** `imErststart`: Die Rückkehr aus einer Mail gehört der Seite „Cloud und Geräte“. Holte der erste Start sie ab, der gleich
+    danach verschwindet, käme das Fenster für das neue Passwort nie. */
+export function useCloud(aufAbgleich, { imErststart = false } = {}) {
   const wolkeStand = useWolkeStand();
   const [zugang, setZugang] = useState(null);
   const [sitz, setSitz] = useState(undefined);
@@ -54,6 +56,7 @@ export function useCloud(aufAbgleich) {
   /* Rückkehr aus einer Mail von Supabase: beim Öffnen und, falls die Seite
      schon offen ist, auf das Ereignis hin. */
   useEffect(() => {
+    if (imErststart) return undefined;
     const abholen = async () => {
       const r = wolke.rueckkehrAbholen();
       if (!r) return;
